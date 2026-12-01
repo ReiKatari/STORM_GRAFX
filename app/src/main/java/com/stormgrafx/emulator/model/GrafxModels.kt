@@ -1,0 +1,367 @@
+package com.stormgrafx.emulator.model
+
+import kotlinx.serialization.Serializable
+import ru.stormgames.grafx.NativeCore
+
+enum class ConsoleSystem(
+    val platformId: Int,
+    val label: String,
+    val fullName: String,
+    val sgwPlatformId: Int,
+    val isComputer: Boolean,
+    val biosPolicy: BiosPolicy,
+    val defaultCore: Int,
+) {
+    TG16(NativeCore.PLATFORM_TG16, "TG16", "NEC TurboGrafx-16", 170, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX),
+    TGCD(NativeCore.PLATFORM_TGCD, "TGCD", "NEC TurboGrafx-CD", 171, false, BiosPolicy.REQUIRED, NativeCore.CORE_GEARGRAFX),
+    SGFX(NativeCore.PLATFORM_SGFX, "SGFX", "NEC SuperGrafx", 172, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX),
+    TURBOEXPRESS(NativeCore.PLATFORM_TURBOEXPRESS, "TE", "NEC TurboExpress", 648, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX),
+    PCFX(NativeCore.PLATFORM_PCFX, "PC-FX", "NEC PC-FX", 177, false, BiosPolicy.REQUIRED, NativeCore.CORE_BEETLE_PCFX),
+    PC6001(NativeCore.PLATFORM_PC6001, "PC-6001", "NEC PC-6001", 173, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_PC6001VX),
+    PC6601(NativeCore.PLATFORM_PC6601, "PC-6601", "NEC PC-6601", 746, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_PC6001VX),
+    PC8001(NativeCore.PLATFORM_PC8001, "PC-8001", "NEC PC-8001", 174, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_QUASI88),
+    PC8801(NativeCore.PLATFORM_PC8801, "PC-8801", "NEC PC-8801", 175, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_QUASI88),
+    PC9801(NativeCore.PLATFORM_PC9801, "PC-9801", "NEC PC-9801", 176, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_NP2KAI),
+    PC9821(NativeCore.PLATFORM_PC9821, "PC-9821", "NEC PC-9821", 745, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_NP2KAI);
+
+    val isHuCardConsole: Boolean
+        get() = this == TG16 || this == SGFX || this == TURBOEXPRESS || this == TGCD
+
+    companion object {
+        fun fromPlatform(platform: Int): ConsoleSystem = entries.firstOrNull { it.platformId == platform } ?: TG16
+        fun fromSgwId(sgwId: Int): ConsoleSystem? = entries.firstOrNull { it.sgwPlatformId == sgwId }
+    }
+}
+
+enum class BiosPolicy {
+    NOT_REQUIRED,
+    BUILTIN_COMPATIBLE,
+    REQUIRED,
+}
+
+enum class BiosStatusKind {
+    NOT_REQUIRED,
+    VERIFIED_REAL,
+    BUILTIN_COMPATIBLE,
+    MISSING_REQUIRED,
+}
+
+data class SystemBiosInfo(
+    val system: ConsoleSystem,
+    val status: BiosStatusKind,
+    val expectedFiles: List<String>,
+    val foundFiles: List<String>,
+    val note: String = "",
+)
+
+enum class RomFilter {
+    ALL,
+    FAVORITES,
+    RECENTLY_PLAYED,
+    UNPLAYED,
+    HAS_SAVES,
+    TG16,
+    TGCD,
+    SGFX,
+    TURBOEXPRESS,
+    PCFX,
+    PC6001,
+    PC6601,
+    PC8001,
+    PC8801,
+    PC9801,
+    PC9821,
+    RUS_TRANSLATIONS,
+    RETRO_ACHIEVEMENTS,
+}
+
+enum class RomSortMode {
+    TITLE,
+    RECENT,
+    PLATFORM,
+    PLAY_TIME,
+}
+
+enum class RomViewMode {
+    GRID,
+    LIST,
+}
+
+enum class OverlayLayoutPreset(val key: String) {
+    TURBOPAD("turbopad"),
+    AVENUE_PAD_6("avenue_pad_6"),
+    FX_PAD("fx_pad"),
+    TURBOEXPRESS_HANDHELD("turboexpress_handheld"),
+    NEC_COMPUTER_HYBRID("nec_computer_hybrid"),
+    COMPACT_MINIMAL("compact_minimal"),
+    FLOATING_GLASS("floating_glass"),
+    CUSTOM("custom");
+
+    companion object {
+        fun fromKey(key: String?): OverlayLayoutPreset =
+            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: TURBOPAD
+    }
+}
+
+@Serializable
+data class CustomControlPos(
+    val xFraction: Float,
+    val yFraction: Float,
+    val scale: Float = 1.0f,
+)
+
+@Serializable
+data class OrientationControlsLayout(
+    val dpadPos: CustomControlPos,
+    val abPos: CustomControlPos,
+    val btnAPos: CustomControlPos,
+    val btnBPos: CustomControlPos,
+    val selectPos: CustomControlPos,
+    val startPos: CustomControlPos,
+    val lPos: CustomControlPos,
+    val rPos: CustomControlPos,
+    val menuBtnPos: CustomControlPos,
+    val rewindBtnPos: CustomControlPos,
+    val fastForwardBtnPos: CustomControlPos,
+    val quickSaveBtnPos: CustomControlPos,
+    val quickLoadBtnPos: CustomControlPos,
+    val keyboardBtnPos: CustomControlPos = CustomControlPos(0.50f, 0.56f, 1.0f),
+) {
+    companion object {
+        @Suppress("UNUSED_PARAMETER")
+        fun defaultPortrait(hasShoulders: Boolean = true): OrientationControlsLayout {
+            val qy = 0.052f
+            return OrientationControlsLayout(
+                dpadPos = CustomControlPos(0.185f, 0.745f, 1.0f),
+                abPos = CustomControlPos(0.815f, 0.745f, 1.0f),
+                btnAPos = CustomControlPos(0.910f, 0.688f, 1.0f),
+                btnBPos = CustomControlPos(0.705f, 0.802f, 1.0f),
+                selectPos = CustomControlPos(0.335f, 0.922f, 1.0f),
+                startPos = CustomControlPos(0.665f, 0.922f, 1.0f),
+                lPos = CustomControlPos(0.185f, 0.595f, 1.0f),
+                rPos = CustomControlPos(0.815f, 0.595f, 1.0f),
+                rewindBtnPos = CustomControlPos(0.120f, qy, 1.0f),
+                fastForwardBtnPos = CustomControlPos(0.310f, qy, 1.0f),
+                menuBtnPos = CustomControlPos(0.500f, qy, 1.0f),
+                quickSaveBtnPos = CustomControlPos(0.690f, qy, 1.0f),
+                quickLoadBtnPos = CustomControlPos(0.880f, qy, 1.0f),
+                keyboardBtnPos = CustomControlPos(0.500f, 0.595f, 1.0f),
+            )
+        }
+
+        fun defaultLandscape(): OrientationControlsLayout = OrientationControlsLayout(
+            dpadPos = CustomControlPos(0.100f, 0.615f, 1.0f),
+            abPos = CustomControlPos(0.895f, 0.615f, 1.0f),
+            btnAPos = CustomControlPos(0.948f, 0.530f, 1.0f),
+            btnBPos = CustomControlPos(0.825f, 0.695f, 1.0f),
+            selectPos = CustomControlPos(0.100f, 0.905f, 1.0f),
+            startPos = CustomControlPos(0.900f, 0.905f, 1.0f),
+            lPos = CustomControlPos(0.100f, 0.340f, 1.0f),
+            rPos = CustomControlPos(0.895f, 0.340f, 1.0f),
+            menuBtnPos = CustomControlPos(0.052f, 0.115f, 1.0f),
+            rewindBtnPos = CustomControlPos(0.114f, 0.115f, 1.0f),
+            fastForwardBtnPos = CustomControlPos(0.176f, 0.115f, 1.0f),
+            quickSaveBtnPos = CustomControlPos(0.858f, 0.115f, 1.0f),
+            quickLoadBtnPos = CustomControlPos(0.942f, 0.115f, 1.0f),
+            keyboardBtnPos = CustomControlPos(0.500f, 0.905f, 1.0f),
+        )
+    }
+}
+
+@Serializable
+data class ScreenRectConfig(
+    val useCustom: Boolean = false,
+    val screenPreset: Int = 0,
+    val hideSkinInFullscreen: Boolean = true,
+    val centerX: Float = 0.50f,
+    val centerY: Float = 0.30f,
+    val widthFraction: Float = 0.92f,
+    val heightFraction: Float = 0.46f,
+    val aspectMode: Int = 0,
+    val rotationDeg: Int = 0,
+)
+
+@Serializable
+data class SystemOverlayProfile(
+    val layoutVersion: Int = 6,
+    val layoutPreset: String = OverlayLayoutPreset.TURBOPAD.key,
+    val buttonStyle: String = "tg16_charcoal",
+    val uiThemeKey: String = "",
+    val skinId: String = "",
+    val shaderOverlay: Int = NativeCore.FILTER_CRT_SHADOW,
+    val retroArchShaderPath: String = "",
+    val opacityPercent: Int = 80,
+    val scalePercent: Int = 100,
+    val hapticsEnabled: Boolean = true,
+    val showSixButtons: Boolean = false,
+    val showTurboSwitches: Boolean = true,
+    val showQuickStrip: Boolean = true,
+    val showMenuBtn: Boolean = true,
+    val showRewindBtn: Boolean = true,
+    val showFastForwardBtn: Boolean = true,
+    val showQuickSaveBtn: Boolean = true,
+    val showQuickLoadBtn: Boolean = true,
+    val showKeyboardBtn: Boolean = true,
+    val separateFaceButtons: Boolean = false,
+    val buttonSpacingPercent: Int = 150,
+    val useAnalogStick: Boolean = false,
+    val portraitScreen: ScreenRectConfig = ScreenRectConfig(
+        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.32f, widthFraction = 0.94f, heightFraction = 0.46f, aspectMode = 0, rotationDeg = 0,
+    ),
+    val landscapeScreen: ScreenRectConfig = ScreenRectConfig(
+        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 0.64f, heightFraction = 0.88f, aspectMode = 0, rotationDeg = 0,
+    ),
+    val portraitControls: OrientationControlsLayout = OrientationControlsLayout.defaultPortrait(true),
+    val landscapeControls: OrientationControlsLayout = OrientationControlsLayout.defaultLandscape(),
+    val dpadPos: CustomControlPos = CustomControlPos(0.100f, 0.615f, 1.0f),
+    val abPos: CustomControlPos = CustomControlPos(0.895f, 0.615f, 1.0f),
+    val btnAPos: CustomControlPos = CustomControlPos(0.948f, 0.530f, 1.0f),
+    val btnBPos: CustomControlPos = CustomControlPos(0.825f, 0.695f, 1.0f),
+    val startSelectPos: CustomControlPos = CustomControlPos(0.500f, 0.922f, 1.0f),
+    val lPos: CustomControlPos = CustomControlPos(0.100f, 0.340f, 1.0f),
+    val rPos: CustomControlPos = CustomControlPos(0.895f, 0.340f, 1.0f),
+    val quickStripPos: CustomControlPos = CustomControlPos(0.500f, 0.068f, 1.0f),
+)
+
+@Serializable
+data class CheatItem(
+    val id: String,
+    val name: String,
+    val code: String,
+    val enabled: Boolean = true,
+)
+
+private val YEAR_TAG_REGEX = Regex("""\s*[\(\[]\s*(?:19|20)\d{2}\b.*""")
+private val BRACKET_TAG_REGEX = Regex("""\s*[\(\[].*""")
+
+@Serializable
+data class RomEntry(
+    val uriString: String,
+    val fileName: String,
+    val internalTitle: String,
+    val platform: Int,
+    val gameCode: String,
+    val region: String,
+    val crc32: Long,
+    val md5: String,
+    val romSize: Long,
+    val hwFlags: Int,
+    val isFavorite: Boolean = false,
+    val coreOverride: Int = -1,
+    val softPatchUri: String = "",
+    val customName: String = "",
+    val lastPlayedEpochMs: Long = 0L,
+    val totalPlaySeconds: Long = 0L,
+) {
+    val consoleSystem: ConsoleSystem get() = ConsoleSystem.fromPlatform(platform)
+    val platformLabel: String get() = consoleSystem.label
+
+    val fileExtension: String get() {
+        val ext = fileName.substringAfterLast('.', "").trim()
+        return if (ext.isNotBlank() && ext.length <= 8) ".${ext.uppercase()}" else "-"
+    }
+
+    val displayTitle: String get() {
+        val base = fileName.substringBeforeLast('.')
+        return if (base.isNotBlank()) base else internalTitle.ifBlank { fileName }
+    }
+
+    val cleanTitleBeforeYear: String get() {
+        val raw = displayTitle
+        val yearMatch = YEAR_TAG_REGEX.find(raw)
+        val cut = if (yearMatch != null) {
+            raw.substring(0, yearMatch.range.first)
+        } else {
+            raw.replace(BRACKET_TAG_REGEX, "")
+        }
+        val trimmed = cut.trim().trimEnd('-', '_').trim()
+        return trimmed.ifBlank { raw }
+    }
+
+    fun formattedTitle(useInternalTitle: Boolean): String =
+        customName.trim().ifBlank {
+            if (useInternalTitle && internalTitle.isNotBlank()) internalTitle else displayTitle
+        }
+
+    val hasCdAudio: Boolean get() = platform == NativeCore.PLATFORM_TGCD || platform == NativeCore.PLATFORM_PCFX
+    val hasSixButton: Boolean get() = platform == NativeCore.PLATFORM_PCFX || platform == NativeCore.PLATFORM_TG16 || platform == NativeCore.PLATFORM_TGCD || platform == NativeCore.PLATFORM_SGFX
+    val requiresBios: Boolean get() = consoleSystem.biosPolicy == BiosPolicy.REQUIRED
+}
+
+@Serializable
+data class GrafxCoreConfig(
+    val preferredCorePce: Int = NativeCore.CORE_GEARGRAFX,
+    val enableStormCompiler: Boolean = true,
+    val stormCompilerMode: Int = NativeCore.COMPILER_NATIVE_JIT,
+    val stormCompilerCacheMb: Int = 32,
+    val sixButtonPad: Boolean = false,
+    val arcadeCardEnabled: Boolean = true,
+    val pc88Model: Int = 0,
+    val pc98CpuClockMhz: Int = 25,
+    val colorCorrectionMode: Int = NativeCore.CC_NATIVE_CRT,
+    val lcdGhosting: Int = 14,
+    val videoFilter: Int = NativeCore.FILTER_CRT_SHADOW,
+    val aspectMode: Int = 0,
+    val audioHighpassMode: Int = NativeCore.HIGHPASS_ACCURATE,
+    val audioInterpMode: Int = NativeCore.INTERP_HERMITE,
+    val channelVolumes: List<Float> = listOf(1f, 1f, 1f, 1f, 1f, 1f),
+    val masterVolume: Float = 1.0f,
+    val audioMuted: Boolean = false,
+    val runAheadFrames: Int = 0,
+    val rewindEnabled: Boolean = true,
+    val rewindBufferMb: Int = 16,
+    val rewindInterval: Int = 1,
+    val biosDirPath: String = "/storage/emulated/0/STORM GRAFX/bios",
+    val dynamicRateControl: Boolean = true,
+    val drcMaxSkew: Float = 0.005f,
+    val fastForwardMultiplier: Float = 2.0f,
+    val showBootSplash: Boolean = false,
+    val showLibretroCovers: Boolean = false,
+    val showRaCovers: Boolean = false,
+    val showPlatformBadge: Boolean = true,
+    val showRegionBadge: Boolean = true,
+    val showHardwareBadges: Boolean = true,
+    val showRaBadge: Boolean = true,
+    val romDisplayNameMode: Int = 0,
+    val graphicsBackend: Int = 0,
+    val customVulkanDriverPath: String = "",
+    val maliCompatProfileAuto: Boolean = true,
+    val vulkanCompositorMode: Int = 0,
+    val resolutionScale: Int = 1,
+    val upscaleMode: Int = NativeCore.UPSCALE_NONE,
+    val fsrSharpness: Int = 65,
+    val fsrQualityMode: Int = 0,
+    val frameGenerationEnabled: Boolean = false,
+    val depth3dMode: Int = 0,
+    val depth3dStrength: Int = 50,
+    val cpuOverclockPct: Int = 100,
+    val frameSkip: Int = 0,
+    val optimizationProfile: Int = -1,
+    val appLanguage: String = "system",
+    val appOrientation: String = "auto",
+    val extendedPauseMenu: Boolean = false,
+    val autoCheckUpdates: Boolean = true,
+    val updateChannel: String = "stable",
+    val updateSourcePref: String = "ask",
+    val autoCheckGameUpdates: Boolean = true,
+)
+
+enum class PhysicalAction(val defaultKeyCode: Int, val coreKeyMask: Int = 0) {
+    UP(android.view.KeyEvent.KEYCODE_DPAD_UP, NativeCore.KEY_UP),
+    DOWN(android.view.KeyEvent.KEYCODE_DPAD_DOWN, NativeCore.KEY_DOWN),
+    LEFT(android.view.KeyEvent.KEYCODE_DPAD_LEFT, NativeCore.KEY_LEFT),
+    RIGHT(android.view.KeyEvent.KEYCODE_DPAD_RIGHT, NativeCore.KEY_RIGHT),
+    BTN_I(android.view.KeyEvent.KEYCODE_BUTTON_A, NativeCore.KEY_I),
+    BTN_II(android.view.KeyEvent.KEYCODE_BUTTON_B, NativeCore.KEY_II),
+    BTN_III(android.view.KeyEvent.KEYCODE_BUTTON_X, NativeCore.KEY_III),
+    BTN_IV(android.view.KeyEvent.KEYCODE_BUTTON_Y, NativeCore.KEY_IV),
+    BTN_V(android.view.KeyEvent.KEYCODE_BUTTON_L1, NativeCore.KEY_V),
+    BTN_VI(android.view.KeyEvent.KEYCODE_BUTTON_R1, NativeCore.KEY_VI),
+    RUN(android.view.KeyEvent.KEYCODE_BUTTON_START, NativeCore.KEY_RUN),
+    SELECT(android.view.KeyEvent.KEYCODE_BUTTON_SELECT, NativeCore.KEY_SELECT),
+    FAST_FORWARD(android.view.KeyEvent.KEYCODE_BUTTON_R2),
+    REWIND(android.view.KeyEvent.KEYCODE_BUTTON_L2),
+    QUICK_SAVE(android.view.KeyEvent.KEYCODE_F5),
+    QUICK_LOAD(android.view.KeyEvent.KEYCODE_F8),
+    TOGGLE_KEYBOARD(android.view.KeyEvent.KEYCODE_F12),
+}

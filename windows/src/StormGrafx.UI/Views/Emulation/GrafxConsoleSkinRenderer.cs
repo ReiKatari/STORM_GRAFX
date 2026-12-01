@@ -1,0 +1,622 @@
+// Copyright (c) 2026 STORM TEAM. All rights reserved.
+// Licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
+
+using Avalonia;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using SkiaSharp;
+using StormGrafx.Core.Configuration;
+using StormGrafx.Core.Localization;
+using StormGrafx.Core.Native;
+using StormGrafx.UI.Common;
+
+namespace StormGrafx.UI.Views.Emulation;
+
+public enum HardwareShellForm
+{
+    TurboGrafx16 = 0,
+    PcEngine = 1,
+    CoreGrafx = 2,
+    TurboDuo = 3,
+    SuperGrafx = 4,
+    TurboExpress = 5,
+    Pcfx = 6,
+    NecDesktopCrt = 7,
+    TrinitronCrt = 8,
+    StormAurora = 9,
+}
+
+public sealed record ConsoleSkinPalette(
+    string DisplayName,
+    SKColor BodyTop,
+    SKColor BodyBottom,
+    SKColor BezelOuter,
+    SKColor BezelInner,
+    SKColor AccentColor,
+    SKColor SecondaryTrim,
+    SKColor TextColor,
+    SKColor PowerLedColor,
+    HardwareShellForm Form,
+    bool IsTranslucent,
+    bool IsMetallic,
+    string BrandTitle
+)
+{
+    public bool IsHandheld => Form == HardwareShellForm.TurboExpress;
+    public bool IsComputerCrt => Form is HardwareShellForm.NecDesktopCrt or HardwareShellForm.TrinitronCrt;
+    public bool IsNeon => Form == HardwareShellForm.StormAurora;
+}
+
+/// <summary>
+/// SkiaSharp photorealistic 3D hardware chassis renderer for all 24 authentic NEC console and computer skins
+/// across all 11 NEC systems (TurboGrafx-16, PC Engine, CD-ROM2, SuperGrafx, TurboExpress, PC-FX,
+/// PC-6001, PC-6601, PC-8001, PC-8801, PC-9801, and PC-9821).
+/// </summary>
+public static class GrafxConsoleSkinRenderer
+{
+    public static string GetLocalizedSkinName(NecConsoleSkin skin) => skin switch
+    {
+        NecConsoleSkin.None => GrafxLoc.T("SkinNoneLabel"),
+        NecConsoleSkin.Tg16Charcoal => GrafxLoc.T("SkinTg16Charcoal"),
+        NecConsoleSkin.PceWhite => GrafxLoc.T("SkinPceWhite"),
+        NecConsoleSkin.CoreGrafxBlue => GrafxLoc.T("SkinCoreGrafxBlue"),
+        NecConsoleSkin.CoreGrafx2Orange => GrafxLoc.T("SkinCoreGrafx2Orange"),
+        NecConsoleSkin.TurboDuoPro => GrafxLoc.T("SkinTurboDuoPro"),
+        NecConsoleSkin.PceDuoRx => GrafxLoc.T("SkinPceDuoRx"),
+        NecConsoleSkin.SuperGrafxCyber => GrafxLoc.T("SkinSuperGrafxCyber"),
+        NecConsoleSkin.TurboExpressHandheld => GrafxLoc.T("SkinTurboExpressHandheld"),
+        NecConsoleSkin.PceGtCarbon => GrafxLoc.T("SkinPceGtCarbon"),
+        NecConsoleSkin.NecStormAurora => GrafxLoc.T("SkinNecStormAurora"),
+        NecConsoleSkin.PcfxTowerWhite => GrafxLoc.T("SkinPcfxTowerWhite"),
+        NecConsoleSkin.PcfxDarkEdition => GrafxLoc.T("SkinPcfxDarkEdition"),
+        NecConsoleSkin.Pc6001Classic => GrafxLoc.T("SkinPc6001Classic"),
+        NecConsoleSkin.Pc6001Mk2 => GrafxLoc.T("SkinPc6001Mk2"),
+        NecConsoleSkin.Pc6601Sr => GrafxLoc.T("SkinPc6601Sr"),
+        NecConsoleSkin.Pc8001Beige => GrafxLoc.T("SkinPc8001Beige"),
+        NecConsoleSkin.Pc8001Mk2 => GrafxLoc.T("SkinPc8001Mk2"),
+        NecConsoleSkin.Pc8801Mk2Sr => GrafxLoc.T("SkinPc8801Mk2Sr"),
+        NecConsoleSkin.Pc8801Ma2 => GrafxLoc.T("SkinPc8801Ma2"),
+        NecConsoleSkin.Pc9801Vm => GrafxLoc.T("SkinPc9801Vm"),
+        NecConsoleSkin.Pc9801AmberCrt => GrafxLoc.T("SkinPc9801AmberCrt"),
+        NecConsoleSkin.Pc9801GreenCrt => GrafxLoc.T("SkinPc9801GreenCrt"),
+        NecConsoleSkin.Pc9821Ra => GrafxLoc.T("SkinPc9821Ra"),
+        NecConsoleSkin.TrinitronCrt => GrafxLoc.T("SkinTrinitronCrt"),
+        _ => skin.ToString(),
+    };
+
+    public static ConsoleSkinPalette GetPalette(NecConsoleSkin skin) => skin switch
+    {
+        NecConsoleSkin.Tg16Charcoal => new("TurboGrafx-16 Charcoal", SKColor.Parse("#23262E"), SKColor.Parse("#111318"), SKColor.Parse("#3D4250"), SKColor.Parse("#151820"), SKColor.Parse("#FF5500"), SKColor.Parse("#94A3B8"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#FF5500"), HardwareShellForm.TurboGrafx16, false, false, "NEC TURBOGRAFX-16"),
+        NecConsoleSkin.PceWhite => new("PC Engine White", SKColor.Parse("#F2F0E8"), SKColor.Parse("#C9C5B9"), SKColor.Parse("#94A3B8"), SKColor.Parse("#1E222B"), SKColor.Parse("#E11D48"), SKColor.Parse("#2563EB"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#EF4444"), HardwareShellForm.PcEngine, false, false, "NEC PC Engine"),
+        NecConsoleSkin.CoreGrafxBlue => new("PC Engine CoreGrafx", SKColor.Parse("#2C323E"), SKColor.Parse("#161A22"), SKColor.Parse("#0EA5E9"), SKColor.Parse("#141821"), SKColor.Parse("#00B4D8"), SKColor.Parse("#475569"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#00E5FF"), HardwareShellForm.CoreGrafx, false, false, "CoreGrafx"),
+        NecConsoleSkin.CoreGrafx2Orange => new("PC Engine CoreGrafx II", SKColor.Parse("#383B44"), SKColor.Parse("#1C1E24"), SKColor.Parse("#F97316"), SKColor.Parse("#181920"), SKColor.Parse("#FB923C"), SKColor.Parse("#64748B"), SKColor.Parse("#FFF7ED"), SKColor.Parse("#F97316"), HardwareShellForm.CoreGrafx, false, false, "CoreGrafx II"),
+        NecConsoleSkin.TurboDuoPro => new("TurboDuo CD-ROM2", SKColor.Parse("#1F232C"), SKColor.Parse("#0D1016"), SKColor.Parse("#0284C7"), SKColor.Parse("#10141E"), SKColor.Parse("#38BDF8"), SKColor.Parse("#0F766E"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#22D3EE"), HardwareShellForm.TurboDuo, false, true, "NEC TurboDuo"),
+        NecConsoleSkin.PceDuoRx => new("PC Engine Duo-RX", SKColor.Parse("#E2E8F0"), SKColor.Parse("#94A3B8"), SKColor.Parse("#475569"), SKColor.Parse("#1A1F2B"), SKColor.Parse("#10B981"), SKColor.Parse("#2563EB"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#10B981"), HardwareShellForm.TurboDuo, false, true, "PC Engine Duo-RX"),
+        NecConsoleSkin.SuperGrafxCyber => new("NEC SuperGrafx", SKColor.Parse("#221E33"), SKColor.Parse("#100E1B"), SKColor.Parse("#7C3AED"), SKColor.Parse("#141221"), SKColor.Parse("#A855F7"), SKColor.Parse("#38BDF8"), SKColor.Parse("#F3E8FF"), SKColor.Parse("#A855F7"), HardwareShellForm.SuperGrafx, false, true, "NEC SUPERGRAFX"),
+        NecConsoleSkin.TurboExpressHandheld => new("NEC TurboExpress", SKColor.Parse("#272932"), SKColor.Parse("#121318"), SKColor.Parse("#4B5563"), SKColor.Parse("#14161D"), SKColor.Parse("#F59E0B"), SKColor.Parse("#EF4444"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#EF4444"), HardwareShellForm.TurboExpress, false, false, "NEC TurboExpress"),
+        NecConsoleSkin.PceGtCarbon => new("PC Engine GT Carbon", SKColor.Parse("#1E222A"), SKColor.Parse("#0B0D12"), SKColor.Parse("#64748B"), SKColor.Parse("#0F1117"), SKColor.Parse("#EF4444"), SKColor.Parse("#38BDF8"), SKColor.Parse("#F1F5F9"), SKColor.Parse("#EF4444"), HardwareShellForm.TurboExpress, true, true, "PC Engine GT"),
+        NecConsoleSkin.NecStormAurora => new("STORM GRAFX Aurora", SKColor.Parse("#0D1528"), SKColor.Parse("#050812"), SKColor.Parse("#00E5FF"), SKColor.Parse("#070B16"), SKColor.Parse("#00E5FF"), SKColor.Parse("#FF5500"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#00E5FF"), HardwareShellForm.StormAurora, false, false, "STORM GRAFX AURORA"),
+        NecConsoleSkin.PcfxTowerWhite => new("NEC PC-FX White", SKColor.Parse("#E8E6DE"), SKColor.Parse("#B8B4A8"), SKColor.Parse("#4F46E5"), SKColor.Parse("#1A1C26"), SKColor.Parse("#6366F1"), SKColor.Parse("#E11D48"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22C55E"), HardwareShellForm.Pcfx, false, false, "NEC PC-FX"),
+        NecConsoleSkin.PcfxDarkEdition => new("NEC PC-FX Dark", SKColor.Parse("#212333"), SKColor.Parse("#0E1019"), SKColor.Parse("#6366F1"), SKColor.Parse("#11131E"), SKColor.Parse("#818CF8"), SKColor.Parse("#EC4899"), SKColor.Parse("#E0E7FF"), SKColor.Parse("#38BDF8"), HardwareShellForm.Pcfx, false, true, "NEC PC-FX GA"),
+        NecConsoleSkin.Pc6001Classic => new("NEC PC-6001 Classic", SKColor.Parse("#D8D0C0"), SKColor.Parse("#A49A86"), SKColor.Parse("#57534E"), SKColor.Parse("#17191C"), SKColor.Parse("#10B981"), SKColor.Parse("#78716C"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#22C55E"), HardwareShellForm.NecDesktopCrt, false, false, "NEC PC-6001"),
+        NecConsoleSkin.Pc6001Mk2 => new("NEC PC-6001mkII", SKColor.Parse("#C9C4BA"), SKColor.Parse("#8C877E"), SKColor.Parse("#44403C"), SKColor.Parse("#16181D"), SKColor.Parse("#34D399"), SKColor.Parse("#E11D48"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#10B981"), HardwareShellForm.NecDesktopCrt, false, false, "NEC PC-6001mkII"),
+        NecConsoleSkin.Pc6601Sr => new("NEC PC-6601SR", SKColor.Parse("#2B2F3A"), SKColor.Parse("#14171E"), SKColor.Parse("#14B8A6"), SKColor.Parse("#11151B"), SKColor.Parse("#2DD4BF"), SKColor.Parse("#64748B"), SKColor.Parse("#CCFBF1"), SKColor.Parse("#14B8A6"), HardwareShellForm.NecDesktopCrt, false, true, "NEC Mr.PC PC-6601SR"),
+        NecConsoleSkin.Pc8001Beige => new("NEC PC-8001 Beige", SKColor.Parse("#DDD5C5"), SKColor.Parse("#ADA492"), SKColor.Parse("#52525B"), SKColor.Parse("#18181B"), SKColor.Parse("#EC4899"), SKColor.Parse("#71717A"), SKColor.Parse("#FDF2F8"), SKColor.Parse("#22C55E"), HardwareShellForm.NecDesktopCrt, false, false, "NEC PC-8001"),
+        NecConsoleSkin.Pc8001Mk2 => new("NEC PC-8001mkII", SKColor.Parse("#D4CDC0"), SKColor.Parse("#9E9689"), SKColor.Parse("#3F3F46"), SKColor.Parse("#15161B"), SKColor.Parse("#F472B6"), SKColor.Parse("#2563EB"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22C55E"), HardwareShellForm.NecDesktopCrt, false, false, "NEC PC-8001mkII"),
+        NecConsoleSkin.Pc8801Mk2Sr => new("NEC PC-8801mkIISR", SKColor.Parse("#2E2C2A"), SKColor.Parse("#171615"), SKColor.Parse("#E11D48"), SKColor.Parse("#141316"), SKColor.Parse("#FB7185"), SKColor.Parse("#64748B"), SKColor.Parse("#FFF1F2"), SKColor.Parse("#EF4444"), HardwareShellForm.NecDesktopCrt, false, false, "NEC PC-8801mkIISR"),
+        NecConsoleSkin.Pc8801Ma2 => new("NEC PC-8801MA2", SKColor.Parse("#DCD8CE"), SKColor.Parse("#A7A297"), SKColor.Parse("#9F1239"), SKColor.Parse("#171519"), SKColor.Parse("#E11D48"), SKColor.Parse("#334155"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22C55E"), HardwareShellForm.NecDesktopCrt, false, false, "NEC PC-8801MA2"),
+        NecConsoleSkin.Pc9801Vm => new("NEC PC-9801VM", SKColor.Parse("#DFDDD4"), SKColor.Parse("#AAA79C"), SKColor.Parse("#475569"), SKColor.Parse("#181A20"), SKColor.Parse("#D97706"), SKColor.Parse("#2563EB"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22C55E"), HardwareShellForm.NecDesktopCrt, false, false, "NEC PC-9801VM"),
+        NecConsoleSkin.Pc9801AmberCrt => new("PC-98 Amber CRT", SKColor.Parse("#33291E"), SKColor.Parse("#18120B"), SKColor.Parse("#F59E0B"), SKColor.Parse("#140E07"), SKColor.Parse("#FBBF24"), SKColor.Parse("#92400E"), SKColor.Parse("#FEF3C7"), SKColor.Parse("#F59E0B"), HardwareShellForm.NecDesktopCrt, false, false, "NEC PC-9801 AMBER"),
+        NecConsoleSkin.Pc9801GreenCrt => new("PC-98 Green CRT", SKColor.Parse("#1F2B23"), SKColor.Parse("#0D1510"), SKColor.Parse("#22C55E"), SKColor.Parse("#0A120D"), SKColor.Parse("#4ADE80"), SKColor.Parse("#166534"), SKColor.Parse("#DCFCE7"), SKColor.Parse("#22C55E"), HardwareShellForm.NecDesktopCrt, false, false, "NEC PC-9801 GREEN"),
+        NecConsoleSkin.Pc9821Ra => new("NEC PC-9821Ra", SKColor.Parse("#E5E7EB"), SKColor.Parse("#9CA3AF"), SKColor.Parse("#2563EB"), SKColor.Parse("#151924"), SKColor.Parse("#3B82F6"), SKColor.Parse("#1D4ED8"), SKColor.Parse("#EFF6FF"), SKColor.Parse("#38BDF8"), HardwareShellForm.NecDesktopCrt, false, true, "NEC PC-9821Ra"),
+        NecConsoleSkin.TrinitronCrt => new("NEC Trinitron CRT", SKColor.Parse("#27292F"), SKColor.Parse("#121419"), SKColor.Parse("#525866"), SKColor.Parse("#0E1015"), SKColor.Parse("#38BDF8"), SKColor.Parse("#94A3B8"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#22C55E"), HardwareShellForm.TrinitronCrt, false, true, "MULTI-SYNC TRINITRON"),
+        _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#FF5500"), SKColor.Parse("#FF5500"), SKColors.White, SKColor.Parse("#FF5500"), HardwareShellForm.TurboGrafx16, false, false, "NEC"),
+    };
+
+    public static bool IsSkinNone(StormPlatform platform, GrafxAppSettings settings) =>
+        settings.GetSkinForPlatform(platform) == NecConsoleSkin.None;
+
+    public static bool ShouldHideSkinForScreen(StormPlatform platform, GrafxAppSettings settings)
+    {
+        if (IsSkinNone(platform, settings)) return true;
+        var sr = settings.GetOverlayProfileForPlatform(platform).ScreenRect;
+        if (sr == null) return false;
+        if (sr.ScreenPreset == 2) return true;
+        if (!sr.HideSkinInFullscreen) return false;
+        if (StormGrafxUiState.Instance.IsFullscreen) return true;
+        if (sr.UseCustom && (sr.WidthFraction >= 0.94f || sr.HeightFraction >= 0.92f)) return true;
+        return false;
+    }
+
+    public static ConsoleSkinPalette ResolvePalette(StormPlatform platform, GrafxAppSettings settings) =>
+        GetPalette(settings.GetSkinForPlatform(platform));
+
+    /// <summary>
+    /// Computes exact viewport rectangle inside container (width x height), honoring all 5 ScreenPresets:
+    /// 0 = Inside 3D Skin, 1 = Max Aspect Fit, 2 = Fullscreen 100% Stretch, 3 = Integer Pixel-Perfect, 4 = Free Custom.
+    /// </summary>
+    public static Rect ComputeScreenViewport(
+        double width,
+        double height,
+        int nativeW,
+        int nativeH,
+        StormPlatform platform,
+        GrafxAppSettings settings)
+    {
+        var overlay = settings.GetOverlayProfileForPlatform(platform);
+        var custom = overlay.ScreenRect;
+        bool rotated = custom != null && (custom.RotationDeg == 90 || custom.RotationDeg == 270);
+        double srcW = Math.Max(1, rotated ? nativeH : nativeW);
+        double srcH = Math.Max(1, rotated ? nativeW : nativeH);
+        double aspect = srcW / srcH;
+
+        int preset = custom?.ScreenPreset ?? 0;
+
+        if (custom != null && (custom.UseCustom || preset == 4))
+        {
+            double boxW = Math.Max(80, width * Math.Clamp(custom.WidthFraction, 0.25f, 1.0f));
+            double boxH = Math.Max(64, height * Math.Clamp(custom.HeightFraction, 0.20f, 1.0f));
+            double cDrawW, cDrawH;
+            if (settings.ScaleMode == GrafxScaleMode.StretchFill)
+            {
+                cDrawW = boxW;
+                cDrawH = boxH;
+            }
+            else if (settings.ScaleMode == GrafxScaleMode.IntegerPixelPerfect)
+            {
+                int k = Math.Max(1, (int)Math.Floor(Math.Min(boxW / srcW, boxH / srcH)));
+                cDrawW = Math.Min(boxW, srcW * k);
+                cDrawH = Math.Min(boxH, srcH * k);
+            }
+            else
+            {
+                FitAspect(boxW, boxH, aspect, out cDrawW, out cDrawH);
+            }
+            double cx = width * Math.Clamp(custom.CenterX, 0.10f, 0.90f);
+            double cy = height * Math.Clamp(custom.CenterY, 0.10f, 0.90f);
+            double left = Math.Clamp(cx - cDrawW * 0.5, 0, Math.Max(0, width - cDrawW));
+            double top = Math.Clamp(cy - cDrawH * 0.5, 0, Math.Max(0, height - cDrawH));
+            return new Rect(Math.Round(left), Math.Round(top), Math.Round(cDrawW), Math.Round(cDrawH));
+        }
+
+        if (preset == 2)
+        {
+            return new Rect(0, 0, Math.Round(width), Math.Round(height));
+        }
+
+        if (preset == 1)
+        {
+            FitAspect(width, height, aspect, out double mW, out double mH);
+            return new Rect(Math.Round((width - mW) * 0.5), Math.Round((height - mH) * 0.5), Math.Round(mW), Math.Round(mH));
+        }
+
+        if (preset == 3)
+        {
+            int k = Math.Max(1, (int)Math.Floor(Math.Min(width / srcW, height / srcH)));
+            double pW = Math.Min(width, srcW * k);
+            double pH = Math.Min(height, srcH * k);
+            return new Rect(Math.Round((width - pW) * 0.5), Math.Round((height - pH) * 0.5), Math.Round(pW), Math.Round(pH));
+        }
+
+        bool none = IsSkinNone(platform, settings);
+        double deckReserve = overlay.ShowControlsDeck ? Math.Clamp(height * 0.20, 76, 145) : 14;
+        double padX = none ? 14 : Math.Clamp(width * 0.08, 28, 120);
+        double padTop = none ? 12 : Math.Clamp(height * 0.055, 22, 54);
+        double padBottom = none ? (overlay.ShowControlsDeck ? deckReserve : 12) : Math.Max(deckReserve, 46);
+
+        double availW = Math.Max(80, width - padX * 2);
+        double availH = Math.Max(64, height - padTop - padBottom);
+
+        double drawW, drawH;
+        if (settings.ScaleMode == GrafxScaleMode.StretchFill && none)
+        {
+            drawW = availW;
+            drawH = availH;
+        }
+        else if (settings.ScaleMode == GrafxScaleMode.IntegerPixelPerfect)
+        {
+            int k = Math.Max(1, (int)Math.Floor(Math.Min(availW / srcW, availH / srcH)));
+            drawW = Math.Min(availW, srcW * k);
+            drawH = Math.Min(availH, srcH * k);
+        }
+        else
+        {
+            FitAspect(availW, availH, aspect, out drawW, out drawH);
+        }
+
+        double x = Math.Round((width - drawW) * 0.5);
+        double y = Math.Round(padTop + (availH - drawH) * 0.5);
+        return new Rect(x, y, Math.Round(drawW), Math.Round(drawH));
+    }
+
+    private static void FitAspect(double maxW, double maxH, double aspect, out double outW, out double outH)
+    {
+        if (maxW / maxH > aspect)
+        {
+            outH = maxH;
+            outW = outH * aspect;
+        }
+        else
+        {
+            outW = maxW;
+            outH = outW / aspect;
+        }
+    }
+
+    public static WriteableBitmap RenderChassisBitmap(
+        int width,
+        int height,
+        Rect screenRect,
+        StormPlatform platform,
+        ConsoleSkinPalette palette,
+        bool nightDimming)
+    {
+        int w = Math.Max(64, width);
+        int h = Math.Max(64, height);
+        var wb = new WriteableBitmap(new PixelSize(w, h), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+
+        using var locked = wb.Lock();
+        var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var surface = SKSurface.Create(info, locked.Address, locked.RowBytes);
+        var canvas = surface.Canvas;
+        canvas.Clear(SKColors.Transparent);
+
+        DrawChassis(canvas, w, h, screenRect, platform, palette, nightDimming, isPreview: false);
+        canvas.Flush();
+        return wb;
+    }
+
+    public static WriteableBitmap RenderPreviewBitmap(
+        int width,
+        int height,
+        StormPlatform platform,
+        ConsoleSkinPalette palette)
+    {
+        var wb = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+        using var locked = wb.Lock();
+        var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var surface = SKSurface.Create(info, locked.Address, locked.RowBytes);
+        var canvas = surface.Canvas;
+        canvas.Clear(SKColor.Parse("#0B0D16"));
+
+        bool isWide = palette.Form is HardwareShellForm.TurboGrafx16 or HardwareShellForm.TurboDuo or HardwareShellForm.NecDesktopCrt or HardwareShellForm.TrinitronCrt;
+        double padX = isWide ? width * 0.14 : width * 0.20;
+        double padY = height * 0.16;
+        var screenRect = new Rect(padX, padY, width - padX * 2, height - padY * 2.3);
+        DrawChassis(canvas, width, height, screenRect, platform, palette, nightDimming: false, isPreview: true);
+        canvas.Flush();
+        return wb;
+    }
+
+    private static void DrawChassis(
+        SKCanvas canvas,
+        int w,
+        int h,
+        Rect screenRect,
+        StormPlatform platform,
+        ConsoleSkinPalette p,
+        bool nightDimming,
+        bool isPreview)
+    {
+        if (p.DisplayName == "None")
+        {
+            if (isPreview)
+            {
+                using var nonePaint = new SKPaint { Color = SKColor.Parse("#334155"), Style = SKPaintStyle.Stroke, StrokeWidth = 2, IsAntialias = true };
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(12, 12, w - 12, h - 12), 10), nonePaint);
+                using var txtFont = new SKFont(SKTypeface.Default, 11.5f);
+                using var txtPaint = new SKPaint { Color = SKColor.Parse("#E2E8F0"), IsAntialias = true };
+                canvas.DrawText(GrafxLoc.T("SkinNoneUpper"), w * 0.5f, h * 0.54f, SKTextAlign.Center, txtFont, txtPaint);
+            }
+            return;
+        }
+
+        float sx = (float)screenRect.X;
+        float sy = (float)screenRect.Y;
+        float sw = (float)screenRect.Width;
+        float sh = (float)screenRect.Height;
+
+        float margin = isPreview ? 5f : 12f;
+        float bezelPadX = isPreview ? 10f : Math.Clamp(sw * 0.075f, 18f, 48f);
+        float bezelPadTop = isPreview ? 9f : Math.Clamp(sh * 0.07f, 14f, 34f);
+        float bezelPadBottom = isPreview ? 13f : Math.Clamp(sh * 0.105f, 22f, 44f);
+
+        float extraSide = p.Form switch
+        {
+            HardwareShellForm.TurboGrafx16 or HardwareShellForm.SuperGrafx => isPreview ? 11f : 34f,
+            HardwareShellForm.TurboDuo or HardwareShellForm.Pcfx => isPreview ? 10f : 32f,
+            HardwareShellForm.NecDesktopCrt or HardwareShellForm.TrinitronCrt => isPreview ? 9f : 28f,
+            _ => isPreview ? 7f : 22f,
+        };
+        float shellLeft = Math.Max(margin, sx - bezelPadX - extraSide);
+        float shellTop = Math.Max(margin, sy - bezelPadTop - (isPreview ? 5f : 16f));
+        float shellRight = Math.Min(w - margin, sx + sw + bezelPadX + extraSide);
+        float shellBottom = Math.Min(h - margin, sy + sh + bezelPadBottom + (isPreview ? 14f : 28f));
+
+        float rTL = p.Form switch
+        {
+            HardwareShellForm.TurboDuo => 22f,
+            HardwareShellForm.SuperGrafx => 10f,
+            HardwareShellForm.NecDesktopCrt or HardwareShellForm.TrinitronCrt => 12f,
+            _ => 16f,
+        };
+        float rTR = rTL;
+        float rBL = p.Form == HardwareShellForm.TurboExpress ? 20f : rTL;
+        float rBR = rBL;
+
+        var shellRect = new SKRect(shellLeft, shellTop, shellRight, shellBottom);
+        var shellRr = new SKRoundRect();
+        shellRr.SetRectRadii(shellRect, [new SKPoint(rTL, rTL), new SKPoint(rTR, rTR), new SKPoint(rBR, rBR), new SKPoint(rBL, rBL)]);
+
+        // 1. 3D Drop Shadow
+        using (var shadowPaint = new SKPaint
+        {
+            Color = new SKColor(0, 0, 0, 155),
+            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, isPreview ? 4f : 14f),
+            IsAntialias = true
+        })
+        {
+            var shRect = shellRect;
+            shRect.Offset(0, isPreview ? 2.5f : 8f);
+            var shRr = new SKRoundRect();
+            shRr.SetRectRadii(shRect, [new SKPoint(rTL, rTL), new SKPoint(rTR, rTR), new SKPoint(rBR, rBR), new SKPoint(rBL, rBL)]);
+            canvas.DrawRoundRect(shRr, shadowPaint);
+        }
+
+        // 2. Main 3D Shell Body
+        using (var bodyPaint = new SKPaint
+        {
+            IsAntialias = true,
+            Shader = SKShader.CreateLinearGradient(
+                new SKPoint(shellLeft, shellTop),
+                new SKPoint(shellRight, shellBottom),
+                p.IsMetallic ? new SKColor[] { p.BodyTop, MixColor(p.BodyTop, SKColors.White, 0.20f), p.BodyBottom } : new SKColor[] { p.BodyTop, p.BodyBottom },
+                null,
+                SKShaderTileMode.Clamp)
+        })
+        {
+            canvas.DrawRoundRect(shellRr, bodyPaint);
+        }
+
+        // 3. Optional Translucent HuC6280 / PCB Internals (e.g. PC Engine GT Carbon)
+        if (p.IsTranslucent)
+        {
+            canvas.Save();
+            canvas.ClipRoundRect(shellRr, SKClipOperation.Intersect, true);
+            using var pcbFill = new SKPaint { Color = new SKColor(16, 78, 56, 65), IsAntialias = true };
+            canvas.DrawRect(new SKRect(shellLeft + 6, shellTop + 6, shellRight - 6, shellBottom - 6), pcbFill);
+
+            using var tracePaint = new SKPaint { Color = new SKColor(235, 198, 92, 80), Style = SKPaintStyle.Stroke, StrokeWidth = isPreview ? 0.9f : 1.5f, IsAntialias = true };
+            float step = isPreview ? 12f : 24f;
+            for (float tx = shellLeft + 10; tx < shellRight - 10; tx += step)
+            {
+                canvas.DrawLine(tx, shellTop + 5, tx + 6, shellTop + (isPreview ? 13 : 24), tracePaint);
+                canvas.DrawCircle(tx + 6, shellTop + (isPreview ? 13 : 24), isPreview ? 1.2f : 2.2f, tracePaint);
+            }
+            using var chipPaint = new SKPaint { Color = new SKColor(15, 18, 24, 100), IsAntialias = true };
+            float chipSz = isPreview ? 11f : 24f;
+            canvas.DrawRoundRect(new SKRoundRect(new SKRect(shellLeft + 10, shellBottom - chipSz - 6, shellLeft + 10 + chipSz, shellBottom - 6), 2f), chipPaint);
+            canvas.Restore();
+        }
+
+        // 4. Authentic NEC Form-Factor Hardware Accents
+        DrawNecHardwareAccents(canvas, shellRect, p, isPreview);
+
+        // 5. Outer 3D Bevel Rim
+        using (var rimPaint = new SKPaint
+        {
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = p.IsNeon ? 2.2f : 1.5f,
+            IsAntialias = true,
+            Color = p.IsNeon ? p.AccentColor : new SKColor(255, 255, 255, 110)
+        })
+        {
+            var inset = shellRect;
+            inset.Inflate(-1.5f, -1.5f);
+            var inRr = new SKRoundRect();
+            inRr.SetRectRadii(inset, [new SKPoint(rTL - 1, rTL - 1), new SKPoint(rTR - 1, rTR - 1), new SKPoint(rBR - 1, rBR - 1), new SKPoint(rBL - 1, rBL - 1)]);
+            canvas.DrawRoundRect(inRr, rimPaint);
+        }
+
+        // 6. Recessed Screen Bezel
+        var bezelRect = new SKRect(sx - bezelPadX, sy - bezelPadTop, sx + sw + bezelPadX, sy + sh + bezelPadBottom);
+        var bezelRr = new SKRoundRect(bezelRect, 11f, 11f);
+        using (var bezelPaint = new SKPaint { Color = p.BezelInner, IsAntialias = true })
+        {
+            canvas.DrawRoundRect(bezelRr, bezelPaint);
+        }
+        using (var bezelRim = new SKPaint
+        {
+            Color = p.IsNeon ? p.AccentColor : p.BezelOuter,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = p.IsNeon || p.IsComputerCrt ? 2.0f : 1.5f,
+            IsAntialias = true
+        })
+        {
+            canvas.DrawRoundRect(bezelRr, bezelRim);
+        }
+
+        // 7. Power / Drive Activity LED
+        float ledX = bezelRect.Left + (isPreview ? 6f : 14f);
+        float ledY = bezelRect.Top + bezelRect.Height * 0.34f;
+        SKColor ledCol = nightDimming ? p.PowerLedColor.WithAlpha(110) : p.PowerLedColor;
+
+        using (var glowPaint = new SKPaint
+        {
+            Color = ledCol.WithAlpha(nightDimming ? (byte)55 : (byte)165),
+            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, isPreview ? 2.5f : 6.5f),
+            IsAntialias = true
+        })
+        {
+            canvas.DrawCircle(ledX, ledY, isPreview ? 3.2f : 6.5f, glowPaint);
+        }
+        using (var ledCore = new SKPaint { Color = ledCol, IsAntialias = true })
+        {
+            canvas.DrawCircle(ledX, ledY, isPreview ? 1.6f : 3.1f, ledCore);
+        }
+        if (p.Form is HardwareShellForm.TurboDuo or HardwareShellForm.Pcfx or HardwareShellForm.NecDesktopCrt)
+        {
+            using var busyCore = new SKPaint { Color = p.AccentColor.WithAlpha(185), IsAntialias = true };
+            canvas.DrawCircle(ledX, ledY + (isPreview ? 5.5f : 11f), isPreview ? 1.3f : 2.5f, busyCore);
+        }
+
+        // 8. Authentic NEC Branding inside bottom bezel
+        float brandSize = isPreview ? 6.6f : Math.Clamp(bezelPadBottom * 0.42f, 10.5f, 15.5f);
+        float brandY = bezelRect.Bottom - (isPreview ? 3.5f : bezelPadBottom * 0.28f);
+        using (var brandTypeface = SKTypeface.FromFamilyName("Segoe UI", SKFontStyleWeight.Bold, SKFontStyleWidth.Normal, SKFontStyleSlant.Italic))
+        using (var brandFont = new SKFont(brandTypeface, brandSize))
+        using (var brandPaint = new SKPaint { Color = p.TextColor, IsAntialias = true })
+        {
+            canvas.DrawText(p.BrandTitle, bezelRect.MidX, brandY, SKTextAlign.Center, brandFont, brandPaint);
+        }
+
+        // 9. Recessed Viewport Cutout / Preview Screen Mockup
+        var lcdRect = new SKRect(sx, sy, sx + sw, sy + sh);
+        if (isPreview)
+        {
+            using var lcdFill = new SKPaint
+            {
+                Shader = SKShader.CreateLinearGradient(
+                    new SKPoint(lcdRect.Left, lcdRect.Top),
+                    new SKPoint(lcdRect.Right, lcdRect.Bottom),
+                    [MixColor(p.AccentColor, SKColor.Parse("#0F172A"), 0.72f), SKColor.Parse("#0B101E")],
+                    null,
+                    SKShaderTileMode.Clamp),
+                IsAntialias = true
+            };
+            canvas.DrawRect(lcdRect, lcdFill);
+            using var dotFont = new SKFont(SKTypeface.Default, 8.2f);
+            using var dotPaint = new SKPaint { Color = p.AccentColor, IsAntialias = true };
+            canvas.DrawText(GrafxRomRecord.GetPlatformShortLabel(platform), lcdRect.MidX, lcdRect.MidY + 3f, SKTextAlign.Center, dotFont, dotPaint);
+        }
+        else
+        {
+            using var lcdCutout = new SKPaint { Color = SKColor.Parse("#05060A"), IsAntialias = false };
+            canvas.DrawRect(lcdRect, lcdCutout);
+        }
+
+        // 10. Optional Night Dimming Veil
+        if (nightDimming && !isPreview)
+        {
+            using var dimPaint = new SKPaint { Color = new SKColor(4, 6, 12, 105), IsAntialias = true };
+            canvas.DrawRoundRect(shellRr, dimPaint);
+        }
+    }
+
+    private static void DrawNecHardwareAccents(SKCanvas canvas, SKRect shellRect, ConsoleSkinPalette p, bool isPreview)
+    {
+        float left = shellRect.Left;
+        float top = shellRect.Top;
+        float right = shellRect.Right;
+        float bottom = shellRect.Bottom;
+
+        switch (p.Form)
+        {
+            case HardwareShellForm.TurboGrafx16:
+            {
+                // Top molded HuCard cooling louvers & orange trim line
+                using var ribPaint = new SKPaint { Color = new SKColor(0, 0, 0, 110), StrokeWidth = isPreview ? 1.2f : 2.2f, IsAntialias = true };
+                float ribStep = isPreview ? 4.5f : 8f;
+                for (float x = left + 16; x < right - 16; x += ribStep)
+                {
+                    canvas.DrawLine(x, top + 3, x, top + (isPreview ? 7f : 14f), ribPaint);
+                }
+                using var stripe = new SKPaint { Color = p.AccentColor, StrokeWidth = isPreview ? 1.4f : 2.6f, IsAntialias = true };
+                canvas.DrawLine(left + 12, bottom - (isPreview ? 4f : 8f), right - 12, bottom - (isPreview ? 4f : 8f), stripe);
+                break;
+            }
+            case HardwareShellForm.PcEngine:
+            case HardwareShellForm.CoreGrafx:
+            {
+                // Recessed top HuCard slot bar + signature accent band
+                float slotW = (right - left) * 0.34f;
+                using var slotPaint = new SKPaint { Color = new SKColor(0, 0, 0, 120), IsAntialias = true };
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(shellRect.MidX - slotW * 0.5f, top + 2f, shellRect.MidX + slotW * 0.5f, top + (isPreview ? 5f : 9f)), 2f), slotPaint);
+                using var band = new SKPaint { Color = p.AccentColor.WithAlpha(200), StrokeWidth = isPreview ? 1.2f : 2.4f, IsAntialias = true };
+                canvas.DrawLine(left + 10, top + (isPreview ? 7f : 14f), left + (isPreview ? 26f : 56f), top + (isPreview ? 7f : 14f), band);
+                break;
+            }
+            case HardwareShellForm.TurboDuo:
+            {
+                // CD-ROM2 circular lid silhouette + twin laser trim arcs
+                using var ringPaint = new SKPaint { Color = p.AccentColor.WithAlpha(95), Style = SKPaintStyle.Stroke, StrokeWidth = isPreview ? 1.2f : 2.2f, IsAntialias = true };
+                float r = isPreview ? 10f : 22f;
+                canvas.DrawCircle(right - r - (isPreview ? 6f : 14f), bottom - r - (isPreview ? 4f : 10f), r, ringPaint);
+                break;
+            }
+            case HardwareShellForm.SuperGrafx:
+            {
+                // Twin VDP angular cyber fin vents
+                using var finPaint = new SKPaint { Color = p.AccentColor.WithAlpha(160), StrokeWidth = isPreview ? 1.2f : 2.2f, IsAntialias = true };
+                float y0 = top + (isPreview ? 8f : 18f);
+                for (int i = 0; i < 3; i++)
+                {
+                    float y = y0 + i * (isPreview ? 4f : 8f);
+                    canvas.DrawLine(left + 4, y, left + (isPreview ? 10f : 22f), y - 2f, finPaint);
+                    canvas.DrawLine(right - 4, y, right - (isPreview ? 10f : 22f), y - 2f, finPaint);
+                }
+                break;
+            }
+            case HardwareShellForm.TurboExpress:
+            {
+                // Diagonal speaker grille & TV tuner/volume dial ridge
+                using var spPaint = new SKPaint { Color = new SKColor(0, 0, 0, 150), StrokeWidth = isPreview ? 1.4f : 2.6f, StrokeCap = SKStrokeCap.Round, IsAntialias = true };
+                float spX = right - (isPreview ? 22f : 48f);
+                float spY = bottom - (isPreview ? 9f : 20f);
+                for (int i = 0; i < 5; i++)
+                {
+                    float ox = i * (isPreview ? 3.5f : 6.8f);
+                    canvas.DrawLine(spX + ox, spY, spX + ox + (isPreview ? 2.5f : 5f), spY + (isPreview ? 5f : 10f), spPaint);
+                }
+                break;
+            }
+            case HardwareShellForm.Pcfx:
+            {
+                // Tower louvers + vertical disc slot bar on right edge
+                using var slot = new SKPaint { Color = p.AccentColor.WithAlpha(185), IsAntialias = true };
+                float sw = isPreview ? 3f : 6f;
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(right - sw - (isPreview ? 4f : 10f), top + 14f, right - (isPreview ? 4f : 10f), bottom - 14f), 2f), slot);
+                break;
+            }
+            case HardwareShellForm.NecDesktopCrt:
+            {
+                // 5.25"/3.5" Floppy drive bay slit at bottom-right + monitor grille lines at top
+                float fddW = isPreview ? 24f : 56f;
+                float fddH = isPreview ? 3.5f : 6.5f;
+                float fddX = right - fddW - (isPreview ? 8f : 18f);
+                float fddY = bottom - fddH - (isPreview ? 4f : 9f);
+                using var fddPaint = new SKPaint { Color = new SKColor(15, 18, 24, 180), IsAntialias = true };
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(fddX, fddY, fddX + fddW, fddY + fddH), 1.5f), fddPaint);
+                using var latchPaint = new SKPaint { Color = p.AccentColor, IsAntialias = true };
+                canvas.DrawRect(new SKRect(fddX + fddW * 0.42f, fddY - 1f, fddX + fddW * 0.58f, fddY + fddH + 1f), latchPaint);
+                break;
+            }
+            case HardwareShellForm.TrinitronCrt:
+            {
+                // PVM tally bars and rack ears
+                using var earPaint = new SKPaint { Color = p.SecondaryTrim.WithAlpha(160), IsAntialias = true };
+                float earW = isPreview ? 4f : 9f;
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(left + 3, top + 16, left + 3 + earW, bottom - 16), 2f), earPaint);
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(right - 3 - earW, top + 16, right - 3, bottom - 16), 2f), earPaint);
+                break;
+            }
+            case HardwareShellForm.StormAurora:
+            {
+                // Turbine neon corner brackets
+                using var neonPaint = new SKPaint { Color = p.AccentColor, StrokeWidth = isPreview ? 1.8f : 3.2f, IsAntialias = true };
+                float cl = isPreview ? 10f : 22f;
+                canvas.DrawLine(left + 4, top + 4, left + 4 + cl, top + 4, neonPaint);
+                canvas.DrawLine(left + 4, top + 4, left + 4, top + 4 + cl, neonPaint);
+                canvas.DrawLine(right - 4 - cl, top + 4, right - 4, top + 4, neonPaint);
+                canvas.DrawLine(right - 4, top + 4, right - 4, top + 4 + cl, neonPaint);
+                break;
+            }
+        }
+    }
+
+    private static SKColor MixColor(SKColor a, SKColor b, float t) => new(
+        (byte)(a.Red + (b.Red - a.Red) * t),
+        (byte)(a.Green + (b.Green - a.Green) * t),
+        (byte)(a.Blue + (b.Blue - a.Blue) * t),
+        a.Alpha);
+}

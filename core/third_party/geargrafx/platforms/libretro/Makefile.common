@@ -1,0 +1,53 @@
+SOURCES_C   :=  $(DEPS_DIR)/miniz/miniz.c \
+                $(DEPS_DIR)/libchdr/src/libchdr_bitstream.c \
+                $(DEPS_DIR)/libchdr/src/libchdr_cdrom.c \
+                $(DEPS_DIR)/libchdr/src/libchdr_chd.c \
+                $(DEPS_DIR)/libchdr/src/libchdr_flac.c \
+                $(DEPS_DIR)/libchdr/src/libchdr_huffman.c \
+                $(DEPS_DIR)/lzma/src/LzFind.c \
+                $(DEPS_DIR)/lzma/src/LzmaEnc.c \
+                $(DEPS_DIR)/lzma/src/LzmaDec.c \
+                $(DEPS_DIR)/lzma/src/CpuArch.c \
+                $(DEPS_DIR)/minivorbis/minivorbis.c \
+
+SOURCES_CXX :=  $(DEPS_DIR)/qon/qon.cpp \
+                $(CORE_DIR)/libretro.cpp \
+                $(CORE_DIR)/libretro_vfs_file.cpp \
+                $(SOURCE_DIR)/geargrafx_core.cpp \
+                $(SOURCE_DIR)/adpcm.cpp \
+                $(SOURCE_DIR)/audio.cpp \
+                $(SOURCE_DIR)/arcade_card_mapper.cpp \
+                $(SOURCE_DIR)/cdrom_audio.cpp \
+                $(SOURCE_DIR)/cdrom_chd_file_adapter.cpp \
+                $(SOURCE_DIR)/cdrom_chd_image.cpp \
+                $(SOURCE_DIR)/cdrom_cuebin_image.cpp \
+                $(SOURCE_DIR)/cdrom_mmi_image.cpp \
+                $(SOURCE_DIR)/media_file.cpp \
+                $(SOURCE_DIR)/media_file_libretro.cpp \
+                $(SOURCE_DIR)/media_file_native.cpp \
+                $(SOURCE_DIR)/media_file_slice.cpp \
+                $(SOURCE_DIR)/mmi_archive.cpp \
+                $(SOURCE_DIR)/ogg_vorbis_decoder.cpp \
+                $(SOURCE_DIR)/cdrom_image.cpp \
+                $(SOURCE_DIR)/cdrom_media.cpp \
+                $(SOURCE_DIR)/cdrom.cpp \
+                $(SOURCE_DIR)/huc6202.cpp \
+                $(SOURCE_DIR)/huc6260.cpp \
+                $(SOURCE_DIR)/huc6270.cpp \
+                $(SOURCE_DIR)/huc6280.cpp \
+                $(SOURCE_DIR)/huc6280_functors.cpp \
+                $(SOURCE_DIR)/huc6280_opcodes.cpp \
+                $(SOURCE_DIR)/huc6280_psg.cpp \
+                $(SOURCE_DIR)/input.cpp \
+                $(SOURCE_DIR)/laseractive.cpp \
+                $(SOURCE_DIR)/load_detector.cpp \
+                $(SOURCE_DIR)/mapper.cpp \
+                $(SOURCE_DIR)/mb128.cpp \
+                $(SOURCE_DIR)/media.cpp \
+                $(SOURCE_DIR)/memory.cpp \
+                $(SOURCE_DIR)/scsi_controller.cpp \
+                $(SOURCE_DIR)/sf2_mapper.cpp \
+                $(SOURCE_DIR)/trace_logger.cpp \
+                $(SOURCE_DIR)/profiler.cpp \
+                $(SOURCE_DIR)/turbolink.cpp \
+                $(SOURCE_DIR)/vgm_recorder.cpp

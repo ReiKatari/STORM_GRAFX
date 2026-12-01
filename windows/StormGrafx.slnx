@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Storm.AuroraFluid.Kit/Storm.AuroraFluid.Kit.csproj" />
+    <Project Path="src/StormGrafx.Core/StormGrafx.Core.csproj" />
+    <Project Path="src/StormGrafx.UI/StormGrafx.UI.csproj" />
+    <Project Path="src/StormGrafx.Desktop/StormGrafx.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/installer/">
+    <Project Path="installer/StormGrafx.Installer.csproj" />
+  </Folder>
+</Solution>

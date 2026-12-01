@@ -1,0 +1,22 @@
+Mozilla Public License Version 2.0
+==================================
+
+Copyright (c) 2026 STORM TEAM (https://stormgamesworld.ru / https://github.com/ReiKatari/STORM_GRAFX)
+
+This Source Code Form is subject to the terms of the Mozilla Public License, Version 2.0.
+If a copy of the MPL was not distributed with this file, You can obtain one at
+https://mozilla.org/MPL/2.0/.
+
+Third-Party Components and Notices:
+- Geargrafx (https://github.com/drhelius/Geargrafx): GNU General Public License Version 3.0 (GPL-3.0)
+- Beetle PCE / Mednafen (https://github.com/libretro/beetle-pce-libretro): GNU General Public License Version 2.0 (GPL-2.0)
+- Beetle PC-FX / Mednafen (https://github.com/libretro/beetle-pcfx-libretro): GNU General Public License Version 2.0 (GPL-2.0)
+- PC6001VX (https://github.com/eighttails/PC6001VX): GNU Lesser General Public License Version 2.1 (LGPL-2.1)
+- QUASI88 (https://github.com/libretro/quasi88-libretro): BSD-3-Clause License
+- Neko Project II kai / NP2kai (https://github.com/AZO234/NP2kai): MIT / BSD-style Licenses
+- rcheevos (https://github.com/RetroAchievements/rcheevos): MIT License
+- librashader (https://github.com/SnowflakePowered/librashader): MPL-2.0 / MIT / GPL-3.0
+- Google Oboe (https://github.com/google/oboe): Apache License 2.0
+- libchdr, zstd, LZMA SDK, miniz, minivorbis, zlib: BSD-3-Clause / GPL-2.0 / Public Domain / Unlicense / zlib License
+- Avalonia UI & SkiaSharp: MIT License
+- STORM Watermelon / AuroraFluid UI, STORM Compiler & STORM GRAFX original code: MPL-2.0

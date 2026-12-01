@@ -1,0 +1,424 @@
+#ifndef STORM_GRAFX_CORE_H
+#define STORM_GRAFX_CORE_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#if defined(_WIN32)
+  #if defined(STORM_GRAFX_STATIC)
+    #define STORM_GRAFX_API
+  #elif defined(STORM_GRAFX_EXPORTS)
+    #define STORM_GRAFX_API __declspec(dllexport)
+  #else
+    #define STORM_GRAFX_API __declspec(dllimport)
+  #endif
+#else
+  #define STORM_GRAFX_API __attribute__((visibility("default")))
+#endif
+
+#define STORM_GRAFX_VERSION_STRING "1.0.0"
+
+/* Structured error codes */
+#define STORM_OK                   0
+#define STORM_ERR_INVALID_ARG     (-1)
+#define STORM_ERR_LOAD_FAILED     (-2)
+#define STORM_ERR_NOT_LOADED      (-3)
+#define STORM_ERR_BIOS_MISSING    (-10)
+#define STORM_ERR_HARDCORE_BLOCKED (-11)
+
+/* Gamepad key bitmask (NEC 2-button / 6-button Avenue Pad / PC-FX FX-PAD) */
+enum {
+    STORM_KEY_UP       = 1u << 0,
+    STORM_KEY_DOWN     = 1u << 1,
+    STORM_KEY_LEFT     = 1u << 2,
+    STORM_KEY_RIGHT    = 1u << 3,
+    STORM_KEY_I        = 1u << 4,
+    STORM_KEY_II       = 1u << 5,
+    STORM_KEY_III      = 1u << 6,
+    STORM_KEY_IV       = 1u << 7,
+    STORM_KEY_V        = 1u << 8,
+    STORM_KEY_VI       = 1u << 9,
+    STORM_KEY_RUN      = 1u << 10,
+    STORM_KEY_SELECT   = 1u << 11,
+    STORM_KEY_MODE_A   = 1u << 12,
+    STORM_KEY_MODE_B   = 1u << 13,
+    STORM_KEY_TURBO_I  = 1u << 14,
+    STORM_KEY_TURBO_II = 1u << 15,
+};
+
+/* All 11 supported NEC platforms */
+enum {
+    STORM_PLATFORM_NONE         = 0,
+    STORM_PLATFORM_TG16         = 1,  /* NEC TurboGrafx-16 / PC Engine */
+    STORM_PLATFORM_TGCD         = 2,  /* NEC TurboGrafx-CD / PC Engine CD-ROM2 */
+    STORM_PLATFORM_SGX          = 3,  /* NEC SuperGrafx */
+    STORM_PLATFORM_TURBOEXPRESS = 4,  /* NEC TurboExpress / PC Engine GT */
+    STORM_PLATFORM_PCFX         = 5,  /* NEC PC-FX */
+    STORM_PLATFORM_PC6001       = 6,  /* NEC PC-6001 / mkII / mkIISR */
+    STORM_PLATFORM_PC6601       = 7,  /* NEC PC-6601 / 6601SR */
+    STORM_PLATFORM_PC8001       = 8,  /* NEC PC-8001 / mkII */
+    STORM_PLATFORM_PC8801       = 9,  /* NEC PC-8801 / mkIISR / VA */
+    STORM_PLATFORM_PC9801       = 10, /* NEC PC-9801 */
+    STORM_PLATFORM_PC9821       = 11, /* NEC PC-9821 */
+};
+
+/* Core backend engines inside the unified STORM GRAFX core */
+enum {
+    STORM_CORE_AUTO        = 0,
+    STORM_CORE_GEARGRAFX   = 1, /* Cycle-accurate HuC6280/HuC6270/HuC6202 (TG-16/CD/SGX/TE) */
+    STORM_CORE_BEETLE_PCE  = 2, /* Mednafen Beetle PCE (TG-16/CD/SGX/TE) */
+    STORM_CORE_BEETLE_PCFX = 3, /* Mednafen Beetle PC-FX (V810 + KING + RAINBOW) */
+    STORM_CORE_PC6001VX    = 4, /* PC6001VX (PC-6001 / PC-6601) */
+    STORM_CORE_QUASI88     = 5, /* QUASI88 (PC-8001 / PC-8801) */
+    STORM_CORE_NP2KAI      = 6, /* Neko Project II Kai (PC-9801 / PC-9821) */
+};
+
+/* STORM Compiler optimization modes (aligned with STORM DS / STORM 3DS) */
+enum {
+    STORM_COMPILER_INTERPRETER = 0,
+    STORM_COMPILER_BALANCED    = 1,
+    STORM_COMPILER_TURBO       = 2,
+    STORM_COMPILER_MAX         = 3, /* Default: FastDispatch + SuperBlock/JIT + IdleSkip */
+};
+
+/* Pixel output formats for storm_grafx_copy_frame */
+enum {
+    STORM_PIXEL_FORMAT_RGBA8888 = 0,
+    STORM_PIXEL_FORMAT_BGRA8888 = 1,
+};
+
+/* NEC Display Color Profiles */
+enum {
+    STORM_COLOR_CORRECTION_DISABLED          = 0,
+    STORM_COLOR_CORRECTION_PCE_RGB           = 1,
+    STORM_COLOR_CORRECTION_TG16_COMPOSITE    = 2,
+    STORM_COLOR_CORRECTION_TURBOEXPRESS_LCD  = 3,
+    STORM_COLOR_CORRECTION_PC98_CRT          = 4,
+    STORM_COLOR_CORRECTION_PC6001_GREEN      = 5,
+    STORM_COLOR_CORRECTION_MODERN_BOOST      = 6,
+};
+
+/* Video filter modes */
+enum {
+    STORM_VIDEO_FILTER_NEAREST        = 0,
+    STORM_VIDEO_FILTER_BILINEAR       = 1,
+    STORM_VIDEO_FILTER_CRT_SCANLINES  = 2,
+    STORM_VIDEO_FILTER_LCD_GRID       = 3,
+    STORM_VIDEO_FILTER_RGB_SUBPIXEL   = 4,
+    STORM_VIDEO_FILTER_XBRZ_LITE      = 5,
+    STORM_VIDEO_FILTER_SHARP_BILINEAR = 6,
+    STORM_VIDEO_FILTER_FSR1           = 7,
+    STORM_VIDEO_FILTER_FSR3           = 8,
+};
+
+/* Resolution upscale algorithms */
+enum {
+    STORM_UPSCALE_NONE      = 0,
+    STORM_UPSCALE_XBRZ      = 1,
+    STORM_UPSCALE_SCALE_EPX = 2,
+    STORM_UPSCALE_MMPX      = 3,
+    STORM_UPSCALE_LCD_HD    = 4,
+    STORM_UPSCALE_CRT_HD    = 5,
+};
+
+/* Audio high-pass & interpolation modes */
+enum {
+    STORM_AUDIO_HIGHPASS_OFF       = 0,
+    STORM_AUDIO_HIGHPASS_ACCURATE  = 1,
+    STORM_AUDIO_HIGHPASS_REMOVE_DC = 2,
+};
+
+enum {
+    STORM_AUDIO_INTERP_NEAREST = 0,
+    STORM_AUDIO_INTERP_LINEAR  = 1,
+    STORM_AUDIO_INTERP_HERMITE = 2,
+};
+
+/* Memory regions */
+enum {
+    STORM_MEM_CART_ROM   = 0,
+    STORM_MEM_CART_RAM   = 1,
+    STORM_MEM_WRAM       = 2,
+    STORM_MEM_VRAM       = 3,
+    STORM_MEM_IO         = 4,
+    STORM_MEM_SYSTEM_BUS = 5,
+};
+
+/* RAM Cheat Finder operators */
+enum {
+    STORM_SEARCH_EQ        = 0,
+    STORM_SEARCH_NEQ       = 1,
+    STORM_SEARCH_GT        = 2,
+    STORM_SEARCH_LT        = 3,
+    STORM_SEARCH_CHANGED   = 4,
+    STORM_SEARCH_UNCHANGED = 5,
+    STORM_SEARCH_INCREASED = 6,
+    STORM_SEARCH_DECREASED = 7,
+};
+
+/* Device optimization profiles */
+enum {
+    STORM_OPT_LITE          = 0,
+    STORM_OPT_BALANCED      = 1,
+    STORM_OPT_PERFORMANCE   = 2,
+    STORM_OPT_HIGH_ACCURACY = 3,
+};
+
+/* Hardware capability flags */
+enum {
+    STORM_HW_CDROM      = 1u << 0,
+    STORM_HW_SUPERGRAFX = 1u << 1,
+    STORM_HW_SIX_BUTTON = 1u << 2,
+    STORM_HW_ARCADE_CARD= 1u << 3,
+    STORM_HW_KEYBOARD   = 1u << 4,
+    STORM_HW_MOUSE      = 1u << 5,
+    STORM_HW_FLOPPY     = 1u << 6,
+    STORM_HW_TAPE       = 1u << 7,
+    STORM_HW_BIOS_REQ   = 1u << 8,
+};
+
+/* RetroAchievements runtime events */
+enum {
+    STORM_RA_EVENT_NONE             = 0,
+    STORM_RA_EVENT_ACH_TRIGGERED    = 1,
+    STORM_RA_EVENT_ACH_PRIMED       = 2,
+    STORM_RA_EVENT_ACH_UNPRIMED     = 3,
+    STORM_RA_EVENT_ACH_MEASURED     = 4,
+    STORM_RA_EVENT_LBOARD_STARTED   = 5,
+    STORM_RA_EVENT_LBOARD_UPDATED   = 6,
+    STORM_RA_EVENT_LBOARD_CANCELED  = 7,
+    STORM_RA_EVENT_LBOARD_TRIGGERED = 8,
+    STORM_RA_EVENT_ACH_RESET        = 9,
+};
+
+/* Unified NEC virtual scancodes (for PC-6001 / PC-6601 / PC-8001 / PC-8801 / PC-9801 / PC-9821) */
+enum {
+    STORM_NEC_KEY_NONE = 0,
+    STORM_NEC_KEY_ESC = 1,
+    STORM_NEC_KEY_RETURN = 2,
+    STORM_NEC_KEY_SPACE = 3,
+    STORM_NEC_KEY_BACKSPACE = 4,
+    STORM_NEC_KEY_TAB = 5,
+    STORM_NEC_KEY_SHIFT = 6,
+    STORM_NEC_KEY_CTRL = 7,
+    STORM_NEC_KEY_GRAPH = 8,
+    STORM_NEC_KEY_STOP = 9,
+    STORM_NEC_KEY_HELP = 10,
+    STORM_NEC_KEY_KANA = 11,
+    STORM_NEC_KEY_UP = 12,
+    STORM_NEC_KEY_DOWN = 13,
+    STORM_NEC_KEY_LEFT = 14,
+    STORM_NEC_KEY_RIGHT = 15,
+    STORM_NEC_KEY_F1 = 20,
+    STORM_NEC_KEY_F2 = 21,
+    STORM_NEC_KEY_F3 = 22,
+    STORM_NEC_KEY_F4 = 23,
+    STORM_NEC_KEY_F5 = 24,
+    STORM_NEC_KEY_F6 = 25,
+    STORM_NEC_KEY_F7 = 26,
+    STORM_NEC_KEY_F8 = 27,
+    STORM_NEC_KEY_F9 = 28,
+    STORM_NEC_KEY_F10 = 29,
+    /* ASCII 0x20..0x7E map directly via (0x100 + ascii) */
+    STORM_NEC_KEY_ASCII_BASE = 0x100,
+};
+
+typedef struct StormGrafxContext StormGrafxContext;
+
+typedef struct StormGrafxRomInfo {
+    int      platform;
+    char     title[64];
+    char     game_code[24];
+    char     maker[16];
+    char     region[16];
+    uint32_t crc32;
+    char     md5[33];
+    uint64_t rom_size;
+    uint32_t hw_flags;
+    char     active_core[32];
+} StormGrafxRomInfo;
+
+typedef struct StormGrafxAudioConfig {
+    int   highpass_mode;
+    int   interp_mode;
+    float master_volume;
+    int   dynamic_rate_control;
+    float drc_max_skew;
+    int   target_sample_rate; /* default 48000 */
+} StormGrafxAudioConfig;
+
+typedef struct StormCompilerStats {
+    uint64_t compiled_blocks;
+    uint64_t cache_hits;
+    uint64_t cache_misses;
+    double   fast_dispatch_hit_rate;
+    uint64_t idle_skips;
+    uint64_t native_jit_blocks;
+    uint64_t smc_invalidations;
+    uint64_t cache_used_bytes;
+    int      active_mode;
+    int      native_jit_active;
+    char     backend_name[64];
+} StormCompilerStats;
+
+typedef struct StormGrafxConfig {
+    int      preferred_core_pce;       /* GEARGRAFX (1) or BEETLE_PCE (2) for TG16/CD/SGX/TE */
+    int      preferred_platform_hint;  /* Optional explicit platform override (0 = auto) */
+    int      enable_storm_compiler;    /* 1 = enabled (default) */
+    int      storm_compiler_mode;      /* 0..3 (default 3 = STORM_COMPILER_MAX) */
+    int      storm_compiler_cache_mb;  /* 64..256 (default 128/256) */
+    int      six_button_pad;           /* 0 = 2-btn, 1 = 6-btn Avenue Pad / FX-PAD */
+    int      arcade_card_enabled;      /* 1 = enabled */
+    int      color_correction_mode;    /* STORM_COLOR_CORRECTION_* */
+    int      lcd_ghosting;             /* 0..100 (for TurboExpress) */
+    int      video_filter;             /* STORM_VIDEO_FILTER_* */
+    int      audio_highpass_mode;      /* 0..2 */
+    int      audio_interp_mode;        /* 0..2 */
+    float    master_volume;            /* 0.0..2.0 */
+    int      run_ahead_frames;         /* 0..2 */
+    int      rewind_enabled;           /* 0 or 1 */
+    int      rewind_buffer_mb;         /* default 16 */
+    int      rewind_interval;          /* default 1 */
+    int      dynamic_rate_control;     /* 1 = enabled */
+    float    drc_max_skew;             /* default 0.015 */
+    int      pc88_model;               /* 0=V2 (8MHz), 1=V1H, 2=V1S, 3=N-BASIC */
+    int      pc98_cpu_clock_mhz;       /* 0=auto, else e.g. 66/100 */
+    char     bios_dir[512];            /* Root BIOS directory containing system BIOS files */
+    char     save_dir[512];            /* Save directory for BRAM/SRAM/memory cards */
+} StormGrafxConfig;
+
+typedef struct StormGrafxRaEvent {
+    int      type;
+    uint32_t id;
+    int32_t  value;
+    int32_t  target;
+    char     formatted[64];
+} StormGrafxRaEvent;
+
+/* Lifecycle */
+STORM_GRAFX_API const char* storm_grafx_version(void);
+STORM_GRAFX_API StormGrafxContext* storm_grafx_create(void);
+STORM_GRAFX_API void storm_grafx_destroy(StormGrafxContext* ctx);
+STORM_GRAFX_API void storm_grafx_reset(StormGrafxContext* ctx);
+
+/* Configuration */
+STORM_GRAFX_API void storm_grafx_get_default_config(StormGrafxConfig* out_cfg);
+STORM_GRAFX_API int storm_grafx_set_config(StormGrafxContext* ctx, const StormGrafxConfig* cfg);
+STORM_GRAFX_API int storm_grafx_set_audio_config(StormGrafxContext* ctx, const StormGrafxAudioConfig* cfg);
+
+/* BIOS verification & reporting */
+STORM_GRAFX_API int storm_grafx_check_bios(int platform, const char* bios_dir, char* out_report_json, int cap);
+STORM_GRAFX_API int storm_grafx_get_last_error(const StormGrafxContext* ctx, char* out_msg, int cap);
+
+/* ROM / Media loading & inspection */
+STORM_GRAFX_API int storm_grafx_load_rom_file(StormGrafxContext* ctx, const char* rom_path);
+STORM_GRAFX_API int storm_grafx_load_rom_buffer(StormGrafxContext* ctx, const void* data, size_t size, const char* virtual_name);
+STORM_GRAFX_API void storm_grafx_unload_rom(StormGrafxContext* ctx);
+STORM_GRAFX_API int storm_grafx_inspect_rom_file(const char* rom_path, int platform_hint, StormGrafxRomInfo* out_info);
+STORM_GRAFX_API int storm_grafx_inspect_rom_buffer(const void* data, size_t size, const char* virtual_name, int platform_hint, StormGrafxRomInfo* out_info);
+STORM_GRAFX_API int storm_grafx_get_rom_info(const StormGrafxContext* ctx, StormGrafxRomInfo* out_info);
+STORM_GRAFX_API int storm_grafx_swap_media(StormGrafxContext* ctx, int slot, const char* path);
+
+/* IPS/UPS/BPS soft patching */
+STORM_GRAFX_API int storm_grafx_apply_patch_file(StormGrafxContext* ctx, const char* patch_path);
+STORM_GRAFX_API int storm_grafx_apply_patch_buffer(const void* rom_data, size_t rom_size,
+                                                   const void* patch_data, size_t patch_size,
+                                                   uint8_t** out_patched, size_t* out_size);
+STORM_GRAFX_API void storm_grafx_free_buffer(void* ptr);
+
+/* Execution & Input (Gamepad, NEC Keyboard, NEC Mouse) */
+STORM_GRAFX_API void storm_grafx_set_keys(StormGrafxContext* ctx, uint32_t mask);
+STORM_GRAFX_API void storm_grafx_set_keys_port(StormGrafxContext* ctx, int port, uint32_t mask);
+STORM_GRAFX_API void storm_grafx_send_key(StormGrafxContext* ctx, int nec_scancode, int pressed);
+STORM_GRAFX_API void storm_grafx_send_mouse(StormGrafxContext* ctx, int dx, int dy, uint32_t buttons_mask);
+STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx);
+STORM_GRAFX_API void storm_grafx_set_fast_forward(StormGrafxContext* ctx, float mult);
+
+/* STORM Compiler telemetry */
+STORM_GRAFX_API int storm_grafx_get_compiler_stats(const StormGrafxContext* ctx, StormCompilerStats* out_stats);
+
+/* Video */
+STORM_GRAFX_API int storm_grafx_get_video_info(const StormGrafxContext* ctx, int* out_w, int* out_h, float* out_fps);
+STORM_GRAFX_API int storm_grafx_copy_frame(StormGrafxContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format);
+STORM_GRAFX_API int storm_grafx_get_raw_frame_rgba(const StormGrafxContext* ctx, const uint32_t** out_ptr, int* out_w, int* out_h);
+
+/* Audio */
+STORM_GRAFX_API int storm_grafx_read_audio(StormGrafxContext* ctx, int16_t* dst_interleaved, int max_frames);
+STORM_GRAFX_API void storm_grafx_set_audio_buffer_level(StormGrafxContext* ctx, float fill_ratio);
+
+/* Savestates & BRAM/SRAM */
+STORM_GRAFX_API int storm_grafx_save_state_file(StormGrafxContext* ctx, const char* path);
+STORM_GRAFX_API int storm_grafx_load_state_file(StormGrafxContext* ctx, const char* path);
+STORM_GRAFX_API int storm_grafx_save_state_buffer(StormGrafxContext* ctx, void* dst, size_t capacity, size_t* out_size);
+STORM_GRAFX_API int storm_grafx_load_state_buffer(StormGrafxContext* ctx, const void* src, size_t size);
+STORM_GRAFX_API int storm_grafx_save_sram_file(StormGrafxContext* ctx, const char* path);
+STORM_GRAFX_API int storm_grafx_load_sram_file(StormGrafxContext* ctx, const char* path);
+STORM_GRAFX_API int storm_grafx_is_sram_dirty(const StormGrafxContext* ctx);
+
+/* Rewind */
+STORM_GRAFX_API int storm_grafx_rewind_step(StormGrafxContext* ctx);
+STORM_GRAFX_API int storm_grafx_rewind_available_frames(const StormGrafxContext* ctx);
+
+/* Cheats */
+STORM_GRAFX_API void storm_grafx_cheats_clear(StormGrafxContext* ctx);
+STORM_GRAFX_API int storm_grafx_cheat_add(StormGrafxContext* ctx, const char* name, const char* code, int enabled);
+
+/* Memory & RetroAchievements */
+STORM_GRAFX_API size_t storm_grafx_read_memory(const StormGrafxContext* ctx, int region, uint32_t addr, uint8_t* dst, size_t len);
+STORM_GRAFX_API int storm_grafx_write_memory(StormGrafxContext* ctx, int region, uint32_t addr, const uint8_t* src, size_t len);
+STORM_GRAFX_API int storm_grafx_compute_ra_hash(const char* rom_path, int platform, char* out_hash_33);
+STORM_GRAFX_API int storm_grafx_compute_ra_hash_buffer(const void* data, size_t size, int platform, char* out_hash_33);
+STORM_GRAFX_API int storm_grafx_get_loaded_ra_hash(const StormGrafxContext* ctx, char* out_hash_33);
+
+/* Resolution Upscaling & Performance */
+STORM_GRAFX_API void storm_grafx_set_upscale(StormGrafxContext* ctx, int scale_1_to_4, int upscale_mode);
+STORM_GRAFX_API int storm_grafx_get_upscaled_size(const StormGrafxContext* ctx, int* out_w, int* out_h);
+STORM_GRAFX_API int storm_grafx_copy_upscaled_frame(StormGrafxContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format, int* out_w, int* out_h);
+STORM_GRAFX_API void storm_grafx_set_performance(StormGrafxContext* ctx, int cpu_overclock_pct, int frame_skip);
+STORM_GRAFX_API void storm_grafx_set_optimization_profile(StormGrafxContext* ctx, int profile);
+
+/* RAM Cheat Finder */
+STORM_GRAFX_API int storm_grafx_mem_search_reset(StormGrafxContext* ctx, int region, int value_size_bytes);
+STORM_GRAFX_API int storm_grafx_mem_search_filter(StormGrafxContext* ctx, int cmp_op, uint32_t target_value);
+STORM_GRAFX_API int storm_grafx_mem_search_get_results(const StormGrafxContext* ctx, uint32_t* out_addrs, uint32_t* out_vals, int max_count);
+
+/* RetroAchievements Hardcore & Live Runtime */
+STORM_GRAFX_API int storm_grafx_set_hardcore_mode(StormGrafxContext* ctx, int enabled);
+STORM_GRAFX_API int storm_grafx_get_hardcore_mode(const StormGrafxContext* ctx);
+STORM_GRAFX_API void storm_grafx_ra_reset(StormGrafxContext* ctx);
+STORM_GRAFX_API void storm_grafx_ra_clear_all(StormGrafxContext* ctx);
+STORM_GRAFX_API int  storm_grafx_ra_activate_achievement(StormGrafxContext* ctx, uint32_t id, const char* memaddr);
+STORM_GRAFX_API void storm_grafx_ra_deactivate_achievement(StormGrafxContext* ctx, uint32_t id);
+STORM_GRAFX_API int  storm_grafx_ra_activate_leaderboard(StormGrafxContext* ctx, uint32_t id, const char* memaddr, const char* format);
+STORM_GRAFX_API void storm_grafx_ra_deactivate_leaderboard(StormGrafxContext* ctx, uint32_t id);
+STORM_GRAFX_API int  storm_grafx_ra_activate_rich_presence(StormGrafxContext* ctx, const char* script);
+STORM_GRAFX_API int  storm_grafx_ra_poll_event(StormGrafxContext* ctx, StormGrafxRaEvent* out_event);
+STORM_GRAFX_API int  storm_grafx_ra_get_rich_presence(StormGrafxContext* ctx, char* out_buf, int buf_size);
+STORM_GRAFX_API int  storm_grafx_ra_get_achievement_measured(const StormGrafxContext* ctx, uint32_t id, uint32_t* out_val, uint32_t* out_target);
+STORM_GRAFX_API int  storm_grafx_ra_get_achievement_state(const StormGrafxContext* ctx, uint32_t id);
+STORM_GRAFX_API int  storm_grafx_ra_serialize_progress(const StormGrafxContext* ctx, uint8_t* dst, int capacity);
+STORM_GRAFX_API int  storm_grafx_ra_deserialize_progress(StormGrafxContext* ctx, const uint8_t* src, int size);
+STORM_GRAFX_API int  storm_grafx_ra_build_login_request(const char* username, const char* password, const char* api_token,
+                                                        char* out_url, int url_cap, char* out_post, int post_cap);
+STORM_GRAFX_API int  storm_grafx_ra_build_start_session_request(const char* username, const char* api_token, uint32_t game_id,
+                                                                const char* game_hash, int hardcore,
+                                                                char* out_url, int url_cap, char* out_post, int post_cap);
+STORM_GRAFX_API int  storm_grafx_ra_build_award_request(const char* username, const char* api_token, uint32_t achievement_id,
+                                                        int hardcore, const char* game_hash,
+                                                        char* out_url, int url_cap, char* out_post, int post_cap);
+STORM_GRAFX_API int  storm_grafx_ra_build_lboard_request(const char* username, const char* api_token, uint32_t lboard_id,
+                                                         int32_t score, const char* game_hash,
+                                                         char* out_url, int url_cap, char* out_post, int post_cap);
+STORM_GRAFX_API int  storm_grafx_ra_build_ping_request(const char* username, const char* api_token, uint32_t game_id,
+                                                       const char* rich_presence, const char* game_hash, int hardcore,
+                                                       char* out_url, int url_cap, char* out_post, int post_cap);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* STORM_GRAFX_CORE_H */
