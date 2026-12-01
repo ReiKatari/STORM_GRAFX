@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -51,7 +50,9 @@ import com.stormgrafx.emulator.model.RomViewMode
 import com.stormgrafx.emulator.sgw.SgwCatalogRepository
 import com.stormgrafx.emulator.sgw.SgwInstalledMeta
 import com.stormgrafx.emulator.sgw.SgwVersionMatcher
-import com.stormgrafx.emulator.ui.common.StormModalDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Save
+import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
 import com.stormgrafx.emulator.ui.emulator.EmulatorActivity
 import com.stormgrafx.emulator.ui.ra.GameAchievementsDialog
 import com.stormgrafx.emulator.ui.ra.RetroAchievementsAccountDialog
@@ -434,26 +435,16 @@ class MainActivity : AppCompatActivity() {
                 pendingImportSaveConfirmState.value?.let { (targetRom, importUri) ->
                     val colors = watermelon
                     val title = targetRom.formattedTitle(coreCfg.romDisplayNameMode == 1)
-                    StormModalDialog(
-                        onDismissRequest = { pendingImportSaveConfirmState.value = null },
+                    StormDsDialogScaffold(
+                        onDismiss = { pendingImportSaveConfirmState.value = null },
+                        title = stringResource(R.string.rom_save_file_import_title),
+                        subtitle = title,
+                        icon = Icons.Filled.Save,
+                        maxWidth = 520.dp,
+                        maxHeightFraction = 0.85f,
                         showBottomBackButton = true,
-                        maxWidth = 390.dp,
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = colors.surface,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, colors.line, RoundedCornerShape(16.dp)),
-                        ) {
-                            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(
-                                    text = stringResource(R.string.rom_save_file_import_title),
-                                    color = colors.text,
-                                    fontFamily = SpaceGrotesk,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
+                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(
                                     text = stringResource(R.string.rom_save_file_import_message, title),
                                     color = colors.text2,
@@ -499,7 +490,6 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 }
                             }
-                        }
                     }
                 }
 

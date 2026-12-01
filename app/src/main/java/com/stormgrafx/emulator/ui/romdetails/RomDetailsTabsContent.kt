@@ -1,11 +1,14 @@
 package com.stormgrafx.emulator.ui.romdetails
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,26 +25,37 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.LinearProgressIndicator
-import androidx.compose.material.OutlinedTextField
-import androidx.compose.material.Surface
+import androidx.compose.material.Switch
+import androidx.compose.material.SwitchDefaults
 import androidx.compose.material.Text
-import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Gamepad
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,32 +66,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.data.GrafxPrefs
+import com.stormgrafx.emulator.data.RaAchievementBadge
 import com.stormgrafx.emulator.data.RaGameSession
 import com.stormgrafx.emulator.data.RetroAchievementsClient
 import com.stormgrafx.emulator.data.RomRepository
 import com.stormgrafx.emulator.model.CheatItem
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.RomEntry
-import com.stormgrafx.emulator.ui.common.StormColorPill
-import com.stormgrafx.emulator.ui.common.StormModalDialog
-import com.stormgrafx.emulator.ui.common.WatermelonCard
-import com.stormgrafx.emulator.ui.common.WatermelonRowSeparator
-import com.stormgrafx.emulator.ui.common.WatermelonSectionLabel
-import com.stormgrafx.emulator.ui.common.WatermelonSwitch
-import com.stormgrafx.emulator.ui.common.rememberStormPillPalette
+import com.stormgrafx.emulator.ui.common.StormChoiceOption
+import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
+import com.stormgrafx.emulator.ui.common.StormDsPreferenceCard
+import com.stormgrafx.emulator.ui.common.StormDsPreferenceCategory
+import com.stormgrafx.emulator.ui.common.StormDsSwitchPreferenceCard
+import com.stormgrafx.emulator.ui.common.StormSettingsChoiceDialog
+import com.stormgrafx.emulator.ui.emulator.overlay.OverlayPickerDialog
+import com.stormgrafx.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
+import com.stormgrafx.emulator.ui.ra.AchievementDetailOverlay
+import com.stormgrafx.emulator.ui.ra.WatermelonAchievementList
 import com.stormgrafx.emulator.ui.theme.Manrope
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
 import com.stormgrafx.emulator.ui.theme.WatermelonColors
@@ -86,7 +106,16 @@ import com.stormgrafx.emulator.ui.theme.watermelon
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import ru.stormgames.grafx.NativeCore
+import java.util.Locale
 import java.util.UUID
+
+private enum class RomConfigCategory(val titleRes: Int) {
+    ALL(R.string.rom_config_cat_all),
+    SYSTEM(R.string.rom_config_cat_system),
+    VIDEO(R.string.rom_config_cat_video),
+    SCREENS_SKINS(R.string.rom_config_cat_screens),
+    AUDIO_CONTROLS(R.string.rom_config_cat_audio),
+}
 
 @Composable
 fun RomConfigTab(
@@ -108,224 +137,418 @@ fun RomConfigTab(
 ) {
     val colors = watermelon
     val context = LocalContext.current
+    val cfg = GrafxPrefs.coreConfigState.value
+    val romKey = remember(rom.uriString) { RomRepository.getRomStorageKey(rom) }
+    val romUiPrefs = remember(context) { context.getSharedPreferences("grafx_ui_prefs", Context.MODE_PRIVATE) }
+
+    var romFilterOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_filter_$romKey", -1)) }
+    var romAspectOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_aspect_$romKey", -1)) }
+    var selectedCategory by remember { mutableStateOf(RomConfigCategory.ALL) }
+
     var showRenameDialog by remember { mutableStateOf(false) }
     var showCoreDialog by remember { mutableStateOf(false) }
+    var showVideoFilterDialog by remember { mutableStateOf(false) }
+    var showAspectDialog by remember { mutableStateOf(false) }
     var showResetStatsDialog by remember { mutableStateOf(false) }
+    var showResetConfigDialog by remember { mutableStateOf(false) }
+    var showSkinPicker by remember { mutableStateOf(false) }
+    var showOverlayPicker by remember { mutableStateOf(false) }
 
-    val coreLabel = when (rom.coreOverride) {
+    val globalCoreId = when {
+        rom.consoleSystem.isHuCardConsole -> cfg.preferredCorePce
+        else -> rom.consoleSystem.defaultCore
+    }
+    fun coreNameForId(id: Int): String = when (id) {
         NativeCore.CORE_GEARGRAFX -> "GearGrafx"
         NativeCore.CORE_BEETLE_PCE -> "Beetle PCE"
         NativeCore.CORE_BEETLE_PCFX -> "Beetle PC-FX"
         NativeCore.CORE_PC6001VX -> "PC6001VX"
         NativeCore.CORE_QUASI88 -> "QUASI88"
         NativeCore.CORE_NP2KAI -> "NP2kai"
-        else -> stringResource(R.string.auto)
+        else -> "GearGrafx"
     }
+    val globalCoreLabel = coreNameForId(globalCoreId)
+    val coreLabel = when {
+        !rom.consoleSystem.isHuCardConsole -> coreNameForId(rom.consoleSystem.defaultCore)
+        rom.coreOverride >= 0 -> coreNameForId(rom.coreOverride)
+        else -> stringResource(R.string.use_global_with_value_fmt, globalCoreLabel)
+    }
+
+    val filterOptions = listOf(
+        -1 to R.string.use_global_setting,
+        NativeCore.FILTER_NONE to R.string.filter_nearest,
+        NativeCore.FILTER_SMOOTH_BILINEAR to R.string.filter_smooth_bilinear,
+        NativeCore.FILTER_SHARP_LCD to R.string.filter_sharp_lcd,
+        NativeCore.FILTER_SCANLINES to R.string.filter_crt_scanlines,
+        NativeCore.FILTER_CRT_SHADOW to R.string.filter_crt_shadow,
+        NativeCore.FILTER_XBRZ_LITE to R.string.filter_xbrz_lite,
+        NativeCore.FILTER_SHARP_BILINEAR to R.string.filter_sharp_bilinear,
+        NativeCore.FILTER_FSR1 to R.string.filter_fsr1,
+        NativeCore.FILTER_FSR3 to R.string.filter_fsr3,
+    )
+    val aspectOptions = listOf(
+        -1 to R.string.use_global_setting,
+        0 to R.string.vid_aspect_orig,
+        1 to R.string.vid_aspect_int,
+        2 to R.string.vid_aspect_full,
+    )
+
+    val globalFilterRes = filterOptions.firstOrNull { it.first == cfg.videoFilter }?.second ?: R.string.filter_rgb_subpixel
+    val globalAspectRes = aspectOptions.firstOrNull { it.first == cfg.aspectMode }?.second ?: R.string.vid_aspect_orig
+    val filterSummary = if (romFilterOverride == -1) {
+        stringResource(R.string.use_global_with_value_fmt, stringResource(globalFilterRes))
+    } else {
+        stringResource(filterOptions.firstOrNull { it.first == romFilterOverride }?.second ?: globalFilterRes)
+    }
+    val aspectSummary = if (romAspectOverride == -1) {
+        stringResource(R.string.use_global_with_value_fmt, stringResource(globalAspectRes))
+    } else {
+        stringResource(aspectOptions.firstOrNull { it.first == romAspectOverride }?.second ?: globalAspectRes)
+    }
+
+    val activeOverridesCount = listOf(
+        rom.coreOverride != -1,
+        rom.customName.isNotBlank(),
+        rom.softPatchUri.isNotBlank(),
+        romFilterOverride != -1,
+        romAspectOverride != -1,
+    ).count { it }
+
+    val showSystem = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.SYSTEM
+    val showVideo = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.VIDEO
+    val showScreens = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.SCREENS_SKINS
+    val showAudio = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.AUDIO_CONTROLS
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        WatermelonSectionLabel(stringResource(R.string.rom_config_section_profile), modifier = Modifier.padding(top = 0.dp))
-        WatermelonCard {
-            Column {
-                ConfigRow(
-                    title = stringResource(R.string.rom_config_custom_name),
-                    subtitle = rom.customName.ifBlank { rom.displayTitle },
-                    onClick = { showRenameDialog = true },
+        // Summary Banner Card (1:1 STORM DS)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (activeOverridesCount > 0) colors.green.copy(alpha = 0.12f) else colors.surface2)
+                .border(
+                    width = 1.dp,
+                    color = if (activeOverridesCount > 0) colors.green.copy(alpha = 0.45f) else colors.line,
+                    shape = RoundedCornerShape(12.dp),
                 )
-                WatermelonRowSeparator()
-                Row(
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onToggleFavorite() }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (activeOverridesCount > 0) colors.green.copy(alpha = 0.22f) else colors.surface3),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.filter_favorites),
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = stringResource(R.string.v870_ctx_sub_pin),
-                            color = colors.text3,
-                            fontFamily = Manrope,
-                            fontSize = 11.5.sp,
-                        )
-                    }
-                    WatermelonSwitch(checked = rom.isFavorite, onCheckedChange = { onToggleFavorite() })
+                    Icon(
+                        imageVector = if (activeOverridesCount > 0) Icons.Filled.CheckCircle else Icons.Filled.Tune,
+                        contentDescription = null,
+                        tint = if (activeOverridesCount > 0) colors.green else colors.text3,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
-                WatermelonRowSeparator()
-                ConfigRow(
-                    title = stringResource(R.string.custom_cover_pick),
-                    subtitle = stringResource(R.string.v870_ctx_sub_set_cover),
-                    onClick = onPickCustomCover,
-                )
-                WatermelonRowSeparator()
-                ConfigRow(
-                    title = stringResource(R.string.ctx_refresh_cover),
-                    subtitle = stringResource(R.string.ctx_sub_refresh_cover),
-                    onClick = onRefreshAutoCover,
-                )
-                if (hasCustomCover) {
-                    WatermelonRowSeparator()
-                    ConfigRow(
-                        title = stringResource(R.string.custom_cover_reset),
-                        subtitle = stringResource(R.string.v870_ctx_sub_reset_cover),
-                        titleColor = colors.red,
-                        onClick = onResetCustomCover,
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (activeOverridesCount > 0) {
+                            stringResource(R.string.rom_config_overrides_active, activeOverridesCount)
+                        } else {
+                            stringResource(R.string.rom_config_overrides_none)
+                        },
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             }
         }
 
-        WatermelonSectionLabel(stringResource(R.string.rom_config_section_system))
-        WatermelonCard {
-            Column {
-                ConfigRow(
-                    title = stringResource(R.string.ctx_core_fmt, coreLabel),
-                    subtitle = if (rom.consoleSystem.isHuCardConsole) "GearGrafx / Beetle PCE" else coreLabel,
-                    enabled = rom.consoleSystem.isHuCardConsole,
-                    onClick = { showCoreDialog = true },
-                )
-                WatermelonRowSeparator()
-                ConfigRow(
-                    title = stringResource(R.string.ctx_patch),
-                    subtitle = if (rom.softPatchUri.isNotBlank()) {
-                        rom.softPatchUri.substringAfterLast('/')
-                    } else {
-                        stringResource(R.string.rom_config_patch_none)
-                    },
-                    onClick = onPickSoftPatch,
-                )
-                if (rom.softPatchUri.isNotBlank()) {
-                    WatermelonRowSeparator()
-                    ConfigRow(
-                        title = stringResource(R.string.rom_config_clear_patch),
-                        subtitle = ".ips / .ups / .bps",
-                        titleColor = colors.red,
-                        onClick = onClearSoftPatch,
+        // Horizontal RomConfigCategory Filter Chip Strip (1:1 STORM DS)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RomConfigCategory.entries.forEach { cat ->
+                val isSelected = selectedCategory == cat
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (isSelected) colors.green.copy(alpha = 0.22f) else colors.surface2)
+                        .border(
+                            width = if (isSelected) 1.dp else 0.5.dp,
+                            color = if (isSelected) colors.green else colors.line,
+                            shape = RoundedCornerShape(8.dp),
+                        )
+                        .clickable { selectedCategory = cat }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(cat.titleRes),
+                        color = if (isSelected) colors.green else colors.text2,
+                        fontSize = 11.5.sp,
+                        fontFamily = SpaceGrotesk,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     )
                 }
             }
         }
 
-        WatermelonSectionLabel(stringResource(R.string.rom_config_section_saves))
-        WatermelonCard {
-            Column {
-                ConfigRow(
-                    title = stringResource(R.string.rom_action_send_save_file),
-                    subtitle = stringResource(
-                        if (hasSaveFile) R.string.v870_ctx_sub_backup_sav else R.string.rom_save_file_missing,
-                    ),
-                    onClick = onSendSaveFile,
+        if (showSystem) {
+            StormDsPreferenceCategory(title = stringResource(R.string.rom_config_section_profile))
+            StormDsPreferenceCard(
+                title = stringResource(R.string.rom_config_custom_name),
+                summary = rom.customName.ifBlank { rom.displayTitle },
+                icon = Icons.Filled.Edit,
+                onClick = { showRenameDialog = true },
+            )
+            StormDsSwitchPreferenceCard(
+                title = stringResource(R.string.filter_favorites),
+                summary = stringResource(R.string.v870_ctx_sub_pin),
+                checked = rom.isFavorite,
+                onCheckedChange = { onToggleFavorite() },
+                icon = Icons.Filled.Star,
+            )
+            StormDsPreferenceCard(
+                title = stringResource(R.string.custom_cover_pick),
+                summary = stringResource(R.string.v870_ctx_sub_set_cover),
+                icon = Icons.Filled.Image,
+                onClick = onPickCustomCover,
+            )
+            StormDsPreferenceCard(
+                title = stringResource(R.string.ctx_refresh_cover),
+                summary = stringResource(R.string.ctx_sub_refresh_cover),
+                icon = Icons.Filled.Refresh,
+                onClick = onRefreshAutoCover,
+            )
+            if (hasCustomCover) {
+                StormDsPreferenceCard(
+                    title = stringResource(R.string.custom_cover_reset),
+                    summary = stringResource(R.string.v870_ctx_sub_reset_cover),
+                    icon = Icons.Filled.Delete,
+                    iconTint = colors.red,
+                    onClick = onResetCustomCover,
                 )
-                WatermelonRowSeparator()
-                ConfigRow(
-                    title = stringResource(R.string.rom_action_import_save_file),
-                    subtitle = stringResource(R.string.v870_ctx_sub_restore_sav),
-                    onClick = onImportSaveFile,
-                )
-                WatermelonRowSeparator()
-                ConfigRow(
-                    title = stringResource(R.string.rom_config_reset_stats),
-                    subtitle = stringResource(R.string.rom_config_reset_stats_confirm),
-                    titleColor = colors.red,
-                    onClick = { showResetStatsDialog = true },
+            }
+
+            StormDsPreferenceCategory(title = stringResource(R.string.rom_config_section_system))
+            val coreEditable = rom.consoleSystem.isHuCardConsole
+            StormDsPreferenceCard(
+                title = stringResource(R.string.pause_core),
+                summary = coreLabel,
+                icon = Icons.Filled.Memory,
+                enabled = coreEditable,
+                onClick = { showCoreDialog = true },
+            )
+            StormDsPreferenceCard(
+                title = stringResource(R.string.ctx_patch),
+                summary = if (rom.softPatchUri.isNotBlank()) {
+                    rom.softPatchUri.substringAfterLast('/')
+                } else {
+                    stringResource(R.string.rom_config_patch_none)
+                },
+                icon = Icons.Filled.Tune,
+                onClick = onPickSoftPatch,
+            )
+            if (rom.softPatchUri.isNotBlank()) {
+                StormDsPreferenceCard(
+                    title = stringResource(R.string.rom_config_clear_patch),
+                    summary = ".ips / .ups / .bps",
+                    icon = Icons.Filled.Delete,
+                    iconTint = colors.red,
+                    onClick = onClearSoftPatch,
                 )
             }
         }
+
+        if (showVideo) {
+            StormDsPreferenceCategory(title = stringResource(R.string.set_video_title))
+            StormDsPreferenceCard(
+                title = stringResource(R.string.vid_builtin_filter),
+                summary = filterSummary,
+                icon = Icons.Filled.Palette,
+                onClick = { showVideoFilterDialog = true },
+            )
+            StormDsPreferenceCard(
+                title = stringResource(R.string.vid_aspect),
+                summary = aspectSummary,
+                icon = Icons.Filled.AspectRatio,
+                onClick = { showAspectDialog = true },
+            )
+        }
+
+        if (showScreens) {
+            StormDsPreferenceCategory(title = stringResource(R.string.rom_config_cat_screens))
+            StormDsPreferenceCard(
+                title = stringResource(R.string.ctrl_skin_fmt, rom.consoleSystem.label),
+                summary = stringResource(R.string.skin_subtitle),
+                icon = Icons.Filled.Devices,
+                onClick = { showSkinPicker = true },
+            )
+            StormDsPreferenceCard(
+                title = stringResource(R.string.ctrl_overlay_fmt, rom.consoleSystem.label),
+                summary = stringResource(R.string.overlay_subtitle),
+                icon = Icons.Filled.Gamepad,
+                onClick = { showOverlayPicker = true },
+            )
+        }
+
+        if (showAudio) {
+            StormDsPreferenceCategory(title = stringResource(R.string.rom_config_section_saves))
+            StormDsPreferenceCard(
+                title = stringResource(R.string.rom_action_send_save_file),
+                summary = stringResource(if (hasSaveFile) R.string.v870_ctx_sub_backup_sav else R.string.rom_save_file_missing),
+                icon = Icons.Filled.Save,
+                onClick = onSendSaveFile,
+            )
+            StormDsPreferenceCard(
+                title = stringResource(R.string.rom_action_import_save_file),
+                summary = stringResource(R.string.v870_ctx_sub_restore_sav),
+                icon = Icons.Filled.Save,
+                onClick = onImportSaveFile,
+            )
+            StormDsPreferenceCard(
+                title = stringResource(R.string.rom_config_reset_stats),
+                summary = stringResource(R.string.rom_config_reset_stats_confirm),
+                icon = Icons.Filled.GraphicEq,
+                iconTint = colors.red,
+                onClick = { showResetStatsDialog = true },
+            )
+        }
+
+        if (activeOverridesCount > 0 || selectedCategory == RomConfigCategory.ALL) {
+            StormDsPreferenceCategory(title = stringResource(R.string.reset))
+            StormDsPreferenceCard(
+                title = stringResource(R.string.rom_config_reset_all),
+                summary = stringResource(R.string.rom_config_reset_all_confirm),
+                icon = Icons.Filled.RestartAlt,
+                iconTint = colors.red,
+                enabled = activeOverridesCount > 0,
+                onClick = { showResetConfigDialog = true },
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+    }
+
+    if (showSkinPicker) {
+        ConsoleSkinPickerDialog(
+            initialSystem = rom.consoleSystem,
+            onDismiss = { showSkinPicker = false },
+        )
+    }
+
+    if (showOverlayPicker) {
+        OverlayPickerDialog(
+            initialSystem = rom.consoleSystem,
+            onDismiss = { showOverlayPicker = false },
+        )
     }
 
     if (showRenameDialog) {
         var draftName by remember(rom.customName) { mutableStateOf(rom.customName.ifBlank { rom.displayTitle }) }
-        StormModalDialog(
-            onDismissRequest = { showRenameDialog = false },
-            showBottomBackButton = true,
-            maxWidth = 420.dp,
+        val onAccent = if (colors.green.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
+        StormDsDialogScaffold(
+            onDismiss = { showRenameDialog = false },
+            title = stringResource(R.string.rom_config_custom_name),
+            icon = Icons.Filled.Edit,
+            maxWidth = 520.dp,
+            maxHeightFraction = 0.65f,
         ) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.surface,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, colors.line, RoundedCornerShape(16.dp)),
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = stringResource(R.string.rom_config_custom_name),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    OutlinedTextField(
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface2)
+                        .border(1.2.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                ) {
+                    if (draftName.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.rom_config_custom_name_hint),
+                            color = colors.text3,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 14.sp,
+                        )
+                    }
+                    BasicTextField(
                         value = draftName,
                         onValueChange = { draftName = it },
                         singleLine = true,
-                        label = { Text(stringResource(R.string.rom_config_custom_name_hint)) },
-                        colors = TextFieldDefaults.outlinedTextFieldColors(
-                            textColor = colors.text,
-                            cursorColor = colors.green,
-                            focusedBorderColor = colors.green,
-                            unfocusedBorderColor = colors.line,
-                            focusedLabelColor = colors.green,
-                            unfocusedLabelColor = colors.text3,
-                            backgroundColor = colors.surface2,
+                        textStyle = TextStyle(
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Medium,
                         ),
-                        shape = RoundedCornerShape(10.dp),
+                        cursorBrush = SolidColor(colors.green),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.surface2)
-                                .border(1.dp, colors.line, RoundedCornerShape(10.dp))
-                                .clickable {
-                                    onSetCustomName("")
-                                    showRenameDialog = false
-                                }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.rom_config_reset_name),
-                                color = colors.text2,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.green)
-                                .clickable {
-                                    val clean = draftName.trim()
-                                    onSetCustomName(if (clean == rom.displayTitle) "" else clean)
-                                    showRenameDialog = false
-                                }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.save),
-                                color = Color(0xFF05060A),
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                            .clickable {
+                                onSetCustomName("")
+                                showRenameDialog = false
+                            }
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.rom_config_reset_name),
+                            color = colors.text2,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.green)
+                            .clickable {
+                                val clean = draftName.trim()
+                                onSetCustomName(if (clean == rom.displayTitle) "" else clean)
+                                showRenameDialog = false
+                            }
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.save),
+                            color = onAccent,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
                 }
             }
@@ -333,179 +556,179 @@ fun RomConfigTab(
     }
 
     if (showCoreDialog) {
-        StormModalDialog(
-            onDismissRequest = { showCoreDialog = false },
-            showBottomBackButton = true,
-            maxWidth = 380.dp,
-        ) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.surface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, colors.line, RoundedCornerShape(16.dp)),
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.ctx_core_fmt, coreLabel),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(bottom = 4.dp),
-                    )
-                    val coreOptions: List<Pair<Int, String>> = when (rom.consoleSystem) {
-                        ConsoleSystem.TG16,
-                        ConsoleSystem.TGCD,
-                        ConsoleSystem.SGFX,
-                        ConsoleSystem.TURBOEXPRESS -> listOf(
-                            -1 to stringResource(R.string.auto),
-                            NativeCore.CORE_GEARGRAFX to "GearGrafx",
-                            NativeCore.CORE_BEETLE_PCE to "Beetle PCE",
-                        )
-                        ConsoleSystem.PCFX -> listOf(
-                            -1 to stringResource(R.string.auto),
-                            NativeCore.CORE_BEETLE_PCFX to "Beetle PC-FX",
-                        )
-                        ConsoleSystem.PC6001,
-                        ConsoleSystem.PC6601 -> listOf(
-                            -1 to stringResource(R.string.auto),
-                            NativeCore.CORE_PC6001VX to "PC6001VX",
-                        )
-                        ConsoleSystem.PC8001,
-                        ConsoleSystem.PC8801 -> listOf(
-                            -1 to stringResource(R.string.auto),
-                            NativeCore.CORE_QUASI88 to "QUASI88",
-                        )
-                        ConsoleSystem.PC9801,
-                        ConsoleSystem.PC9821 -> listOf(
-                            -1 to stringResource(R.string.auto),
-                            NativeCore.CORE_NP2KAI to "NP2kai",
-                        )
-                    }
-                    coreOptions.forEach { (value, label) ->
-                        val selected = rom.coreOverride == value
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (selected) colors.greenDim else colors.surface2)
-                                .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                                .clickable {
-                                    onSetCoreOverride(value)
-                                    showCoreDialog = false
-                                }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = label,
-                                color = if (selected) colors.green else colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 14.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            )
-                        }
-                    }
+        val coreChoices = listOf(
+            -1 to stringResource(R.string.use_global_with_value_fmt, globalCoreLabel),
+            NativeCore.CORE_GEARGRAFX to "GearGrafx",
+            NativeCore.CORE_BEETLE_PCE to "Beetle PCE",
+        )
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.pause_core),
+            icon = Icons.Filled.Memory,
+            options = coreChoices.map { StormChoiceOption(title = it.second) },
+            selectedIndex = coreChoices.indexOfFirst { it.first == rom.coreOverride }.coerceAtLeast(0),
+            onSelect = { idx ->
+                onSetCoreOverride(coreChoices.getOrElse(idx) { coreChoices.first() }.first)
+            },
+            onDismiss = { showCoreDialog = false },
+        )
+    }
+
+    if (showVideoFilterDialog) {
+        val currentIdx = filterOptions.indexOfFirst { it.first == romFilterOverride }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_builtin_filter),
+            icon = Icons.Filled.Palette,
+            options = filterOptions.map { (id, resId) ->
+                val title = if (id == -1) {
+                    stringResource(R.string.use_global_with_value_fmt, stringResource(globalFilterRes))
+                } else {
+                    stringResource(resId)
                 }
-            }
-        }
+                StormChoiceOption(title = title)
+            },
+            selectedIndex = currentIdx,
+            onSelect = { idx ->
+                val chosen = filterOptions.getOrElse(idx) { filterOptions.first() }.first
+                romFilterOverride = chosen
+                if (chosen == -1) {
+                    romUiPrefs.edit().remove("rom_override_filter_$romKey").apply()
+                } else {
+                    romUiPrefs.edit().putInt("rom_override_filter_$romKey", chosen).apply()
+                }
+            },
+            onDismiss = { showVideoFilterDialog = false },
+        )
+    }
+
+    if (showAspectDialog) {
+        val currentIdx = aspectOptions.indexOfFirst { it.first == romAspectOverride }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_aspect),
+            icon = Icons.Filled.AspectRatio,
+            options = aspectOptions.map { (id, resId) ->
+                val title = if (id == -1) {
+                    stringResource(R.string.use_global_with_value_fmt, stringResource(globalAspectRes))
+                } else {
+                    stringResource(resId)
+                }
+                StormChoiceOption(title = title)
+            },
+            selectedIndex = currentIdx,
+            onSelect = { idx ->
+                val chosen = aspectOptions.getOrElse(idx) { aspectOptions.first() }.first
+                romAspectOverride = chosen
+                if (chosen == -1) {
+                    romUiPrefs.edit().remove("rom_override_aspect_$romKey").apply()
+                } else {
+                    romUiPrefs.edit().putInt("rom_override_aspect_$romKey", chosen).apply()
+                }
+            },
+            onDismiss = { showAspectDialog = false },
+        )
     }
 
     if (showResetStatsDialog) {
-        StormModalDialog(
-            onDismissRequest = { showResetStatsDialog = false },
-            showBottomBackButton = true,
-            maxWidth = 380.dp,
+        StormDsDialogScaffold(
+            onDismiss = { showResetStatsDialog = false },
+            title = stringResource(R.string.rom_config_reset_stats),
+            icon = Icons.Filled.RestartAlt,
+            iconTint = colors.red,
+            maxWidth = 480.dp,
+            maxHeightFraction = 0.6f,
         ) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.surface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, colors.line, RoundedCornerShape(16.dp)),
-            ) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = stringResource(R.string.rom_config_reset_stats),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = stringResource(R.string.rom_config_reset_stats_confirm),
-                        color = colors.text2,
-                        fontFamily = Manrope,
-                        fontSize = 13.sp,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.surface2)
-                                .clickable { showResetStatsDialog = false }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(stringResource(R.string.cancel), color = colors.text2, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.red)
-                                .clickable {
-                                    onResetPlayStats()
-                                    showResetStatsDialog = false
-                                    Toast.makeText(context, context.getString(R.string.rom_config_stats_reset_done), Toast.LENGTH_SHORT).show()
-                                }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(stringResource(R.string.ok), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
-                        }
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(
+                    text = stringResource(R.string.rom_config_reset_stats_confirm),
+                    color = colors.text2,
+                    fontFamily = Manrope,
+                    fontSize = 13.sp,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                            .clickable { showResetStatsDialog = false }
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.cancel), color = colors.text2, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.red)
+                            .clickable {
+                                onResetPlayStats()
+                                showResetStatsDialog = false
+                                Toast.makeText(context, context.getString(R.string.rom_config_stats_reset_done), Toast.LENGTH_SHORT).show()
+                            }
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.ok), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
     }
-}
 
-@Composable
-private fun ConfigRow(
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    titleColor: Color = watermelon.text,
-    enabled: Boolean = true,
-) {
-    val colors = watermelon
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .let { if (enabled) it.clickable(onClick = onClick) else it }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(
-            text = title,
-            color = if (enabled) titleColor else colors.text3,
-            fontFamily = SpaceGrotesk,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = subtitle,
-            color = colors.text3,
-            fontFamily = Manrope,
-            fontSize = 11.5.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+    if (showResetConfigDialog) {
+        StormDsDialogScaffold(
+            onDismiss = { showResetConfigDialog = false },
+            title = stringResource(R.string.rom_config_reset_all),
+            icon = Icons.Filled.RestartAlt,
+            iconTint = colors.red,
+            maxWidth = 480.dp,
+            maxHeightFraction = 0.6f,
+        ) {
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(
+                    text = stringResource(R.string.rom_config_reset_all_confirm),
+                    color = colors.text2,
+                    fontFamily = Manrope,
+                    fontSize = 13.sp,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                            .clickable { showResetConfigDialog = false }
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.cancel), color = colors.text2, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.red)
+                            .clickable {
+                                onSetCoreOverride(-1)
+                                if (rom.softPatchUri.isNotBlank()) onClearSoftPatch()
+                                romFilterOverride = -1
+                                romAspectOverride = -1
+                                romUiPrefs.edit()
+                                    .remove("rom_override_filter_$romKey")
+                                    .remove("rom_override_aspect_$romKey")
+                                    .apply()
+                                showResetConfigDialog = false
+                            }
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.reset), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -517,6 +740,7 @@ fun RomCheatsTab(
     val colors = watermelon
     val romKey = remember(rom.uriString, rom.md5) { RomRepository.getRomStorageKey(rom) }
     var cheats by remember(romKey) { mutableStateOf(GrafxPrefs.getCheatsForRom(romKey)) }
+    var searchQuery by remember(romKey) { mutableStateOf("") }
     var editingCheat by remember { mutableStateOf<CheatItem?>(null) }
     var showEditor by remember { mutableStateOf(false) }
 
@@ -525,168 +749,216 @@ fun RomCheatsTab(
         GrafxPrefs.saveCheatsForRom(romKey, next)
     }
 
-    Column(
+    val filteredCheats = remember(cheats, searchQuery) {
+        val q = searchQuery.trim().lowercase(Locale.ROOT)
+        if (q.isEmpty()) cheats
+        else cheats.filter {
+            it.name.lowercase(Locale.ROOT).contains(q) || it.code.lowercase(Locale.ROOT).contains(q)
+        }
+    }
+
+    LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .background(colors.bg)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.surface)
-                .border(1.dp, colors.line, RoundedCornerShape(12.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(Icons.Filled.Bolt, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
-            Text(
-                text = stringResource(R.string.rom_cheats_count_fmt, cheats.count { it.enabled }, cheats.size),
-                color = colors.text,
-                fontFamily = SpaceGrotesk,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            if (cheats.any { it.enabled }) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(colors.surface2)
-                        .clickable { persist(cheats.map { it.copy(enabled = false) }) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.rom_cheats_disable_all),
-                        color = colors.text2,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.green)
-                    .clickable {
-                        editingCheat = null
-                        showEditor = true
-                    }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, tint = Color(0xFF05060A), modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = stringResource(R.string.rom_cheats_add),
-                    color = Color(0xFF05060A),
-                    fontFamily = SpaceGrotesk,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        }
-
-        if (cheats.isEmpty()) {
+        // STORM DS Pink-Magenta Gradient Header Card
+        item(key = "cheats_header") {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center,
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF831843), Color(0xFF4C0519))))
+                    .padding(16.dp),
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(colors.surface)
-                        .border(1.dp, colors.line, RoundedCornerShape(16.dp))
-                        .padding(24.dp),
-                ) {
-                    Icon(Icons.Filled.Bolt, contentDescription = null, tint = colors.green, modifier = Modifier.size(34.dp))
-                    Text(
-                        text = stringResource(R.string.rom_cheats_empty_title),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        text = stringResource(R.string.rom_cheats_empty_desc),
-                        color = colors.text3,
-                        fontFamily = Manrope,
-                        fontSize = 12.5.sp,
-                        textAlign = TextAlign.Center,
-                    )
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Bolt,
+                            contentDescription = null,
+                            tint = Color(0xFFFF0055),
+                            modifier = Modifier.size(26.dp).padding(end = 8.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = rom.displayTitle,
+                                fontFamily = SpaceGrotesk,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.5.sp,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = stringResource(R.string.rom_cheats_count_fmt, cheats.count { it.enabled }, cheats.size),
+                                fontFamily = WatermelonMono,
+                                fontSize = 10.sp,
+                                color = Color.White.copy(alpha = 0.78f),
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFFF0055).copy(alpha = 0.45f))
+                                .clickable {
+                                    editingCheat = null
+                                    showEditor = true
+                                }
+                                .padding(vertical = 8.dp, horizontal = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.rom_cheats_add),
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                )
+                            }
+                        }
+
+                        if (cheats.any { it.enabled }) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color.White.copy(alpha = 0.16f))
+                                    .clickable { persist(cheats.map { it.copy(enabled = false) }) }
+                                    .padding(vertical = 8.dp, horizontal = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.rom_cheats_disable_all),
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                )
+                            }
+                        }
+                    }
                 }
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 8.dp),
-            ) {
-                items(cheats, key = { it.id }) { cheat ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surface)
-                            .border(
-                                width = 1.dp,
-                                color = if (cheat.enabled) colors.green.copy(alpha = 0.6f) else colors.line,
-                                shape = RoundedCornerShape(12.dp),
-                            )
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        }
+
+        // Search Filter Bar
+        if (cheats.isNotEmpty()) {
+            item(key = "cheats_search") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = colors.text3,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (searchQuery.isEmpty()) {
                             Text(
-                                text = cheat.name,
-                                color = colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = cheat.code,
-                                color = colors.green,
-                                fontFamily = WatermelonMono,
-                                fontSize = 11.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
+                                text = stringResource(R.string.rom_cheats_search_hint),
+                                color = colors.text3,
+                                fontSize = 13.sp,
                             )
                         }
-                        IconButton(
-                            onClick = {
-                                editingCheat = cheat
-                                showEditor = true
-                            },
-                            modifier = Modifier.size(32.dp),
-                        ) {
-                            Icon(Icons.Filled.Edit, contentDescription = null, tint = colors.text3, modifier = Modifier.size(16.dp))
-                        }
-                        IconButton(
-                            onClick = { persist(cheats.filterNot { it.id == cheat.id }) },
-                            modifier = Modifier.size(32.dp),
-                        ) {
-                            Icon(Icons.Filled.Delete, contentDescription = null, tint = colors.red, modifier = Modifier.size(16.dp))
-                        }
-                        Spacer(Modifier.width(4.dp))
-                        WatermelonSwitch(
-                            checked = cheat.enabled,
-                            onCheckedChange = { checked ->
-                                persist(cheats.map { if (it.id == cheat.id) it.copy(enabled = checked) else it })
-                            },
+                        BasicTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            singleLine = true,
+                            textStyle = TextStyle(color = colors.text, fontSize = 13.sp, fontFamily = SpaceGrotesk),
+                            cursorBrush = SolidColor(Color(0xFFFF0055)),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (searchQuery.isNotEmpty()) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = null,
+                            tint = colors.text3,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clickable { searchQuery = "" },
                         )
                     }
                 }
+            }
+        }
+
+        if (filteredCheats.isEmpty()) {
+            item(key = "cheats_empty") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface.copy(alpha = 0.6f))
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.Filled.Bolt,
+                            contentDescription = null,
+                            tint = Color(0xFFFF0055),
+                            modifier = Modifier.size(36.dp),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.rom_cheats_empty_title),
+                            fontFamily = SpaceGrotesk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = colors.text,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.rom_cheats_empty_desc),
+                            fontFamily = Manrope,
+                            fontSize = 12.sp,
+                            color = colors.text3,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        } else {
+            items(filteredCheats, key = { it.id }) { cheat ->
+                RealCheatCard(
+                    cheat = cheat,
+                    onToggle = { checked ->
+                        persist(cheats.map { if (it.id == cheat.id) it.copy(enabled = checked) else it })
+                    },
+                    onEdit = {
+                        editingCheat = cheat
+                        showEditor = true
+                    },
+                    onDelete = {
+                        persist(cheats.filterNot { it.id == cheat.id })
+                    },
+                )
             }
         }
     }
@@ -694,86 +966,193 @@ fun RomCheatsTab(
     if (showEditor) {
         var name by remember(editingCheat) { mutableStateOf(editingCheat?.name ?: "") }
         var code by remember(editingCheat) { mutableStateOf(editingCheat?.code ?: "") }
-        val fieldColors = TextFieldDefaults.outlinedTextFieldColors(
-            textColor = colors.text,
-            cursorColor = colors.green,
-            focusedBorderColor = colors.green,
-            unfocusedBorderColor = colors.line,
-            focusedLabelColor = colors.green,
-            unfocusedLabelColor = colors.text3,
-            backgroundColor = colors.surface2,
-        )
-        StormModalDialog(
-            onDismissRequest = { showEditor = false },
-            showBottomBackButton = true,
-            maxWidth = 420.dp,
+        val onAccent = if (colors.green.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
+
+        StormDsDialogScaffold(
+            onDismiss = { showEditor = false },
+            title = stringResource(if (editingCheat == null) R.string.rom_cheats_add else R.string.rom_cheats_edit),
+            icon = Icons.Filled.Bolt,
+            iconTint = Color(0xFFFF0055),
+            maxWidth = 520.dp,
+            maxHeightFraction = 0.78f,
         ) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.surface,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, colors.line, RoundedCornerShape(16.dp)),
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = stringResource(if (editingCheat == null) R.string.rom_cheats_add else R.string.rom_cheats_edit),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    OutlinedTextField(
+                Text(
+                    text = stringResource(R.string.rom_cheats_name_label),
+                    color = colors.text2,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    if (name.isEmpty()) {
+                        Text(stringResource(R.string.rom_cheats_name_label), color = colors.text3, fontSize = 14.sp)
+                    }
+                    BasicTextField(
                         value = name,
                         onValueChange = { name = it },
                         singleLine = true,
-                        label = { Text(stringResource(R.string.rom_cheats_name_label)) },
-                        colors = fieldColors,
-                        shape = RoundedCornerShape(10.dp),
+                        textStyle = TextStyle(color = colors.text, fontFamily = SpaceGrotesk, fontSize = 14.5.sp),
+                        cursorBrush = SolidColor(colors.green),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    OutlinedTextField(
+                }
+
+                Text(
+                    text = stringResource(R.string.rom_cheats_code_label),
+                    color = colors.text2,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    if (code.isEmpty()) {
+                        Text(stringResource(R.string.rom_cheats_code_label), color = colors.text3, fontSize = 13.sp)
+                    }
+                    BasicTextField(
                         value = code,
                         onValueChange = { code = it },
-                        label = { Text(stringResource(R.string.rom_cheats_code_label)) },
-                        colors = fieldColors,
-                        shape = RoundedCornerShape(10.dp),
+                        textStyle = TextStyle(color = Color(0xFF4ADE80), fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                        cursorBrush = SolidColor(colors.green),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.green)
+                        .clickable {
+                            val cleanCode = code.trim()
+                            if (cleanCode.isBlank()) return@clickable
+                            val cleanName = name.trim().ifBlank { cleanCode.take(24) }
+                            val existing = editingCheat
+                            val updatedList = if (existing == null) {
+                                cheats + CheatItem(
+                                    id = UUID.randomUUID().toString(),
+                                    name = cleanName,
+                                    code = cleanCode,
+                                    enabled = true,
+                                )
+                            } else {
+                                cheats.map {
+                                    if (it.id == existing.id) it.copy(name = cleanName, code = cleanCode) else it
+                                }
+                            }
+                            persist(updatedList)
+                            showEditor = false
+                        }
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.save),
+                        color = onAccent,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RealCheatCard(
+    cheat: CheatItem,
+    onToggle: (Boolean) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val colors = watermelon
+    var showCode by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(colors.surface)
+            .border(
+                width = 1.dp,
+                color = if (cheat.enabled) Color(0xFFFF0055).copy(alpha = 0.55f) else colors.line,
+                shape = RoundedCornerShape(12.dp),
+            )
+            .clickable { showCode = !showCode }
+            .padding(14.dp),
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(
+                        text = cheat.name,
+                        fontFamily = SpaceGrotesk,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = if (cheat.enabled) Color(0xFFFF0055) else colors.text,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
+                    Icon(Icons.Filled.Edit, contentDescription = null, tint = colors.text3, modifier = Modifier.size(16.dp))
+                }
+                IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
+                    Icon(Icons.Filled.Delete, contentDescription = null, tint = colors.red, modifier = Modifier.size(16.dp))
+                }
+                Spacer(Modifier.width(4.dp))
+                Switch(
+                    checked = cheat.enabled,
+                    onCheckedChange = onToggle,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = Color(0xFFFF0055),
+                        uncheckedThumbColor = colors.text.copy(alpha = 0.6f),
+                        uncheckedTrackColor = colors.bg,
+                    ),
+                )
+            }
+
+            AnimatedVisibility(visible = showCode) {
+                Column(modifier = Modifier.padding(top = 10.dp)) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.green)
-                            .clickable {
-                                val cleanCode = code.trim()
-                                if (cleanCode.isBlank()) return@clickable
-                                val cleanName = name.trim().ifBlank { cleanCode.take(24) }
-                                val existing = editingCheat
-                                val updatedList = if (existing == null) {
-                                    cheats + CheatItem(
-                                        id = UUID.randomUUID().toString(),
-                                        name = cleanName,
-                                        code = cleanCode,
-                                        enabled = true,
-                                    )
-                                } else {
-                                    cheats.map {
-                                        if (it.id == existing.id) it.copy(name = cleanName, code = cleanCode) else it
-                                    }
-                                }
-                                persist(updatedList)
-                                showEditor = false
-                            }
-                            .padding(vertical = 11.dp),
-                        contentAlignment = Alignment.Center,
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.Black.copy(alpha = 0.35f))
+                            .padding(10.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.save),
-                            color = Color(0xFF05060A),
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = cheat.code,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 9.5.sp,
+                            color = Color(0xFF4ADE80),
+                            lineHeight = 14.sp,
                         )
                     }
                 }
@@ -792,9 +1171,11 @@ fun RomRetroAchievementsTab(
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
-    val pills = rememberStormPillPalette()
     val context = LocalContext.current
-    var filterIndex by remember { mutableIntStateOf(0) } // 0=All, 1=Unlocked, 2=Locked
+    val scope = rememberCoroutineScope()
+    var pendingQueueCount by remember { mutableIntStateOf(GrafxPrefs.getRaPendingQueueCount()) }
+    var syncingPending by remember { mutableStateOf(false) }
+    var detailAchievement by remember { mutableStateOf<RaAchievementBadge?>(null) }
 
     if (!isLoggedIn) {
         Box(modifier = modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -817,6 +1198,7 @@ fun RomRetroAchievementsTab(
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
+                val onAccent = if (colors.green.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
@@ -826,7 +1208,7 @@ fun RomRetroAchievementsTab(
                 ) {
                     Text(
                         text = stringResource(R.string.ra_sign_in),
-                        color = Color(0xFF05060A),
+                        color = onAccent,
                         fontFamily = SpaceGrotesk,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -882,199 +1264,90 @@ fun RomRetroAchievementsTab(
         return
     }
 
-    val filtered = remember(session.achievements, filterIndex) {
-        when (filterIndex) {
-            1 -> session.achievements.filter { it.unlocked || it.unlockedCasual || it.unlockedHardcore }
-            2 -> session.achievements.filterNot { it.unlocked || it.unlockedCasual || it.unlockedHardcore }
-            else -> session.achievements
-        }
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        // Summary Card
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(colors.surface)
-                .border(1.dp, colors.line, RoundedCornerShape(14.dp))
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (session.gameIconUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(context).data(session.gameIconUrl).crossfade(true).build(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        text = session.gameTitle,
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 14.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        StormColorPill(
-                            text = "${session.unlockedCount}/${session.totalCount} (${session.completionPercent}%)",
-                            bg = pills.amberBg,
-                            textColor = pills.amberText,
-                            mono = true,
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (pendingQueueCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF0284C7).copy(alpha = 0.2f))
+                        .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                        .clickable(enabled = !syncingPending) {
+                            scope.launch {
+                                syncingPending = true
+                                val flushed = RetroAchievementsClient.syncPendingSubmissions()
+                                pendingQueueCount = GrafxPrefs.getRaPendingQueueCount()
+                                syncingPending = false
+                                val msg = if (flushed > 0) {
+                                    context.getString(R.string.rom_offline_sync_done, flushed)
+                                } else {
+                                    context.getString(R.string.rom_offline_sync_none)
+                                }
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ra_pending_count_fmt, pendingQueueCount),
+                            fontFamily = SpaceGrotesk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.5.sp,
+                            color = colors.text,
                         )
-                        StormColorPill(
-                            text = "${session.earnedPoints}/${stringResource(R.string.unit_pts_fmt, session.totalPoints)}",
-                            bg = pills.cyanBg,
-                            textColor = pills.cyanText,
-                            mono = true,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (syncingPending) {
+                                CircularProgressIndicator(
+                                    color = Color(0xFF38BDF8),
+                                    modifier = Modifier.size(12.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            Text(
+                                text = stringResource(R.string.rom_offline_sync_now),
+                                fontFamily = SpaceGrotesk,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = Color(0xFF38BDF8),
+                            )
+                        }
                     }
                 }
-                IconButton(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(session.webUrl)))
-                        }
-                    },
-                    modifier = Modifier.size(34.dp),
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.rom_ra_open_web), tint = colors.green, modifier = Modifier.size(18.dp))
-                }
             }
-            LinearProgressIndicator(
-                progress = (session.completionPercent / 100f).coerceIn(0f, 1f),
-                color = WatermelonColors.gold,
-                backgroundColor = colors.surface2,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
+
+            WatermelonAchievementList(
+                session = session,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                onAchievementSelected = { detailAchievement = it },
+                onOpenWeb = {
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(session.webUrl)))
+                    }
+                },
             )
         }
 
-        // Filter Chips
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf(
-                0 to R.string.rom_ra_filter_all,
-                1 to R.string.rom_ra_filter_unlocked,
-                2 to R.string.rom_ra_filter_locked,
-            ).forEach { (idx, labelRes) ->
-                val selected = filterIndex == idx
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (selected) colors.green else colors.surface2)
-                        .clickable { filterIndex = idx }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        color = if (selected) Color(0xFF05060A) else colors.text2,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-        }
-
-        // Achievements List
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 8.dp),
-        ) {
-            items(filtered, key = { it.id }) { ach ->
-                val isUnlocked = ach.unlocked || ach.unlockedCasual || ach.unlockedHardcore
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.surface)
-                        .border(
-                            width = 1.dp,
-                            color = if (ach.unlockedHardcore) WatermelonColors.gold.copy(alpha = 0.7f) else if (isUnlocked) colors.green.copy(alpha = 0.55f) else colors.line,
-                            shape = RoundedCornerShape(12.dp),
-                        )
-                        .padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.surface2),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (ach.badgeUrl.isNotBlank()) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(context).data(ach.badgeUrl).crossfade(true).build(),
-                                contentDescription = ach.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = if (isUnlocked) Icons.Filled.EmojiEvents else Icons.Filled.Lock,
-                                contentDescription = null,
-                                tint = if (isUnlocked) WatermelonColors.gold else colors.text3,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = ach.title,
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = ach.description,
-                            color = colors.text3,
-                            fontFamily = Manrope,
-                            fontSize = 11.5.sp,
-                            lineHeight = 14.5.sp,
-                        )
-                    }
-
-                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        StormColorPill(
-                            text = stringResource(R.string.unit_pts_fmt, ach.points),
-                            bg = pills.amberBg,
-                            textColor = pills.amberText,
-                            fontSize = 9.5.sp,
-                            mono = true,
-                        )
-                        if (ach.unlockedHardcore) {
-                            Icon(Icons.Filled.Shield, contentDescription = null, tint = WatermelonColors.gold, modifier = Modifier.size(14.dp))
-                        }
-                    }
-                }
-            }
+        detailAchievement?.let { ach ->
+            AchievementDetailOverlay(
+                achievement = ach,
+                onClose = { detailAchievement = null },
+            )
         }
     }
 }
 
 @Composable
 fun RomOfflineAchievementsTab(
+    isRaLoggedIn: Boolean = GrafxPrefs.getRaUsername().isNotBlank() && GrafxPrefs.getRaToken().isNotBlank(),
+    hasCachedAchievements: Boolean = GrafxPrefs.getCachedRaGameIds().isNotEmpty(),
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
@@ -1095,76 +1368,184 @@ fun RomOfflineAchievementsTab(
             Triple(kind, id, hc)
         }
     }
+    val softcoreQueuedCount = remember(queueEntries) { queueEntries.count { !it.third } }
+    val hardcoreQueuedCount = remember(queueEntries) { queueEntries.count { it.third } }
+
+    val isEnabled = isRaLoggedIn && hasCachedAchievements
+    val bannerTitleRes = when {
+        !isRaLoggedIn -> R.string.offline_ach_status_not_logged_in
+        !hasCachedAchievements -> R.string.offline_ach_status_no_cache
+        else -> R.string.offline_ach_status_enabled
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        WatermelonCard {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        val next = !offlineSoftcore
-                        offlineSoftcore = next
-                        GrafxPrefs.setRaOfflineSoftcore(next)
-                    }
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+        // Status Hero Gradient Banner (1:1 STORM DS OfflineAchievementsStatusUi)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        if (isEnabled) listOf(Color(0xFF064E3B), Color(0xFF022C22))
+                        else listOf(Color(0xFF451A03), Color(0xFF1C1917)),
+                    ),
+                )
+                .border(
+                    1.dp,
+                    if (isEnabled) Color(0xFF10B981).copy(alpha = 0.5f) else Color(0xFFF59E0B).copy(alpha = 0.5f),
+                    RoundedCornerShape(14.dp),
+                )
+                .padding(16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (isEnabled) Color(0xFF10B981) else Color(0xFFF59E0B)),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column {
                     Text(
-                        text = stringResource(R.string.ra_offline_softcore),
-                        color = colors.text,
+                        text = stringResource(bannerTitleRes),
                         fontFamily = SpaceGrotesk,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp,
+                        color = Color.White,
                     )
                     Text(
                         text = stringResource(R.string.rom_offline_queue_title),
-                        color = colors.text3,
-                        fontFamily = Manrope,
-                        fontSize = 11.5.sp,
+                        fontFamily = WatermelonMono,
+                        fontSize = 9.5.sp,
+                        color = Color.White.copy(alpha = 0.75f),
                     )
                 }
-                WatermelonSwitch(
-                    checked = offlineSoftcore,
-                    onCheckedChange = {
-                        offlineSoftcore = it
-                        GrafxPrefs.setRaOfflineSoftcore(it)
-                    },
-                )
             }
         }
 
-        WatermelonCard {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Filled.CloudSync, contentDescription = null, tint = colors.green, modifier = Modifier.size(22.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.rom_offline_queue_title),
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.Bold,
+        // 2-Column Softcore (#38BDF8) vs Hardcore (#FBBF24) Ledger Cards
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surface)
+                    .border(1.dp, Color(0xFF0284C7).copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+            ) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF38BDF8)),
                         )
+                        Spacer(Modifier.width(6.dp))
                         Text(
-                            text = if (queueCount == 0) {
-                                stringResource(R.string.rom_offline_queue_empty)
-                            } else {
-                                stringResource(R.string.rom_offline_queue_count, queueCount)
-                            },
-                            color = colors.text3,
-                            fontFamily = WatermelonMono,
-                            fontSize = 11.sp,
+                            text = stringResource(R.string.ra_mode_softcore),
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF38BDF8),
                         )
                     }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = softcoreQueuedCount.toString(),
+                        fontFamily = WatermelonMono,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.text,
+                    )
+                    Text(
+                        text = stringResource(R.string.ra_softcore_badge),
+                        fontFamily = WatermelonMono,
+                        fontSize = 8.5.sp,
+                        color = colors.text3,
+                    )
                 }
+            }
 
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surface)
+                    .border(1.dp, Color(0xFFD97706).copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+            ) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFFFBBF24)),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.ra_mode_hardcore),
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFFBBF24),
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = hardcoreQueuedCount.toString(),
+                        fontFamily = WatermelonMono,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.text,
+                    )
+                    Text(
+                        text = stringResource(R.string.ra_mode_hardcore).uppercase(),
+                        fontFamily = WatermelonMono,
+                        fontSize = 8.5.sp,
+                        color = colors.text3,
+                    )
+                }
+            }
+        }
+
+        // Cache Status & Offline Queue Toggle Card
+        StormDsSwitchPreferenceCard(
+            title = stringResource(R.string.ra_offline_softcore),
+            summary = if (queueCount == 0) {
+                stringResource(R.string.rom_offline_queue_empty)
+            } else {
+                stringResource(R.string.rom_offline_queue_count, queueCount)
+            },
+            checked = offlineSoftcore,
+            onCheckedChange = {
+                offlineSoftcore = it
+                GrafxPrefs.setRaOfflineSoftcore(it)
+            },
+            icon = Icons.Filled.CloudSync,
+            horizontalPadding = 0.dp,
+        )
+
+        if (queueEntries.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 queueEntries.forEachIndexed { idx, (kind, id, hc) ->
                     Row(
                         modifier = Modifier
@@ -1195,38 +1576,52 @@ fun RomOfflineAchievementsTab(
                         )
                     }
                 }
+            }
+        }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (syncing) colors.surface3 else colors.green)
-                        .clickable(enabled = !syncing) {
-                            scope.launch {
-                                syncing = true
-                                val flushed = RetroAchievementsClient.syncPendingSubmissions()
-                                queueCount = GrafxPrefs.getRaPendingQueueCount()
-                                queueRaw = GrafxPrefs.getRaPendingQueueJson()
-                                syncing = false
-                                val msg = if (flushed > 0) {
-                                    context.getString(R.string.rom_offline_sync_done, flushed)
-                                } else {
-                                    context.getString(R.string.rom_offline_sync_none)
-                                }
-                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                            }
+        if (syncing) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = Color(0xFFFF0055),
+            )
+        }
+
+        // Full-Width Pink-Crimson Sync Action Button (0xFFFF0055 -> 0xFFBE123C)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFFFF0055), Color(0xFFBE123C))))
+                .clickable(enabled = !syncing) {
+                    scope.launch {
+                        syncing = true
+                        val flushed = RetroAchievementsClient.syncPendingSubmissions()
+                        queueCount = GrafxPrefs.getRaPendingQueueCount()
+                        queueRaw = GrafxPrefs.getRaPendingQueueJson()
+                        syncing = false
+                        val msg = if (flushed > 0) {
+                            context.getString(R.string.rom_offline_sync_done, flushed)
+                        } else {
+                            context.getString(R.string.rom_offline_sync_none)
                         }
-                        .padding(vertical = 11.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = if (syncing) "..." else stringResource(R.string.rom_offline_sync_now),
-                        color = if (syncing) colors.text3 else Color(0xFF05060A),
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    }
                 }
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (syncing) {
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(
+                    text = if (syncing) "..." else stringResource(R.string.rom_offline_sync_now),
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.5.sp,
+                    color = Color.White,
+                )
             }
         }
     }

@@ -88,7 +88,10 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
         refreshCatalog(force = false)
     }
 
+    private var hasUserSelectedTab = false
+
     fun selectTab(tab: SgwStoreTab) {
+        hasUserSelectedTab = true
         _selectedTab.value = tab
     }
 
@@ -134,6 +137,18 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
             _installedRoms.value = localRoms
             _installedMetaByUri.value = GrafxPrefs.getSgwInstalledMeta()
             SgwCatalogRepository.refreshCatalog(localRoms, forceRefresh = force)
+            if (!hasUserSelectedTab) {
+                val snap = snapshot.value
+                val currentPlat = _selectedTab.value.platform
+                if (currentPlat != null && snap.gamesFor(currentPlat).isEmpty()) {
+                    val firstNonEmpty = SgwPlatform.entries.firstOrNull { snap.gamesFor(it).isNotEmpty() }
+                    if (firstNonEmpty != null) {
+                        SgwStoreTab.entries.firstOrNull { it.platform == firstNonEmpty }?.let {
+                            _selectedTab.value = it
+                        }
+                    }
+                }
+            }
         }
     }
 

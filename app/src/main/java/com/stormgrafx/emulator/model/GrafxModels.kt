@@ -12,17 +12,17 @@ enum class ConsoleSystem(
     val biosPolicy: BiosPolicy,
     val defaultCore: Int,
 ) {
-    TG16(NativeCore.PLATFORM_TG16, "TG16", "NEC TurboGrafx-16", 170, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX),
-    TGCD(NativeCore.PLATFORM_TGCD, "TGCD", "NEC TurboGrafx-CD", 171, false, BiosPolicy.REQUIRED, NativeCore.CORE_GEARGRAFX),
-    SGFX(NativeCore.PLATFORM_SGFX, "SGFX", "NEC SuperGrafx", 172, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX),
-    TURBOEXPRESS(NativeCore.PLATFORM_TURBOEXPRESS, "TE", "NEC TurboExpress", 648, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX),
-    PCFX(NativeCore.PLATFORM_PCFX, "PC-FX", "NEC PC-FX", 177, false, BiosPolicy.REQUIRED, NativeCore.CORE_BEETLE_PCFX),
-    PC6001(NativeCore.PLATFORM_PC6001, "PC-6001", "NEC PC-6001", 173, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_PC6001VX),
-    PC6601(NativeCore.PLATFORM_PC6601, "PC-6601", "NEC PC-6601", 746, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_PC6001VX),
-    PC8001(NativeCore.PLATFORM_PC8001, "PC-8001", "NEC PC-8001", 174, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_QUASI88),
-    PC8801(NativeCore.PLATFORM_PC8801, "PC-8801", "NEC PC-8801", 175, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_QUASI88),
-    PC9801(NativeCore.PLATFORM_PC9801, "PC-9801", "NEC PC-9801", 176, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_NP2KAI),
-    PC9821(NativeCore.PLATFORM_PC9821, "PC-9821", "NEC PC-9821", 745, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_NP2KAI);
+    TG16(NativeCore.PLATFORM_TG16, "NEC TurboGrafx-16", "NEC TurboGrafx-16", 170, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX),
+    TGCD(NativeCore.PLATFORM_TGCD, "NEC TurboGrafx-CD", "NEC TurboGrafx-CD", 171, false, BiosPolicy.REQUIRED, NativeCore.CORE_GEARGRAFX),
+    SGFX(NativeCore.PLATFORM_SGFX, "NEC SuperGrafx", "NEC SuperGrafx", 172, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX),
+    TURBOEXPRESS(NativeCore.PLATFORM_TURBOEXPRESS, "NEC TurboExpress", "NEC TurboExpress", 648, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX),
+    PCFX(NativeCore.PLATFORM_PCFX, "NEC PC-FX", "NEC PC-FX", 177, false, BiosPolicy.REQUIRED, NativeCore.CORE_BEETLE_PCFX),
+    PC6001(NativeCore.PLATFORM_PC6001, "NEC PC-6001", "NEC PC-6001", 173, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_PC6001VX),
+    PC6601(NativeCore.PLATFORM_PC6601, "NEC PC-6601", "NEC PC-6601", 746, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_PC6001VX),
+    PC8001(NativeCore.PLATFORM_PC8001, "NEC PC-8001", "NEC PC-8001", 174, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_QUASI88),
+    PC8801(NativeCore.PLATFORM_PC8801, "NEC PC-8801", "NEC PC-8801", 175, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_QUASI88),
+    PC9801(NativeCore.PLATFORM_PC9801, "NEC PC-9801", "NEC PC-9801", 176, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_NP2KAI),
+    PC9821(NativeCore.PLATFORM_PC9821, "NEC PC-9821", "NEC PC-9821", 745, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_NP2KAI);
 
     val isHuCardConsole: Boolean
         get() = this == TG16 || this == SGFX || this == TURBOEXPRESS || this == TGCD
@@ -344,6 +344,16 @@ data class GrafxCoreConfig(
     val updateChannel: String = "stable",
     val updateSourcePref: String = "ask",
     val autoCheckGameUpdates: Boolean = true,
+    val showFpsCounter: Boolean = false,
+    val fpsCounterPosition: Int = 0,
+    val autoSaveOnExit: Boolean = true,
+    val autoLoadOnStart: Boolean = false,
+    val periodicAutoSaveMin: Int = 0,
+    val audioLatencyMs: Int = 48,
+    val muteAudioOnFastForward: Boolean = false,
+    val mpLastHostIp: String = "",
+    val mpRoomName: String = "STORM-ROOM",
+    val mpPort: Int = 5500,
 )
 
 enum class PhysicalAction(val defaultKeyCode: Int, val coreKeyMask: Int = 0) {

@@ -49,17 +49,17 @@ public sealed class CatalogView : Grid
 
     private static readonly CatalogTabSpec[] s_platformTabs =
     [
-        new(CatalogFilterKind.Tg16, StormPlatform.Tg16, "TG-16", Color.Parse("#F97316")),
-        new(CatalogFilterKind.TgCd, StormPlatform.TgCd, "TG-CD", Color.Parse("#06B6D4")),
-        new(CatalogFilterKind.Sgx, StormPlatform.Sgx, "SuperGrafx", Color.Parse("#8B5CF6")),
-        new(CatalogFilterKind.TurboExpress, StormPlatform.TurboExpress, "TurboExpress", Color.Parse("#10B981")),
-        new(CatalogFilterKind.Pcfx, StormPlatform.Pcfx, "PC-FX", Color.Parse("#6366F1")),
-        new(CatalogFilterKind.Pc6001, StormPlatform.Pc6001, "PC-6001", Color.Parse("#22C55E")),
-        new(CatalogFilterKind.Pc6601, StormPlatform.Pc6601, "PC-6601", Color.Parse("#14B8A6")),
-        new(CatalogFilterKind.Pc8001, StormPlatform.Pc8001, "PC-8001", Color.Parse("#3B82F6")),
-        new(CatalogFilterKind.Pc8801, StormPlatform.Pc8801, "PC-8801", Color.Parse("#0EA5E9")),
-        new(CatalogFilterKind.Pc9801, StormPlatform.Pc9801, "PC-9801", Color.Parse("#A855F7")),
-        new(CatalogFilterKind.Pc9821, StormPlatform.Pc9821, "PC-9821", Color.Parse("#EC4899")),
+        new(CatalogFilterKind.Tg16, StormPlatform.Tg16, "NEC TurboGrafx-16", Color.Parse("#F97316")),
+        new(CatalogFilterKind.TgCd, StormPlatform.TgCd, "NEC TurboGrafx-CD", Color.Parse("#06B6D4")),
+        new(CatalogFilterKind.Sgx, StormPlatform.Sgx, "NEC SuperGrafx", Color.Parse("#8B5CF6")),
+        new(CatalogFilterKind.TurboExpress, StormPlatform.TurboExpress, "NEC TurboExpress", Color.Parse("#10B981")),
+        new(CatalogFilterKind.Pcfx, StormPlatform.Pcfx, "NEC PC-FX", Color.Parse("#6366F1")),
+        new(CatalogFilterKind.Pc6001, StormPlatform.Pc6001, "NEC PC-6001", Color.Parse("#22C55E")),
+        new(CatalogFilterKind.Pc6601, StormPlatform.Pc6601, "NEC PC-6601", Color.Parse("#14B8A6")),
+        new(CatalogFilterKind.Pc8001, StormPlatform.Pc8001, "NEC PC-8001", Color.Parse("#3B82F6")),
+        new(CatalogFilterKind.Pc8801, StormPlatform.Pc8801, "NEC PC-8801", Color.Parse("#0EA5E9")),
+        new(CatalogFilterKind.Pc9801, StormPlatform.Pc9801, "NEC PC-9801", Color.Parse("#A855F7")),
+        new(CatalogFilterKind.Pc9821, StormPlatform.Pc9821, "NEC PC-9821", Color.Parse("#EC4899")),
     ];
 
     private readonly Border _headerIconBox;
@@ -754,7 +754,7 @@ public sealed class CatalogView : Grid
         badges.Children.Add(BentoRomCard.CreateTagBadge(game.PlatformName, platColor, true));
         foreach (string reg in SgwCatalogService.SplitRegionStrings(game.Regions).Take(2))
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge(reg, Color.Parse("#38BDF8"), false));
+            badges.Children.Add(BentoRomCard.CreateTagBadge(GrafxLoc.LocalizeRegion(reg), Color.Parse("#38BDF8"), false));
         }
         if (game.IsStormTeam)
         {

@@ -1396,7 +1396,17 @@ public sealed partial class GrafxRomLibrary
         {
             if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return false;
             var fi = new FileInfo(filePath);
-            if (fi.Length < 256 || fi.Length > 1024L * 1024 * 1024) return false;
+            if (fi.Length < 256 || fi.Length > 4L * 1024 * 1024 * 1024) return false;
+
+            if (string.Equals(Path.GetExtension(virtualFileName), ".chd", StringComparison.OrdinalIgnoreCase) && fi.Length >= 76)
+            {
+                Span<byte> hdr = stackalloc byte[8];
+                using var fs = File.OpenRead(filePath);
+                if (fs.Read(hdr) == 8 && hdr.SequenceEqual("MComprHD"u8))
+                {
+                    return true;
+                }
+            }
 
             StormPlatform hint = InferPlatformFromPath(virtualFileName);
             if (NativeCoreBindings.IsAvailable)

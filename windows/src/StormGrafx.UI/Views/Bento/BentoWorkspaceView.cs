@@ -76,7 +76,7 @@ public class BentoWorkspaceView : Grid
                 or StormPlatform.Pc8801 or StormPlatform.Pc9801 or StormPlatform.Pc9821
                 ? AuroraIconKind.SettingsCore
                 : (plat is StormPlatform.TgCd or StormPlatform.Pcfx ? AuroraIconKind.ShaderPrism : AuroraIconKind.RomCartridge);
-            AddChip(filterVal, icon, GrafxRomRecord.GetPlatformShortLabel(plat), StormGrafxUiState.GetPlatformBadgeColor(plat));
+            AddChip(filterVal, icon, GrafxRomRecord.GetPlatformFullName(plat), StormGrafxUiState.GetPlatformBadgeColor(plat));
         }
         AddChip(GrafxPlatformFilter.Favorites, AuroraIconKind.StarFavorite, GrafxLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
         controlsBar.Children.Add(_chipsPanel);

@@ -34,9 +34,9 @@ public class NavRailView : Border
         AddItem(topStack, NavSectionKind.Library, AuroraIconKind.LibraryGrid, GrafxLoc.T("NavLibrary"));
         AddItem(topStack, NavSectionKind.Favorites, AuroraIconKind.StarFavorite, GrafxLoc.T("NavFavorites"));
         AddItem(topStack, NavSectionKind.Recent, AuroraIconKind.RecentClock, GrafxLoc.T("NavRecent"));
-        AddItem(topStack, NavSectionKind.Catalog, AuroraIconKind.WifiGlobe, GrafxLoc.T("NavCatalog"));
-        AddItem(topStack, NavSectionKind.SkinsAndOverlays, AuroraIconKind.ShaderPrism, GrafxLoc.T("NavSkins"));
         AddItem(topStack, NavSectionKind.Achievements, AuroraIconKind.TrophyCrown, GrafxLoc.T("NavAchievements"));
+        AddItem(topStack, NavSectionKind.Catalog, AuroraIconKind.ImportBox, GrafxLoc.T("NavCatalog"));
+        AddItem(topStack, NavSectionKind.SkinsAndOverlays, AuroraIconKind.ShaderPrism, GrafxLoc.T("NavSkins"));
 
         rootGrid.Children.Add(topStack);
 
@@ -227,9 +227,9 @@ public class NavDockView : Border
         AddDockBtn(row, NavSectionKind.Library, AuroraIconKind.LibraryGrid, GrafxLoc.T("NavLibrary"));
         AddDockBtn(row, NavSectionKind.Favorites, AuroraIconKind.StarFavorite, GrafxLoc.T("NavFavorites"));
         AddDockBtn(row, NavSectionKind.Recent, AuroraIconKind.RecentClock, GrafxLoc.T("NavRecent"));
-        AddDockBtn(row, NavSectionKind.Catalog, AuroraIconKind.WifiGlobe, GrafxLoc.T("NavCatalog"));
-        AddDockBtn(row, NavSectionKind.SkinsAndOverlays, AuroraIconKind.ShaderPrism, GrafxLoc.T("NavSkins"));
         AddDockBtn(row, NavSectionKind.Achievements, AuroraIconKind.TrophyCrown, GrafxLoc.T("NavAchievements"));
+        AddDockBtn(row, NavSectionKind.Catalog, AuroraIconKind.ImportBox, GrafxLoc.T("NavCatalog"));
+        AddDockBtn(row, NavSectionKind.SkinsAndOverlays, AuroraIconKind.ShaderPrism, GrafxLoc.T("NavSkins"));
         AddDockBtn(row, NavSectionKind.Settings, AuroraIconKind.SettingsCore, GrafxLoc.T("NavSettings"));
         Child = row;
 

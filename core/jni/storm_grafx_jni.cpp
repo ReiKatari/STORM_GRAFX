@@ -115,7 +115,7 @@ static jstring format_rom_info(JNIEnv* env, const StormGrafxRomInfo& info) {
     std::string core = sanitize_field(info.active_core);
     std::snprintf(
         buf, sizeof(buf),
-        "%d\t%s\t%s\t%s\t%s\t%u\t%s\t%u\t%u\t%s",
+        "%d\t%s\t%s\t%s\t%s\t%u\t%s\t%llu\t%u\t%s",
         info.platform,
         title.c_str(),
         code.c_str(),
@@ -123,7 +123,7 @@ static jstring format_rom_info(JNIEnv* env, const StormGrafxRomInfo& info) {
         region.c_str(),
         info.crc32,
         md5.c_str(),
-        info.rom_size,
+        static_cast<unsigned long long>(info.rom_size),
         info.hw_flags,
         core.c_str()
     );
@@ -222,14 +222,65 @@ Java_ru_stormgames_grafx_NativeCore_nativeGetRomInfo(JNIEnv* env, jclass, jlong 
     return format_rom_info(env, info);
 }
 
+static bool read_file_bytes_jni(const char* path, std::vector<uint8_t>& out) {
+    if (!path) return false;
+    FILE* f = std::fopen(path, "rb");
+    if (!f) return false;
+    if (std::fseek(f, 0, SEEK_END) != 0) {
+        std::fclose(f);
+        return false;
+    }
+    long sz = std::ftell(f);
+    if (sz <= 0 || std::fseek(f, 0, SEEK_SET) != 0) {
+        std::fclose(f);
+        return false;
+    }
+    out.resize(static_cast<size_t>(sz));
+    size_t got = std::fread(out.data(), 1, out.size(), f);
+    std::fclose(f);
+    return got == out.size();
+}
+
 JNIEXPORT jint JNICALL
-Java_ru_stormgames_grafx_NativeCore_nativeApplyPatchFile(JNIEnv* env, jclass, jlong handle, jstring patchPath) {
-    auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);
-    if (!ctx || !patchPath) return -1;
-    const char* cpath = env->GetStringUTFChars(patchPath, nullptr);
-    if (!cpath) return -1;
-    int rc = storm_grafx_apply_patch_file(ctx, cpath);
-    env->ReleaseStringUTFChars(patchPath, cpath);
+Java_ru_stormgames_grafx_NativeCore_nativeApplyPatchFile(
+    JNIEnv* env, jclass, jstring romPath, jstring patchPath, jstring outPath
+) {
+    if (!romPath || !patchPath || !outPath) return -1;
+    const char* c_rom = env->GetStringUTFChars(romPath, nullptr);
+    const char* c_patch = env->GetStringUTFChars(patchPath, nullptr);
+    const char* c_out = env->GetStringUTFChars(outPath, nullptr);
+    if (!c_rom || !c_patch || !c_out) {
+        if (c_rom) env->ReleaseStringUTFChars(romPath, c_rom);
+        if (c_patch) env->ReleaseStringUTFChars(patchPath, c_patch);
+        if (c_out) env->ReleaseStringUTFChars(outPath, c_out);
+        return -1;
+    }
+    std::vector<uint8_t> rom_bytes;
+    std::vector<uint8_t> patch_bytes;
+    int rc = -1;
+    if (read_file_bytes_jni(c_rom, rom_bytes) && read_file_bytes_jni(c_patch, patch_bytes)) {
+        uint8_t* patched = nullptr;
+        size_t patched_size = 0;
+        rc = storm_grafx_apply_patch_buffer(
+            rom_bytes.data(), rom_bytes.size(),
+            patch_bytes.data(), patch_bytes.size(),
+            &patched, &patched_size
+        );
+        if (rc == STORM_OK && patched && patched_size > 0) {
+            FILE* out_f = std::fopen(c_out, "wb");
+            if (!out_f) {
+                rc = -1;
+            } else {
+                size_t written = std::fwrite(patched, 1, patched_size, out_f);
+                std::fclose(out_f);
+                if (written != patched_size) rc = -1;
+            }
+            storm_grafx_free_buffer(patched);
+        }
+    }
+    env->ReleaseStringUTFChars(romPath, c_rom);
+    env->ReleaseStringUTFChars(patchPath, c_patch);
+    env->ReleaseStringUTFChars(outPath, c_out);
     return rc;
 }
 
@@ -731,7 +782,7 @@ Java_ru_stormgames_grafx_NativeCore_nativeVkDestroy(JNIEnv*, jclass) {
     storm::vk_destroy();
 }
 
-// --- 1.2.0 Device Optimization, Multiplayer / Link Cable / Wireless / JoyBus / GB Printer ---
+// --- Device Optimization & NEC Hardware Controls ---
 
 JNIEXPORT void JNICALL
 Java_ru_stormgames_grafx_NativeCore_nativeSetOptimizationProfile(JNIEnv*, jclass, jlong handle, jint profile) {

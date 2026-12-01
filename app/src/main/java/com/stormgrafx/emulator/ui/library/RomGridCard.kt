@@ -370,7 +370,25 @@ fun RomGridCard(
             )
         }
 
+        // Subtle vertical scanline vignette matching STORM DS WatermelonRomArt
+        ScanlinesOverlay()
+
         // 3D Box Art Spine + Top Gloss / Glassmorphism Sheen / Flat Minimal Border
+        val borderColor = when (cardStyle) {
+            "flat_minimal" -> colors.line
+            "3d_boxart" -> Color.White.copy(alpha = 0.40f)
+            else -> Color.White.copy(alpha = 0.20f)
+        }
+        val borderWidth = when (cardStyle) {
+            "3d_boxart" -> 1.5.dp
+            "flat_minimal" -> 1.dp
+            else -> 1.2.dp
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .border(borderWidth, borderColor, shape),
+        )
         when (cardStyle) {
             "3d_boxart" -> {
                 Box(
@@ -381,6 +399,7 @@ fun RomGridCard(
                             Brush.horizontalGradient(
                                 listOf(
                                     Color.Black.copy(alpha = 0.65f),
+                                    Color.Black.copy(alpha = 0.40f),
                                     Color.White.copy(alpha = 0.35f),
                                     Color.Transparent,
                                 )
@@ -393,17 +412,12 @@ fun RomGridCard(
                         .height(32.dp)
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.White.copy(alpha = 0.28f), Color.Transparent)
+                                listOf(
+                                    Color.White.copy(alpha = 0.30f),
+                                    Color.White.copy(alpha = 0.05f),
+                                    Color.Transparent,
+                                )
                             )
-                        ),
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .border(
-                            width = if (focused) 2.5.dp else 1.dp,
-                            color = if (focused) colors.red else Color.White.copy(alpha = 0.22f),
-                            shape = shape,
                         ),
                 )
             }
@@ -414,28 +428,8 @@ fun RomGridCard(
                         .height(24.dp)
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.White.copy(alpha = 0.16f), Color.Transparent)
+                                listOf(Color.White.copy(alpha = 0.15f), Color.Transparent)
                             )
-                        ),
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .border(
-                            width = if (focused) 2.5.dp else 1.dp,
-                            color = if (focused) colors.red else Color.White.copy(alpha = 0.25f),
-                            shape = shape,
-                        ),
-                )
-            }
-            else -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .border(
-                            width = if (focused) 2.5.dp else 1.dp,
-                            color = if (focused) colors.red else colors.line,
-                            shape = shape,
                         ),
                 )
             }
@@ -618,7 +612,31 @@ fun RomGridCard(
                 }
             }
         }
+
+        if (focused) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .border(3.dp, colors.red, shape),
+            )
+        }
     }
+}
+
+@Composable
+fun ScanlinesOverlay(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Transparent,
+                        Color.Black.copy(alpha = 0.12f),
+                    ),
+                ),
+            ),
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -671,19 +689,57 @@ fun RomListRow(
         ).joinToString(" · ")
     }
 
+    val cardStyle by AppThemeManager.cardStyleState
+    val cardCorner = when (cardStyle) {
+        "3d_boxart" -> 4.dp
+        "flat_minimal" -> 0.dp
+        else -> 8.dp
+    }
+    val shape = RoundedCornerShape(cardCorner)
+    val cardBorderWidth = when (cardStyle) {
+        "3d_boxart" -> 1.2.dp
+        "flat_minimal" -> 0.5.dp
+        else -> 0.75.dp
+    }
+    val cardBorderColor = if (cardStyle == "3d_boxart") Color.White.copy(alpha = 0.22f) else colors.line
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+        label = "list_row_press",
+    )
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .padding(horizontal = 10.dp, vertical = 2.5.dp)
+            .clip(shape)
             .background(colors.surface)
-            .border(0.75.dp, colors.line, RoundedCornerShape(10.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongPress),
+            .border(cardBorderWidth, cardBorderColor, shape)
+            .then(if (focused) Modifier.border(2.5.dp, colors.red, shape) else Modifier)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+                onLongClick = onLongPress,
+            ),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 10.dp, end = 4.dp, top = if (showUpdateBadge) 18.dp else 8.dp, bottom = 8.dp),
+                .padding(
+                    start = 10.dp,
+                    end = 10.dp,
+                    top = if (showUpdateBadge) 15.dp else 7.dp,
+                    bottom = 7.dp,
+                ),
         ) {
             // 1. Box Art with Platform Pill, Favorite Star & MOD Pill (1:1 STORM DS RomListRow)
             Box(
@@ -718,6 +774,8 @@ fun RomListRow(
                         fontWeight = FontWeight.Bold,
                     )
                 }
+
+                ScanlinesOverlay()
 
                 if (cfg.showPlatformBadge) {
                     StormCoverPlatformPill(
@@ -788,38 +846,58 @@ fun RomListRow(
 
             Spacer(Modifier.width(8.dp))
 
-            // 3. Right Stacked Color Pills (RA, Cyan Version, Blue Region, RUS, Mono Playtime)
+            // 3. Right Badges stacked: RA + Cyan Version -> Blue Region + RUS -> Mono Playtime (1:1 STORM DS)
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(2.5.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                if (cfg.showRaBadge && hasRaAchievements) {
-                    RaTrophyBadge(fontSize = 7.5.sp, iconSize = 9.dp)
+                if ((cfg.showRaBadge && hasRaAchievements) || versionLabel.isNotBlank()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (cfg.showRaBadge && hasRaAchievements) {
+                            RaTrophyBadge(fontSize = 7.5.sp, iconSize = 9.dp)
+                        }
+                        if (versionLabel.isNotBlank()) {
+                            StormColorPill(
+                                text = versionLabel,
+                                bg = pills.cyanBg,
+                                textColor = pills.cyanText,
+                                fontSize = 9.sp,
+                                mono = true,
+                                horizontalPadding = 5.dp,
+                                verticalPadding = 1.5.dp,
+                            )
+                        }
+                    }
                 }
-                if (versionLabel.isNotBlank()) {
-                    StormColorPill(
-                        text = versionLabel,
-                        bg = pills.cyanBg,
-                        textColor = pills.cyanText,
-                        fontSize = 9.sp,
-                        mono = true,
-                    )
-                }
-                if (cfg.showRegionBadge) {
-                    StormColorPill(
-                        text = "$regFlag $regCode",
-                        bg = pills.blueBg,
-                        textColor = pills.blueText,
-                        fontSize = 8.5.sp,
-                    )
-                }
-                if (isTranslated && modLabel == null) {
-                    StormColorPill(
-                        text = stringResource(R.string.sgw_badge_rus),
-                        bg = pills.emeraldBg,
-                        textColor = pills.emeraldText,
-                        fontSize = 8.5.sp,
-                    )
+                if (cfg.showRegionBadge || (isTranslated && modLabel == null)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (cfg.showRegionBadge) {
+                            StormColorPill(
+                                text = "$regFlag $regCode",
+                                bg = pills.blueBg,
+                                textColor = pills.blueText,
+                                fontSize = 8.5.sp,
+                                horizontalPadding = 5.dp,
+                                verticalPadding = 1.5.dp,
+                            )
+                        }
+                        if (isTranslated && modLabel == null) {
+                            StormColorPill(
+                                text = stringResource(R.string.sgw_badge_rus),
+                                bg = pills.emeraldBg,
+                                textColor = pills.emeraldText,
+                                fontSize = 8.5.sp,
+                                horizontalPadding = 5.dp,
+                                verticalPadding = 1.5.dp,
+                            )
+                        }
+                    }
                 }
                 if (playTime.isNotBlank()) {
                     Text(
@@ -827,18 +905,22 @@ fun RomListRow(
                         color = colors.text3,
                         fontFamily = WatermelonMono,
                         fontSize = 9.sp,
+                        lineHeight = 11.sp,
+                        modifier = Modifier.padding(top = 1.dp),
                     )
                 }
             }
 
-            // 4. MoreVert -> opens Tabbed Game Details Screen (1:1 STORM DS)
+            // 4. MoreVert -> opens RomContextMenu (1:1 STORM DS)
             IconButton(
                 onClick = onOpenDetails,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier
+                    .size(34.dp)
+                    .padding(start = 2.dp),
             ) {
                 Icon(
                     imageVector = Icons.Filled.MoreVert,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.more_options),
                     tint = colors.text3,
                     modifier = Modifier.size(19.dp),
                 )

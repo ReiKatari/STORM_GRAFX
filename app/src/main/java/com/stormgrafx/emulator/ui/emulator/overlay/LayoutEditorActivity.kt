@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +33,8 @@ import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.ExpandLess
@@ -72,7 +75,8 @@ import com.stormgrafx.emulator.model.OverlayLayoutPreset
 import com.stormgrafx.emulator.model.ScreenRectConfig
 import com.stormgrafx.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormgrafx.emulator.ui.common.UnifiedBackButton
-import com.stormgrafx.emulator.ui.common.WatermelonSwitch
+import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
+import com.stormgrafx.emulator.ui.common.StormDsSwitch
 import com.stormgrafx.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgrafx.emulator.ui.common.stormTopSystemBarPadding
@@ -129,10 +133,19 @@ private fun LayoutEditorScreen(
 ) {
     val colors = watermelon
     var activeSystem by remember { mutableStateOf(initialSystem) }
-    var profile by remember(activeSystem) { mutableStateOf(GrafxPrefs.getOverlayProfile(activeSystem)) }
+    val initialProfile = remember(activeSystem) { GrafxPrefs.getOverlayProfile(activeSystem) }
+    var profile by remember(activeSystem) { mutableStateOf(initialProfile) }
     var panelExpanded by remember { mutableStateOf(false) }
+    var showUnsavedDialog by remember { mutableStateOf(false) }
+    val handleExitRequest = {
+        if (profile != initialProfile) {
+            showUnsavedDialog = true
+        } else {
+            onDone()
+        }
+    }
 
-    BackHandler(onBack = onDone)
+    BackHandler(onBack = handleExitRequest)
 
     BoxWithConstraints(
         modifier = Modifier
@@ -466,6 +479,7 @@ private fun LayoutEditorScreen(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
                     .clip(RoundedCornerShape(14.dp))
                     .background(colors.surface.copy(alpha = 0.95f))
                     .border(1.dp, colors.line, RoundedCornerShape(14.dp))
@@ -687,7 +701,7 @@ private fun LayoutEditorScreen(
                             Text(stringResource(R.string.overlay_use_analog_stick), color = colors.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                             Text(stringResource(R.string.overlay_use_analog_stick_sub), color = colors.text2, fontSize = 9.5.sp)
                         }
-                        WatermelonSwitch(
+                        StormDsSwitch(
                             checked = profile.useAnalogStick,
                             onCheckedChange = { c -> profile = profile.copy(useAnalogStick = c) },
                         )
@@ -696,7 +710,7 @@ private fun LayoutEditorScreen(
                     // Separate A/B Toggle & Spacing
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.overlay_separate_ab), color = colors.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        WatermelonSwitch(
+                        StormDsSwitch(
                             checked = profile.separateFaceButtons,
                             onCheckedChange = { c -> profile = profile.copy(separateFaceButtons = c) },
                         )
@@ -731,7 +745,7 @@ private fun LayoutEditorScreen(
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.screen_hide_skin_fs), color = colors.text, fontSize = 11.5.sp, modifier = Modifier.weight(1f))
-                        WatermelonSwitch(
+                        StormDsSwitch(
                             checked = currentScreenCfg.hideSkinInFullscreen,
                             onCheckedChange = { c -> updateScreenCfg { it.copy(hideSkinInFullscreen = c) } },
                         )
@@ -747,7 +761,53 @@ private fun LayoutEditorScreen(
                 .stormHorizontalSafePadding()
                 .padding(bottom = StormBackButtonBottomPadding),
         ) {
-            UnifiedBackButton(onClick = onDone)
+            UnifiedBackButton(onClick = handleExitRequest)
+        }
+    }
+
+    if (showUnsavedDialog) {
+        StormDsDialogScaffold(
+            onDismiss = { showUnsavedDialog = false },
+            title = stringResource(R.string.layout_unsaved_title),
+            icon = Icons.Filled.Gamepad,
+            maxWidth = 460.dp,
+            maxHeightFraction = 0.72f,
+            showBottomBackButton = true,
+        ) {
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.layout_unsaved_msg), color = colors.text, fontSize = 13.5.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.surface2)
+                            .clickable {
+                                showUnsavedDialog = false
+                                onDone()
+                            }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.layout_discard_exit), color = colors.red, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.green)
+                            .clickable {
+                                GrafxPrefs.updateOverlayProfile(activeSystem) { profile }
+                                showUnsavedDialog = false
+                                onDone()
+                            }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.layout_save_exit), color = Color(0xFF05060A), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+            }
         }
     }
 }

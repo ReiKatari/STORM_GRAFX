@@ -30,11 +30,11 @@ public class BentoHardwareCard : AuroraGlassCard
 
     public BentoHardwareCard()
     {
-        MinHeight = 168;
+        Height = 175;
         Margin = new Thickness(0, 0, 0, 8);
         SpotlightEnabled = true;
 
-        var stack = new StackPanel { Margin = new Thickness(14), Spacing = 7 };
+        var stack = new StackPanel { Margin = new Thickness(14), Spacing = 8 };
 
         var headerRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         headerRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.ShaderPrism, Size = 18, VerticalAlignment = VerticalAlignment.Center });
@@ -64,8 +64,8 @@ public class BentoHardwareCard : AuroraGlassCard
         var grid = new UniformGrid { Columns = 2, Rows = 2 };
         grid.Children.Add(CreateStat(GrafxLoc.T("BentoCoresPrefix"), out _coreVal, "#10B981"));
         grid.Children.Add(CreateStat("JIT:", out _compilerVal, "#38BDF8"));
-        grid.Children.Add(CreateStat("TG16:", out _consoleSkinVal, "#FF5500"));
-        grid.Children.Add(CreateStat("PC-98:", out _pcSkinVal, "#D97706"));
+        grid.Children.Add(CreateStat("NEC TurboGrafx-16:", out _consoleSkinVal, "#FF5500"));
+        grid.Children.Add(CreateStat("NEC PC-9801:", out _pcSkinVal, "#D97706"));
         stack.Children.Add(grid);
 
         var skinsBtn = new AuroraVolumetricButton { Height = 32, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(8, 2) };
@@ -130,7 +130,7 @@ public class BentoHardwareCard : AuroraGlassCard
 
         if (_statLabels.Count >= 3)
         {
-            _statLabels[2].Text = $"{GrafxRomRecord.GetPlatformShortLabel(selPlat)}:";
+            _statLabels[2].Text = $"{GrafxRomRecord.GetPlatformFullName(selPlat)}:";
         }
         _consoleSkinVal.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(s.GetSkinForPlatform(selPlat));
         _pcSkinVal.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(s.GetSkinForPlatform(StormPlatform.Pc9801));

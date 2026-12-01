@@ -185,7 +185,7 @@ public class RomInspectorPane : Border
         var tabsRow = new UniformGrid { Columns = 3, Margin = new Thickness(0, 6, 0, 0) };
         tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.InfoCrystal, GrafxLoc.T("InspectorBtnProps"), 0));
         tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.CheatMatrix, GrafxLoc.T("InspectorBtnCheats"), 1));
-        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.SaveSlotRibbon, GrafxLoc.T("InspectorBtnSaves"), 2));
+        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.TrophyCrown, GrafxLoc.T("RomDetailsTabAchievements"), 2));
         stack.Children.Add(tabsRow);
 
         scroll.Content = stack;
@@ -300,7 +300,7 @@ public class RomInspectorPane : Border
         {
             _tabButtons[0].Label.Text = GrafxLoc.T("InspectorBtnProps");
             _tabButtons[1].Label.Text = GrafxLoc.T("InspectorBtnCheats");
-            _tabButtons[2].Label.Text = GrafxLoc.T("InspectorBtnSaves");
+            _tabButtons[2].Label.Text = GrafxLoc.T("RomDetailsTabAchievements");
         }
         UpdatePane(_currentRom);
     }
@@ -371,11 +371,11 @@ public class RomInspectorPane : Border
 
         if (s.ShowPlatformBadge)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, StormGrafxUiState.GetPlatformBadgeColor(rom.Platform), true));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformFullName, StormGrafxUiState.GetPlatformBadgeColor(rom.Platform), true));
         }
         if (s.ShowRegionBadge)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.RegionBadgeCode, Color.Parse("#38BDF8"), false));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(GrafxLoc.LocalizeRegion(rom.Region), Color.Parse("#38BDF8"), false));
         }
         if (s.ShowHardwareBadges)
         {

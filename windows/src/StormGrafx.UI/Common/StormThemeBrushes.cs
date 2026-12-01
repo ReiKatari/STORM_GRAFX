@@ -17,13 +17,13 @@ public static class StormThemeBrushes
     public static bool IsDark => AuroraThemeManager.Instance.CurrentTheme.IsDark;
 
     public static IBrush PrimaryText => new SolidColorBrush(
-        IsDark ? Color.Parse("#FFFFFF") : Color.Parse("#0F172A"));
+        IsDark ? Color.Parse("#F8FAFC") : Color.Parse("#0F172A"));
 
     public static IBrush SecondaryText => new SolidColorBrush(
-        IsDark ? Color.Parse("#F1F5F9") : Color.Parse("#334155"));
+        IsDark ? Color.Parse("#94A3B8") : Color.Parse("#334155"));
 
     public static IBrush BodyText => new SolidColorBrush(
-        IsDark ? Color.Parse("#FFFFFF") : Color.Parse("#0F172A"));
+        IsDark ? Color.Parse("#CBD5E1") : Color.Parse("#0F172A"));
 
     public static Color AccentPrimaryColor =>
         AuroraThemeManager.ResolveAccentColors(
@@ -43,7 +43,7 @@ public static class StormThemeBrushes
         get
         {
             var hc = AuroraThemeManager.Instance.CurrentTheme.HeaderColor;
-            return new SolidColorBrush(Color.FromArgb(IsDark ? (byte)195 : (byte)235, hc.R, hc.G, hc.B));
+            return new SolidColorBrush(Color.FromArgb(IsDark ? (byte)175 : (byte)220, hc.R, hc.G, hc.B));
         }
     }
 
@@ -52,26 +52,30 @@ public static class StormThemeBrushes
         get
         {
             var cc = AuroraThemeManager.Instance.CurrentTheme.CardColor;
-            return new SolidColorBrush(Color.FromArgb(IsDark ? (byte)180 : (byte)242, cc.R, cc.G, cc.B));
+            return new SolidColorBrush(Color.FromArgb(IsDark ? (byte)160 : (byte)215, cc.R, cc.G, cc.B));
         }
     }
 
     public static IBrush CardSurface => new SolidColorBrush(
-        IsDark ? Color.FromArgb(44, 255, 255, 255) : Color.Parse("#FFFFFF"));
+        IsDark ? Color.FromArgb(40, 255, 255, 255) : Color.FromArgb(200, 255, 255, 255));
 
     public static IBrush RowSurface => new SolidColorBrush(
-        IsDark ? Color.FromArgb(30, 255, 255, 255) : Color.Parse("#F8FAFC"));
+        IsDark ? Color.FromArgb(28, 255, 255, 255) : Color.FromArgb(170, 241, 245, 249));
 
     public static IBrush HoverSurface => new SolidColorBrush(
-        IsDark
-            ? Color.FromArgb(60, AccentPrimaryColor.R, AccentPrimaryColor.G, AccentPrimaryColor.B)
-            : Color.Parse("#14000000"));
+        Color.FromArgb(IsDark ? (byte)55 : (byte)45, AccentPrimaryColor.R, AccentPrimaryColor.G, AccentPrimaryColor.B));
 
     public static IBrush SubtleBorder => new SolidColorBrush(
-        IsDark ? Color.FromArgb(75, 255, 255, 255) : Color.Parse("#E2E8F0"));
+        IsDark ? Color.FromArgb(65, 255, 255, 255) : Color.FromArgb(70, 15, 23, 42));
 
     public static IBrush StrongBorder => new SolidColorBrush(
-        IsDark ? Color.FromArgb(115, 255, 255, 255) : Color.Parse("#CBD5E1"));
+        IsDark ? Color.FromArgb(100, 255, 255, 255) : Color.FromArgb(110, 15, 23, 42));
+
+    public static IBrush BadgeFill(Color accent) => new SolidColorBrush(
+        Color.FromArgb(IsDark ? (byte)36 : (byte)28, accent.R, accent.G, accent.B));
+
+    public static IBrush BadgeBorder(Color accent) => new SolidColorBrush(
+        Color.FromArgb(IsDark ? (byte)120 : (byte)95, accent.R, accent.G, accent.B));
 
     public static void BindTheme(Control control, Action apply)
     {

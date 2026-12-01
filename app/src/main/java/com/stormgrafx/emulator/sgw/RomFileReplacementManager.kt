@@ -25,7 +25,7 @@ import java.util.zip.ZipInputStream
 object RomFileReplacementManager {
     private const val TAG = "RomFileReplacement"
     private const val MIN_VALID_ROM_BYTES = 512L
-    private val romExtensions = setOf("pce", "sgx", "cue", "chd", "ccd", "iso", "p6", "cas", "d88", "t88", "cmt", "fdi", "hdi", "nhd", "d98", "xdf", "nfd", "rom", "bin")
+    private val romExtensions = RomRepository.ROM_EXTENSIONS
 
     suspend fun downloadNewRom(
         context: Context,
@@ -66,9 +66,16 @@ object RomFileReplacementManager {
 
             val (romPayload, cleanTargetName) = prepareRomPayload(partFile, outcome.suggestedFileName, entry)
             extractedTempFile = if (romPayload.absolutePath != partFile.absolutePath) romPayload else null
-            verifyRomPayload(romPayload)
+            verifyRomPayload(romPayload, cleanTargetName)
 
-            val inspectedPayload = RomRepository.inspectUri(context, Uri.fromFile(romPayload), cleanTargetName)
+            val hintId = entry.platform.toConsoleSystem().platformId
+            val inspectedPayload = RomRepository.inspectUri(
+                context,
+                Uri.fromFile(romPayload),
+                cleanTargetName,
+                romPayload.absolutePath,
+                hintId,
+            )
                 ?: return@withContext SgwReplaceResult(
                     success = false,
                     errorMessage = StormGrafxApplication.appString(R.string.err_invalid_rom),
@@ -163,8 +170,15 @@ object RomFileReplacementManager {
             extractedTempFile = if (romPayload.absolutePath != partFile.absolutePath) romPayload else null
 
             // 3. Verify payload (>= 512 bytes, valid GB/GBC/GBA ROM, not HTML/JSON/archive)
-            verifyRomPayload(romPayload)
-            val inspectedPayload = RomRepository.inspectUri(context, Uri.fromFile(romPayload), cleanTargetName)
+            verifyRomPayload(romPayload, cleanTargetName)
+            val hintId = entry.platform.toConsoleSystem().platformId
+            val inspectedPayload = RomRepository.inspectUri(
+                context,
+                Uri.fromFile(romPayload),
+                cleanTargetName,
+                romPayload.absolutePath,
+                hintId,
+            )
                 ?: return@withContext SgwReplaceResult(
                     success = false,
                     errorMessage = StormGrafxApplication.appString(R.string.err_invalid_replacement_rom),
@@ -417,12 +431,25 @@ object RomFileReplacementManager {
         return if (ext in romExtensions) base else null
     }
 
-    private fun verifyRomPayload(payload: File) {
+    private fun hasChdMagic(file: File): Boolean {
+        if (!file.isFile || file.length() < 76L) return false
+        return runCatching {
+            FileInputStream(file).use { fis ->
+                val sig = ByteArray(8)
+                fis.read(sig) == 8 && String(sig, Charsets.US_ASCII) == "MComprHD"
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun verifyRomPayload(payload: File, targetFileName: String) {
         if (!payload.isFile || payload.length() < MIN_VALID_ROM_BYTES) {
             throw IllegalStateException(StormGrafxApplication.appString(R.string.err_rom_too_small_fmt, MIN_VALID_ROM_BYTES))
         }
         if (isZipFile(payload) || isSevenZFile(payload) || isRarFile(payload)) {
             throw IllegalStateException(StormGrafxApplication.appString(R.string.err_rom_still_archive))
+        }
+        if (targetFileName.endsWith(".chd", ignoreCase = true) && !hasChdMagic(payload)) {
+            throw IllegalStateException(StormGrafxApplication.appString(R.string.err_invalid_rom))
         }
         val head = ByteArray(128)
         val read = FileInputStream(payload).use { it.read(head) }

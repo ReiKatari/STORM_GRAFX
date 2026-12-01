@@ -33,12 +33,15 @@ import androidx.compose.material.Icon
 import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
-import androidx.compose.material.Surface
 import androidx.compose.material.Switch
 import androidx.compose.material.SwitchDefaults
 import androidx.compose.material.Text
 import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
@@ -103,7 +106,8 @@ import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormgrafx.emulator.ui.common.StormChoiceOption
 import com.stormgrafx.emulator.ui.common.StormModalBackBarReservedHeight
-import com.stormgrafx.emulator.ui.common.StormModalDialog
+import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
+import com.stormgrafx.emulator.ui.common.StormDsPreferenceCategory
 import com.stormgrafx.emulator.ui.common.StormPreferenceCardRow
 import com.stormgrafx.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
@@ -115,7 +119,7 @@ import com.stormgrafx.emulator.model.CheatItem
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.RomEntry
 import com.stormgrafx.emulator.ui.common.UnifiedBackButton
-import com.stormgrafx.emulator.ui.common.WatermelonSwitch
+import com.stormgrafx.emulator.ui.common.StormDsSwitch
 import com.stormgrafx.emulator.ui.common.bouncingClickable
 import com.stormgrafx.emulator.ui.library.formatPlayTime
 import com.stormgrafx.emulator.ui.ra.GameAchievementsDialog
@@ -773,52 +777,47 @@ fun PauseMenuOverlay(
     // Confirmation Dialog for Reset / Exit
     if (confirmAction != ConfirmAction.NONE) {
         val isReset = confirmAction == ConfirmAction.RESET
-        StormModalDialog(onDismissRequest = { confirmAction = ConfirmAction.NONE }, showBottomBackButton = true, maxWidth = 420.dp) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = colors.surface,
-                modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-            ) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = stringResource(if (isReset) R.string.pause_reset else R.string.pause_exit),
-                        color = colors.red,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = stringResource(if (isReset) R.string.pause_confirm_reset else R.string.pause_confirm_exit),
-                        color = colors.text,
-                        fontSize = 13.sp,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.surface2)
-                                .clickable { confirmAction = ConfirmAction.NONE }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(stringResource(R.string.cancel), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.red)
-                                .clickable {
-                                    val act = confirmAction
-                                    confirmAction = ConfirmAction.NONE
-                                    if (act == ConfirmAction.RESET) onReset() else onExit()
-                                }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(stringResource(R.string.confirm), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
+        StormDsDialogScaffold(
+            onDismiss = { confirmAction = ConfirmAction.NONE },
+            title = stringResource(if (isReset) R.string.pause_reset else R.string.pause_exit),
+            icon = if (isReset) Icons.Filled.RestartAlt else Icons.AutoMirrored.Filled.ExitToApp,
+            iconTint = colors.red,
+            maxWidth = 460.dp,
+            maxHeightFraction = 0.72f,
+            showBottomBackButton = true,
+        ) {
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = stringResource(if (isReset) R.string.pause_confirm_reset else R.string.pause_confirm_exit),
+                    color = colors.text,
+                    fontSize = 13.5.sp,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.surface2)
+                            .clickable { confirmAction = ConfirmAction.NONE }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.cancel), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.red)
+                            .clickable {
+                                val act = confirmAction
+                                confirmAction = ConfirmAction.NONE
+                                if (act == ConfirmAction.RESET) onReset() else onExit()
+                            }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.confirm), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }
@@ -969,17 +968,15 @@ private fun PauseCustomizerDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.pause_customize), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
-                }
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.pause_customize),
+        icon = Icons.Filled.Tune,
+        maxWidth = 640.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
                 Spacer(Modifier.height(10.dp))
                 Column(
                     modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
@@ -999,7 +996,7 @@ private fun PauseCustomizerDialog(
                             Icon(tile.icon, contentDescription = null, tint = if (tile.destructive) colors.red else colors.green, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(10.dp))
                             Text(tile.label, color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            WatermelonSwitch(checked = visible, onCheckedChange = { onToggleHidden(tile.key) })
+                            StormDsSwitch(checked = visible, onCheckedChange = { onToggleHidden(tile.key) })
                         }
                     }
                 }
@@ -1029,7 +1026,7 @@ private fun PauseCustomizerDialog(
                     }
                 }
             }
-        }
+        
     }
 }
 
@@ -1049,17 +1046,15 @@ private fun SaveSlotsDialog(
     var refreshTick by remember { mutableIntStateOf(0) }
     val fmt = remember { SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()) }
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.pause_slots), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
-                }
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.pause_slots),
+        icon = Icons.Filled.Bookmark,
+        maxWidth = 640.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
                 Spacer(Modifier.height(10.dp))
                 Column(
                     modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
@@ -1154,7 +1149,7 @@ private fun SaveSlotsDialog(
                     }
                 }
             }
-        }
+        
     }
 }
 
@@ -1184,7 +1179,7 @@ private fun VideoSettingsDialog(
     val clearSlangp: () -> Unit = {
         GrafxPrefs.updateOverlayProfile(system) { it.copy(retroArchShaderPath = "") }
         if (nativeHandle != 0L) {
-            runCatching { NativeCore.nativeSetRetroArchShader(nativeHandle, "") }
+            runCatching { NativeCore.nativeSetRetroArchShader("") }
         }
         onConfigApplied()
     }
@@ -1230,20 +1225,18 @@ private fun VideoSettingsDialog(
     var showDepth3dModeChoice by remember { mutableStateOf(false) }
     var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-        ) {
-            Column(
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.set_video_title),
+        icon = Icons.Filled.Tv,
+        maxWidth = 640.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
+    ) {
+        Column(
                 modifier = Modifier.padding(16.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.set_video_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
-                }
 
                 CompilerStatsPill(
                     enabled = cfg.enableStormCompiler,
@@ -1366,7 +1359,7 @@ private fun VideoSettingsDialog(
                                 GrafxPrefs.updateOverlayProfile(system) { it.copy(shaderOverlay = id, retroArchShaderPath = "") }
                                 GrafxPrefs.updateCoreConfig { it.copy(videoFilter = id) }
                                 if (nativeHandle != 0L) {
-                                    runCatching { NativeCore.nativeSetRetroArchShader(nativeHandle, "") }
+                                    runCatching { NativeCore.nativeSetRetroArchShader("") }
                                 }
                                 onConfigApplied()
                             }
@@ -1448,7 +1441,7 @@ private fun VideoSettingsDialog(
                             fontSize = 10.5.sp,
                         )
                     }
-                    WatermelonSwitch(
+                    StormDsSwitch(
                         checked = cfg.frameGenerationEnabled && frameGenEnabled,
                         enabled = frameGenEnabled,
                         onCheckedChange = { c ->
@@ -1487,7 +1480,7 @@ private fun VideoSettingsDialog(
                     )
                 }
             }
-        }
+        
     }
 
     if (showColorModeChoice) {
@@ -1573,24 +1566,22 @@ private fun AudioMixerDialog(
         R.string.audio_ch_psg6,
     )
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-        ) {
-            Column(
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.set_audio_title),
+        icon = Icons.Filled.GraphicEq,
+        maxWidth = 640.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
+    ) {
+        Column(
                 modifier = Modifier.padding(16.dp).heightIn(max = 490.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.set_audio_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
-                }
 
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.aud_mute), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    WatermelonSwitch(
+                    StormDsSwitch(
                         checked = cfg.audioMuted,
                         onCheckedChange = { m ->
                             GrafxPrefs.updateCoreConfig { it.copy(audioMuted = m) }
@@ -1639,7 +1630,7 @@ private fun AudioMixerDialog(
                     )
                 }
             }
-        }
+        
     }
 }
 
@@ -1656,20 +1647,18 @@ private fun CheatsDialog(
     var newName by remember { mutableStateOf("") }
     var newCode by remember { mutableStateOf("") }
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-        ) {
-            Column(
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.pause_cheats),
+        icon = Icons.Filled.Code,
+        maxWidth = 640.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
+    ) {
+        Column(
                 modifier = Modifier.padding(16.dp).heightIn(max = 490.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.pause_cheats), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
-                }
                 val tfColors = TextFieldDefaults.outlinedTextFieldColors(
                     textColor = colors.text,
                     focusedBorderColor = colors.green,
@@ -1711,7 +1700,7 @@ private fun CheatsDialog(
                             Text(item.name, color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                             Text(item.code, color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp)
                         }
-                        WatermelonSwitch(checked = item.enabled, onCheckedChange = { c ->
+                        StormDsSwitch(checked = item.enabled, onCheckedChange = { c ->
                             val next = cheats.map { if (it.id == item.id) it.copy(enabled = c) else it }
                             cheats = next; GrafxPrefs.saveCheatsForRom(key, next); onCheatsUpdated(next)
                         })
@@ -1723,7 +1712,7 @@ private fun CheatsDialog(
                     }
                 }
             }
-        }
+        
     }
 }
 
@@ -1789,20 +1778,18 @@ private fun CoreEngineDialog(
         NativeCore.COMPILER_NATIVE_JIT to R.string.compiler_mode_native_jit,
     )
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-        ) {
-            Column(
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = "${stringResource(R.string.pause_core)} (${system.label})",
+        icon = Icons.Filled.Memory,
+        maxWidth = 640.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
+    ) {
+        Column(
                 modifier = Modifier.padding(16.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text("${stringResource(R.string.pause_core)} (${system.label})", color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
-                }
 
                 if (system.isHuCardConsole) {
                     val activePce = if (cfg.preferredCorePce == NativeCore.CORE_BEETLE_PCE) {
@@ -1866,7 +1853,7 @@ private fun CoreEngineDialog(
                         Text(stringResource(R.string.compiler_toggle_title), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.compiler_toggle_sub), color = colors.text2, fontSize = 10.5.sp)
                     }
-                    WatermelonSwitch(
+                    StormDsSwitch(
                         checked = cfg.enableStormCompiler,
                         onCheckedChange = { enabled ->
                             GrafxPrefs.updateCoreConfig { it.copy(enableStormCompiler = enabled) }
@@ -1906,6 +1893,6 @@ private fun CoreEngineDialog(
                     stats = compilerStats,
                 )
             }
-        }
+        
     }
 }

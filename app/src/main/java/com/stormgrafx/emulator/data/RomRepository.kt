@@ -20,9 +20,15 @@ import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 object RomRepository {
-    private val ROM_EXTENSIONS = setOf(
-        "pce", "sgx", "cue", "chd", "ccd", "iso",
-        "p6", "cas", "d88", "t88", "cmt", "fdi", "hdi", "nhd", "d98", "xdf", "nfd", "rom", "bin"
+    val ROM_EXTENSIONS = setOf(
+        "pce", "sgx", "hes", "pcfx", "cue", "chd", "ccd", "toc", "m3u", "iso",
+        "p6", "p6t", "cas", "wav", "d88", "88d", "t88", "n88", "cmt", "n80",
+        "fdi", "hdi", "nhd", "vhd", "d98", "thd", "fdd", "2hd", "xdf", "nfd", "nfdi",
+        "rom", "bin"
+    )
+    private val DISC_OR_LARGE_EXTENSIONS = setOf(
+        "cue", "chd", "iso", "ccd", "toc", "m3u", "pcfx",
+        "hdi", "nhd", "vhd", "thd", "fdi", "d88", "88d", "t88", "n88", "d98", "fdd", "2hd", "xdf", "nfd", "nfdi", "part"
     )
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
 
@@ -168,13 +174,23 @@ object RomRepository {
         }
     }
 
-    fun inspectUri(context: Context, uri: Uri, fileNameHint: String? = null, directFilePath: String? = null): RomEntry? {
+    fun inspectUri(
+        context: Context,
+        uri: Uri,
+        fileNameHint: String? = null,
+        directFilePath: String? = null,
+        platformHintOverride: Int = NativeCore.PLATFORM_AUTO,
+    ): RomEntry? {
         val name = fileNameHint ?: resolveFileName(context, uri)
         val ext = name.substringAfterLast('.', "").lowercase()
-        val hint = inferPlatformHintFromPath(directFilePath ?: name)
-        val rawJson = if (!directFilePath.isNullOrBlank() && ext !in ARCHIVE_EXTENSIONS) {
+        val hint = if (platformHintOverride != NativeCore.PLATFORM_AUTO) {
+            platformHintOverride
+        } else {
+            inferPlatformHintFromPath(directFilePath ?: name)
+        }
+        val rawInfo = if (!directFilePath.isNullOrBlank() && ext !in ARCHIVE_EXTENSIONS) {
             NativeCore.nativeInspectRomFile(directFilePath, hint)
-        } else if (ext in setOf("cue", "chd", "iso", "ccd", "hdi", "nhd")) {
+        } else if (ext in DISC_OR_LARGE_EXTENSIONS) {
             val filePath = if (uri.scheme == "file") uri.path else null
             if (!filePath.isNullOrBlank()) {
                 NativeCore.nativeInspectRomFile(filePath, hint)
@@ -187,22 +203,28 @@ object RomRepository {
             NativeCore.nativeInspectRomBuffer(pair.first, pair.second, hint)
         } ?: return null
 
-        val obj = runCatching { JSONObject(rawJson) }.getOrNull() ?: return null
-        val platform = obj.optInt("platform", NativeCore.PLATFORM_AUTO)
-        if (platform <= 0) return null
-        val sizeBytes = obj.optLong("size", 0L).coerceAtLeast(if (directFilePath != null) File(directFilePath).length() else 0L)
+        val info = NativeCore.parseRomInfo(rawInfo) ?: return null
+        if (info.platform <= 0) return null
+        val fileLen = if (!directFilePath.isNullOrBlank()) {
+            File(directFilePath).length()
+        } else if (uri.scheme == "file") {
+            uri.path?.let { File(it).length() } ?: 0L
+        } else {
+            runCatching { DocumentFile.fromSingleUri(context, uri)?.length() ?: 0L }.getOrDefault(0L)
+        }
+        val sizeBytes = info.romSize.coerceAtLeast(fileLen)
 
         return RomEntry(
             uriString = uri.toString(),
             fileName = name,
-            internalTitle = obj.optString("title", "").ifBlank { name.substringBeforeLast('.') },
-            platform = platform,
-            gameCode = obj.optString("game_code", ""),
-            region = obj.optString("region", "").ifBlank { detectRegionFallback(name) },
-            crc32 = obj.optLong("crc32", 0L),
-            md5 = obj.optString("md5", "").ifBlank { sha1Hex(uri.toString()).take(32) },
+            internalTitle = info.title.ifBlank { name.substringBeforeLast('.') },
+            platform = info.platform,
+            gameCode = info.gameCode,
+            region = info.region.ifBlank { detectRegionFallback(name) },
+            crc32 = info.crc32,
+            md5 = info.md5.ifBlank { sha1Hex(uri.toString()).take(32) },
             romSize = sizeBytes,
-            hwFlags = 0,
+            hwFlags = info.hwFlags,
         )
     }
 
@@ -242,14 +264,103 @@ object RomRepository {
             val f = uri.path?.let { File(it) }
             if (f != null && f.isFile) return@withContext f
         }
-        val ext = rom.fileName.substringAfterLast('.', "").lowercase()
-        val pair = runCatching { extractRomBytes(context, uri, rom.fileName, ext) }.getOrNull() ?: return@withContext null
-        val (bytes, innerName) = pair
         val cacheDir = File(context.cacheDir, "active_roms").apply { mkdirs() }
-        val safeName = innerName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val outFile = File(cacheDir, safeName)
-        FileOutputStream(outFile).use { it.write(bytes) }
-        outFile
+        val safeBaseName = rom.fileName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "game.pce" }
+        val ext = rom.fileName.substringAfterLast('.', "").lowercase()
+        if (ext == "zip") {
+            return@withContext runCatching {
+                var mainOut: File? = null
+                context.contentResolver.openInputStream(uri)?.buffered()?.use { stream ->
+                    ZipInputStream(stream).use { zis ->
+                        val buf = ByteArray(65536)
+                        while (true) {
+                            val entry = zis.nextEntry ?: break
+                            if (entry.isDirectory) continue
+                            val rawName = entry.name.substringAfterLast('/')
+                            val eExt = rawName.substringAfterLast('.', "").lowercase()
+                            if (eExt in ROM_EXTENSIONS) {
+                                val target = File(cacheDir, rawName.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+                                FileOutputStream(target).use { out ->
+                                    while (true) {
+                                        val rd = zis.read(buf)
+                                        if (rd <= 0) break
+                                        out.write(buf, 0, rd)
+                                    }
+                                }
+                                if (mainOut == null || eExt == "cue" || eExt == "chd") {
+                                    if (mainOut == null || eExt == "cue") mainOut = target
+                                }
+                            }
+                        }
+                    }
+                }
+                mainOut
+            }.getOrNull()
+        }
+        if (ext == "7z") {
+            val tmpArchive = File.createTempFile("storm_grafx_", ".7z", context.cacheDir)
+            return@withContext try {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(tmpArchive).use { output -> input.copyTo(output, 65536) }
+                } ?: return@withContext null
+                var mainOut: File? = null
+                val buf = ByteArray(65536)
+                SevenZFile.builder().setFile(tmpArchive).get().use { sz ->
+                    while (true) {
+                        val entry = sz.nextEntry ?: break
+                        if (entry.isDirectory) continue
+                        val rawName = entry.name.substringAfterLast('/')
+                        val eExt = rawName.substringAfterLast('.', "").lowercase()
+                        if (eExt in ROM_EXTENSIONS) {
+                            val target = File(cacheDir, rawName.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+                            FileOutputStream(target).use { out ->
+                                while (true) {
+                                    val rd = sz.read(buf)
+                                    if (rd <= 0) break
+                                    out.write(buf, 0, rd)
+                                }
+                            }
+                            if (mainOut == null || eExt == "cue") mainOut = target
+                        }
+                    }
+                }
+                mainOut
+            } catch (_: Throwable) {
+                null
+            } finally {
+                tmpArchive.delete()
+            }
+        }
+        val outFile = File(cacheDir, safeBaseName)
+        runCatching {
+            val expectedLen = DocumentFile.fromSingleUri(context, uri)?.length() ?: -1L
+            if (!outFile.isFile || outFile.length() == 0L || (expectedLen > 0L && outFile.length() != expectedLen)) {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(outFile).use { output -> input.copyTo(output, 65536) }
+                } ?: return@withContext null
+            }
+            if (ext == "cue") {
+                GrafxPrefs.romFoldersState.value.forEach { folderUri: String ->
+                    val tree = DocumentFile.fromTreeUri(context, Uri.parse(folderUri)) ?: return@forEach
+                    val stem = rom.fileName.substringBeforeLast('.').lowercase()
+                    tree.listFiles().forEach { sib ->
+                        val sName = sib.name ?: return@forEach
+                        val sExt = sName.substringAfterLast('.', "").lowercase()
+                        if ((sExt == "bin" || sExt == "img" || sExt == "iso" || sExt == "wav") &&
+                            sName.substringBeforeLast('.').lowercase().startsWith(stem)
+                        ) {
+                            val sibOut = File(cacheDir, sName)
+                            if (!sibOut.isFile || sibOut.length() != sib.length()) {
+                                context.contentResolver.openInputStream(sib.uri)?.use { sin ->
+                                    FileOutputStream(sibOut).use { sout -> sin.copyTo(sout, 65536) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            outFile
+        }.getOrNull()
     }
 
     suspend fun materializeUriToCache(context: Context, uri: Uri, prefix: String): File? = withContext(Dispatchers.IO) {
@@ -358,11 +469,24 @@ object RomRepository {
 
     @StringRes
     fun regionRes(rawRegion: String): Int? = when (rawRegion.trim().lowercase()) {
-        "usa", "us", "u" -> R.string.region_usa
-        "europe", "eur", "eu", "e" -> R.string.region_europe
+        "usa", "us", "u", "united states" -> R.string.region_usa
+        "europe", "eur", "eu", "e", "pal" -> R.string.region_europe
         "japan", "jpn", "jp", "j" -> R.string.region_japan
         "russia", "rus", "ru" -> R.string.region_russia
         "world", "ww", "w" -> R.string.region_world
+        "korea", "kor", "kr", "k", "south korea" -> R.string.region_korea
+        "china", "chn", "cn", "zh" -> R.string.region_china
+        "australia", "aus", "au" -> R.string.region_australia
+        "brazil", "bra", "br" -> R.string.region_brazil
+        "canada", "can", "ca" -> R.string.region_canada
+        "uk", "gb", "united kingdom", "england" -> R.string.region_uk
+        "france", "fra", "fr" -> R.string.region_france
+        "germany", "deu", "ger", "de" -> R.string.region_germany
+        "spain", "esp", "spa", "es" -> R.string.region_spain
+        "italy", "ita", "it" -> R.string.region_italy
+        "asia", "as" -> R.string.region_asia
+        "taiwan", "twn", "tw" -> R.string.region_taiwan
+        "hong kong", "hkg", "hk" -> R.string.region_hong_kong
         else -> null
     }
 
@@ -384,6 +508,13 @@ object RomRepository {
             "(EUR" in u || "(E)" in u || "[E]" in u || "[EU]" in u -> "Europe"
             "(JPN" in u || "(JAPAN" in u || "(J)" in u || "[J]" in u || "[JP]" in u -> "Japan"
             "(RUS" in u || "(RUSSIA" in u || "[RU]" in u || "[RUS]" in u -> "Russia"
+            "(KOR" in u || "(KOREA" in u || "[KR]" in u -> "Korea"
+            "(CHN" in u || "(CHINA" in u || "[CN]" in u -> "China"
+            "(BRA" in u || "(BRAZIL" in u || "[BR]" in u -> "Brazil"
+            "(FRA" in u || "(FRANCE" in u || "[FR]" in u -> "France"
+            "(GER" in u || "(GERMANY" in u || "[DE]" in u -> "Germany"
+            "(SPA" in u || "(SPAIN" in u || "[ES]" in u -> "Spain"
+            "(ITA" in u || "(ITALY" in u || "[IT]" in u -> "Italy"
             else -> "World"
         }
     }

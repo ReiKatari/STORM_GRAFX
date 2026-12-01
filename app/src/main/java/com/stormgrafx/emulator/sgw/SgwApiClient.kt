@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-GRAFX/1.0.0 (Android)"
+    private const val USER_AGENT = "STORM-GRAFX/1.0.1 (Android)"
 
     private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
@@ -459,7 +459,9 @@ object SgwApiClient {
 
             val sizeBytes = o.optLong("fileSizeBytes", 0L).takeIf { it > 0L }
                 ?: o.optLong("fileSize", 0L).takeIf { it > 0L }
-                ?: o.optLong("sizeBytes", 0L)
+                ?: o.optLong("sizeBytes", 0L).takeIf { it > 0L }
+                ?: parseHumanSizeToBytes(o.optCleanString("size")).takeIf { it > 0L }
+                ?: parseHumanSizeToBytes(o.optCleanString("size"))
             val updatedAt = o.optCleanString("updatedAt").ifBlank { o.optCleanString("createdAt") }
             val isCurrent = o.optBoolean("isCurrent", false)
             val internalBuild = o.optInt("internalBuild", 0)
@@ -826,7 +828,9 @@ object SgwApiClient {
 
         val size = o.optLong("fileSize", 0L).takeIf { it > 0L }
             ?: o.optLong("sizeBytes", 0L).takeIf { it > 0L }
-            ?: o.optLong("fileSizeBytes", 0L)
+            ?: o.optLong("fileSizeBytes", 0L).takeIf { it > 0L }
+            ?: parseHumanSizeToBytes(o.optCleanString("size")).takeIf { it > 0L }
+            ?: parseHumanSizeToBytes(o.optCleanString("size"))
 
         val modsArray = o.optJSONArray("mods")
         val hasMods = modsArray != null && modsArray.length() > 0
@@ -945,6 +949,22 @@ object SgwApiClient {
             if (tags.isNotEmpty()) return tags
         }
         return emptyList()
+    }
+
+    fun parseHumanSizeToBytes(raw: String?): Long {
+        if (raw.isNullOrBlank()) return 0L
+        val s = raw.trim().lowercase(Locale.ROOT)
+        val m = Regex("^([0-9]+(?:[.,][0-9]+)?)\\s*([a-zа-яё]+)?").find(s) ?: return 0L
+        val num = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return 0L
+        val unit = m.groupValues.getOrElse(2) { "" }
+        val mult = when (unit) {
+            "гб", "gb", "gib" -> 1024.0 * 1024.0 * 1024.0
+            "мб", "mb", "mib" -> 1024.0 * 1024.0
+            "кб", "kb", "kib" -> 1024.0
+            "б", "b", "" -> 1.0
+            else -> 1.0
+        }
+        return (num * mult).toLong().coerceAtLeast(0L)
     }
 
     private fun JSONObject.optCleanString(key: String, fallback: String = ""): String {

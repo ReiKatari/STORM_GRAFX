@@ -95,6 +95,7 @@ import com.stormgrafx.emulator.sgw.SgwUpdateCandidate
 import com.stormgrafx.emulator.sgw.SgwUpdateReason
 import com.stormgrafx.emulator.sgw.SgwVersionMatcher
 import com.stormgrafx.emulator.ui.common.StormBottomBackBar
+import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
 import com.stormgrafx.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormgrafx.emulator.ui.common.StormColorPill
 import com.stormgrafx.emulator.ui.common.StormCoverPlatformPill
@@ -124,15 +125,18 @@ private enum class SgwRegionFilter(val code: String?) {
     US("US"),
     EU("EU"),
     JP("JP"),
+    RU("RU"),
     WW("WW"),
 }
 
 private enum class SgwSortMode(val labelRes: Int) {
     NAME_ASC(R.string.sgw_sort_name_asc),
     NAME_DESC(R.string.sgw_sort_name_desc),
+    INSTALLED_FIRST(R.string.sgw_sort_installed_first),
     UPDATES_FIRST(R.string.sgw_sort_updates_first),
     TRANSLATIONS_FIRST(R.string.sgw_sort_translations_first),
     SIZE_DESC(R.string.sgw_sort_size_desc),
+    SIZE_ASC(R.string.sgw_sort_size_asc),
 }
 
 private data class SgwDisplayItem(
@@ -266,8 +270,17 @@ fun StormGamesWorldScreen(
                     .thenByDescending { it.entry.hasTranslation }
                     .thenBy { it.entry.title.lowercase(Locale.ROOT) }
             )
+            SgwSortMode.INSTALLED_FIRST -> filtered.sortedWith(
+                compareByDescending<SgwDisplayItem> { it.installStatus != SgwEntryStatus.NOT_INSTALLED }
+                    .thenByDescending { it.installStatus == SgwEntryStatus.UPDATE_AVAILABLE }
+                    .thenBy { it.entry.title.lowercase(Locale.ROOT) }
+            )
             SgwSortMode.SIZE_DESC -> filtered.sortedWith(
                 compareByDescending<SgwDisplayItem> { it.entry.fileSizeBytes }
+                    .thenBy { it.entry.title.lowercase(Locale.ROOT) }
+            )
+            SgwSortMode.SIZE_ASC -> filtered.sortedWith(
+                compareBy<SgwDisplayItem> { if (it.entry.fileSizeBytes > 0L) it.entry.fileSizeBytes else Long.MAX_VALUE }
                     .thenBy { it.entry.title.lowercase(Locale.ROOT) }
             )
         }
@@ -446,10 +459,10 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Platform & Section Segmented Tabs with Live Counts (STORM DS style + full GB/GBC/GBA names)
+            // Platform & Section Segmented Tabs with Live Counts (STORM DS style + full NEC names)
             val tabs = SgwPlatform.entries.mapNotNull { plat ->
                 val tab = SgwStoreTab.entries.firstOrNull { it.platform == plat } ?: return@mapNotNull null
-                tab to "${plat.shortLabel} (${snapshot.gamesFor(plat).size})"
+                tab to "${plat.label} (${snapshot.gamesFor(plat).size})"
             } + listOf(
                 SgwStoreTab.TRANSLATIONS to "${stringResource(R.string.sgw_tab_translations)} (${snapshot.translations.size})",
                 SgwStoreTab.UPDATES to stringResource(R.string.sgw_tab_updates, snapshot.updates.size),
@@ -463,18 +476,19 @@ fun StormGamesWorldScreen(
             ) {
                 tabs.forEach { (tab, label) ->
                     val selected = selectedTab == tab
+                    val isPurpleTab = tab == SgwStoreTab.PCFX || tab == SgwStoreTab.SGFX || tab == SgwStoreTab.TGCD
                     val activeBorder = when {
-                        selected && tab == SgwStoreTab.PCFX || tab == SgwStoreTab.SGFX -> pills.purpleText
+                        selected && isPurpleTab -> pills.purpleText
                         selected -> colors.green
                         else -> colors.line
                     }
                     val activeBg = when {
-                        selected && tab == SgwStoreTab.PCFX || tab == SgwStoreTab.SGFX -> pills.purpleBg
+                        selected && isPurpleTab -> pills.purpleBg
                         selected -> colors.red
                         else -> colors.surface
                     }
                     val activeTextColor = when {
-                        selected && tab == SgwStoreTab.PCFX || tab == SgwStoreTab.SGFX -> pills.purpleText
+                        selected && isPurpleTab -> pills.purpleText
                         selected -> Color.White
                         else -> colors.text2
                     }
@@ -504,11 +518,11 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Unified Single-Row Horizontal Filter Chips Strip (STORM DS exact parity)
+            // Status Filter Chips Row
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 6.dp),
+                    .padding(top = 6.dp, bottom = 3.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -524,23 +538,24 @@ fun StormGamesWorldScreen(
                         onClick = { statusFilter = flt },
                     )
                 }
+            }
 
-                item {
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 2.dp)
-                            .width(1.dp)
-                            .height(20.dp)
-                            .background(colors.line),
-                    )
-                }
-
+            // Region Filter Chips Row (full unclipped region names)
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp, bottom = 6.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 items(SgwRegionFilter.entries) { reg ->
                     val label = when (reg) {
                         SgwRegionFilter.ALL -> stringResource(R.string.sgw_filter_region_all)
                         SgwRegionFilter.US -> stringResource(R.string.region_usa)
                         SgwRegionFilter.EU -> stringResource(R.string.region_europe)
                         SgwRegionFilter.JP -> stringResource(R.string.region_japan)
+                        SgwRegionFilter.RU -> stringResource(R.string.region_russia)
                         SgwRegionFilter.WW -> stringResource(R.string.region_world)
                     }
                     SgwFilterChip(
@@ -874,66 +889,56 @@ fun StormGamesWorldScreen(
     }
 
     if (showSortDialog) {
-        StormModalDialog(
-            onDismissRequest = { showSortDialog = false },
-            showBottomBackButton = true,
+        StormDsDialogScaffold(
+            onDismiss = { showSortDialog = false },
+            title = stringResource(R.string.sgw_sort_title),
+            icon = Icons.Filled.FilterList,
+            iconTint = colors.green,
             maxWidth = 380.dp,
+            maxHeightFraction = 0.72f,
+            showBottomBackButton = true,
         ) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = colors.surface,
-                elevation = 20.dp,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.sgw_sort_title),
-                        color = colors.text,
-                        fontFamily = Manrope,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    SgwSortMode.entries.forEach { mode ->
-                        val selected = mode == sortMode
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (selected) colors.greenDim else colors.surface2)
-                                .border(
-                                    1.dp,
-                                    if (selected) colors.green else colors.line,
-                                    RoundedCornerShape(10.dp),
-                                )
-                                .clickable {
-                                    sortMode = mode
-                                    showSortDialog = false
-                                }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = stringResource(mode.labelRes),
-                                color = if (selected) colors.green else colors.text,
-                                fontFamily = Manrope,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 13.sp,
-                                modifier = Modifier.weight(1f),
+                SgwSortMode.entries.forEach { mode ->
+                    val selected = mode == sortMode
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) colors.greenDim else colors.surface2)
+                            .border(
+                                1.dp,
+                                if (selected) colors.green else colors.line,
+                                RoundedCornerShape(10.dp),
                             )
-                            if (selected) {
-                                Icon(
-                                    imageVector = Icons.Filled.Check,
-                                    contentDescription = null,
-                                    tint = colors.green,
-                                    modifier = Modifier.size(16.dp),
-                                )
+                            .clickable {
+                                sortMode = mode
+                                showSortDialog = false
                             }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(mode.labelRes),
+                            color = if (selected) colors.green else colors.text,
+                            fontFamily = Manrope,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = 13.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (selected) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = colors.green,
+                                modifier = Modifier.size(16.dp),
+                            )
                         }
                     }
                 }
@@ -962,7 +967,7 @@ private fun SgwGameCard(
     val colors = watermelon
     val context = LocalContext.current
 
-    val cleanVersion = SgwVersionMatcher.stripVersionPrefix(entry.version).ifBlank { "1.0" }
+    val cleanVersion = (entry.gameVersion ?: entry.version).let(SgwVersionMatcher::stripVersionPrefix).ifBlank { "1.0" }
     val cleanTransVer = entry.translationVersion?.let(SgwVersionMatcher::stripVersionPrefix).orEmpty()
     val localVerClean = updateCandidate?.localVersion?.let(SgwVersionMatcher::stripVersionPrefix)?.ifBlank { null }
     val remoteVerClean = SgwVersionMatcher.effectiveVersion(entry).ifBlank { "1.0" }
@@ -1000,13 +1005,7 @@ private fun SgwGameCard(
                 isUpdate = installStatus == SgwEntryStatus.UPDATE_AVAILABLE,
                 modifier = Modifier.fillMaxSize(),
             )
-            StormCoverPlatformPill(
-                text = platShort,
-                accent = platAccent,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(3.dp),
-            )
+
         }
 
         Spacer(Modifier.width(11.dp))
@@ -1027,11 +1026,17 @@ private fun SgwGameCard(
                 overflow = TextOverflow.Ellipsis,
             )
 
-            // Row 1: Version, Translation Version / CodeName, File Size
+            // Row 1: Full Platform Name, Version, Translation Version / CodeName, File Size
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
+                StormColorPill(
+                    text = entry.platform.label,
+                    bg = platAccent.copy(alpha = 0.16f),
+                    textColor = platAccent,
+                    fontSize = 9.5.sp,
+                )
                 val versionBadgeText = if (updateCandidate != null && !localVerClean.isNullOrBlank()) {
                     "$localVerClean -> $remoteVerClean"
                 } else {
@@ -1298,13 +1303,7 @@ private fun SgwSelectedDetailsCard(
                     isUpdate = item.installStatus == SgwEntryStatus.UPDATE_AVAILABLE,
                     modifier = Modifier.fillMaxSize(),
                 )
-                StormCoverPlatformPill(
-                    text = platShort,
-                    accent = platAccent,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(3.dp),
-                )
+
             }
 
             Spacer(Modifier.width(12.dp))
@@ -1891,17 +1890,17 @@ private fun SgwEmptyState(
 }
 
 private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETER") pills: StormPillPalette): Pair<String, Color> = when (platform) {
-    SgwPlatform.TG16 -> "TG16" to Color(0xD9059669)
-    SgwPlatform.TGCD -> "TGCD" to Color(0xD90284C7)
-    SgwPlatform.SGFX -> "SGFX" to Color(0xD97C3AED)
-    SgwPlatform.TURBOEXPRESS -> "TE" to Color(0xD90D9488)
-    SgwPlatform.PCFX -> "PC-FX" to Color(0xD99333EA)
-    SgwPlatform.PC6001 -> "PC-6001" to Color(0xD9D97706)
-    SgwPlatform.PC6601 -> "PC-6601" to Color(0xD9EA580C)
-    SgwPlatform.PC8001 -> "PC-8001" to Color(0xD965A30D)
-    SgwPlatform.PC8801 -> "PC-8801" to Color(0xD916A34A)
-    SgwPlatform.PC9801 -> "PC-9801" to Color(0xD92563EB)
-    SgwPlatform.PC9821 -> "PC-9821" to Color(0xD94F46E5)
+    SgwPlatform.TG16 -> platform.label to Color(0xD9059669)
+    SgwPlatform.TGCD -> platform.label to Color(0xD90284C7)
+    SgwPlatform.SGFX -> platform.label to Color(0xD97C3AED)
+    SgwPlatform.TURBOEXPRESS -> platform.label to Color(0xD90D9488)
+    SgwPlatform.PCFX -> platform.label to Color(0xD99333EA)
+    SgwPlatform.PC6001 -> platform.label to Color(0xD9D97706)
+    SgwPlatform.PC6601 -> platform.label to Color(0xD9EA580C)
+    SgwPlatform.PC8001 -> platform.label to Color(0xD965A30D)
+    SgwPlatform.PC8801 -> platform.label to Color(0xD916A34A)
+    SgwPlatform.PC9801 -> platform.label to Color(0xD92563EB)
+    SgwPlatform.PC9821 -> platform.label to Color(0xD94F46E5)
 }
 
 @Composable

@@ -192,9 +192,21 @@ public sealed class AuroraThemeManager
 
     public void ApplyTheme(string themeId, AuroraAccentKind? accentOverride = null, AuroraTypographyPreset? typography = null)
     {
-        if (_themes.TryGetValue(themeId, out var foundTheme))
+        if (!string.IsNullOrWhiteSpace(themeId))
         {
-            CurrentTheme = foundTheme;
+            string normalized = themeId.Trim();
+            if (normalized.StartsWith("STORM ", StringComparison.OrdinalIgnoreCase))
+            {
+                normalized = normalized[6..].Trim();
+            }
+            if (string.Equals(normalized, "AURORA", StringComparison.OrdinalIgnoreCase))
+            {
+                normalized = ThemeStorm;
+            }
+            if (_themes.TryGetValue(normalized, out var foundTheme))
+            {
+                CurrentTheme = foundTheme;
+            }
         }
 
         if (accentOverride.HasValue)
@@ -275,8 +287,12 @@ public sealed class AuroraThemeManager
         res["StormAccentGlowBrush"] = new SolidColorBrush(Color.FromArgb(90, accentPrimary.R, accentPrimary.G, accentPrimary.B));
 
         // Typography Colors (Enforcing Law 10: 0% black text in dark themes)
-        var primaryText = theme.IsDark ? Color.Parse("#FFFFFF") : Color.Parse("#0F172A");
-        var secondaryText = theme.IsDark ? Color.Parse("#F1F5F9") : Color.Parse("#334155");
+        var primaryText = theme.IsDark
+            ? (theme.TextPrimaryColor.R < 180 && theme.TextPrimaryColor.G < 180 && theme.TextPrimaryColor.B < 180 ? Color.Parse("#F8FAFC") : theme.TextPrimaryColor)
+            : Color.Parse("#0F172A");
+        var secondaryText = theme.IsDark
+            ? (theme.TextSecondaryColor.R < 120 && theme.TextSecondaryColor.G < 120 && theme.TextSecondaryColor.B < 120 ? Color.Parse("#94A3B8") : theme.TextSecondaryColor)
+            : Color.Parse("#334155");
 
         res["StormTextPrimaryBrush"] = new SolidColorBrush(primaryText);
         res["StormTextSecondaryBrush"] = new SolidColorBrush(secondaryText);

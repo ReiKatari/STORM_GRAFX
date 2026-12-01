@@ -259,23 +259,14 @@ public class SettingsView : Grid
 
         _tabsRail = new StackPanel { Spacing = 4, Orientation = Orientation.Vertical };
 
-        AddTabHeader(0, AuroraIconKind.SettingsCore, "TabCoreOpt");
-
-        AddTabHeader(1, AuroraIconKind.ShaderPrism, "TabVideo");
-
-        AddTabHeader(2, AuroraIconKind.RomCartridge, "TabCoversBadges");
-
-        AddTabHeader(3, AuroraIconKind.SyncDevices, "TabMultiplayer");
-
-        AddTabHeader(4, AuroraIconKind.AudioWaveDsp, "TabAudio");
-
-        AddTabHeader(5, AuroraIconKind.DualScreenLayout, "TabSkins");
-
-        AddTabHeader(6, AuroraIconKind.GamepadController, "TabInput");
-
-        AddTabHeader(7, AuroraIconKind.TrophyCrown, "TabRA");
-
-        AddTabHeader(8, AuroraIconKind.ThemePalette, "TabThemes");
+        AddTabHeader(0, AuroraIconKind.VulkanFlame, "TabVideo");
+        AddTabHeader(1, AuroraIconKind.AudioWaveDsp, "TabAudio");
+        AddTabHeader(2, AuroraIconKind.GamepadController, "TabInput");
+        AddTabHeader(3, AuroraIconKind.DualScreenLayout, "TabSkins");
+        AddTabHeader(4, AuroraIconKind.SettingsCore, "TabCoreOpt");
+        AddTabHeader(5, AuroraIconKind.LanMesh, "TabMultiplayer");
+        AddTabHeader(6, AuroraIconKind.TrophyCrown, "TabRA");
+        AddTabHeader(7, AuroraIconKind.ThemePalette, "TabThemes");
 
         _tabsScroll.Content = _tabsRail;
 
@@ -547,7 +538,7 @@ public class SettingsView : Grid
 
     {
 
-        if (index is < 0 or > 8) return;
+        if (index is < 0 or > 7) return;
 
         _fsr3BlockedNotice = false;
 
@@ -679,22 +670,14 @@ public class SettingsView : Grid
 
             var all = new StackPanel { Spacing = 12 };
 
-            BuildCoreTab(all);
-
             BuildVideoTab(all);
-
-            BuildCoversBadgesTab(all);
-
-            BuildMultiplayerTab(all);
-
             BuildAudioTab(all);
-
-            BuildSkinsSummaryTab(all);
-
             BuildInputTab(all);
-
+            BuildSkinsSummaryTab(all);
+            BuildCoreTab(all);
+            BuildCoversBadgesTab(all);
+            BuildMultiplayerTab(all);
             BuildRaTab(all);
-
             BuildThemesTab(all);
 
             foreach (var c in all.Children.ToList())
@@ -731,23 +714,17 @@ public class SettingsView : Grid
 
             {
 
-                case 0: BuildCoreTab(container); break;
-
-                case 1: BuildVideoTab(container); break;
-
-                case 2: BuildCoversBadgesTab(container); break;
-
-                case 3: BuildMultiplayerTab(container); break;
-
-                case 4: BuildAudioTab(container); break;
-
-                case 5: BuildSkinsSummaryTab(container); break;
-
-                case 6: BuildInputTab(container); break;
-
-                case 7: BuildRaTab(container); break;
-
-                case 8: BuildThemesTab(container); break;
+                case 0: BuildVideoTab(container); break;
+                case 1: BuildAudioTab(container); break;
+                case 2: BuildInputTab(container); break;
+                case 3: BuildSkinsSummaryTab(container); break;
+                case 4:
+                    BuildCoreTab(container);
+                    BuildCoversBadgesTab(container);
+                    break;
+                case 5: BuildMultiplayerTab(container); break;
+                case 6: BuildRaTab(container); break;
+                case 7: BuildThemesTab(container); break;
 
             }
 
@@ -1103,7 +1080,7 @@ public class SettingsView : Grid
                 BorderThickness = new Thickness(1)
             };
             var rg = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 10 };
-            rg.Children.Add(BentoRomCard.CreateTagBadge(GrafxRomRecord.GetPlatformShortLabel(report.Platform), stColor, true));
+            rg.Children.Add(BentoRomCard.CreateTagBadge(GrafxRomRecord.GetPlatformFullName(report.Platform), stColor, true));
 
             var mid = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
             mid.Children.Add(new TextBlock
@@ -2481,7 +2458,7 @@ public class SettingsView : Grid
                 Cursor = new Cursor(StandardCursorType.Hand),
                 Child = new TextBlock
                 {
-                    Text = GrafxRomRecord.GetPlatformShortLabel(plat),
+                    Text = GrafxRomRecord.GetPlatformFullName(plat),
                     FontSize = 11,
                     FontWeight = FontWeight.Bold,
                     Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText,
@@ -2516,7 +2493,7 @@ public class SettingsView : Grid
             reloadAfter: true));
 
         p.Children.Add(CreateSlider(
-            $"{GrafxRomRecord.GetPlatformShortLabel(_selectedSkinPlatform)} Brightness:",
+            $"{GrafxRomRecord.GetPlatformFullName(_selectedSkinPlatform)} Brightness:",
             30,
             100,
             s.GetSkinDimmingForPlatform(_selectedSkinPlatform),
@@ -3410,55 +3387,77 @@ public class SettingsView : Grid
 
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("SetSecLangUpdater")));
 
-        p.Children.Add(CreateCombo(GrafxLoc.T("SetLangLabel"), GrafxLoc.SupportedLanguages.Select(l => l.NativeName).ToArray(),
-
-            Math.Max(0, GrafxLoc.SupportedLanguages.ToList().FindIndex(l => string.Equals(l.Code, s.Language, StringComparison.OrdinalIgnoreCase))),
-
-            idx =>
-
+        var langGrid = new UniformGrid { Columns = 4, Margin = new Thickness(0, 0, 0, 8) };
+        foreach (var l in GrafxLoc.SupportedLanguages)
+        {
+            bool activeLang = string.Equals(GrafxLoc.CurrentLanguage, l.Code, StringComparison.OrdinalIgnoreCase);
+            var lBtn = new Button
             {
-
-                string code = GrafxLoc.SupportedLanguages[idx].Code;
-
-                GrafxLoc.CurrentLanguage = code;
-
-                s.Language = code;
-
+                Margin = new Thickness(3),
+                Padding = new Thickness(6, 5),
+                Background = activeLang ? StormThemeBrushes.HoverSurface : StormThemeBrushes.CardSurface,
+                BorderBrush = activeLang ? StormThemeBrushes.Accent : StormThemeBrushes.SubtleBorder,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Cursor = new Cursor(StandardCursorType.Hand),
+                HorizontalContentAlignment = HorizontalAlignment.Center
+            };
+            lBtn.Content = new TextBlock
+            {
+                Text = l.NativeName,
+                FontSize = 11,
+                FontWeight = activeLang ? FontWeight.Bold : FontWeight.Medium,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Foreground = StormThemeBrushes.PrimaryText
+            };
+            lBtn.Click += (_, _) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                GrafxLoc.CurrentLanguage = l.Code;
+                s.Language = l.Code;
                 CommitSave();
+                LoadTab(_activeTabIndex);
+            };
+            langGrid.Children.Add(lBtn);
+        }
+        p.Children.Add(langGrid);
 
-            }));
-
-        p.Children.Add(CreateCheck(GrafxLoc.T("SetAutoCheckUpdatesChk"), s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
-
-        p.Children.Add(CreateCombo(
+        var updateCard = new Border
+        {
+            Padding = new Thickness(14, 12),
+            CornerRadius = new CornerRadius(10),
+            Background = StormThemeBrushes.RowSurface,
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1)
+        };
+        var uStack = new StackPanel { Spacing = 8 };
+        uStack.Children.Add(new TextBlock
+        {
+            Text = GrafxLoc.Format("SetUpdateMirrorStatusFmt", GrafxLoc.AppVersion),
+            FontSize = 11.5,
+            Foreground = StormThemeBrushes.BodyText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        uStack.Children.Add(CreateCheck(GrafxLoc.T("SetAutoCheckUpdatesChk"), s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
+        uStack.Children.Add(CreateCombo(
             GrafxLoc.T("DefaultUpdateSourceSetting"),
             ["Ask", "GitHub", "STORM GAMES WORLD"],
             string.Equals(s.UpdateDownloadSource, "ask", StringComparison.OrdinalIgnoreCase)
                 ? 0
                 : string.Equals(s.UpdateDownloadSource, "github", StringComparison.OrdinalIgnoreCase) ? 1 : 2,
             idx => s.UpdateDownloadSource = idx == 0 ? "ask" : (idx == 1 ? "github" : "storm")));
-
-        p.Children.Add(CreateCheck(GrafxLoc.T("AutoCheckGameUpdatesSetting"), s.AutoCheckGameUpdates, v =>
-
+        uStack.Children.Add(CreateCheck(GrafxLoc.T("AutoCheckGameUpdatesSetting"), s.AutoCheckGameUpdates, v =>
         {
-
             s.AutoCheckGameUpdates = v;
-
             if (v) _ = StormGrafxUiState.Instance.RefreshCatalogAndUpdatesAsync(forceRefresh: false);
-
         }));
 
-
-
-        var updBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(16, 0), HorizontalAlignment = HorizontalAlignment.Left };
-
-        updBtn.Content = new TextBlock { Text = GrafxLoc.T("SetBtnCheckUpdatesNow"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-
+        var updBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(16, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        updBtn.Content = new TextBlock { Text = GrafxLoc.T("SetBtnCheckUpdatesNow"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         updBtn.Click += (_, _) => StormGrafxUiState.Instance.RequestUpdateCheck(true);
-
-        p.Children.Add(updBtn);
-
-
+        uStack.Children.Add(updBtn);
+        updateCard.Child = uStack;
+        p.Children.Add(updateCard);
 
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("SetSecAboutOpenSource")));
 

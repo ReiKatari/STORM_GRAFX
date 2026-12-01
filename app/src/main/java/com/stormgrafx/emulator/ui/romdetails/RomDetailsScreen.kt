@@ -149,6 +149,8 @@ fun RomDetailsScreen(
                 rom = rom,
                 boxArtPath = boxArtPath,
                 showQuickLaunch = currentTab != RomDetailsTab.OVERVIEW,
+                isFavorite = rom.isFavorite,
+                onToggleFavorite = onToggleFavorite,
                 onLaunchRom = onLaunchRom,
                 onOpenCover = onOpenFullScreenCover,
             )
@@ -228,7 +230,7 @@ fun RomDetailsScreen(
                 }
             }
 
-            StormBottomBackBar(onBack = onNavigateBack)
+            StormBottomBackBar(onBack = onNavigateBack, showDivider = false)
         }
 
         LaunchedEffect(focusRequester) {

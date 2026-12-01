@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -54,13 +53,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
 import com.stormgrafx.emulator.R
-import com.stormgrafx.emulator.ui.common.StormModalDialog
+import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
 import com.stormgrafx.emulator.data.GrafxPrefs
 import com.stormgrafx.emulator.data.RetroArchShaderPreset
 import com.stormgrafx.emulator.data.ShaderRepository
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.OverlayLayoutPreset
-import com.stormgrafx.emulator.ui.common.WatermelonSwitch
+import com.stormgrafx.emulator.ui.common.StormDsSwitch
 import com.stormgrafx.emulator.ui.settings.InterlockInlineHint
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
 import com.stormgrafx.emulator.ui.theme.Theme
@@ -136,38 +135,18 @@ fun OverlayPickerDialog(
 
     val profile = GrafxPrefs.overlayStates[activeTab]?.value ?: GrafxPrefs.getOverlayProfile(activeTab)
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            elevation = 20.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(10.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.Gamepad, contentDescription = null, tint = colors.green, modifier = Modifier.size(19.dp))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.overlay_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.overlay_subtitle), color = colors.text2, fontSize = 11.sp)
-                    }
-                }
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.overlay_title),
+        subtitle = stringResource(R.string.overlay_subtitle),
+        icon = Icons.Filled.Gamepad,
+        iconTint = colors.green,
+        maxWidth = 760.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            Spacer(Modifier.height(10.dp))
 
                 // NEC 11-System Tabs
                 Row(
@@ -288,7 +267,7 @@ fun OverlayPickerDialog(
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.screen_hide_skin_fs), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                        WatermelonSwitch(
+                        StormDsSwitch(
                             checked = curScr.hideSkinInFullscreen,
                             onCheckedChange = { c ->
                                 GrafxPrefs.updateOverlayProfile(activeTab) { p ->
@@ -345,7 +324,7 @@ fun OverlayPickerDialog(
                                     .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
                                     .clickable {
                                         GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(retroArchShaderPath = preset.path) }
-                                        runCatching { NativeCore.nativeSetRetroArchShader(0L, preset.path) }
+                                        runCatching { NativeCore.nativeSetRetroArchShader(preset.path) }
                                         onShaderChanged?.invoke(activeTab, preset.path)
                                     }
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -432,7 +411,7 @@ fun OverlayPickerDialog(
                             isWarning = true,
                             onAction = {
                                 GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(retroArchShaderPath = "") }
-                                runCatching { NativeCore.nativeSetRetroArchShader(0L, "") }
+                                runCatching { NativeCore.nativeSetRetroArchShader("") }
                                 onShaderChanged?.invoke(activeTab, "")
                             },
                         )
@@ -453,7 +432,7 @@ fun OverlayPickerDialog(
                                     .clickable(enabled = rowEnabled) {
                                         GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(shaderOverlay = mode, retroArchShaderPath = "") }
                                         GrafxPrefs.updateCoreConfig { it.copy(videoFilter = mode) }
-                                        runCatching { NativeCore.nativeSetRetroArchShader(0L, "") }
+                                        runCatching { NativeCore.nativeSetRetroArchShader("") }
                                         onShaderChanged?.invoke(activeTab, "")
                                     }
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -494,7 +473,7 @@ fun OverlayPickerDialog(
                             Text(stringResource(R.string.overlay_use_analog_stick), color = colors.text, fontSize = 13.sp)
                             Text(stringResource(R.string.overlay_use_analog_stick_sub), color = colors.text2, fontSize = 10.5.sp)
                         }
-                        WatermelonSwitch(
+                        StormDsSwitch(
                             checked = profile.useAnalogStick,
                             onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(useAnalogStick = c) } },
                         )
@@ -502,7 +481,7 @@ fun OverlayPickerDialog(
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.overlay_separate_ab), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        WatermelonSwitch(
+                        StormDsSwitch(
                             checked = profile.separateFaceButtons,
                             onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(separateFaceButtons = c) } },
                         )
@@ -523,7 +502,7 @@ fun OverlayPickerDialog(
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.overlay_haptics), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        WatermelonSwitch(
+                        StormDsSwitch(
                             checked = profile.hapticsEnabled,
                             onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(hapticsEnabled = c) } },
                         )
@@ -531,7 +510,7 @@ fun OverlayPickerDialog(
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.overlay_shoulders), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        WatermelonSwitch(
+                        StormDsSwitch(
                             checked = profile.showSixButtons,
                             onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showSixButtons = c) } },
                         )
@@ -539,7 +518,7 @@ fun OverlayPickerDialog(
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.overlay_quick_strip), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        WatermelonSwitch(
+                        StormDsSwitch(
                             checked = profile.showQuickStrip,
                             onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showQuickStrip = c) } },
                         )
@@ -550,23 +529,23 @@ fun OverlayPickerDialog(
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.qbtn_menu), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                                WatermelonSwitch(checked = profile.showMenuBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showMenuBtn = c) } })
+                                StormDsSwitch(checked = profile.showMenuBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showMenuBtn = c) } })
                             }
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.qbtn_rewind), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                                WatermelonSwitch(checked = profile.showRewindBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showRewindBtn = c) } })
+                                StormDsSwitch(checked = profile.showRewindBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showRewindBtn = c) } })
                             }
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.qbtn_ff), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                                WatermelonSwitch(checked = profile.showFastForwardBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showFastForwardBtn = c) } })
+                                StormDsSwitch(checked = profile.showFastForwardBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showFastForwardBtn = c) } })
                             }
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.qbtn_qsave), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                                WatermelonSwitch(checked = profile.showQuickSaveBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showQuickSaveBtn = c) } })
+                                StormDsSwitch(checked = profile.showQuickSaveBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showQuickSaveBtn = c) } })
                             }
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.qbtn_qload), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                                WatermelonSwitch(checked = profile.showQuickLoadBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showQuickLoadBtn = c) } })
+                                StormDsSwitch(checked = profile.showQuickLoadBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showQuickLoadBtn = c) } })
                             }
                         }
                     }
@@ -604,7 +583,6 @@ fun OverlayPickerDialog(
                     }
                 }
 
-            }
         }
     }
 }

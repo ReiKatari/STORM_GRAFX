@@ -33,7 +33,7 @@ public static class GrafxOverlayRenderer
 {
     public static ButtonStylePalette GetButtonPalette(OverlayButtonStyle style) => style switch
     {
-        OverlayButtonStyle.Tg16Charcoal => new("TG-16 Charcoal", new SKColor(24, 27, 34, 165), SKColor.Parse("#1F232B"), SKColor.Parse("#FF5500"), SKColor.Parse("#FF5500"), SKColor.Parse("#374151"), SKColor.Parse("#4B5563"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#FF5500")),
+        OverlayButtonStyle.Tg16Charcoal => new("NEC TurboGrafx-16 Charcoal", new SKColor(24, 27, 34, 165), SKColor.Parse("#1F232B"), SKColor.Parse("#FF5500"), SKColor.Parse("#FF5500"), SKColor.Parse("#374151"), SKColor.Parse("#4B5563"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#FF5500")),
         OverlayButtonStyle.PceWhite => new("PC Engine White", new SKColor(232, 228, 218, 160), SKColor.Parse("#334155"), SKColor.Parse("#E11D48"), SKColor.Parse("#E11D48"), SKColor.Parse("#475569"), SKColor.Parse("#64748B"), SKColor.Parse("#FFFFFF"), SKColor.Parse("#FB7185")),
         OverlayButtonStyle.CoreGrafxCyan => new("CoreGrafx Cyan", new SKColor(26, 32, 44, 165), SKColor.Parse("#1E293B"), SKColor.Parse("#00B4D8"), SKColor.Parse("#00B4D8"), SKColor.Parse("#0369A1"), SKColor.Parse("#334155"), SKColor.Parse("#F0F9FF"), SKColor.Parse("#38BDF8")),
         OverlayButtonStyle.TurboDuoBlue => new("TurboDuo Blue", new SKColor(18, 24, 38, 165), SKColor.Parse("#1E293B"), SKColor.Parse("#2563EB"), SKColor.Parse("#0EA5E9"), SKColor.Parse("#1D4ED8"), SKColor.Parse("#475569"), SKColor.Parse("#EFF6FF"), SKColor.Parse("#38BDF8")),

@@ -8,12 +8,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -42,9 +43,9 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,7 +53,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
@@ -64,7 +64,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -73,15 +75,16 @@ import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.data.GrafxPrefs
 import com.stormgrafx.emulator.model.RomEntry
 import com.stormgrafx.emulator.sgw.SgwInstalledMeta
-import com.stormgrafx.emulator.ui.common.StormPopupImmersiveEffect
 import com.stormgrafx.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormgrafx.emulator.ui.common.StormColorPill
 import com.stormgrafx.emulator.ui.common.StormCoverPlatformPill
+import com.stormgrafx.emulator.ui.common.StormPopupImmersiveEffect
 import com.stormgrafx.emulator.ui.common.bouncingClickable
 import com.stormgrafx.emulator.ui.common.platformCoverPillColor
 import com.stormgrafx.emulator.ui.common.rememberStormPillPalette
 import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgrafx.emulator.ui.common.stormTopSystemBarPadding
+import com.stormgrafx.emulator.ui.emulator.MultiplayerDialog
 import com.stormgrafx.emulator.ui.library.PlatformBadge
 import com.stormgrafx.emulator.ui.library.RegionBadge
 import com.stormgrafx.emulator.ui.library.fallbackGradient
@@ -93,6 +96,7 @@ import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
 import com.stormgrafx.emulator.ui.theme.WatermelonColors
 import com.stormgrafx.emulator.ui.theme.WatermelonMono
 import com.stormgrafx.emulator.ui.theme.watermelon
+import ru.stormgames.grafx.NativeCore
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -103,6 +107,8 @@ fun RomDetailsCompactTopBar(
     rom: RomEntry,
     boxArtPath: String?,
     showQuickLaunch: Boolean,
+    isFavorite: Boolean = rom.isFavorite,
+    onToggleFavorite: (() -> Unit)? = null,
     onLaunchRom: () -> Unit,
     onOpenCover: () -> Unit,
     modifier: Modifier = Modifier,
@@ -169,7 +175,7 @@ fun RomDetailsCompactTopBar(
                     listOfNotNull(
                         rom.gameCode.takeIf { it.isNotBlank() },
                         rom.fileExtension.takeIf { it != "-" },
-                    ).joinToString(" · ").ifBlank { rom.fileName }
+                    ).joinToString(" - ").ifBlank { rom.fileName }
                 }
                 Text(
                     text = subtitle,
@@ -184,30 +190,41 @@ fun RomDetailsCompactTopBar(
             Spacer(Modifier.width(8.dp))
             PlatformBadge(platform = rom.platform, label = rom.platformLabel, fontSize = 8.5.sp)
 
+            if (onToggleFavorite != null) {
+                Spacer(Modifier.width(4.dp))
+                IconButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                        contentDescription = stringResource(R.string.filter_favorites),
+                        tint = if (isFavorite) WatermelonColors.favoriteStar else colors.text2,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+
             if (showQuickLaunch) {
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
+                        .size(34.dp)
+                        .shadow(6.dp, RoundedCornerShape(10.dp), spotColor = colors.redGlow)
                         .clip(RoundedCornerShape(10.dp))
                         .background(colors.red)
-                        .bouncingClickable(onClick = onLaunchRom)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .bouncingClickable(onClick = onLaunchRom),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                        Text(
-                            text = stringResource(R.string.play).uppercase(),
-                            color = Color.White,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(R.string.play),
+                        tint = Color.White,
+                        modifier = Modifier.size(19.dp),
+                    )
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
     }
 }
 
@@ -233,17 +250,26 @@ fun RomOverviewTab(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Box(
+            Column(
                 modifier = Modifier
                     .weight(0.95f)
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 HeroShowcaseCard(
                     rom = rom,
                     boxArtPath = boxArtPath,
                     installedMeta = installedMeta,
-                    onToggleFavorite = onToggleFavorite,
+                    coverWidth = 104.dp,
+                    onOpenCover = onOpenCover,
+                )
+                OverviewActionDeck(
+                    rom = rom,
+                    initialFocusRequester = initialFocusRequester,
+                    onLaunchRom = onLaunchRom,
+                    onSendSaveFile = onSendSaveFile,
+                    onImportSaveFile = onImportSaveFile,
                     onOpenCover = onOpenCover,
                 )
             }
@@ -254,15 +280,6 @@ fun RomOverviewTab(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                OverviewActionDeck(
-                    rom = rom,
-                    initialFocusRequester = initialFocusRequester,
-                    onLaunchRom = onLaunchRom,
-                    onToggleFavorite = onToggleFavorite,
-                    onSendSaveFile = onSendSaveFile,
-                    onImportSaveFile = onImportSaveFile,
-                    onOpenCover = onOpenCover,
-                )
                 RomTechPassportCard(
                     rom = rom,
                     hasSaveFile = hasSaveFile,
@@ -276,20 +293,19 @@ fun RomOverviewTab(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HeroShowcaseCard(
                 rom = rom,
                 boxArtPath = boxArtPath,
                 installedMeta = installedMeta,
-                onToggleFavorite = onToggleFavorite,
+                coverWidth = 118.dp,
                 onOpenCover = onOpenCover,
             )
             OverviewActionDeck(
                 rom = rom,
                 initialFocusRequester = initialFocusRequester,
                 onLaunchRom = onLaunchRom,
-                onToggleFavorite = onToggleFavorite,
                 onSendSaveFile = onSendSaveFile,
                 onImportSaveFile = onImportSaveFile,
                 onOpenCover = onOpenCover,
@@ -299,8 +315,25 @@ fun RomOverviewTab(
                 hasSaveFile = hasSaveFile,
                 onOpenCover = onOpenCover,
             )
+            Spacer(Modifier.height(6.dp))
         }
     }
+}
+
+@Composable
+private fun ScanlinesOverlay(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Transparent,
+                        Color.Black.copy(alpha = 0.12f),
+                    )
+                )
+            ),
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -309,7 +342,7 @@ private fun HeroShowcaseCard(
     rom: RomEntry,
     boxArtPath: String?,
     installedMeta: SgwInstalledMeta?,
-    onToggleFavorite: () -> Unit,
+    coverWidth: Dp,
     onOpenCover: () -> Unit,
 ) {
     val colors = watermelon
@@ -324,169 +357,144 @@ private fun HeroShowcaseCard(
     val playTime = remember(rom.totalPlaySeconds, hoursUnit, minutesUnit) {
         formatPlayTime(rom.totalPlaySeconds, hoursUnit, minutesUnit)
     }
-    val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
-    val lastPlayed = remember(rom.lastPlayedEpochMs) {
-        if (rom.lastPlayedEpochMs > 0L) dateFormat.format(Date(rom.lastPlayedEpochMs))
-        else context.getString(R.string.rom_info_never_played)
-    }
 
-    val cardShape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(20.dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(cardShape)
-            .background(colors.surface)
-            .border(1.dp, colors.line, cardShape),
+            .clip(shape)
+            .border(1.dp, colors.line, shape),
     ) {
-        if (!boxArtPath.isNullOrBlank()) {
-            AsyncImage(
-                model = ImageRequest.Builder(context).data(File(boxArtPath)).size(420, 420).build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .matchParentSize()
-                    .alpha(0.18f),
-            )
+        // HeroBackdrop (1:1 STORM DS)
+        Box(modifier = Modifier.matchParentSize()) {
+            if (!boxArtPath.isNullOrBlank()) {
+                AsyncImage(
+                    model = ImageRequest.Builder(context).data(File(boxArtPath)).size(480, 480).build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.78f,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(remember(title) { fallbackGradient(title) }),
+                )
+            }
             Box(
                 modifier = Modifier
-                    .matchParentSize()
+                    .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            listOf(
-                                colors.surface.copy(alpha = 0.45f),
-                                colors.surface.copy(alpha = 0.88f),
-                                colors.surface,
-                            )
-                        )
+                            colors = listOf(Color(0x66090C12), Color(0xCC090C12), Color(0xEE090C12)),
+                        ),
                     ),
             )
         }
 
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+        // Centered vertical showcase
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(coverWidth)
+                    .aspectRatio(StormBoxArtAspectRatio)
+                    .shadow(12.dp, RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(remember(title) { fallbackGradient(title) })
+                    .clickable(onClick = onOpenCover),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .width(106.dp)
-                        .aspectRatio(StormBoxArtAspectRatio)
-                        .shadow(10.dp, RoundedCornerShape(10.dp))
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(remember(title) { fallbackGradient(title) })
-                        .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(10.dp))
-                        .clickable(onClick = onOpenCover),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (!boxArtPath.isNullOrBlank()) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context).data(File(boxArtPath)).size(420, 420).build(),
-                            contentDescription = title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        Text(
-                            text = rom.platformLabel,
-                            color = Color.White.copy(alpha = 0.5f),
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(26.dp)
-                            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.24f), Color.Transparent))),
+                if (!boxArtPath.isNullOrBlank()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context).data(File(boxArtPath)).size(480, 480).build(),
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
                     )
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Text(
-                            text = title,
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 18.sp,
-                            lineHeight = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(
-                            onClick = onToggleFavorite,
-                            modifier = Modifier.size(32.dp),
-                        ) {
-                            Icon(
-                                imageVector = if (rom.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
-                                contentDescription = null,
-                                tint = if (rom.isFavorite) WatermelonColors.favoriteStar else colors.text3,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        StormCoverPlatformPill(
-                            text = rom.platformLabel,
-                            accent = platformCoverPillColor(rom.platform),
-                        )
-                        RegionBadge(flag = regFlag, code = regCode)
-                        if (versionLabel.isNotBlank()) {
-                            StormColorPill(
-                                text = versionLabel,
-                                bg = pills.cyanBg,
-                                textColor = pills.cyanText,
-                                fontSize = 9.5.sp,
-                                mono = true,
-                            )
-                        }
-                        if (installedMeta?.isRussian == true) {
-                            StormColorPill(
-                                text = stringResource(R.string.sgw_badge_rus),
-                                bg = pills.emeraldBg,
-                                textColor = pills.emeraldText,
-                                fontSize = 9.5.sp,
-                            )
-                        }
-                    }
-
-                    installedMeta?.translatorTeam?.takeIf { it.isNotBlank() }?.let { team ->
-                        Text(
-                            text = team,
-                            color = pills.emeraldText,
-                            fontFamily = Manrope,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-
+                } else {
                     Text(
-                        text = stringResource(R.string.rom_info_last_played_label) + ": " + lastPlayed,
-                        color = colors.text3,
-                        fontFamily = WatermelonMono,
-                        fontSize = 10.sp,
+                        text = rom.platformLabel,
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold,
                     )
-                    if (playTime.isNotBlank()) {
-                        Text(
-                            text = stringResource(R.string.rom_info_play_time_label) + ": " + playTime,
-                            color = colors.green,
-                            fontFamily = WatermelonMono,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
                 }
+                ScanlinesOverlay()
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            Text(
+                text = title,
+                color = Color.White,
+                fontFamily = SpaceGrotesk,
+                fontSize = 19.sp,
+                lineHeight = 23.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(0.95f),
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                StormCoverPlatformPill(
+                    text = rom.platformLabel,
+                    accent = platformCoverPillColor(rom.platform),
+                )
+                RegionBadge(flag = regFlag, code = regCode)
+                if (versionLabel.isNotBlank()) {
+                    StormColorPill(
+                        text = versionLabel,
+                        bg = pills.cyanBg,
+                        textColor = pills.cyanText,
+                        fontSize = 9.5.sp,
+                        mono = true,
+                    )
+                }
+                if (installedMeta?.isRussian == true) {
+                    StormColorPill(
+                        text = stringResource(R.string.sgw_badge_rus),
+                        bg = pills.emeraldBg,
+                        textColor = pills.emeraldText,
+                        fontSize = 9.5.sp,
+                    )
+                }
+                if (playTime.isNotEmpty()) {
+                    Text(
+                        text = "${stringResource(R.string.rom_info_play_time_label)}: $playTime",
+                        color = Color.White.copy(alpha = 0.88f),
+                        fontFamily = WatermelonMono,
+                        fontSize = 11.sp,
+                    )
+                }
+            }
+
+            installedMeta?.translatorTeam?.takeIf { it.isNotBlank() }?.let { team ->
+                Text(
+                    text = team,
+                    color = pills.emeraldText,
+                    fontFamily = Manrope,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
         }
     }
@@ -497,49 +505,71 @@ private fun OverviewActionDeck(
     rom: RomEntry,
     initialFocusRequester: FocusRequester,
     onLaunchRom: () -> Unit,
-    onToggleFavorite: () -> Unit,
     onSendSaveFile: () -> Unit,
     onImportSaveFile: () -> Unit,
     onOpenCover: () -> Unit,
 ) {
     val colors = watermelon
+    val cfg = GrafxPrefs.coreConfigState.value
+    val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
     var savesExpanded by remember { mutableStateOf(false) }
+    var netplayOpen by remember { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(
+    if (netplayOpen) {
+        MultiplayerDialog(
+            nativeHandle = 0L,
+            romTitle = title,
+            onDismiss = { netplayOpen = false },
+        )
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Primary Play CTA (1:1 STORM DS PlayButton)
+        val playInteraction = remember { MutableInteractionSource() }
+        val playFocused by playInteraction.collectIsFocusedAsState()
+        val playShape = RoundedCornerShape(13.dp)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
-                .focusRequester(initialFocusRequester)
-                .shadow(10.dp, RoundedCornerShape(14.dp))
-                .clip(RoundedCornerShape(14.dp))
+                .shadow(if (playFocused) 16.dp else 8.dp, playShape, spotColor = colors.redGlow)
+                .clip(playShape)
                 .background(colors.red)
-                .bouncingClickable(onClick = onLaunchRom),
-            contentAlignment = Alignment.Center,
+                .focusRequester(initialFocusRequester)
+                .clickable(interactionSource = playInteraction, indication = null, onClick = onLaunchRom),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                Text(
-                    text = stringResource(R.string.play).uppercase(),
-                    color = Color.White,
-                    fontFamily = SpaceGrotesk,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.8.sp,
-                )
-            }
+            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(9.dp))
+            Text(
+                text = stringResource(R.string.play).uppercase(),
+                color = Color.White,
+                fontFamily = SpaceGrotesk,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.3.sp,
+            )
         }
 
+        // Secondary Row: [NetplayLobbyButton, SaveActionsButton, QuickActionTile(Cover)]
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            QuickActionTile(
+                icon = Icons.Filled.Wifi,
+                iconTint = colors.green,
+                label = stringResource(R.string.pause_multiplayer),
+                onClick = { netplayOpen = true },
+                modifier = Modifier.weight(1f),
+            )
+
             Box(modifier = Modifier.weight(1f)) {
                 QuickActionTile(
                     icon = Icons.Filled.Save,
+                    iconTint = colors.text,
                     label = stringResource(R.string.v870_rom_header_saves_label),
                     onClick = { savesExpanded = true },
                     modifier = Modifier.fillMaxWidth(),
@@ -564,16 +594,9 @@ private fun OverviewActionDeck(
 
             QuickActionTile(
                 icon = Icons.Filled.Image,
+                iconTint = colors.text,
                 label = stringResource(R.string.v870_rom_header_cover_label),
                 onClick = onOpenCover,
-                modifier = Modifier.weight(1f),
-            )
-
-            QuickActionTile(
-                icon = if (rom.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
-                iconTint = if (rom.isFavorite) WatermelonColors.favoriteStar else colors.text2,
-                label = stringResource(R.string.filter_favorites),
-                onClick = onToggleFavorite,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -583,24 +606,32 @@ private fun OverviewActionDeck(
 @Composable
 private fun QuickActionTile(
     icon: ImageVector,
+    iconTint: Color,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    iconTint: Color = watermelon.green,
 ) {
     val colors = watermelon
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(12.dp)
+
     Row(
         modifier = modifier
             .height(44.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.surface2)
-            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
-            .bouncingClickable(onClick = onClick)
+            .clip(shape)
+            .background(colors.surface)
+            .border(
+                width = if (isFocused) 1.5.dp else 1.dp,
+                color = if (isFocused) colors.green else colors.line,
+                shape = shape,
+            )
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(17.dp))
         Spacer(Modifier.width(6.dp))
         Text(
             text = label,
@@ -623,6 +654,11 @@ private fun RomTechPassportCard(
     val colors = watermelon
     val context = LocalContext.current
     var expanded by rememberSaveable { mutableStateOf(true) }
+    val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
+    val lastPlayed = remember(rom.lastPlayedEpochMs) {
+        if (rom.lastPlayedEpochMs > 0L) dateFormat.format(Date(rom.lastPlayedEpochMs))
+        else context.getString(R.string.rom_info_never_played)
+    }
 
     val formattedSize = if (rom.romSize <= 0L) {
         "-"
@@ -642,6 +678,9 @@ private fun RomTechPassportCard(
             if (rom.requiresBios) add("BIOS")
             if (rom.consoleSystem.isComputer) add("Keyboard")
         }.joinToString(", ")
+    }
+    val platformFullSpec = remember(rom.platform, rom.platformLabel) {
+        rom.consoleSystem.label
     }
 
     Column(
@@ -686,7 +725,7 @@ private fun RomTechPassportCard(
         AnimatedVisibility(visible = expanded) {
             Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    RomInfoChip(stringResource(R.string.v870_rom_header_platform), rom.platformLabel, Modifier.weight(1f))
+                    RomInfoChip(stringResource(R.string.v870_rom_header_platform), platformFullSpec, Modifier.weight(1f))
                     RomInfoChip(stringResource(R.string.v870_rom_header_format), rom.fileExtension, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -708,6 +747,7 @@ private fun RomTechPassportCard(
                     RomInfoChip("CRC32", crcHex, Modifier.weight(1f))
                 }
 
+                PassportTextRow(stringResource(R.string.rom_info_last_played_label), lastPlayed)
                 PassportTextRow(stringResource(R.string.info_filename), rom.fileName)
                 if (hwSummary.isNotBlank()) {
                     PassportTextRow(stringResource(R.string.rom_info_hardware_label), hwSummary)

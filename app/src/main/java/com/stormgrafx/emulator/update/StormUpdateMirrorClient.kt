@@ -83,7 +83,7 @@ object StormUpdateMirrorClient {
     private const val SGW_API = "https://stormgamesworld.ru/api/programs/releases?repo=STORM_GRAFX"
     private const val SGW_ALT_API = "https://storm-games.world/api/programs/releases?repo=STORM_GRAFX"
     private val USER_AGENT: String
-        get() = "STORM-GBCA-Updater/${BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")}"
+        get() = "STORM-GRAFX-Updater/${BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")}"
 
     private val client by lazy {
         SgwSmartDns.createHttpClient()

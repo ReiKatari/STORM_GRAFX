@@ -33,7 +33,7 @@ public class BentoHeroCard : AuroraGlassCard
 
     public BentoHeroCard()
     {
-        MinHeight = 168;
+        Height = 175;
         Margin = new Thickness(0, 0, 8, 8);
         SpotlightEnabled = true;
 
@@ -41,8 +41,8 @@ public class BentoHeroCard : AuroraGlassCard
 
         _coverFrame = new Border
         {
-            Width = 116,
-            Height = 116,
+            Width = 128,
+            Height = 128,
             CornerRadius = new CornerRadius(12),
             Background = StormThemeBrushes.RowSurface,
             BorderBrush = StormThemeBrushes.StrongBorder,
@@ -69,8 +69,8 @@ public class BentoHeroCard : AuroraGlassCard
         var infoStack = new StackPanel
         {
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(12, 10, 12, 10),
-            Spacing = 5
+            Margin = new Thickness(8, 0, 16, 0),
+            Spacing = 4
         };
 
         _badgesRow = new WrapPanel { Orientation = Orientation.Horizontal };
@@ -111,16 +111,16 @@ public class BentoHeroCard : AuroraGlassCard
         var actionStack = new StackPanel
         {
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 10, 14, 10),
+            Margin = new Thickness(0, 0, 16, 0),
             Spacing = 8
         };
 
         var launchBtn = new AuroraVolumetricButton
         {
             IsHero = true,
-            MinWidth = 148,
-            Height = 42,
-            Padding = new Thickness(14, 0)
+            Width = 180,
+            Height = 44,
+            Padding = new Thickness(12, 6)
         };
         var btnContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         btnContent.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.PlayPrism, Size = 18, VerticalAlignment = VerticalAlignment.Center });
@@ -134,7 +134,7 @@ public class BentoHeroCard : AuroraGlassCard
         actionStack.Children.Add(launchBtn);
 
         var subRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center };
-        var detailsBtn = new AuroraVolumetricButton { Height = 32, MinWidth = 112, Padding = new Thickness(10, 2) };
+        var detailsBtn = new AuroraVolumetricButton { Height = 32, Width = 136, Padding = new Thickness(6, 2) };
         _detailsBtnText = new TextBlock { Text = GrafxLoc.T("HeroGameDetails"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         detailsBtn.Content = _detailsBtnText;
         detailsBtn.Click += (_, _) =>
@@ -249,7 +249,7 @@ public class BentoHeroCard : AuroraGlassCard
                 foreach (var p in featured)
                 {
                     _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(
-                        GrafxRomRecord.GetPlatformShortLabel(p),
+                        GrafxRomRecord.GetPlatformFullName(p),
                         StormGrafxUiState.GetPlatformBadgeColor(p),
                         true));
                 }
@@ -266,11 +266,11 @@ public class BentoHeroCard : AuroraGlassCard
 
         if (s.ShowPlatformBadge)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, StormGrafxUiState.GetPlatformBadgeColor(rom.Platform), true));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformFullName, StormGrafxUiState.GetPlatformBadgeColor(rom.Platform), true));
         }
         if (s.ShowRegionBadge)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.RegionBadgeCode, Color.Parse("#38BDF8"), false));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(GrafxLoc.LocalizeRegion(rom.Region), Color.Parse("#38BDF8"), false));
         }
         if (s.ShowHardwareBadges)
         {

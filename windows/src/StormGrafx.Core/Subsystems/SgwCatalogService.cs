@@ -46,7 +46,7 @@ public sealed class SgwCatalogGame
     public int GameId { get; set; }
     public int PlatformId { get; set; }
     public StormPlatform Platform { get; set; } = StormPlatform.Tg16;
-    public string PlatformName { get; set; } = "TG16";
+    public string PlatformName { get; set; } = "NEC TurboGrafx-16";
     public string Title { get; set; } = string.Empty;
     public string OriginalTitle { get; set; } = string.Empty;
     public string FinalTitle { get; set; } = string.Empty;
@@ -199,7 +199,7 @@ public sealed class SgwCatalogService
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwAltHostname = "storm-games.world";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-GRAFX/1.0.0 (Windows)";
+    public const string UserAgentHeader = "STORM-GRAFX/1.0.1 (Windows)";
 
     private const int ParallelChunkCount = 4;
     private const long ParallelThresholdBytes = 2L * 1024L * 1024L;
@@ -468,8 +468,8 @@ public sealed class SgwCatalogService
         {
             int platformId = kv.Key;
             var spec = kv.Value;
-            mainTasks.Add(RunThrottledAsync(sem, () => FetchGamesForPlatformAsync(host, platformId, spec.Platform, spec.ShortLabel, ct), ct));
-            transTasks.Add(RunThrottledAsync(sem, () => FetchTranslatedGamesForPlatformAsync(host, platformId, spec.Platform, spec.ShortLabel, ct), ct));
+            mainTasks.Add(RunThrottledAsync(sem, () => FetchGamesForPlatformAsync(host, platformId, spec.Platform, spec.FullName, ct), ct));
+            transTasks.Add(RunThrottledAsync(sem, () => FetchTranslatedGamesForPlatformAsync(host, platformId, spec.Platform, spec.FullName, ct), ct));
         }
 
         await Task.WhenAll(mainTasks.Concat(transTasks)).ConfigureAwait(false);
@@ -750,7 +750,7 @@ public sealed class SgwCatalogService
                 int platId = GetInt(item, "platformId");
                 if (!idToSpec.TryGetValue(platId, out var spec)) continue;
 
-                var baseGame = ParseGameObject(item, host, platId, spec.Platform, spec.ShortLabel, isTranslationSource: true);
+                var baseGame = ParseGameObject(item, host, platId, spec.Platform, spec.FullName, isTranslationSource: true);
                 if (baseGame == null) continue;
 
                 var best = PickBestTranslationRelease(item, baseGame.GameId);
@@ -915,6 +915,7 @@ public sealed class SgwCatalogService
         long size = GetLong(item, "fileSizeBytes");
         if (size <= 0) size = GetLong(item, "fileSize");
         if (size <= 0) size = GetLong(item, "sizeBytes");
+        if (size <= 0) size = ParseHumanSizeBytes(GetString(item, "size"));
 
         bool hasMods = item.TryGetProperty("mods", out var modsEl) && modsEl.ValueKind == JsonValueKind.Array && modsEl.GetArrayLength() > 0;
         var modTranslation = hasMods ? ParseModsTranslationInfo(modsEl) : new ParsedModTranslation(null, null, null);
@@ -1049,6 +1050,7 @@ public sealed class SgwCatalogService
             long sizeBytes = GetLong(o, "fileSizeBytes");
             if (sizeBytes <= 0) sizeBytes = GetLong(o, "fileSize");
             if (sizeBytes <= 0) sizeBytes = GetLong(o, "sizeBytes");
+            if (sizeBytes <= 0) sizeBytes = ParseHumanSizeBytes(GetString(o, "size"));
 
             string createdAt = FirstNonEmpty(GetString(o, "updatedAt"), GetString(o, "createdAt"));
             string internalBuild = GetString(o, "internalBuild");
@@ -1309,6 +1311,31 @@ public sealed class SgwCatalogService
         return legacyStubInfo != null
             ? new ParsedModTranslation(null, null, legacyStubInfo)
             : new ParsedModTranslation(null, null, null);
+    }
+
+    public static long ParseHumanSizeBytes(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return 0;
+        var m = System.Text.RegularExpressions.Regex.Match(
+            raw.Trim().ToLowerInvariant(),
+            @"^([0-9]+(?:[.,][0-9]+)?)\s*([a-zа-яё]+)?"
+        );
+        if (!m.Success) return 0;
+        if (!double.TryParse(
+                m.Groups[1].Value.Replace(',', '.'),
+                System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out double val))
+            return 0;
+        string unit = m.Groups[2].Value;
+        double mult = unit switch
+        {
+            "гб" or "gb" or "gib" => 1024.0 * 1024.0 * 1024.0,
+            "мб" or "mb" or "mib" => 1024.0 * 1024.0,
+            "кб" or "kb" or "kib" => 1024.0,
+            _ => 1.0,
+        };
+        return (long)Math.Max(0, Math.Round(val * mult));
     }
 
     public static string StripVersionPrefix(string? raw)
@@ -1779,7 +1806,14 @@ public sealed class SgwCatalogService
             {
                 finalRomFileName = SanitizeFileName(baseFileName);
                 string ext = Path.GetExtension(finalRomFileName).ToLowerInvariant();
-                if (!GrafxRomLibrary.IsNecMediaExtension(ext))
+                if (IsChdMagic(tempRawPath))
+                {
+                    if (ext != ".chd")
+                    {
+                        finalRomFileName = Path.GetFileNameWithoutExtension(finalRomFileName) + ".chd";
+                    }
+                }
+                else if (!GrafxRomLibrary.IsNecMediaExtension(ext))
                 {
                     finalRomFileName = Path.GetFileNameWithoutExtension(finalRomFileName) + preferredExt;
                 }
@@ -2478,6 +2512,19 @@ public sealed class SgwCatalogService
         {
             return true;
         }
+    }
+
+    private static bool IsChdMagic(string path)
+    {
+        try
+        {
+            var fi = new FileInfo(path);
+            if (!fi.Exists || fi.Length < 76) return false;
+            Span<byte> hdr = stackalloc byte[8];
+            using var fs = File.OpenRead(path);
+            return fs.Read(hdr) == 8 && hdr.SequenceEqual("MComprHD"u8);
+        }
+        catch { return false; }
     }
 
     private static bool IsZipArchiveMagic(string filePath)

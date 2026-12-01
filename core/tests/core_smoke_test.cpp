@@ -186,6 +186,37 @@ int main(int argc, char** argv) {
     if (!test_system_boot("PC-9821 (NP2kai IA32+PEGC)", STORM_PLATFORM_PC9821, STORM_CORE_AUTO,
                           (roms_dir / "test_pc9821.fdi").string(), bios_dir.string(), 120, true, true, 3)) ++fails;
 
+    /* 5. CHD (MComprHD) Inspection Test (.chd & .part staged download) */
+    {
+        fs::path chd_path = roms_dir / "test_tgcd_probe.chd";
+        fs::path part_path = roms_dir / "entry_3538.part";
+        std::vector<uint8_t> chd_hdr(1024, 0);
+        const char magic[8] = {'M', 'C', 'o', 'm', 'p', 'r', 'H', 'D'};
+        std::memcpy(chd_hdr.data(), magic, 8);
+        chd_hdr[11] = 124; /* v5 header size */
+        chd_hdr[15] = 5;   /* version 5 */
+        if (FILE* f1 = std::fopen(chd_path.string().c_str(), "wb")) {
+            std::fwrite(chd_hdr.data(), 1, chd_hdr.size(), f1);
+            std::fclose(f1);
+        }
+        if (FILE* f2 = std::fopen(part_path.string().c_str(), "wb")) {
+            std::fwrite(chd_hdr.data(), 1, chd_hdr.size(), f2);
+            std::fclose(f2);
+        }
+        StormGrafxRomInfo info_chd{};
+        StormGrafxRomInfo info_part{};
+        int rc_chd = storm_grafx_inspect_rom_file(chd_path.string().c_str(), STORM_PLATFORM_TGCD, &info_chd);
+        int rc_part = storm_grafx_inspect_rom_file(part_path.string().c_str(), STORM_PLATFORM_NONE, &info_part);
+        if (rc_chd != STORM_OK || info_chd.platform != STORM_PLATFORM_TGCD || info_chd.rom_size != 1024 ||
+            rc_part != STORM_OK || info_part.platform != STORM_PLATFORM_TGCD) {
+            std::printf("[FAIL] CHD MComprHD inspection check failed\n");
+            ++fails;
+        } else {
+            std::printf("[PASS] CHD MComprHD inspection (.chd & .part) | plat=%d size=%llu\n",
+                        info_chd.platform, static_cast<unsigned long long>(info_chd.rom_size));
+        }
+    }
+
     std::printf("=== Summary: %d failures ===\n", fails);
     return fails == 0 ? 0 : 1;
 }

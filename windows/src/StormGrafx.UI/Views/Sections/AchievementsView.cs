@@ -110,7 +110,7 @@ public class AchievementsView : ScrollViewer
         }));
         actionsRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, GrafxLoc.T("RaAccountSettings"), () =>
         {
-            StormGrafxUiState.Instance.RequestSettingsTab(7);
+            StormGrafxUiState.Instance.RequestSettingsTab(6);
         }));
         hStack.Children.Add(actionsRow);
         hStack.Children.Add(_actionResultText);
@@ -206,7 +206,7 @@ public class AchievementsView : ScrollViewer
             Cursor = new Cursor(StandardCursorType.Hand)
         };
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-        g.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, StormGrafxUiState.GetPlatformBadgeColor(rom.Platform), true));
+        g.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformFullName, StormGrafxUiState.GetPlatformBadgeColor(rom.Platform), true));
 
         var info = new StackPanel { Spacing = 2, Margin = new Thickness(10, 0), VerticalAlignment = VerticalAlignment.Center };
         info.Children.Add(new TextBlock { Text = rom.GetDisplayTitle(), FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
@@ -341,6 +341,30 @@ public class AchievementsView : ScrollViewer
         Grid.SetColumn(webBtn, 1);
         _selectedGameStack.Children.Add(topRow);
 
+        int softUnlocked = session.Achievements.Count(a => a.Unlocked || a.UnlockedHardcore);
+        int softPoints = session.Achievements.Where(a => a.Unlocked || a.UnlockedHardcore).Sum(a => a.Points);
+        int hardUnlocked = session.Achievements.Count(a => a.UnlockedHardcore);
+        int hardPoints2x = session.Achievements.Where(a => a.UnlockedHardcore).Sum(a => a.Points) * 2;
+        int totalPoints2x = session.TotalPoints * 2;
+
+        var metricsGrid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,*"),
+            ColumnSpacing = 10,
+            Margin = new Thickness(0, 2, 0, 2)
+        };
+        metricsGrid.Children.Add(CreateDualMetricCard(
+            GrafxLoc.T("RaMetricSoftcore"),
+            $"{softUnlocked}/{session.TotalCount} | {softPoints}/{session.TotalPoints} {GrafxLoc.T("UnitPts")}",
+            Color.Parse("#38BDF8")));
+        var hardCard = CreateDualMetricCard(
+            GrafxLoc.T("RaMetricHardcore2x"),
+            $"{hardUnlocked}/{session.TotalCount} | {hardPoints2x}/{totalPoints2x} {GrafxLoc.T("UnitPts")}",
+            Color.Parse("#FBBF24"));
+        Grid.SetColumn(hardCard, 1);
+        metricsGrid.Children.Add(hardCard);
+        _selectedGameStack.Children.Add(metricsGrid);
+
         _selectedGameStack.Children.Add(new ProgressBar
         {
             Minimum = 0,
@@ -425,11 +449,14 @@ public class AchievementsView : ScrollViewer
             Color accent = ach.UnlockedHardcore ? amber : (ach.Unlocked ? Color.Parse("#10B981") : Color.Parse("#38BDF8"));
             var card = new Border
             {
-                Padding = new Thickness(10, 7),
+                Padding = new Thickness(12, 8),
                 CornerRadius = new CornerRadius(8),
                 Background = StormThemeBrushes.RowSurface,
-                BorderBrush = new SolidColorBrush(Color.FromArgb(earned ? (byte)190 : (byte)70, accent.R, accent.G, accent.B)),
-                BorderThickness = new Thickness(1)
+                BorderBrush = earned
+                    ? new SolidColorBrush(Color.FromArgb(145, accent.R, accent.G, accent.B))
+                    : StormThemeBrushes.SubtleBorder,
+                BorderThickness = new Thickness(1),
+                Cursor = new Cursor(StandardCursorType.Hand)
             };
             var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
             var col = new StackPanel { Spacing = 2 };
@@ -445,8 +472,53 @@ public class AchievementsView : ScrollViewer
             Grid.SetColumn(right, 1);
 
             card.Child = g;
+            card.PointerEntered += (_, _) =>
+            {
+                card.Background = StormThemeBrushes.HoverSurface;
+                AuroraTactileFeedbackService.Instance.PlayHoverTick();
+            };
+            card.PointerExited += (_, _) => card.Background = StormThemeBrushes.RowSurface;
+            int capturedAchId = ach.Id;
+            int capturedGameId = session.GameId;
+            card.PointerPressed += (_, _) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                string url = capturedAchId > 0
+                    ? $"https://retroachievements.org/achievement/{capturedAchId}"
+                    : $"https://retroachievements.org/game/{capturedGameId}";
+                try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+            };
             _selectedGameStack.Children.Add(card);
         }
+    }
+
+    private static Border CreateDualMetricCard(string label, string value, Color accent)
+    {
+        var sp = new StackPanel { Spacing = 2 };
+        sp.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 10,
+            FontWeight = FontWeight.Bold,
+            Foreground = new SolidColorBrush(accent)
+        });
+        sp.Children.Add(new TextBlock
+        {
+            Text = value,
+            FontSize = 12,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        return new Border
+        {
+            Padding = new Thickness(12, 8),
+            CornerRadius = new CornerRadius(8),
+            Background = StormThemeBrushes.BadgeFill(accent),
+            BorderBrush = StormThemeBrushes.BadgeBorder(accent),
+            BorderThickness = new Thickness(1),
+            Child = sp
+        };
     }
 
     private AuroraVolumetricButton CreateBtn(AuroraIconKind icon, string text, Action onClick, bool registerThemeLabel = true)

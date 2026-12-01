@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cable
@@ -48,7 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormgrafx.emulator.R
-import com.stormgrafx.emulator.ui.common.StormModalDialog
+import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
 import com.stormgrafx.emulator.ui.common.WatermelonCard
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
 import com.stormgrafx.emulator.ui.theme.WatermelonMono
@@ -242,61 +241,33 @@ fun MultiplayerPanelContent(
 @Composable
 fun MultiplayerDialog(
     nativeHandle: Long,
-    onStartLink: (mode: Int, ip: String, port: Int, clockPort: Int, roomName: String) -> Int,
-    onStopLink: () -> Unit,
-    onStatusRefresh: () -> LinkStatusInfo,
+    romTitle: String = "",
+    onStartLink: (mode: Int, ip: String, port: Int, clockPort: Int, roomName: String) -> Int = { _, _, _, _, _ -> 0 },
+    onStopLink: () -> Unit = {},
+    onStatusRefresh: () -> LinkStatusInfo = { LinkStatusInfo() },
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
-    StormModalDialog(
-        onDismissRequest = onDismiss,
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.mp_title),
+        icon = Icons.Filled.Cable,
+        maxWidth = 640.dp,
+        maxHeightFraction = 0.85f,
         showBottomBackButton = true,
-        maxWidth = 540.dp,
     ) {
-        Surface(
-            color = colors.bg,
-            shape = RoundedCornerShape(22.dp),
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 760.dp)
-                .border(1.dp, colors.line, RoundedCornerShape(22.dp)),
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                ) {
-                    Icon(Icons.Filled.Cable, contentDescription = null, tint = colors.green, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = stringResource(R.string.mp_title),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = colors.text)
-                    }
-                }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
-                Column(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                ) {
-                    MultiplayerPanelContent(
-                        nativeHandle = nativeHandle,
-                        onStartLink = onStartLink,
-                        onStopLink = onStopLink,
-                        onStatusRefresh = onStatusRefresh,
-                    )
-                }
-            }
+            MultiplayerPanelContent(
+                nativeHandle = nativeHandle,
+                onStartLink = onStartLink,
+                onStopLink = onStopLink,
+                onStatusRefresh = onStatusRefresh,
+            )
         }
     }
 }

@@ -49,7 +49,7 @@ public class RomDetailsModal : AuroraGlassCard
         header.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.RomCartridge, Size = 20, VerticalAlignment = VerticalAlignment.Center });
         _headerTitle = new TextBlock
         {
-            Text = $"{_rom.GetCleanTitleBeforeYear()} ({_rom.PlatformShortName})",
+            Text = $"{_rom.GetCleanTitleBeforeYear()} ({_rom.PlatformFullName})",
             FontSize = 14,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -76,8 +76,8 @@ public class RomDetailsModal : AuroraGlassCard
         _tabBar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
         AddTabHeader(0, AuroraIconKind.InfoCrystal, GrafxLoc.T("RomDetailsTabInfo"));
         AddTabHeader(1, AuroraIconKind.CheatMatrix, GrafxLoc.T("InspectorBtnCheats"));
-        AddTabHeader(2, AuroraIconKind.SaveSlotRibbon, GrafxLoc.T("RomDetailsTabSaves"));
-        AddTabHeader(3, AuroraIconKind.TrophyCrown, GrafxLoc.T("NavAchievements"));
+        AddTabHeader(2, AuroraIconKind.TrophyCrown, GrafxLoc.T("RomDetailsTabAchievements"));
+        AddTabHeader(3, AuroraIconKind.SaveSlotRibbon, GrafxLoc.T("RomDetailsTabSaves"));
         mainGrid.Children.Add(_tabBar);
         Grid.SetRow(_tabBar, 1);
 
@@ -157,8 +157,8 @@ public class RomDetailsModal : AuroraGlassCard
         {
             case 0: BuildInfoTab(stack); break;
             case 1: BuildCheatsTab(stack); break;
-            case 2: BuildSavesTab(stack); break;
-            case 3: BuildRaTab(stack); break;
+            case 2: BuildRaTab(stack); break;
+            case 3: BuildSavesTab(stack); break;
         }
         scroll.Content = stack;
         _tabContent.Content = scroll;
@@ -189,7 +189,7 @@ public class RomDetailsModal : AuroraGlassCard
         if (flags.HasFlag(StormHwFlags.Keyboard) || rom.IsNecComputer) host.Children.Add(BentoRomCard.CreateTagBadge("Keyboard", Color.Parse("#8B5CF6"), false));
         if (flags.HasFlag(StormHwFlags.SixButton)) host.Children.Add(BentoRomCard.CreateTagBadge("6-BTN", Color.Parse("#10B981"), false));
         if (flags.HasFlag(StormHwFlags.ArcadeCard)) host.Children.Add(BentoRomCard.CreateTagBadge("ARCADE", Color.Parse("#EC4899"), false));
-        if (flags.HasFlag(StormHwFlags.SuperGrafx)) host.Children.Add(BentoRomCard.CreateTagBadge("SGFX", Color.Parse("#7C3AED"), false));
+        if (flags.HasFlag(StormHwFlags.SuperGrafx)) host.Children.Add(BentoRomCard.CreateTagBadge("NEC SuperGrafx", Color.Parse("#7C3AED"), false));
         if (flags.HasFlag(StormHwFlags.Mouse)) host.Children.Add(BentoRomCard.CreateTagBadge("MOUSE", Color.Parse("#38BDF8"), false));
         if (flags.HasFlag(StormHwFlags.Floppy)) host.Children.Add(BentoRomCard.CreateTagBadge("FDD", Color.Parse("#64748B"), false));
         if (flags.HasFlag(StormHwFlags.Tape)) host.Children.Add(BentoRomCard.CreateTagBadge("TAPE", Color.Parse("#64748B"), false));
@@ -211,7 +211,7 @@ public class RomDetailsModal : AuroraGlassCard
         stack.Children.Add(CreateMetaRow(GrafxLoc.T("RomFieldTitle"), _rom.GetCleanTitleBeforeYear()));
         stack.Children.Add(CreateMetaRow(GrafxLoc.T("RomFieldFile"), _rom.FilePath));
         stack.Children.Add(CreateMetaRow(GrafxLoc.T("RomFieldExtension"), ext));
-        stack.Children.Add(CreateMetaRow(GrafxLoc.T("RomFieldPlatform"), $"{_rom.PlatformFullName} ({_rom.PlatformShortName})"));
+        stack.Children.Add(CreateMetaRow(GrafxLoc.T("RomFieldPlatform"), _rom.PlatformFullName));
         stack.Children.Add(CreateMetaRow(GrafxLoc.T("InspectorActiveCore"), coreText));
         stack.Children.Add(CreateMetaRow("BIOS:", biosReport.Summary));
         stack.Children.Add(CreateMetaRow(GrafxLoc.T("RomFieldHeader"), string.IsNullOrWhiteSpace(_rom.Title) ? "-" : _rom.Title));
@@ -475,7 +475,7 @@ public class RomDetailsModal : AuroraGlassCard
                 {
                     try { File.Delete(slotPath); } catch { }
                     try { if (File.Exists(thumbPath)) File.Delete(thumbPath); } catch { }
-                    LoadTab(2);
+                    LoadTab(3);
                 };
                 g.Children.Add(delBtn);
                 Grid.SetColumn(delBtn, 3);

@@ -69,8 +69,8 @@ android {
         applicationId = "com.stormgrafx.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10000
-        versionName = "1.0.0"
+        versionCode = 10001
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
@@ -198,12 +198,14 @@ dependencies {
 }
 
 tasks.register("copyNamedReleaseApk") {
+    val ver = android.defaultConfig.versionName ?: "1.0.1"
+    val apkName = "STORM_GRAFX_${ver}.apk"
     doLast {
         val releaseDir = layout.buildDirectory.dir("outputs/apk/release").get().asFile
         val defaultApk = File(releaseDir, "app-release.apk")
-        val targetApk = File(releaseDir, "STORM_GRAFX_1.0.0.apk")
+        val targetApk = File(releaseDir, apkName)
         val releasesDir = rootDir.resolve("releases").apply { mkdirs() }
-        val persistentApk = File(releasesDir, "STORM_GRAFX_1.0.0.apk")
+        val persistentApk = File(releasesDir, apkName)
         if (defaultApk.exists()) {
             defaultApk.copyTo(targetApk, overwrite = true)
             defaultApk.copyTo(persistentApk, overwrite = true)

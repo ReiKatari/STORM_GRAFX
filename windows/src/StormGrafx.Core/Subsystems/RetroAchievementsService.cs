@@ -63,7 +63,7 @@ public sealed class RetroAchievementsService
     private readonly HttpClient _httpClient;
     private readonly List<RetroAchievementsQueueItem> _offlineQueue = [];
     private readonly object _lock = new();
-    private static volatile string s_activeCoreSegment = "geargrafx/1.0.0";
+    private static volatile string s_activeCoreSegment = "geargrafx/1.0.1";
 
     public string Username { get; set; } = string.Empty;
     public string Token { get; set; } = string.Empty;
@@ -107,7 +107,7 @@ public sealed class RetroAchievementsService
                         ? "quasi88/0.6.4"
                         : lower.Contains("np2")
                             ? "np2kai/0.86"
-                            : "geargrafx/1.0.0";
+                            : "geargrafx/1.0.1";
         if (!string.Equals(s_activeCoreSegment, next, StringComparison.Ordinal))
         {
             s_activeCoreSegment = next;

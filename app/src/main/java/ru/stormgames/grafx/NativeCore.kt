@@ -4,6 +4,7 @@ import androidx.annotation.Keep
 
 @Keep
 object NativeCore {
+    // Platforms matching core/include/storm_grafx_core.h
     const val PLATFORM_AUTO = 0
     const val PLATFORM_TG16 = 1
     const val PLATFORM_TGCD = 2
@@ -17,6 +18,7 @@ object NativeCore {
     const val PLATFORM_PC9801 = 10
     const val PLATFORM_PC9821 = 11
 
+    // Core backends
     const val CORE_AUTO = 0
     const val CORE_GEARGRAFX = 1
     const val CORE_BEETLE_PCE = 2
@@ -25,21 +27,26 @@ object NativeCore {
     const val CORE_QUASI88 = 5
     const val CORE_NP2KAI = 6
 
-    const val KEY_I = 1 shl 0
-    const val KEY_II = 1 shl 1
-    const val KEY_SELECT = 1 shl 2
-    const val KEY_RUN = 1 shl 3
-    const val KEY_UP = 1 shl 4
-    const val KEY_RIGHT = 1 shl 5
-    const val KEY_DOWN = 1 shl 6
-    const val KEY_LEFT = 1 shl 7
-    const val KEY_III = 1 shl 8
-    const val KEY_IV = 1 shl 9
-    const val KEY_V = 1 shl 10
-    const val KEY_VI = 1 shl 11
+    // Pad bitmask matching STORM_KEY_* in storm_grafx_core.h
+    const val KEY_UP = 1 shl 0
+    const val KEY_DOWN = 1 shl 1
+    const val KEY_LEFT = 1 shl 2
+    const val KEY_RIGHT = 1 shl 3
+    const val KEY_I = 1 shl 4
+    const val KEY_II = 1 shl 5
+    const val KEY_III = 1 shl 6
+    const val KEY_IV = 1 shl 7
+    const val KEY_V = 1 shl 8
+    const val KEY_VI = 1 shl 9
+    const val KEY_RUN = 1 shl 10
+    const val KEY_SELECT = 1 shl 11
     const val KEY_MODE = 1 shl 12
+    const val KEY_MODE_A = 1 shl 12
+    const val KEY_MODE_B = 1 shl 13
+    const val KEY_TURBO_I = 1 shl 14
+    const val KEY_TURBO_II = 1 shl 15
 
-    // NEC computer scancodes matching storm_grafx_core.h
+    // NEC computer scancodes matching STORM_NEC_KEY_* in storm_grafx_core.h
     const val NEC_KEY_NONE = 0
     const val NEC_KEY_ESC = 1
     const val NEC_KEY_RETURN = 2
@@ -50,39 +57,54 @@ object NativeCore {
     const val NEC_KEY_CTRL = 7
     const val NEC_KEY_GRAPH = 8
     const val NEC_KEY_STOP = 9
-    const val NEC_KEY_KANA = 10
-    const val NEC_KEY_UP = 11
-    const val NEC_KEY_DOWN = 12
-    const val NEC_KEY_LEFT = 13
-    const val NEC_KEY_RIGHT = 14
-    const val NEC_KEY_F1 = 15
-    const val NEC_KEY_F2 = 16
-    const val NEC_KEY_F3 = 17
-    const val NEC_KEY_F4 = 18
-    const val NEC_KEY_F5 = 19
-    const val NEC_KEY_F6 = 20
-    const val NEC_KEY_F7 = 21
-    const val NEC_KEY_F8 = 22
-    const val NEC_KEY_F9 = 23
-    const val NEC_KEY_F10 = 24
-    const val NEC_KEY_DEL = 25
-    const val NEC_KEY_INS = 26
-    const val NEC_KEY_HOME_CLR = 27
-    const val NEC_KEY_HELP = 28
+    const val NEC_KEY_HELP = 10
+    const val NEC_KEY_KANA = 11
+    const val NEC_KEY_UP = 12
+    const val NEC_KEY_DOWN = 13
+    const val NEC_KEY_LEFT = 14
+    const val NEC_KEY_RIGHT = 15
+    const val NEC_KEY_F1 = 20
+    const val NEC_KEY_F2 = 21
+    const val NEC_KEY_F3 = 22
+    const val NEC_KEY_F4 = 23
+    const val NEC_KEY_F5 = 24
+    const val NEC_KEY_F6 = 25
+    const val NEC_KEY_F7 = 26
+    const val NEC_KEY_F8 = 27
+    const val NEC_KEY_F9 = 28
+    const val NEC_KEY_F10 = 29
+    const val NEC_KEY_DEL = 30
+    const val NEC_KEY_INS = 31
+    const val NEC_KEY_HOME_CLR = 32
     const val NEC_KEY_ASCII_BASE = 0x100
 
+    // Pixel formats matching STORM_PIXEL_FORMAT_*
+    const val PIXEL_FORMAT_RGBA8888 = 0
+    const val PIXEL_FORMAT_BGRA8888 = 1
+
+    // Color correction profiles matching STORM_COLOR_CORRECTION_*
     const val CC_NONE = 0
     const val CC_NATIVE_CRT = 1
+    const val CC_PCE_RGB = 1
+    const val CC_TG16_COMPOSITE = 2
     const val CC_TURBO_EXPRESS_LCD = 2
     const val CC_PC98_AMBER = 3
     const val CC_PC98_GREEN = 4
+    const val CC_PC6001_GREEN = 5
+    const val CC_MODERN_BOOST = 6
 
+    // Video filters matching STORM_VIDEO_FILTER_*
     const val FILTER_NONE = 0
-    const val FILTER_SCANLINES = 1
-    const val FILTER_CRT_SHADOW = 2
+    const val FILTER_SMOOTH_BILINEAR = 1
+    const val FILTER_SCANLINES = 2
     const val FILTER_SHARP_LCD = 3
-    const val FILTER_SMOOTH_BILINEAR = 4
+    const val FILTER_CRT_SHADOW = 4
+    const val FILTER_XBRZ_LITE = 5
+    const val FILTER_SHARP_BILINEAR = 6
+    const val FILTER_FSR1 = 7
+    const val FILTER_FSR3 = 8
 
+    // CPU upscaling + GPU FSR modes
     const val UPSCALE_NONE = 0
     const val UPSCALE_EPX_2X = 1
     const val UPSCALE_SCALE3X = 2
@@ -92,6 +114,19 @@ object NativeCore {
     const val UPSCALE_FSR1_EASU = 6
     const val UPSCALE_FSR3_SHARP = 7
 
+    // FSR quality presets (aligned 1:1 with STORM DS / STORM GRAFX)
+    const val FSR_QUALITY_ULTRA = 0
+    const val FSR_QUALITY_QUALITY = 1
+    const val FSR_QUALITY_BALANCED = 2
+    const val FSR_QUALITY_PERFORMANCE = 3
+
+    // Optimization profiles
+    const val OPT_LITE = 0
+    const val OPT_BALANCED = 1
+    const val OPT_PERFORMANCE = 2
+    const val OPT_HIGH_ACCURACY = 3
+
+    // Audio DSP
     const val HIGHPASS_NONE = 0
     const val HIGHPASS_ACCURATE = 1
     const val HIGHPASS_STRONG = 2
@@ -100,13 +135,88 @@ object NativeCore {
     const val INTERP_LINEAR = 1
     const val INTERP_HERMITE = 2
 
+    // STORM Compiler modes
     const val COMPILER_INTERPRETER = 0
     const val COMPILER_FAST_DISPATCH = 1
     const val COMPILER_SUPERBLOCK = 2
     const val COMPILER_NATIVE_JIT = 3
 
-    init {
+    // Memory regions matching STORM_MEM_*
+    const val MEM_CART_ROM = 0
+    const val MEM_CART_RAM = 1
+    const val MEM_WRAM = 2
+    const val MEM_VRAM = 3
+    const val MEM_IO = 4
+    const val MEM_SYSTEM_BUS = 5
+
+    // RAM Cheat Finder operators matching STORM_SEARCH_*
+    const val SEARCH_EQ = 0
+    const val SEARCH_NEQ = 1
+    const val SEARCH_GT = 2
+    const val SEARCH_LT = 3
+    const val SEARCH_CHANGED = 4
+    const val SEARCH_UNCHANGED = 5
+    const val SEARCH_INCREASED = 6
+    const val SEARCH_DECREASED = 7
+
+    // Hardware capability flags matching STORM_HW_*
+    const val HW_CDROM = 1 shl 0
+    const val HW_SUPERGRAFX = 1 shl 1
+    const val HW_SIX_BUTTON = 1 shl 2
+    const val HW_ARCADE_CARD = 1 shl 3
+    const val HW_KEYBOARD = 1 shl 4
+    const val HW_MOUSE = 1 shl 5
+    const val HW_FLOPPY = 1 shl 6
+    const val HW_TAPE = 1 shl 7
+    const val HW_BIOS_REQ = 1 shl 8
+
+    // RA events matching STORM_RA_EVENT_*
+    const val RA_EVENT_NONE = 0
+    const val RA_EVENT_ACH_TRIGGERED = 1
+    const val RA_EVENT_ACH_PRIMED = 2
+    const val RA_EVENT_ACH_UNPRIMED = 3
+    const val RA_EVENT_ACH_MEASURED = 4
+    const val RA_EVENT_LBOARD_STARTED = 5
+    const val RA_EVENT_LBOARD_UPDATED = 6
+    const val RA_EVENT_LBOARD_CANCELED = 7
+    const val RA_EVENT_LBOARD_TRIGGERED = 8
+    const val RA_EVENT_ACH_RESET = 9
+
+    data class ParsedRomInfo(
+        val platform: Int,
+        val title: String,
+        val gameCode: String,
+        val maker: String,
+        val region: String,
+        val crc32: Long,
+        val md5: String,
+        val romSize: Long,
+        val hwFlags: Int,
+        val activeCore: String,
+    )
+
+    fun parseRomInfo(raw: String?): ParsedRomInfo? {
+        if (raw.isNullOrBlank()) return null
+        val parts = raw.split('\t')
+        if (parts.size < 8) return null
+        val plat = parts.getOrNull(0)?.trim()?.toIntOrNull() ?: return null
+        val title = parts.getOrNull(1)?.trim().orEmpty()
+        val gameCode = parts.getOrNull(2)?.trim().orEmpty()
+        val maker = parts.getOrNull(3)?.trim().orEmpty()
+        val region = parts.getOrNull(4)?.trim().orEmpty()
+        val crc32 = parts.getOrNull(5)?.trim()?.toLongOrNull() ?: 0L
+        val md5 = parts.getOrNull(6)?.trim().orEmpty()
+        val romSize = parts.getOrNull(7)?.trim()?.toLongOrNull() ?: 0L
+        val hwFlags = parts.getOrNull(8)?.trim()?.toLongOrNull()?.toInt() ?: 0
+        val activeCore = parts.getOrNull(9)?.trim().orEmpty()
+        return ParsedRomInfo(plat, title, gameCode, maker, region, crc32, md5, romSize, hwFlags, activeCore)
+    }
+
+    val isNativeLoaded: Boolean = try {
         System.loadLibrary("storm_grafx_core")
+        true
+    } catch (_: UnsatisfiedLinkError) {
+        false
     }
 
     @JvmStatic external fun nativeVersion(): String
@@ -117,8 +227,8 @@ object NativeCore {
     @JvmStatic external fun nativeInspectRomFile(path: String, platformHint: Int): String?
     @JvmStatic external fun nativeInspectRomBuffer(data: ByteArray, virtualName: String, platformHint: Int): String?
 
-    @JvmStatic external fun nativeLoadRomFile(handle: Long, path: String, preferredCore: Int, platformHint: Int): Int
-    @JvmStatic external fun nativeLoadRomBuffer(handle: Long, data: ByteArray, virtualName: String, preferredCore: Int, platformHint: Int): Int
+    @JvmStatic external fun nativeLoadRomFile(handle: Long, path: String): Int
+    @JvmStatic external fun nativeLoadRomBuffer(handle: Long, data: ByteArray, virtualName: String): Int
     @JvmStatic external fun nativeUnloadRom(handle: Long)
     @JvmStatic external fun nativeGetRomInfo(handle: Long): String?
     @JvmStatic external fun nativeApplyPatchFile(romPath: String, patchPath: String, outPath: String): Int
@@ -158,8 +268,8 @@ object NativeCore {
 
     @JvmStatic external fun nativeRunFrame(handle: Long): Int
     @JvmStatic external fun nativeSetFastForward(handle: Long, multiplier: Float)
-    @JvmStatic external fun nativeGetVideoInfo(handle: Long): IntArray
-    @JvmStatic external fun nativeCopyFrame(handle: Long, dstPixels: IntArray): Int
+    @JvmStatic external fun nativeGetVideoInfo(handle: Long, outWH: IntArray): Float
+    @JvmStatic external fun nativeCopyFrame(handle: Long, dstPixels: IntArray, dstStridePx: Int, pixelFormat: Int): Int
     @JvmStatic external fun nativeRewindStep(handle: Long): Int
     @JvmStatic external fun nativeRewindAvailableFrames(handle: Long): Int
 
@@ -174,65 +284,115 @@ object NativeCore {
     @JvmStatic external fun nativeIsSramDirty(handle: Long): Boolean
 
     @JvmStatic external fun nativeCheatsClear(handle: Long)
-    @JvmStatic external fun nativeCheatAdd(handle: Long, code: String): Int
-    @JvmStatic external fun nativeReadMemory(handle: Long, addr: Int): Int
-    @JvmStatic external fun nativeWriteMemory(handle: Long, addr: Int, value: Int): Int
-    @JvmStatic external fun nativeMemSearchReset(handle: Long, valueSize: Int, compareMode: Int, signedCmp: Boolean, targetValue: Long): Int
-    @JvmStatic external fun nativeMemSearchFilter(handle: Long, compareMode: Int, targetValue: Long): Int
-    @JvmStatic external fun nativeMemSearchGetResults(handle: Long, maxResults: Int): LongArray?
+    @JvmStatic external fun nativeCheatAdd(handle: Long, name: String, code: String, enabled: Boolean): Int
+    @JvmStatic external fun nativeReadMemory(handle: Long, region: Int, addr: Int, dst: ByteArray): Int
+    @JvmStatic external fun nativeWriteMemory(handle: Long, region: Int, addr: Int, value: Int, sizeBytes: Int): Int
+    @JvmStatic external fun nativeMemSearchReset(handle: Long, region: Int, valueSize: Int): Int
+    @JvmStatic external fun nativeMemSearchFilter(handle: Long, cmpOp: Int, targetValue: Int): Int
+    @JvmStatic external fun nativeMemSearchGetResults(handle: Long, outAddrs: IntArray, outVals: IntArray): Int
     @JvmStatic external fun nativeComputeRaHash(path: String, platform: Int): String?
     @JvmStatic external fun nativeComputeRaHashBuffer(data: ByteArray, platform: Int): String?
 
-    @JvmStatic external fun nativeAudioStart(handle: Long): Int
+    @JvmStatic external fun nativeAudioStart(handle: Long): Boolean
     @JvmStatic external fun nativeAudioStop()
     @JvmStatic external fun nativeAudioPause(paused: Boolean)
 
-    @JvmStatic external fun nativeGlesInit(): Int
+    @JvmStatic external fun nativeGlesInit(shaderSource: String): Boolean
     @JvmStatic external fun nativeGlesResize(width: Int, height: Int)
-    @JvmStatic external fun nativeGlesRender(handle: Long, aspectMode: Int, rotationDeg: Int, filterMode: Int, colorMode: Int)
+    @JvmStatic external fun nativeGlesRender(
+        handle: Long,
+        vpX: Int,
+        vpY: Int,
+        vpW: Int,
+        vpH: Int,
+        displayMode: Int,
+        ghosting: Float,
+        ccStrength: Float,
+        isGrayscale: Boolean,
+        integerScaling: Boolean,
+    )
+    @JvmStatic external fun nativeGlesSetRotation(rotDeg: Int)
     @JvmStatic external fun nativeGlesDestroy()
 
-    @JvmStatic external fun nativeVkInit(surface: android.view.Surface, driverPath: String?): Int
+    @JvmStatic external fun nativeVkInit(surface: android.view.Surface, driverPath: String?): Boolean
     @JvmStatic external fun nativeVkResize(width: Int, height: Int)
-    @JvmStatic external fun nativeVkRender(handle: Long, aspectMode: Int, rotationDeg: Int, filterMode: Int, colorMode: Int): Int
+    @JvmStatic external fun nativeVkRender(
+        handle: Long,
+        vpX: Int,
+        vpY: Int,
+        vpW: Int,
+        vpH: Int,
+        linearFilter: Boolean,
+        rotDeg: Int,
+    )
     @JvmStatic external fun nativeVkDestroy()
 
-    @JvmStatic external fun nativeSetUpscale(handle: Long, upscaleMode: Int, resScale: Int, fsrSharpness: Float)
+    @JvmStatic external fun nativeSetUpscale(handle: Long, scale: Int, mode: Int)
     @JvmStatic external fun nativeSetPerformance(handle: Long, cpuOverclockPct: Int, frameSkip: Int)
     @JvmStatic external fun nativeIsLibrashaderAvailable(): Boolean
     @JvmStatic external fun nativeGetLibrashaderStatus(): String
-    @JvmStatic external fun nativeSetRetroArchShader(handle: Long, presetPath: String?): Int
+    @JvmStatic external fun nativeSetRetroArchShader(presetPath: String?)
     @JvmStatic external fun nativeIsVulkanSupported(): Boolean
     @JvmStatic external fun nativeGetVulkanDeviceName(): String
     @JvmStatic external fun nativeGetVulkanInfo(): String
     @JvmStatic external fun nativeGetVulkanTelemetry(): String
     @JvmStatic external fun nativeGetGlesVersion(): String
-    @JvmStatic external fun nativeSetPostProcess(handle: Long, upscaleMode: Int, fsrSharpness: Float, fsrQualityMode: Int, frameGenEnabled: Boolean)
+    @JvmStatic external fun nativeSetPostProcess(
+        fsrMode: Int,
+        rcasSharpness: Float,
+        fsrQuality: Int,
+        frameGenEnabled: Boolean,
+    )
     @JvmStatic external fun nativeSetFrameGenAlpha(alpha: Float)
-    @JvmStatic external fun nativeSetDepth3d(handle: Long, depth3dMode: Int, strength: Float)
+    @JvmStatic external fun nativeSetDepth3d(mode: Int, strength: Float)
     @JvmStatic external fun nativeSetDepth3dTilt(tiltX: Float, tiltY: Float)
     @JvmStatic external fun nativeSetOptimizationProfile(handle: Long, profile: Int)
 
     // RetroAchievements
-    @JvmStatic external fun setHardcoreMode(enabled: Boolean)
-    @JvmStatic external fun isHardcoreMode(): Boolean
+    @JvmStatic external fun setHardcoreMode(handle: Long, enabled: Boolean): Int
+    @JvmStatic external fun isHardcoreMode(handle: Long): Boolean
     @JvmStatic external fun raGetLoadedRomHash(handle: Long): String?
     @JvmStatic external fun raReset(handle: Long)
     @JvmStatic external fun raClearAll(handle: Long)
-    @JvmStatic external fun raActivateAchievement(handle: Long, id: Int, memAddr: String): Boolean
+    @JvmStatic external fun raActivateAchievement(handle: Long, id: Int, memAddr: String): Int
     @JvmStatic external fun raDeactivateAchievement(handle: Long, id: Int)
-    @JvmStatic external fun raActivateLeaderboard(handle: Long, id: Int, memAddr: String): Boolean
+    @JvmStatic external fun raActivateLeaderboard(handle: Long, id: Int, memAddr: String, format: String): Int
     @JvmStatic external fun raDeactivateLeaderboard(handle: Long, id: Int)
-    @JvmStatic external fun raActivateRichPresence(handle: Long, script: String): Boolean
+    @JvmStatic external fun raActivateRichPresence(handle: Long, script: String): Int
     @JvmStatic external fun raPollEvent(handle: Long): String?
     @JvmStatic external fun raGetRichPresence(handle: Long): String?
-    @JvmStatic external fun raGetAchievementMeasured(handle: Long, id: Int): String?
+    @JvmStatic external fun raGetAchievementMeasured(handle: Long, id: Int): LongArray?
     @JvmStatic external fun raGetAchievementState(handle: Long, id: Int): Int
     @JvmStatic external fun raSerializeProgress(handle: Long): ByteArray?
     @JvmStatic external fun raDeserializeProgress(handle: Long, data: ByteArray?): Int
-    @JvmStatic external fun raBuildLoginRequest(username: String, password: String?, token: String?): String?
-    @JvmStatic external fun raBuildStartSessionRequest(username: String, token: String, gameHash: String): String?
-    @JvmStatic external fun raBuildAwardRequest(username: String, token: String, achievementId: Int, hardcore: Boolean, gameHash: String): String?
-    @JvmStatic external fun raBuildLboardRequest(username: String, token: String, lboardId: Int, value: Int, hardcore: Boolean, gameHash: String): String?
-    @JvmStatic external fun raBuildPingRequest(username: String, token: String, gameHash: String, richPresence: String?): String?
+    @JvmStatic external fun raBuildLoginRequest(username: String, password: String?, apiToken: String?): Array<String>?
+    @JvmStatic external fun raBuildStartSessionRequest(
+        username: String,
+        apiToken: String,
+        gameId: Int,
+        gameHash: String,
+        hardcore: Boolean,
+    ): Array<String>?
+    @JvmStatic external fun raBuildAwardRequest(
+        username: String,
+        apiToken: String,
+        achievementId: Int,
+        hardcore: Boolean,
+        gameHash: String,
+    ): Array<String>?
+    @JvmStatic external fun raBuildLboardRequest(
+        username: String,
+        apiToken: String,
+        lboardId: Int,
+        score: Int,
+        gameHash: String,
+    ): Array<String>?
+    @JvmStatic external fun raBuildPingRequest(
+        username: String,
+        apiToken: String,
+        gameId: Int,
+        richPresence: String?,
+        gameHash: String,
+        hardcore: Boolean,
+    ): Array<String>?
 }

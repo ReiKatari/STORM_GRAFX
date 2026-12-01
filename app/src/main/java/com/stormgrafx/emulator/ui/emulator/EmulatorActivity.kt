@@ -178,6 +178,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val activeSystemState = androidx.compose.runtime.mutableStateOf(ConsoleSystem.TG16)
     private var glView: GLSurfaceView? = null
     private var vkView: SurfaceView? = null
+    @Volatile private var glSurfaceW: Int = 1
+    @Volatile private var glSurfaceH: Int = 1
+    @Volatile private var vkSurfaceW: Int = 1
+    @Volatile private var vkSurfaceH: Int = 1
 
     private val useVulkanState = androidx.compose.runtime.mutableStateOf(false)
     private val vulkanReady = AtomicBoolean(false)
@@ -325,7 +329,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
                 LaunchedEffect(overlayProfile.retroArchShaderPath) {
                     if (nativeHandle != 0L) {
-                        NativeCore.nativeSetRetroArchShader(nativeHandle, overlayProfile.retroArchShaderPath.ifBlank { null })
+                        NativeCore.nativeSetRetroArchShader(overlayProfile.retroArchShaderPath.ifBlank { null })
                     }
                 }
 
@@ -698,7 +702,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             initialSystem = currentSystem,
                             onShaderChanged = { sys, path ->
                                 if (sys == currentSystem && nativeHandle != 0L) {
-                                    NativeCore.nativeSetRetroArchShader(nativeHandle, path.ifBlank { null })
+                                    NativeCore.nativeSetRetroArchShader(path.ifBlank { null })
                                     requestVideoRender()
                                 }
                             },
@@ -710,36 +714,35 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         val romKey = remember(rom) { RomRepository.getRomStorageKey(rom) }
                         RamCheatFinderDialog(
                             system = currentSystem,
-                            onResetSearch = { _, valueSize ->
+                            onResetSearch = { region, valueSize ->
                                 coreLock.withLock {
                                     if (nativeHandle != 0L) {
-                                        NativeCore.nativeMemSearchReset(nativeHandle, valueSize, 0, false, 0L)
+                                        NativeCore.nativeMemSearchReset(nativeHandle, region, valueSize)
                                     } else 0
                                 }
                             },
                             onFilterSearch = { op, target ->
                                 coreLock.withLock {
                                     if (nativeHandle != 0L) {
-                                        NativeCore.nativeMemSearchFilter(nativeHandle, op, target.toLong())
+                                        NativeCore.nativeMemSearchFilter(nativeHandle, op, target)
                                     } else 0
                                 }
                             },
                             onFetchResults = {
                                 coreLock.withLock {
                                     if (nativeHandle == 0L) emptyList() else {
-                                        val packed = NativeCore.nativeMemSearchGetResults(nativeHandle, 64) ?: LongArray(0)
-                                        packed.map { entry ->
-                                            val addr = (entry ushr 32).toInt()
-                                            val rawVal = (entry and 0xFFFFFFFFL).toInt()
-                                            val resolvedVal = if (rawVal != 0) rawVal else NativeCore.nativeReadMemory(nativeHandle, addr)
-                                            RamSearchHit(addr, resolvedVal)
+                                        val addrs = IntArray(64)
+                                        val vals = IntArray(64)
+                                        val count = NativeCore.nativeMemSearchGetResults(nativeHandle, addrs, vals).coerceIn(0, 64)
+                                        (0 until count).map { idx ->
+                                            RamSearchHit(addrs[idx], vals[idx])
                                         }
                                     }
                                 }
                             },
-                            onWriteValue = { _, offset, value, _ ->
+                            onWriteValue = { region, offset, value, sizeBytes ->
                                 coreLock.withLock {
-                                    nativeHandle != 0L && NativeCore.nativeWriteMemory(nativeHandle, offset, value) == 0
+                                    nativeHandle != 0L && NativeCore.nativeWriteMemory(nativeHandle, region, offset, value, sizeBytes) == 0
                                 }
                             },
                             onAddAsCheat = { name, code ->
@@ -786,7 +789,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
 
         if (initOverlay.retroArchShaderPath.isNotBlank()) {
-            NativeCore.nativeSetRetroArchShader(0L, initOverlay.retroArchShaderPath)
+            NativeCore.nativeSetRetroArchShader(initOverlay.retroArchShaderPath)
         }
         checkBiosAndBoot(rom)
     }
@@ -843,10 +846,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         preserveEGLContextOnPause = true
         setRenderer(object : GLSurfaceView.Renderer {
             override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-                NativeCore.nativeGlesInit()
+                NativeCore.nativeGlesInit("")
                 val preset = GrafxPrefs.getOverlayProfile(activeSystem).retroArchShaderPath.ifBlank { null }
                 if (nativeHandle != 0L) {
-                    NativeCore.nativeSetRetroArchShader(nativeHandle, preset)
+                    NativeCore.nativeSetRetroArchShader(preset)
                 }
                 syncPostProcessConfig()
             }
@@ -854,6 +857,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
                 val w = width.coerceAtLeast(1)
                 val h = height.coerceAtLeast(1)
+                glSurfaceW = w
+                glSurfaceH = h
                 NativeCore.nativeGlesResize(w, h)
                 updateSurfaceFrameRateHint(GrafxPrefs.coreConfigState.value.frameGenerationEnabled)
             }
@@ -864,12 +869,18 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val cfg = GrafxPrefs.coreConfigState.value
                 val overlayProf = GrafxPrefs.getOverlayProfile(activeSystem)
                 coreLock.withLock {
+                    NativeCore.nativeGlesSetRotation(activeRotationDeg)
                     NativeCore.nativeGlesRender(
                         h,
-                        cfg.aspectMode,
-                        activeRotationDeg,
+                        0,
+                        0,
+                        glSurfaceW,
+                        glSurfaceH,
                         overlayProf.shaderOverlay,
-                        cfg.colorCorrectionMode,
+                        cfg.lcdGhosting.coerceIn(0, 100) / 100f,
+                        if (cfg.colorCorrectionMode == NativeCore.CC_NONE) 0f else 1f,
+                        false,
+                        cfg.aspectMode == 1,
                     )
                 }
             }
@@ -882,15 +893,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             override fun surfaceCreated(holder: SurfaceHolder) {
                 val driverPath = GrafxPrefs.coreConfigState.value.customVulkanDriverPath.takeIf { it.isNotBlank() }
                 if (driverPath != null) configureMaliVulkanEnvIfNeeded(driverPath)
-                val rc = vkLock.withLock {
+                val ok = vkLock.withLock {
                     NativeCore.nativeVkInit(holder.surface, driverPath)
                 }
-                if (rc == 0) {
+                if (ok) {
                     vulkanReady.set(true)
                     activeBackendLabelState.value = "Vulkan"
                     val preset = GrafxPrefs.getOverlayProfile(activeSystem).retroArchShaderPath.ifBlank { null }
                     if (nativeHandle != 0L) {
-                        NativeCore.nativeSetRetroArchShader(nativeHandle, preset)
+                        NativeCore.nativeSetRetroArchShader(preset)
                     }
                     syncPostProcessConfig()
                     pendingVkRender.set(true)
@@ -907,6 +918,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
                 val w = width.coerceAtLeast(1)
                 val h = height.coerceAtLeast(1)
+                vkSurfaceW = w
+                vkSurfaceH = h
                 refreshDisplayHz()
                 if (vulkanReady.get()) {
                     vkLock.withLock { NativeCore.nativeVkResize(w, h) }
@@ -963,10 +976,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     if (nativeHandle != 0L) {
                         NativeCore.nativeVkRender(
                             nativeHandle,
-                            cfg.aspectMode,
+                            0,
+                            0,
+                            vkSurfaceW,
+                            vkSurfaceH,
+                            overlayProf.shaderOverlay != NativeCore.FILTER_NONE,
                             activeRotationDeg,
-                            overlayProf.shaderOverlay,
-                            cfg.colorCorrectionMode,
                         )
                     }
                 }
@@ -1099,7 +1114,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             coreLock.withLock {
                 nativeHandle = h
                 applyCoreConfigLocked(h, rom)
-                val rc = NativeCore.nativeLoadRomFile(h, effectiveRomFile.absolutePath, preferredCore, activeSystem.platformId)
+                val rc = NativeCore.nativeLoadRomFile(h, effectiveRomFile.absolutePath)
                 if (rc != 0) {
                     loadErrorCode = rc
                     NativeCore.nativeDestroy(h)
@@ -1112,9 +1127,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         NativeCore.nativeLoadSramFile(h, sramFile.absolutePath)
                     }
 
-                    val wh = NativeCore.nativeGetVideoInfo(h)
-                    val vw = wh.getOrNull(0) ?: 0
-                    val vh = wh.getOrNull(1) ?: 0
+                    val wh = IntArray(2)
+                    NativeCore.nativeGetVideoInfo(h, wh)
+                    val vw = wh[0]
+                    val vh = wh[1]
                     if (vw > 0 && vh > 0) {
                         videoWidthState.intValue = vw
                         videoHeightState.intValue = vh
@@ -1127,7 +1143,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     activeCoreLabelState.value = coreName
                     RetroAchievementsClient.currentCoreName = coreName
 
-                    NativeCore.setHardcoreMode(raActiveHardcore)
+                    NativeCore.setHardcoreMode(h, raActiveHardcore)
                     if (raActiveHardcore) {
                         NativeCore.nativeCheatsClear(h)
                     } else {
@@ -1136,7 +1152,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     }
 
                     val shaderPreset = GrafxPrefs.getOverlayProfile(activeSystem).retroArchShaderPath.ifBlank { null }
-                    NativeCore.nativeSetRetroArchShader(h, shaderPreset)
+                    NativeCore.nativeSetRetroArchShader(shaderPreset)
 
                     NativeCore.nativeAudioStart(h)
                     if (cfg.audioMuted) {
@@ -1202,7 +1218,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 raHardcoreActiveState.value = false
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
-                        NativeCore.setHardcoreMode(false)
+                        NativeCore.setHardcoreMode(nativeHandle, false)
                         NativeCore.raClearAll(nativeHandle)
                     }
                 }
@@ -1229,7 +1245,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 RetroAchievementsClient.startSession(session.gameId, raHash, activeHc)
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
-                        NativeCore.setHardcoreMode(activeHc)
+                        NativeCore.setHardcoreMode(nativeHandle, activeHc)
                         applyCoreConfigLocked(nativeHandle, rom)
                         if (activeHc) NativeCore.nativeCheatsClear(nativeHandle)
                         activateRaRuntimeLocked(nativeHandle, session, activeHc)
@@ -1289,20 +1305,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val cfg = GrafxPrefs.coreConfigState.value
         val effUpscaleMode = if (isThermalThrottled.get()) NativeCore.UPSCALE_NONE else cfg.upscaleMode
         val h = nativeHandle
-        if (h != 0L) {
-            runCatching {
-                NativeCore.nativeSetPostProcess(
-                    h,
-                    effUpscaleMode,
-                    cfg.fsrSharpness.coerceIn(0, 100) / 100f,
-                    cfg.fsrQualityMode.coerceIn(0, 3),
-                    cfg.frameGenerationEnabled,
-                )
-            }
-            val dMode = cfg.depth3dMode.coerceIn(0, 3)
-            val dStrength = cfg.depth3dStrength.coerceIn(25, 100) / 100f
-            runCatching { NativeCore.nativeSetDepth3d(h, dMode, dStrength) }
+        val effFsrMode = when (effUpscaleMode) {
+            NativeCore.UPSCALE_FSR1_EASU -> 1
+            NativeCore.UPSCALE_FSR3_SHARP -> 2
+            else -> 0
         }
+        runCatching {
+            NativeCore.nativeSetPostProcess(
+                effFsrMode,
+                cfg.fsrSharpness.coerceIn(0, 100) / 100f,
+                cfg.fsrQualityMode.coerceIn(0, 3),
+                cfg.frameGenerationEnabled,
+            )
+        }
+        val dModePost = cfg.depth3dMode.coerceIn(0, 3)
+        val dStrength = cfg.depth3dStrength.coerceIn(25, 100) / 100f
+        runCatching { NativeCore.nativeSetDepth3d(dModePost, dStrength) }
         if (!cfg.frameGenerationEnabled) {
             runCatching { NativeCore.nativeSetFrameGenAlpha(0.0f) }
         }
@@ -1457,9 +1475,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         )
         NativeCore.nativeSetUpscale(
             h,
-            effUpscaleMode,
             effResScale,
-            cfg.fsrSharpness.coerceIn(0, 100) / 100f,
+            effUpscaleMode,
         )
         NativeCore.nativeSetPerformance(h, effOverclockPct, cfg.frameSkip)
         NativeCore.nativeSetOptimizationProfile(h, GrafxPrefs.getEffectiveOptimizationProfile())
@@ -1487,17 +1504,18 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         NativeCore.nativeCheatsClear(h)
         cheats.forEach { c ->
             if (c.enabled) {
-                NativeCore.nativeCheatAdd(h, c.code)
+                NativeCore.nativeCheatAdd(h, c.name, c.code, c.enabled)
             }
         }
     }
 
     private fun captureCurrentFrameBitmap(h: Long): Bitmap? {
-        val wh = NativeCore.nativeGetVideoInfo(h)
-        val w = (wh.getOrNull(0) ?: 0).coerceAtLeast(160)
-        val height = (wh.getOrNull(1) ?: 0).coerceAtLeast(144)
+        val wh = IntArray(2)
+        NativeCore.nativeGetVideoInfo(h, wh)
+        val w = wh[0].coerceAtLeast(160)
+        val height = wh[1].coerceAtLeast(144)
         val px = IntArray(w * height)
-        if (NativeCore.nativeCopyFrame(h, px) != 0) return null
+        if (NativeCore.nativeCopyFrame(h, px, w, NativeCore.PIXEL_FORMAT_RGBA8888) != 0) return null
         for (i in px.indices) {
             val v = px[i]
             val r = v and 0xFF
@@ -1593,7 +1611,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val preferredCore = if (rom.coreOverride >= 0) rom.coreOverride else if (activeSystem.isHuCardConsole) cfg.preferredCorePce else activeSystem.defaultCore
                 val loadRc = coreLock.withLock {
                     if (nativeHandle == 0L) -1 else {
-                        val rc = NativeCore.nativeLoadRomFile(nativeHandle, patchedOut.absolutePath, preferredCore, activeSystem.platformId)
+                        val rc = NativeCore.nativeLoadRomFile(nativeHandle, patchedOut.absolutePath)
                         if (rc == 0) NativeCore.nativeReset(nativeHandle)
                         rc
                     }
@@ -1884,11 +1902,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val surface = vkView?.holder?.surface
                     if (surface != null && surface.isValid) {
                         val driverPath = resumeCfg.customVulkanDriverPath.takeIf { it.isNotBlank() }
-                        val rc = vkLock.withLock {
+                        val ok = vkLock.withLock {
                             NativeCore.nativeVkDestroy()
                             NativeCore.nativeVkInit(surface, driverPath)
                         }
-                        val ok = rc == 0
                         vulkanReady.set(ok)
                         if (ok) {
                             vkLock.withLock { NativeCore.nativeVkResize(surface.let { vkView?.width?.coerceAtLeast(1) ?: 1 }, vkView?.height?.coerceAtLeast(1) ?: 1) }
@@ -1937,7 +1954,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         applyCoreConfig()
         if (nativeHandle != 0L) {
             val preset = GrafxPrefs.getOverlayProfile(activeSystem).retroArchShaderPath.ifBlank { null }
-            NativeCore.nativeSetRetroArchShader(nativeHandle, preset)
+            NativeCore.nativeSetRetroArchShader(preset)
         }
         if (!showPauseMenuState.value && missingBiosInfoState.value == null) {
             isPaused.set(false)
@@ -2265,7 +2282,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
         for (lb in session.leaderboards) {
             if (!lb.hidden && lb.mem.isNotBlank()) {
-                NativeCore.raActivateLeaderboard(h, lb.id, lb.mem)
+                NativeCore.raActivateLeaderboard(h, lb.id, lb.mem, lb.format.ifBlank { "VALUE" })
             }
         }
         if (session.richPresencePatch.isNotBlank() && (hardcore || GrafxPrefs.isRaRichPresence())) {
@@ -2455,7 +2472,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         raHardcoreActiveState.value = false
         coreLock.withLock {
             if (nativeHandle != 0L) {
-                NativeCore.setHardcoreMode(false)
+                NativeCore.setHardcoreMode(nativeHandle, false)
                 romEntry?.let { rom ->
                     applyCoreConfigLocked(nativeHandle, rom)
                     val cheats = GrafxPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom))
@@ -2500,7 +2517,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     NativeCore.nativeSetFastForward(nativeHandle, clamped)
                 }
                 romEntry?.let { applyCoreConfigLocked(nativeHandle, it) }
-                NativeCore.setHardcoreMode(true)
+                NativeCore.setHardcoreMode(nativeHandle, true)
                 NativeCore.nativeReset(nativeHandle)
                 NativeCore.raReset(nativeHandle)
                 raSessionState.value?.let { activateRaRuntimeLocked(nativeHandle, it, true) }

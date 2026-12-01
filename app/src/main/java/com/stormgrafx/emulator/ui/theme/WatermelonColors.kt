@@ -28,6 +28,11 @@ data class WatermelonColors(
     val switchOff: Color,
     val shadow: Color,
 ) {
+    val accent: Color get() = green
+    val accentDim: Color get() = greenDim
+    val accentLine: Color get() = green.copy(alpha = if (isDark) 0.30f else 0.24f)
+    val greenLine: Color get() = accentLine
+
     companion object {
         val gold = Color(0xFFD4A017)
         val favoriteStar = Color(0xFFFFD23F)
@@ -285,7 +290,7 @@ fun resolveCustomAccentColor(accentKey: String, isDark: Boolean): Color? {
             "mint_frost" -> Color(0xFF0F766E)
             "toxic_lime" -> Color(0xFF4D7C0F)
             "hot_pink" -> Color(0xFFDB2777)
-            "oled_white" -> Color(0xFF0F172A)
+            "oled_white" -> Color(0xFF334155)
             else -> null
         }
     }
@@ -293,8 +298,8 @@ fun resolveCustomAccentColor(accentKey: String, isDark: Boolean): Color? {
 
 fun getCustomizedAccentColors(base: WatermelonColors, accentKey: String): WatermelonColors {
     val accent = resolveCustomAccentColor(accentKey, base.isDark) ?: return base
-    val accentDim = accent.copy(alpha = if (base.isDark) 0.24f else 0.14f)
-    val accentLine = accent.copy(alpha = if (base.isDark) 0.34f else 0.26f)
+    val accentDim = accent.copy(alpha = if (base.isDark) 0.22f else 0.14f)
+    val accentLine = accent.copy(alpha = if (base.isDark) 0.30f else 0.24f)
     return base.copy(
         green = accent,
         greenDim = accentDim,

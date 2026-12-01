@@ -163,27 +163,15 @@ object RetroAchievementsClient {
         val json: JSONObject?,
     )
 
-    private fun parseNativeRequest(rawRequest: String?): Pair<String, String>? {
-        if (rawRequest.isNullOrBlank()) return null
-        val trimmed = rawRequest.trim()
-        if (trimmed.startsWith("{")) {
-            val obj = runCatching { JSONObject(trimmed) }.getOrNull()
-            if (obj != null) {
-                val url = obj.optString("url").ifBlank { CONNECT_URL }
-                val postData = obj.optString("body").ifBlank { obj.optString("post") }
-                if (postData.isNotBlank()) return url to postData
-            }
-        }
-        val tabIdx = trimmed.indexOf('\t')
-        if (tabIdx > 0) {
-            val url = trimmed.substring(0, tabIdx).ifBlank { CONNECT_URL }
-            val postData = trimmed.substring(tabIdx + 1)
-            if (postData.isNotBlank()) return url to postData
-        }
-        return CONNECT_URL to trimmed
+    private fun parseNativeRequest(rawRequest: Array<String>?): Pair<String, String>? {
+        if (rawRequest == null || rawRequest.size < 2) return null
+        val url = rawRequest[0].ifBlank { CONNECT_URL }
+        val postData = rawRequest[1]
+        if (postData.isBlank()) return null
+        return url to postData
     }
 
-    private fun executeNativePost(rawRequest: String?, activeCoreName: String? = currentCoreName): HttpPostOutcome {
+    private fun executeNativePost(rawRequest: Array<String>?, activeCoreName: String? = currentCoreName): HttpPostOutcome {
         val (url, postData) = parseNativeRequest(rawRequest) ?: return HttpPostOutcome(false, 0, null)
         val req = Request.Builder()
             .url(url)
@@ -390,7 +378,7 @@ object RetroAchievementsClient {
         val user = GrafxPrefs.getRaUsername()
         val token = GrafxPrefs.getRaToken()
         if (user.isBlank() || token.isBlank() || gameId <= 0) return@withContext false
-        val rawReq = NativeCore.raBuildStartSessionRequest(user, token, gameHash)
+        val rawReq = NativeCore.raBuildStartSessionRequest(user, token, gameId, gameHash, hardcore)
         val outcome = executeNativePost(rawReq)
         val ok = outcome.reachable && (outcome.json?.optBoolean("Success", false) == true)
         if (ok) {
@@ -408,7 +396,7 @@ object RetroAchievementsClient {
         val user = GrafxPrefs.getRaUsername()
         val token = GrafxPrefs.getRaToken()
         if (user.isBlank() || token.isBlank() || gameId <= 0) return@withContext false
-        val rawReq = NativeCore.raBuildPingRequest(user, token, gameHash, richPresence)
+        val rawReq = NativeCore.raBuildPingRequest(user, token, gameId, richPresence, gameHash, hardcore)
         val outcome = executeNativePost(rawReq)
         val ok = outcome.reachable && (outcome.json?.optBoolean("Success", false) == true)
         if (ok) {
@@ -467,7 +455,7 @@ object RetroAchievementsClient {
         val token = GrafxPrefs.getRaToken()
         if (user.isBlank() || token.isBlank() || lboardId <= 0) return@withContext false
 
-        val rawReq = NativeCore.raBuildLboardRequest(user, token, lboardId, score, true, gameHash)
+        val rawReq = NativeCore.raBuildLboardRequest(user, token, lboardId, score, gameHash)
         val outcome = executeNativePost(rawReq)
         val json = outcome.json
         if (outcome.reachable && json != null) {
@@ -510,7 +498,7 @@ object RetroAchievementsClient {
             }
 
             val rawReq = when (kind) {
-                "leaderboard" -> NativeCore.raBuildLboardRequest(user, token, id, score, hardcore, hash)
+                "leaderboard" -> NativeCore.raBuildLboardRequest(user, token, id, score, hash)
                 else -> NativeCore.raBuildAwardRequest(user, token, id, hardcore, hash)
             }
 

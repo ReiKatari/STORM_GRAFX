@@ -173,7 +173,7 @@ public class StormStatusBar : Border
             : (bios.Policy == BiosPolicy.NotRequired ? "BIOS: N/A" : "BIOS: OK");
         string compTag = s.EnableStormCompiler ? $"JIT M{Math.Clamp(s.StormCompilerMode, 0, 3)}" : "INT";
         string kbTag = s.NecKeyboardPassThrough ? "KB: ON" : "KB: OFF";
-        return $"{GrafxRomRecord.GetPlatformShortLabel(plat)} | {biosTag} | {compTag} | {kbTag}";
+        return $"{GrafxRomRecord.GetPlatformFullName(plat)} | {biosTag} | {compTag} | {kbTag}";
     }
 
     private void OnEmulationStarted(GrafxRomRecord _)

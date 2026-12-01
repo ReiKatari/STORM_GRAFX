@@ -368,7 +368,7 @@ public class CustomTitleBar : Grid
     {
         var emu = StormGrafxUiState.Instance.Emulator;
         var s = StormGrafxUiState.Instance.Settings;
-        string plat = emu.ActivePlatform != StormPlatform.None ? GrafxRomRecord.GetPlatformShortLabel(emu.ActivePlatform) : "NEC";
+        string plat = emu.ActivePlatform != StormPlatform.None ? GrafxRomRecord.GetPlatformFullName(emu.ActivePlatform) : "NEC System";
         string comp = metrics.CompilerStats.native_jit_active != 0 ? "JIT" : (s.EnableStormCompiler ? $"C{metrics.CompilerStats.active_mode}" : "INT");
         string kb = emu.ActivePlatform is StormPlatform.Pc6001 or StormPlatform.Pc6601 or StormPlatform.Pc8001
             or StormPlatform.Pc8801 or StormPlatform.Pc9801 or StormPlatform.Pc9821
@@ -408,9 +408,9 @@ public class CustomTitleBar : Grid
             AuroraThemeManager.ThemeStorm
         ];
         int idx = Array.IndexOf(themes, AuroraThemeManager.Instance.CurrentTheme.Id);
-        string next = themes[(idx + 1) % themes.Length];
+        string next = themes[(idx + 1 + themes.Length) % themes.Length];
         AuroraThemeManager.Instance.ApplyTheme(next);
-        StormGrafxUiState.Instance.Settings.Theme = "STORM " + next;
+        StormGrafxUiState.Instance.Settings.Theme = next;
         StormGrafxUiState.Instance.SaveSettings();
     }
 

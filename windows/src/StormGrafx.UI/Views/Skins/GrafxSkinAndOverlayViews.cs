@@ -49,7 +49,7 @@ public class GrafxSkinAndOverlayViews : Grid
         var platforms = GrafxAppSettings.AllNecPlatforms;
         for (int i = 0; i < platforms.Length; i++)
         {
-            AddSystemTab(i, GrafxRomRecord.GetPlatformShortLabel(platforms[i]));
+            AddSystemTab(i, GrafxRomRecord.GetPlatformFullName(platforms[i]));
         }
         hStack.Children.Add(_tabsRow);
 

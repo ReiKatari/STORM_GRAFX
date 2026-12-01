@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -51,7 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.stormgrafx.emulator.R
-import com.stormgrafx.emulator.ui.common.StormModalDialog
+import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,49 +75,18 @@ fun ConsoleSkinPickerDialog(
     val dimming = GrafxPrefs.skinDimmingStates[activeTab]?.intValue ?: 100
     val skins = remember(activeTab) { GrafxSkinId.forSystem(activeTab) }
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            elevation = 20.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Header
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(10.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.Devices, contentDescription = null, tint = colors.green, modifier = Modifier.size(19.dp))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier) {
-                        Text(stringResource(R.string.skin_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.skin_subtitle), color = colors.text2, fontSize = 11.sp)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.surface2)
-                            .clickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
-                    }
-                }
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.skin_title),
+        subtitle = stringResource(R.string.skin_subtitle),
+        icon = Icons.Filled.Devices,
+        iconTint = colors.green,
+        maxWidth = 760.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            Spacer(Modifier.height(10.dp))
 
                 // NEC 11-System Tabs
                 Row(
@@ -246,7 +214,6 @@ fun ConsoleSkinPickerDialog(
                     }
                 }
             }
-        }
     }
 }
 

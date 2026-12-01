@@ -96,11 +96,22 @@ static bool write_file_bytes(const char* path, const void* data, size_t size) {
     return wr == size;
 }
 
+static bool has_chd_magic(const char* path) {
+    if (!path || !path[0]) return false;
+    FILE* f = storm_fopen_utf8(path, "rb");
+    if (!f) return false;
+    char hdr[8] = {};
+    size_t rd = std::fread(hdr, 1, sizeof(hdr), f);
+    std::fclose(f);
+    return rd == 8 && std::memcmp(hdr, "MComprHD", 8) == 0;
+}
+
 static bool is_nec_media_ext(const std::string& ext) {
     static const char* kExts[] = {
-        ".pce", ".sgx", ".cue", ".chd", ".ccd", ".toc", ".m3u",
-        ".p6", ".p6t", ".cas", ".d88", ".88d", ".t88", ".cmt", ".n80",
-        ".fdi", ".hdi", ".nhd", ".d98", ".thd", ".fdd", ".2hd", ".xdf", ".nfdi", ".iso", ".rom", ".bin"
+        ".pce", ".sgx", ".hes", ".pcfx", ".cue", ".chd", ".ccd", ".toc", ".m3u",
+        ".p6", ".p6t", ".cas", ".wav", ".d88", ".88d", ".t88", ".n88", ".cmt", ".n80",
+        ".fdi", ".hdi", ".nhd", ".vhd", ".d98", ".thd", ".fdd", ".2hd", ".xdf", ".nfd", ".nfdi",
+        ".iso", ".rom", ".bin"
     };
     for (const char* k : kExts) {
         if (ext == k) return true;
@@ -159,7 +170,9 @@ static int detect_platform(const char* path_or_name, int hint) {
     std::string low = path_or_name ? to_lower_str(path_or_name) : "";
     std::string ext = to_lower_ext(path_or_name);
 
+    if (ext == ".pcfx") return STORM_PLATFORM_PCFX;
     if (ext == ".sgx") return STORM_PLATFORM_SGX;
+    if (ext == ".hes") return STORM_PLATFORM_TG16;
     if (ext == ".pce") {
         if (low.find("supergrafx") != std::string::npos || low.find("[sgx]") != std::string::npos) return STORM_PLATFORM_SGX;
         if (low.find("turboexpress") != std::string::npos || low.find("pc engine gt") != std::string::npos) return STORM_PLATFORM_TURBOEXPRESS;
@@ -170,9 +183,15 @@ static int detect_platform(const char* path_or_name, int hint) {
         return STORM_PLATFORM_PC6001;
     }
     if (ext == ".n80") return STORM_PLATFORM_PC8001;
-    if (ext == ".t88" || ext == ".cmt" || ext == ".88d") {
+    if (ext == ".t88" || ext == ".cmt" || ext == ".88d" || ext == ".n88") {
         if (low.find("8001") != std::string::npos || low.find("pc-80") != std::string::npos) return STORM_PLATFORM_PC8001;
         return STORM_PLATFORM_PC8801;
+    }
+    if (ext == ".wav") {
+        if (low.find("8801") != std::string::npos || low.find("pc-88") != std::string::npos) return STORM_PLATFORM_PC8801;
+        if (low.find("8001") != std::string::npos || low.find("pc-80") != std::string::npos) return STORM_PLATFORM_PC8001;
+        if (low.find("6601") != std::string::npos || low.find("pc-66") != std::string::npos) return STORM_PLATFORM_PC6601;
+        return STORM_PLATFORM_PC6001;
     }
     if (ext == ".d88") {
         if (low.find("6601") != std::string::npos || low.find("pc-66") != std::string::npos) return STORM_PLATFORM_PC6601;
@@ -182,8 +201,8 @@ static int detect_platform(const char* path_or_name, int hint) {
         if (low.find("9801") != std::string::npos || low.find("pc-98") != std::string::npos || low.find("pc98") != std::string::npos) return STORM_PLATFORM_PC9801;
         return STORM_PLATFORM_PC8801;
     }
-    if (ext == ".fdi" || ext == ".hdi" || ext == ".nhd" || ext == ".d98" || ext == ".thd" ||
-        ext == ".fdd" || ext == ".2hd" || ext == ".xdf" || ext == ".nfdi") {
+    if (ext == ".fdi" || ext == ".hdi" || ext == ".nhd" || ext == ".vhd" || ext == ".d98" || ext == ".thd" ||
+        ext == ".fdd" || ext == ".2hd" || ext == ".xdf" || ext == ".nfd" || ext == ".nfdi") {
         if (low.find("9821") != std::string::npos || low.find("pegc") != std::string::npos) return STORM_PLATFORM_PC9821;
         return STORM_PLATFORM_PC9801;
     }
@@ -646,6 +665,11 @@ STORM_GRAFX_API int storm_grafx_inspect_rom_file(const char* rom_path, int platf
     if (!rom_path || !out_info) return STORM_ERR_INVALID_ARG;
     std::memset(out_info, 0, sizeof(*out_info));
     int plat = detect_platform(rom_path, platform_hint);
+    if (has_chd_magic(rom_path) && plat != STORM_PLATFORM_PCFX && plat != STORM_PLATFORM_PC9821) {
+        plat = (platform_hint >= STORM_PLATFORM_TG16 && platform_hint <= STORM_PLATFORM_PC9821)
+                   ? platform_hint
+                   : STORM_PLATFORM_TGCD;
+    }
     out_info->platform = plat;
     out_info->hw_flags = platform_hw_flags(plat);
     std::string stem = fs::u8path(rom_path).stem().u8string();

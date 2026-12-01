@@ -555,6 +555,23 @@ object GrafxPrefs {
     fun getFsrQualityMode(): Int = coreConfigState.value.fsrQualityMode.coerceIn(0, 3)
     fun isFrameGenerationEnabled(): Boolean = coreConfigState.value.frameGenerationEnabled
 
+    fun saveOverlayProfile(system: ConsoleSystem, profile: SystemOverlayProfile) {
+        updateOverlayProfile(system) { profile }
+    }
+
+    fun resetAllSettings() {
+        val defaultCfg = GrafxCoreConfig()
+        prefs.edit().putString("core_config_json", json.encodeToString(defaultCfg)).apply()
+        coreConfigState.value = defaultCfg
+        ConsoleSystem.entries.forEach { sys ->
+            setSkinKey(sys, defaultSkinFor(sys))
+            setSkinDimming(sys, 100)
+            updateOverlayProfile(sys) { defaultOverlayFor(sys) }
+        }
+        resetKeyMappings()
+        prefs.edit().remove("pause_menu_hidden_tiles").apply()
+    }
+
     fun exportAllPrefsJson(): String {
         val skinsMap = ConsoleSystem.entries.associate { it.name.lowercase() to (skinStates[it]?.value ?: defaultSkinFor(it)) }
         val dimmingMap = ConsoleSystem.entries.associate { it.name.lowercase() to (skinDimmingStates[it]?.intValue ?: 100) }

@@ -126,7 +126,7 @@ public class BentoRomCard : AuroraGlassCard
         };
         artLayer.Children.Add(topGloss);
 
-        _platPill = CreateTagBadge(rom.PlatformShortName, platColor, isSolid: true);
+        _platPill = CreateTagBadge(rom.PlatformFullName, platColor, isSolid: true);
         _platPill.HorizontalAlignment = HorizontalAlignment.Left;
         _platPill.VerticalAlignment = VerticalAlignment.Top;
         _platPill.Margin = new Thickness(8, 8, 0, 0);
@@ -386,7 +386,7 @@ public class BentoRomCard : AuroraGlassCard
         _hwRow.Children.Clear();
         if (s.ShowRegionBadge)
         {
-            _hwRow.Children.Add(CreateTagBadge(_rom.RegionBadgeCode, Color.Parse("#38BDF8"), isSolid: false));
+            _hwRow.Children.Add(CreateTagBadge(GrafxLoc.LocalizeRegion(_rom.Region), Color.Parse("#38BDF8"), isSolid: false));
         }
         bool isRus = SgwCatalogService.HasRussianTranslationMarker(_rom) ||
                      StormGrafxUiState.Instance.CatalogService.IsInstalledAsTranslated(_rom.FilePath, _rom.Md5);
@@ -434,7 +434,7 @@ public class BentoRomCard : AuroraGlassCard
         });
         titleBlock = new TextBlock
         {
-            Text = string.IsNullOrWhiteSpace(rom.Title) ? rom.PlatformShortName : rom.Title,
+            Text = string.IsNullOrWhiteSpace(rom.Title) ? rom.PlatformFullName : rom.Title,
             FontSize = 10,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -449,7 +449,7 @@ public class BentoRomCard : AuroraGlassCard
     public static void AddHardwareBadges(WrapPanel host, StormHwFlags flags)
     {
         if (flags.HasFlag(StormHwFlags.CdRom)) host.Children.Add(CreateTagBadge("CD", Color.Parse("#0EA5E9"), false));
-        if (flags.HasFlag(StormHwFlags.SuperGrafx)) host.Children.Add(CreateTagBadge("SGFX", Color.Parse("#7C3AED"), false));
+        if (flags.HasFlag(StormHwFlags.SuperGrafx)) host.Children.Add(CreateTagBadge("NEC SuperGrafx", Color.Parse("#7C3AED"), false));
         if (flags.HasFlag(StormHwFlags.SixButton)) host.Children.Add(CreateTagBadge("6-BTN", Color.Parse("#F59E0B"), false));
         if (flags.HasFlag(StormHwFlags.ArcadeCard)) host.Children.Add(CreateTagBadge("ARCADE", Color.Parse("#EC4899"), false));
         if (flags.HasFlag(StormHwFlags.Keyboard)) host.Children.Add(CreateTagBadge("KBD", Color.Parse("#10B981"), false));
