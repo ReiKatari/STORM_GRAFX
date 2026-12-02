@@ -1297,4 +1297,16 @@
     <string name="ctrl_enable_3d_shell_sub">Afficher un cadre matériel 3D autour du jeu (désactivé par défaut)</string>
     <string name="skin_disabled_summary">Désactivée (affichage plein écran)</string>
     <string name="layout_dock_toolbar">Ancrer</string>
+    <string name="shader_chain_editor_title">Éditeur de chaîne de shaders</string>
+    <string name="shader_chain_editor_sub">Combiner les passes, régler et charger .slangp / .glslp</string>
+    <string name="skin_tab_artistic_bezels">Bordures artistiques</string>
+    <string name="skin_tab_3d_shells">Coques 3D</string>
+    <string name="skin_import_bezel">Importer bordure (PNG / CFG)</string>
+    <string name="skin_bezel_imported_fmt">Bordure importée : %s</string>
+    <string name="skin_bezel_import_fail">Impossible d\'importer l\'image ou le fichier CFG</string>
+    <string name="skin_bezel_style_hardware_studio">Studio matériel</string>
+    <string name="skin_bezel_style_jp_edition">Édition JP</string>
+    <string name="skin_bezel_style_crt_monitor">Moniteur CRT</string>
+    <string name="skin_bezel_style_custom">Personnalisée</string>
+    <string name="skin_bezel_style_side_art">Art latéral</string>
 </resources>

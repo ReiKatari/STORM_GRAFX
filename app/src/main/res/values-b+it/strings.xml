@@ -1297,4 +1297,16 @@
     <string name="ctrl_enable_3d_shell_sub">Mostra la cornice hardware 3D attorno al gioco (disattivata di default)</string>
     <string name="skin_disabled_summary">Disattivata (schermo intero)</string>
     <string name="layout_dock_toolbar">Barra</string>
+    <string name="shader_chain_editor_title">Editor catena shader</string>
+    <string name="shader_chain_editor_sub">Combina passaggi, regola parametri e carica .slangp / .glslp</string>
+    <string name="skin_tab_artistic_bezels">Cornici artistiche</string>
+    <string name="skin_tab_3d_shells">Scocche 3D</string>
+    <string name="skin_import_bezel">Importa cornice (PNG / CFG)</string>
+    <string name="skin_bezel_imported_fmt">Cornice importata: %s</string>
+    <string name="skin_bezel_import_fail">Impossibile importare l\'immagine o il file CFG della cornice</string>
+    <string name="skin_bezel_style_hardware_studio">Studio hardware</string>
+    <string name="skin_bezel_style_jp_edition">Edizione JP</string>
+    <string name="skin_bezel_style_crt_monitor">Monitor CRT</string>
+    <string name="skin_bezel_style_custom">Personalizzata</string>
+    <string name="skin_bezel_style_side_art">Arte laterale</string>
 </resources>

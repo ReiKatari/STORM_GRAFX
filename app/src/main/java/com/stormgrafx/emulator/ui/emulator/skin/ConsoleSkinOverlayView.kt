@@ -1,7 +1,12 @@
 package com.stormgrafx.emulator.ui.emulator.skin
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import android.graphics.Rect as AndroidRect
+import android.graphics.RectF as AndroidRectF
 import android.graphics.Typeface
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
@@ -30,13 +35,18 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.StormGrafxApplication
+import com.stormgrafx.emulator.data.BezelRepository
+import com.stormgrafx.emulator.data.ImageBezelDef
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.ScreenRectConfig
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 enum class GrafxSkinId(
     val key: String,
@@ -275,6 +285,8 @@ fun computeGameViewportRect(
     nativeW: Int,
     nativeH: Int,
     customScreen: ScreenRectConfig? = null,
+    skinKey: String? = null,
+    statusTopSafePx: Float = 0f,
 ): Rect {
     val rotated = customScreen != null && (customScreen.rotationDeg == 90 || customScreen.rotationDeg == 270)
     val srcW = (if (rotated) nativeH else nativeW).coerceAtLeast(144).toFloat()
@@ -282,7 +294,7 @@ fun computeGameViewportRect(
     val srcAspect = srcW / srcH
     val cw = containerW.toFloat().coerceAtLeast(1f)
     val ch = containerH.toFloat().coerceAtLeast(1f)
-    val isLandscape = containerW > containerH
+    val isLandscape = containerW >= containerH
 
     // 1. Free Custom screen geometry
     if (customScreen != null && (customScreen.useCustom || customScreen.screenPreset == 4)) {
@@ -318,12 +330,50 @@ fun computeGameViewportRect(
     }
 
     val rawPreset = customScreen?.screenPreset ?: 1
-    val preset = if (skinId == GrafxSkinId.NONE && rawPreset == 0) 1 else rawPreset
+    val isArtisticBezel = BezelRepository.isImageBezelKey(skinKey)
+    val bezelDef = if (isArtisticBezel) BezelRepository.findByKey(skinKey) else null
+    val preset = if (!isArtisticBezel && skinId == GrafxSkinId.NONE && rawPreset == 0) 1 else rawPreset
     val effAspect = customScreen?.aspectMode ?: aspectMode
 
     // 2. Fullscreen Edge-to-Edge 100% Stretch
-    if (preset == 2 || (skinId == GrafxSkinId.NONE && effAspect == 2)) {
+    if (preset == 2 || (!isArtisticBezel && skinId == GrafxSkinId.NONE && effAspect == 2)) {
         return Rect(0f, 0f, cw, ch)
+    }
+
+    // 2b. Artistic Image Bezel Viewport Alignment (Authentic 4:3 CRT DAR inside bezel cutout)
+    if (bezelDef != null) {
+        val bezelAspect = if (rotated) 3f / 4f else 4f / 3f
+        if (isLandscape) {
+            val cutHFrac = ((bezelDef.cutBottom - bezelDef.cutTop).toFloat() /
+                bezelDef.canvasH.coerceAtLeast(1).toFloat()).coerceIn(0.40f, 1.0f)
+            var targetH = ch * cutHFrac
+            var targetW = targetH * bezelAspect
+            if (targetW > cw * 0.98f) {
+                targetW = cw * 0.96f
+                targetH = targetW / bezelAspect
+            }
+            val left = (cw - targetW) / 2f
+            val top = if (abs(targetH - ch * cutHFrac) < 1f) {
+                (bezelDef.cutTop.toFloat() / bezelDef.canvasH.coerceAtLeast(1).toFloat()) * ch
+            } else {
+                (ch - targetH) / 2f
+            }
+            return Rect(left, top, left + targetW, top + targetH)
+        } else {
+            var targetW = cw * 0.96f
+            var targetH = targetW / bezelAspect
+            val top = statusTopSafePx.coerceAtLeast(0f) + (ch * 0.045f)
+            val maxAllowedBottom = ch * 0.495f
+            if (top + targetH > maxAllowedBottom && ch > cw * 1.15f) {
+                val availH = (maxAllowedBottom - top).coerceAtLeast(ch * 0.28f)
+                if (availH < targetH) {
+                    targetH = availH
+                    targetW = targetH * bezelAspect
+                }
+            }
+            val left = (cw - targetW) / 2f
+            return Rect(left, top, left + targetW, top + targetH)
+        }
     }
 
     // 3. Max Aspect Fit
@@ -389,8 +439,21 @@ fun ConsoleSkinOverlayView(
     screenRect: Rect,
     dimmingPercent: Int = 100,
     modifier: Modifier = Modifier,
+    skinKey: String? = null,
 ) {
-    if (skinId == GrafxSkinId.NONE) return
+    val context = LocalContext.current
+    val isArtisticBezel = BezelRepository.isImageBezelKey(skinKey)
+    val bezelDef = remember(skinKey) {
+        if (isArtisticBezel) BezelRepository.findByKey(skinKey, context) else null
+    }
+    val bezelBmp = remember(skinKey) {
+        if (isArtisticBezel) BezelRepository.loadBezelBitmap(context, skinKey) else null
+    }
+    if (!isArtisticBezel && skinId == GrafxSkinId.NONE) return
+    if (isArtisticBezel && (bezelDef == null || bezelBmp == null)) {
+        if (skinId == GrafxSkinId.NONE) return
+    }
+
     val palette = remember(skinId) { resolvePalette(skinId) }
     val dimFactor = (dimmingPercent.coerceIn(30, 100) / 100f)
     val density = LocalDensity.current
@@ -401,7 +464,7 @@ fun ConsoleSkinOverlayView(
         val hInt = constraints.maxHeight
         if (wInt <= 1 || hInt <= 1) return@BoxWithConstraints
 
-        val cachedBitmap = remember(wInt, hInt, skinId, screenRect, dimmingPercent) {
+        val cachedBitmap = remember(wInt, hInt, skinId, skinKey, screenRect, dimmingPercent) {
             val imageBitmap = ImageBitmap(wInt, hInt, ImageBitmapConfig.Argb8888)
             val offscreenCanvas = ComposeCanvas(imageBitmap)
             val drawScope = CanvasDrawScope()
@@ -423,7 +486,11 @@ fun ConsoleSkinOverlayView(
                 }
 
                 clipPath(holePath, clipOp = ClipOp.Difference) {
-                    drawAuthenticNecHardwareChassis(w, h, screenRect, palette, dimFactor)
+                    if (isArtisticBezel && bezelDef != null && bezelBmp != null && !bezelBmp.isRecycled) {
+                        drawArtisticBezelFrame(w, h, screenRect, bezelDef, bezelBmp, dimFactor)
+                    } else {
+                        drawAuthenticNecHardwareChassis(w, h, screenRect, palette, dimFactor)
+                    }
                 }
 
                 // Crisp recessed inner viewport rim & ambient shadow
@@ -448,6 +515,271 @@ fun ConsoleSkinOverlayView(
 
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawImage(cachedBitmap)
+        }
+    }
+}
+
+private fun parseAccentColor(hex: String): Color =
+    runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color(0xFF38BDF8))
+
+private fun DrawScope.drawArtisticBezelFrame(
+    w: Float,
+    h: Float,
+    screenRect: Rect,
+    bezel: ImageBezelDef,
+    bmp: Bitmap,
+    dim: Float,
+) {
+    val bw = bmp.width.coerceAtLeast(4)
+    val bh = bmp.height.coerceAtLeast(4)
+    val sx = bw.toFloat() / bezel.canvasW.coerceAtLeast(1)
+    val sy = bh.toFloat() / bezel.canvasH.coerceAtLeast(1)
+    val cLeft = (bezel.cutLeft * sx).roundToInt().coerceIn(1, bw - 2)
+    val cTop = (bezel.cutTop * sy).roundToInt().coerceIn(0, bh - 2)
+    val cRight = (bezel.cutRight * sx).roundToInt().coerceIn(cLeft + 1, bw - 1)
+    val cBottom = (bezel.cutBottom * sy).roundToInt().coerceIn(cTop + 1, bh)
+
+    val isPreview = w < 420f
+    val accent = parseAccentColor(bezel.accentHex)
+    val dimPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        colorFilter = ColorMatrixColorFilter(
+            ColorMatrix().apply { setScale(dim, dim, dim, 1f) },
+        )
+    }
+
+    if (w >= h) {
+        // Landscape: scale left and right artwork pillars proportionally to hug screenRect
+        val srcCutH = (cBottom - cTop).coerceAtLeast(1).toFloat()
+        val scale = screenRect.height / srcCutH
+        val leftPillarW = cLeft * scale
+        val rightPillarW = (bw - cRight) * scale
+        val dstArtTop = screenRect.top - cTop * scale
+        val dstArtBot = screenRect.bottom + (bh - cBottom) * scale
+        val pillarLeft = screenRect.left - leftPillarW
+        val pillarRight = screenRect.right + rightPillarW
+
+        // Base dark backdrop behind outer/top/bottom regions
+        drawRect(color = Color(0xFF06080D), size = Size(w, h))
+
+        drawIntoCanvas { canvas ->
+            val nc = canvas.nativeCanvas
+
+            // Ultrawide outer side fill (20:9 / 21:9): darkened mirrored edge-clamped strips
+            if (pillarLeft > 0.5f) {
+                val stripSrcW = (cLeft / 3).coerceIn(8, 64)
+                val srcEdgeL = AndroidRect(0, 0, stripSrcW, bh)
+                val dstOuterL = AndroidRectF(0f, dstArtTop, pillarLeft, dstArtBot)
+                nc.save()
+                nc.clipRect(0f, 0f, pillarLeft, h)
+                nc.scale(-1f, 1f, pillarLeft * 0.5f, 0f)
+                nc.drawBitmap(bmp, srcEdgeL, dstOuterL, dimPaint)
+                nc.restore()
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(Color.Black.copy(alpha = 0.72f), Color.Black.copy(alpha = 0.34f)),
+                        startX = 0f,
+                        endX = pillarLeft,
+                    ),
+                    topLeft = Offset(0f, 0f),
+                    size = Size(pillarLeft, h),
+                )
+            }
+            if (pillarRight < w - 0.5f) {
+                val rightSrcSpan = (bw - cRight).coerceAtLeast(1)
+                val stripSrcW = (rightSrcSpan / 3).coerceIn(8, 64)
+                val srcEdgeR = AndroidRect(bw - stripSrcW, 0, bw, bh)
+                val dstOuterR = AndroidRectF(pillarRight, dstArtTop, w, dstArtBot)
+                nc.save()
+                nc.clipRect(pillarRight, 0f, w, h)
+                nc.scale(-1f, 1f, (pillarRight + w) * 0.5f, 0f)
+                nc.drawBitmap(bmp, srcEdgeR, dstOuterR, dimPaint)
+                nc.restore()
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(Color.Black.copy(alpha = 0.34f), Color.Black.copy(alpha = 0.72f)),
+                        startX = pillarRight,
+                        endX = w,
+                    ),
+                    topLeft = Offset(pillarRight, 0f),
+                    size = Size(w - pillarRight, h),
+                )
+            }
+
+            // Thin top & bottom bezel strips spanning screenRect width
+            if (screenRect.top > 0.5f) {
+                if (cTop > 0) {
+                    val srcTop = AndroidRect(cLeft, 0, cRight, cTop)
+                    val dstTop = AndroidRectF(screenRect.left, 0f, screenRect.right, screenRect.top)
+                    nc.drawBitmap(bmp, srcTop, dstTop, dimPaint)
+                } else {
+                    drawRect(
+                        color = Color(0xFF10131A).scaleRgb(dim),
+                        topLeft = Offset(screenRect.left, 0f),
+                        size = Size(screenRect.width, screenRect.top),
+                    )
+                }
+            }
+            if (screenRect.bottom < h - 0.5f) {
+                if (bh - cBottom > 0) {
+                    val srcBot = AndroidRect(cLeft, cBottom, cRight, bh)
+                    val dstBot = AndroidRectF(screenRect.left, screenRect.bottom, screenRect.right, h)
+                    nc.drawBitmap(bmp, srcBot, dstBot, dimPaint)
+                } else {
+                    drawRect(
+                        color = Color(0xFF10131A).scaleRgb(dim),
+                        topLeft = Offset(screenRect.left, screenRect.bottom),
+                        size = Size(screenRect.width, h - screenRect.bottom),
+                    )
+                }
+            }
+
+            // Main Left and Right Artwork Pillars hugging screenRect
+            val srcLeftPillar = AndroidRect(0, 0, cLeft, bh)
+            val dstLeftPillar = AndroidRectF(pillarLeft, dstArtTop, screenRect.left, dstArtBot)
+            nc.drawBitmap(bmp, srcLeftPillar, dstLeftPillar, dimPaint)
+
+            val srcRightPillar = AndroidRect(cRight, 0, bw, bh)
+            val dstRightPillar = AndroidRectF(screenRect.right, dstArtTop, pillarRight, dstArtBot)
+            nc.drawBitmap(bmp, srcRightPillar, dstRightPillar, dimPaint)
+        }
+    } else {
+        // Portrait: sleek Top Console Marquee Header + left/right metallic rails + Bottom Console Chin Strip
+        // Lower area (below chin strip) remains completely transparent for touch buttons.
+        val marqueeH = screenRect.top.coerceAtLeast(1f)
+        val chinH = (screenRect.height * 0.075f).coerceIn(if (isPreview) 8f else 22f, 44f)
+        val chinBottom = (screenRect.bottom + chinH).coerceAtMost(h)
+        val darkMetalTop = Color(0xFF1B202C).scaleRgb(dim)
+        val darkMetalBot = Color(0xFF0D1018).scaleRgb(dim)
+
+        // 1. Top Console Marquee Header
+        drawRect(
+            brush = Brush.verticalGradient(listOf(darkMetalBot, darkMetalTop)),
+            topLeft = Offset(0f, 0f),
+            size = Size(w, marqueeH),
+        )
+        drawIntoCanvas { canvas ->
+            val nc = canvas.nativeCanvas
+            val wingW = (w * 0.30f).coerceAtLeast(24f)
+            val wingPaint = Paint(dimPaint).apply { alpha = 175 }
+            val srcLeftWing = AndroidRect(0, (bh * 0.10f).toInt(), cLeft, (bh * 0.90f).toInt().coerceAtLeast(2))
+            nc.drawBitmap(bmp, srcLeftWing, AndroidRectF(0f, 0f, wingW, marqueeH), wingPaint)
+            val srcRightWing = AndroidRect(cRight, (bh * 0.10f).toInt(), bw, (bh * 0.90f).toInt().coerceAtLeast(2))
+            nc.drawBitmap(bmp, srcRightWing, AndroidRectF(w - wingW, 0f, w, marqueeH), wingPaint)
+        }
+        // Soft center vignette across marquee so title badge stays crisp
+        drawRect(
+            brush = Brush.horizontalGradient(
+                colors = listOf(
+                    Color.Black.copy(alpha = 0.15f),
+                    Color(0xFF0D111A).copy(alpha = 0.88f),
+                    Color.Black.copy(alpha = 0.15f),
+                ),
+            ),
+            topLeft = Offset(0f, 0f),
+            size = Size(w, marqueeH),
+        )
+        drawLine(
+            brush = Brush.horizontalGradient(listOf(Color.Transparent, accent.copy(alpha = 0.85f * dim), Color.Transparent)),
+            start = Offset(0f, marqueeH - 1.5f),
+            end = Offset(w, marqueeH - 1.5f),
+            strokeWidth = if (isPreview) 1.5f else 2.4f,
+        )
+
+        // Console Title Badge inside Top Marquee Header
+        if (marqueeH >= (if (isPreview) 12f else 28f)) {
+            val badgeH = (marqueeH * 0.34f).coerceIn(if (isPreview) 8f else 18f, 28f)
+            val badgeW = (w * 0.72f).coerceAtMost(420f)
+            val badgeLeft = (w - badgeW) * 0.5f
+            val badgeTop = (marqueeH - badgeH - (if (isPreview) 3f else 8f)).coerceAtLeast(2f)
+            drawRoundRect(
+                color = Color(0xFF0A0E16).copy(alpha = 0.85f),
+                topLeft = Offset(badgeLeft, badgeTop),
+                size = Size(badgeW, badgeH),
+                cornerRadius = CornerRadius(badgeH * 0.45f, badgeH * 0.45f),
+            )
+            drawRoundRect(
+                color = accent.copy(alpha = 0.60f * dim),
+                topLeft = Offset(badgeLeft, badgeTop),
+                size = Size(badgeW, badgeH),
+                cornerRadius = CornerRadius(badgeH * 0.45f, badgeH * 0.45f),
+                style = Stroke(width = if (isPreview) 0.9f else 1.3f),
+            )
+            drawIntoCanvas { canvas ->
+                val fontSize = (badgeH * 0.52f).coerceIn(if (isPreview) 5.5f else 10f, 15f)
+                val paint = Paint().apply {
+                    isAntiAlias = true
+                    color = Color(0xFFF8FAFC).copy(alpha = 0.94f * dim).toArgb()
+                    textAlign = Paint.Align.CENTER
+                    textSize = fontSize
+                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                    letterSpacing = 0.05f
+                }
+                val baseline = badgeTop + badgeH * 0.5f - (paint.descent() + paint.ascent()) * 0.5f
+                canvas.nativeCanvas.drawText(bezel.title, w * 0.5f, baseline, paint)
+            }
+        }
+
+        // 2. Thin Left/Right Metallic Bezel Rails hugging screenRect
+        if (screenRect.left > 0.5f) {
+            drawRect(
+                brush = Brush.horizontalGradient(listOf(darkMetalBot, darkMetalTop), startX = 0f, endX = screenRect.left),
+                topLeft = Offset(0f, screenRect.top),
+                size = Size(screenRect.left, screenRect.height),
+            )
+            drawLine(
+                color = accent.copy(alpha = 0.65f * dim),
+                start = Offset(1.5f, screenRect.top),
+                end = Offset(1.5f, screenRect.bottom),
+                strokeWidth = if (isPreview) 1f else 2f,
+            )
+        }
+        if (screenRect.right < w - 0.5f) {
+            val rw = w - screenRect.right
+            drawRect(
+                brush = Brush.horizontalGradient(listOf(darkMetalTop, darkMetalBot), startX = screenRect.right, endX = w),
+                topLeft = Offset(screenRect.right, screenRect.top),
+                size = Size(rw, screenRect.height),
+            )
+            drawLine(
+                color = accent.copy(alpha = 0.65f * dim),
+                start = Offset(w - 1.5f, screenRect.top),
+                end = Offset(w - 1.5f, screenRect.bottom),
+                strokeWidth = if (isPreview) 1f else 2f,
+            )
+        }
+
+        // 3. Bottom Console Chin Strip right beneath screenRect
+        val actualChinH = (chinBottom - screenRect.bottom).coerceAtLeast(1f)
+        drawRoundRect(
+            brush = Brush.verticalGradient(listOf(darkMetalTop, darkMetalBot), startY = screenRect.bottom, endY = chinBottom),
+            topLeft = Offset(0f, screenRect.bottom),
+            size = Size(w, actualChinH),
+            cornerRadius = CornerRadius(14f, 14f),
+        )
+        drawLine(
+            brush = Brush.horizontalGradient(listOf(Color.Transparent, accent.copy(alpha = 0.85f * dim), Color.Transparent)),
+            start = Offset(12f, chinBottom - 1.5f),
+            end = Offset(w - 12f, chinBottom - 1.5f),
+            strokeWidth = if (isPreview) 1.4f else 2.2f,
+        )
+        // Power LED on bottom chin left + subtle NEC / STORM GRAFX mark
+        val ledY = screenRect.bottom + actualChinH * 0.52f
+        val ledX = (screenRect.left + (if (isPreview) 10f else 22f)).coerceAtMost(w * 0.25f)
+        drawCircle(accent.copy(alpha = 0.35f * dim), if (isPreview) 3.2f else 6.5f, Offset(ledX, ledY))
+        drawCircle(accent.scaleRgb(dim), if (isPreview) 1.5f else 3.0f, Offset(ledX, ledY))
+        if (!isPreview && actualChinH >= 18f) {
+            drawIntoCanvas { canvas ->
+                val paint = Paint().apply {
+                    isAntiAlias = true
+                    color = Color(0xFFCBD5E1).copy(alpha = 0.80f * dim).toArgb()
+                    textAlign = Paint.Align.CENTER
+                    textSize = (actualChinH * 0.44f).coerceIn(9f, 13f)
+                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD_ITALIC)
+                    letterSpacing = 0.10f
+                }
+                val baseline = ledY - (paint.descent() + paint.ascent()) * 0.5f
+                canvas.nativeCanvas.drawText("STORM GRAFX", w * 0.5f, baseline, paint)
+            }
         }
     }
 }

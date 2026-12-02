@@ -1297,4 +1297,16 @@
     <string name="ctrl_enable_3d_shell_sub">Display a 3D hardware bezel around the game screen (off by default)</string>
     <string name="skin_disabled_summary">Disabled (fullscreen game view)</string>
     <string name="layout_dock_toolbar">Dock</string>
+    <string name="shader_chain_editor_title">Shader Chain Editor</string>
+    <string name="shader_chain_editor_sub">Combine passes, tune parameters and load .slangp / .glslp</string>
+    <string name="skin_tab_artistic_bezels">Artistic Bezels</string>
+    <string name="skin_tab_3d_shells">3D Shells</string>
+    <string name="skin_import_bezel">Import Bezel (PNG / CFG)</string>
+    <string name="skin_bezel_imported_fmt">Bezel imported: %s</string>
+    <string name="skin_bezel_import_fail">Failed to import bezel image or RetroArch CFG</string>
+    <string name="skin_bezel_style_hardware_studio">Hardware Studio</string>
+    <string name="skin_bezel_style_jp_edition">JP Edition</string>
+    <string name="skin_bezel_style_crt_monitor">CRT Monitor</string>
+    <string name="skin_bezel_style_custom">Custom</string>
+    <string name="skin_bezel_style_side_art">Side Art</string>
 </resources>

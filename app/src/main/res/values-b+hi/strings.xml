@@ -1297,4 +1297,16 @@
     <string name="ctrl_enable_3d_shell_sub">गेम स्क्रीन के चारों ओर 3D हार्डवेयर फ्रेम दिखाएं (डिफ़ॉल्ट रूप से बंद)</string>
     <string name="skin_disabled_summary">बंद (पूर्ण स्क्रीन दृश्य)</string>
     <string name="layout_dock_toolbar">डॉक</string>
+    <string name="shader_chain_editor_title">शेडर चेन एडिटर</string>
+    <string name="shader_chain_editor_sub">पास जोड़ें, पैरामीटर सेट करें और .slangp / .glslp लोड करें</string>
+    <string name="skin_tab_artistic_bezels">आर्टिस्टिक बेज़ल</string>
+    <string name="skin_tab_3d_shells">3D शेल</string>
+    <string name="skin_import_bezel">बेज़ल इम्पोर्ट करें (PNG / CFG)</string>
+    <string name="skin_bezel_imported_fmt">बेज़ल इम्पोर्ट हुआ: %s</string>
+    <string name="skin_bezel_import_fail">बेज़ल छवि या RetroArch CFG इम्पोर्ट करने में विफल</string>
+    <string name="skin_bezel_style_hardware_studio">हार्डवेयर स्टूडियो</string>
+    <string name="skin_bezel_style_jp_edition">JP संस्करण</string>
+    <string name="skin_bezel_style_crt_monitor">CRT मॉनिटर</string>
+    <string name="skin_bezel_style_custom">कस्टम</string>
+    <string name="skin_bezel_style_side_art">साइड आर्ट</string>
 </resources>

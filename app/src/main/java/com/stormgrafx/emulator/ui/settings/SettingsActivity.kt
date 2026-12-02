@@ -138,6 +138,7 @@ import com.stormgrafx.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgrafx.emulator.ui.emulator.MultiplayerPanelContent
 import com.stormgrafx.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormgrafx.emulator.ui.emulator.overlay.ButtonThemeManager
+import com.stormgrafx.emulator.ui.emulator.ShaderChainEditorDialog
 import com.stormgrafx.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormgrafx.emulator.ui.emulator.overlay.labelRes
 import com.stormgrafx.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
@@ -400,6 +401,7 @@ private class SettingsDialogFlags {
     var showRewindBufferChoice by mutableStateOf(false)
     var showRightStickModeChoice by mutableStateOf(false)
     var showResetAllConfirm by mutableStateOf(false)
+    var showShaderChainEditor by mutableStateOf(false)
 }
 
 @Composable
@@ -502,6 +504,7 @@ private fun SettingsScreen(
     }
     var librashaderReady by remember { mutableStateOf(false) }
     var shaderPresets by remember { mutableStateOf<List<RetroArchShaderPreset>>(emptyList()) }
+    var shaderLocalTick by remember { mutableIntStateOf(0) }
     var biosSystemsInfo by remember { mutableStateOf<List<SystemBiosInfo>>(emptyList()) }
     var biosDirPath by remember { mutableStateOf(cfg.biosDirPath) }
 
@@ -520,7 +523,7 @@ private fun SettingsScreen(
         librashaderReady = libra
     }
 
-    LaunchedEffect(shaderTick) {
+    LaunchedEffect(shaderTick, shaderLocalTick) {
         shaderPresets = withContext(Dispatchers.IO) {
             ShaderRepository.listPresets(context)
         }
@@ -983,7 +986,7 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_skin_fmt, controlsTabSystem.label),
                         summary = if (ov.enable3dShell) {
-                            "${GrafxSkinId.fromKey(GrafxPrefs.getSkinKey(controlsTabSystem), controlsTabSystem).localizedLabel()} (${GrafxPrefs.getSkinDimming(controlsTabSystem)}%)"
+                            "${GrafxPrefs.getSkinDisplayLabel(context, controlsTabSystem)} (${GrafxPrefs.getSkinDimming(controlsTabSystem)}%)"
                         } else {
                             stringResource(R.string.skin_disabled_summary)
                         },
@@ -1461,6 +1464,19 @@ private fun SettingsScreen(
 
     overlayDialogSystem?.let { sys ->
         OverlayPickerDialog(initialSystem = sys, onDismiss = { overlayDialogSystem = null })
+    }
+
+    if (dlg.showShaderChainEditor) {
+        val curPath = GrafxPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
+        ShaderChainEditorDialog(
+            initialPresetPath = curPath,
+            onPresetApplied = { path ->
+                GrafxPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = path) }
+                runCatching { NativeCore.nativeSetRetroArchShader(path.ifBlank { null }) }
+                shaderLocalTick++
+            },
+            onDismiss = { dlg.showShaderChainEditor = false },
+        )
     }
 
     if (dlg.showRightStickModeChoice) {
@@ -2109,6 +2125,12 @@ private fun SettingsVideoPageContent(
 
     // RetroArch Shaders
     StormDsPreferenceCategory(stringResource(R.string.vid_shaders))
+    StormDsPreferenceCard(
+        title = stringResource(R.string.shader_chain_editor_title),
+        summary = stringResource(R.string.shader_chain_editor_sub),
+        icon = Icons.Filled.Tune,
+        onClick = { dlg.showShaderChainEditor = true },
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()

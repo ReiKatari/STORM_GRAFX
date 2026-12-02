@@ -1297,4 +1297,16 @@
     <string name="ctrl_enable_3d_shell_sub">Exibir moldura 3D do console ao redor do jogo (desativado por padrão)</string>
     <string name="skin_disabled_summary">Desativada (tela cheia)</string>
     <string name="layout_dock_toolbar">Barra</string>
+    <string name="shader_chain_editor_title">Editor de cadeia de shaders</string>
+    <string name="shader_chain_editor_sub">Combine passes, ajuste parâmetros e carregue .slangp / .glslp</string>
+    <string name="skin_tab_artistic_bezels">Molduras artísticas</string>
+    <string name="skin_tab_3d_shells">Carcaças 3D</string>
+    <string name="skin_import_bezel">Importar moldura (PNG / CFG)</string>
+    <string name="skin_bezel_imported_fmt">Moldura importada: %s</string>
+    <string name="skin_bezel_import_fail">Falha ao importar imagem ou arquivo CFG da moldura</string>
+    <string name="skin_bezel_style_hardware_studio">Estúdio de hardware</string>
+    <string name="skin_bezel_style_jp_edition">Edição JP</string>
+    <string name="skin_bezel_style_crt_monitor">Monitor CRT</string>
+    <string name="skin_bezel_style_custom">Personalizada</string>
+    <string name="skin_bezel_style_side_art">Arte lateral</string>
 </resources>

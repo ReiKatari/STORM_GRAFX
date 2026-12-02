@@ -1297,4 +1297,16 @@
     <string name="ctrl_enable_3d_shell_sub">Отображать объемную рамку консоли вокруг экрана игры (по умолчанию выкл.)</string>
     <string name="skin_disabled_summary">Выключено (игра на весь экран)</string>
     <string name="layout_dock_toolbar">Панель</string>
+    <string name="shader_chain_editor_title">Редактор цепочки шейдеров</string>
+    <string name="shader_chain_editor_sub">Слои, параметры и загрузка .slangp / .glslp</string>
+    <string name="skin_tab_artistic_bezels">Арт-рамки</string>
+    <string name="skin_tab_3d_shells">3D-корпуса</string>
+    <string name="skin_import_bezel">Импорт рамки (PNG / CFG)</string>
+    <string name="skin_bezel_imported_fmt">Рамка импортирована: %s</string>
+    <string name="skin_bezel_import_fail">Не удалось импортировать рамку (PNG/WebP или CFG)</string>
+    <string name="skin_bezel_style_hardware_studio">Студия корпуса</string>
+    <string name="skin_bezel_style_jp_edition">Японское издание</string>
+    <string name="skin_bezel_style_crt_monitor">ЭЛТ-монитор</string>
+    <string name="skin_bezel_style_custom">Своя рамка</string>
+    <string name="skin_bezel_style_side_art">Арт-оформление</string>
 </resources>

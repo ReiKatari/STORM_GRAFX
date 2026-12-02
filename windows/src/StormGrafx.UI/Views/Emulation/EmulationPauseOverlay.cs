@@ -19,6 +19,7 @@ using StormGrafx.Core.Localization;
 using StormGrafx.Core.Native;
 using StormGrafx.Core.Paths;
 using StormGrafx.UI.Common;
+using StormGrafx.UI.Views.Skins;
 
 namespace StormGrafx.UI.Views.Emulation;
 
@@ -785,6 +786,17 @@ public class EmulationPauseOverlay : Border
         skinCombo.Opacity = shellEnabled ? 1.0 : 0.45;
         _bodyPanel.Children.Add(skinCombo);
 
+        _bodyPanel.Children.Add(new Border
+        {
+            Padding = new Thickness(10, 8),
+            Margin = new Thickness(0, 2, 0, 4),
+            CornerRadius = new CornerRadius(8),
+            Background = StormThemeBrushes.RowSurface,
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+            Child = ArtisticBezelSelectorPanel.Build(plat, this, compactMode: true, RefreshView)
+        });
+
         if (!shellEnabled)
         {
             _bodyPanel.Children.Add(new TextBlock
@@ -944,11 +956,11 @@ public class EmulationPauseOverlay : Border
         var activePlat = GetActivePlatform();
         var activeProf = s.GetOverlayProfileForPlatform(activePlat);
         string activeShaderPath = activeProf.RetroArchShaderPath ?? string.Empty;
-        bool hasCustomShader = !string.IsNullOrWhiteSpace(activeShaderPath);
+        bool hasCustomShader = !string.IsNullOrWhiteSpace(activeShaderPath) || s.CustomShaderPasses.Count > 0;
         bool isFsrFilter = s.VideoFilter is StormVideoFilter.Fsr1 or StormVideoFilter.Fsr3;
         bool canTuneFsr = isFsrFilter && !hasCustomShader;
 
-        _bodyPanel.Children.Add(BuildVideoInterlockNote(s, activeProf, isLiteProfile, activeShaderPath, canTuneFsr, out var interlockSummaryText));
+        _bodyPanel.Children.Add(BuildVideoInterlockNote(s, activeProf, isLiteProfile, hasCustomShader && string.IsNullOrWhiteSpace(activeShaderPath) ? "custom_chain" : activeShaderPath, canTuneFsr, out var interlockSummaryText));
 
         string fsr3OptionLabel = isLiteProfile
             ? $"{GrafxLoc.T("FilterFsr3")} [{GrafxLoc.T("FsrInterlockLockedTag")}]"
@@ -1094,6 +1106,8 @@ public class EmulationPauseOverlay : Border
             s.FastForwardMultiplier = (float)v;
             StormGrafxUiState.Instance.SaveSettings();
         }));
+
+        _bodyPanel.Children.Add(RetroArchShaderEditorPanel.Build(activePlat, this, compactMode: true, RefreshView));
     }
 
     private static string FormatActiveFsrSummary(GrafxAppSettings s)
@@ -1144,6 +1158,8 @@ public class EmulationPauseOverlay : Border
             actionCallback = () =>
             {
                 activeProf.RetroArchShaderPath = string.Empty;
+                s.CustomShaderPasses.Clear();
+                RetroArchSkslEngine.Instance.InvalidateCache();
                 StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
                 StormGrafxUiState.Instance.SaveSettings();
                 Dispatcher.UIThread.Post(RefreshView);

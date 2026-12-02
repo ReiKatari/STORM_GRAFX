@@ -1297,4 +1297,16 @@
     <string name="ctrl_enable_3d_shell_sub">게임 화면 주위에 3D 하드웨어 베젤을 표시합니다 (기본값 꺼짐)</string>
     <string name="skin_disabled_summary">사용 안 함 (전체 화면)</string>
     <string name="layout_dock_toolbar">도킹</string>
+    <string name="shader_chain_editor_title">셰이더 체인 편집기</string>
+    <string name="shader_chain_editor_sub">패스 조합, 파라미터 조정 및 .slangp / .glslp 불러오기</string>
+    <string name="skin_tab_artistic_bezels">아트워크 베젤</string>
+    <string name="skin_tab_3d_shells">3D 셸</string>
+    <string name="skin_import_bezel">베젤 가져오기 (PNG / CFG)</string>
+    <string name="skin_bezel_imported_fmt">베젤을 가져왔습니다: %s</string>
+    <string name="skin_bezel_import_fail">베젤 이미지 또는 RetroArch CFG를 가져오지 못했습니다</string>
+    <string name="skin_bezel_style_hardware_studio">하드웨어 스튜디오</string>
+    <string name="skin_bezel_style_jp_edition">일본판 에디션</string>
+    <string name="skin_bezel_style_crt_monitor">CRT 모니터</string>
+    <string name="skin_bezel_style_custom">사용자 지정</string>
+    <string name="skin_bezel_style_side_art">사이드 아트</string>
 </resources>

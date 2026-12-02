@@ -358,6 +358,9 @@ object NativeCore {
     @JvmStatic external fun nativeIsLibrashaderAvailable(): Boolean
     @JvmStatic external fun nativeGetLibrashaderStatus(): String
     @JvmStatic external fun nativeSetRetroArchShader(presetPath: String?)
+    @JvmStatic external fun nativeSetRetroArchShaderParam(name: String, value: Float)
+    @JvmStatic external fun nativeClearRetroArchShaderParams()
+    @JvmStatic external fun nativeReloadRetroArchShader()
     @JvmStatic external fun nativeIsVulkanSupported(): Boolean
     @JvmStatic external fun nativeGetVulkanDeviceName(): String
     @JvmStatic external fun nativeGetVulkanInfo(): String

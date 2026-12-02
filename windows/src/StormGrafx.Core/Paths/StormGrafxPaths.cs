@@ -21,6 +21,10 @@ public static class StormGrafxPaths
     public static string SavesDirectory => Path.Combine(RootDirectory, "saves");
     public static string StatesDirectory => Path.Combine(RootDirectory, "states");
     public static string ShadersDirectory => Path.Combine(RootDirectory, "shaders");
+    public static string CustomShadersDirectory => Path.Combine(ShadersDirectory, "custom");
+    public static string RetroArchPackDirectory => Path.Combine(ShadersDirectory, "retroarch_pack");
+    public static string OverlaysDirectory => Path.Combine(RootDirectory, "overlays");
+    public static string CustomBezelsDirectory => Path.Combine(OverlaysDirectory, "custom_bezels");
     public static string CatalogDirectory => Path.Combine(RootDirectory, "catalog");
     public static string PatchesDirectory => Path.Combine(RootDirectory, "patches");
     public static string CheatsDirectory => Path.Combine(RootDirectory, "cheats");
@@ -46,6 +50,10 @@ public static class StormGrafxPaths
             Directory.CreateDirectory(SavesDirectory);
             Directory.CreateDirectory(StatesDirectory);
             Directory.CreateDirectory(ShadersDirectory);
+            Directory.CreateDirectory(CustomShadersDirectory);
+            Directory.CreateDirectory(RetroArchPackDirectory);
+            Directory.CreateDirectory(OverlaysDirectory);
+            Directory.CreateDirectory(CustomBezelsDirectory);
             Directory.CreateDirectory(CatalogDirectory);
             Directory.CreateDirectory(CatalogCoversDirectory);
             Directory.CreateDirectory(PatchesDirectory);

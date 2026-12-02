@@ -11,6 +11,7 @@ using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
 using Avalonia.Threading;
 using SkiaSharp;
+using StormGrafx.Core.Configuration;
 using StormGrafx.Core.Engine;
 using StormGrafx.Core.Localization;
 using StormGrafx.Core.Native;
@@ -90,6 +91,9 @@ public sealed class SkiaLcdViewportControl : Control
     private float _depthTiltX;
     private float _depthTiltY;
     private volatile bool _pendingHistoryReset;
+    private string _retroArchShaderPath = string.Empty;
+    private List<ShaderPassConfigRecord>? _customShaderPasses;
+    private Dictionary<string, float>? _shaderParams;
 
     private nint _lastGrHandle;
     private SKImage? _fsr3History;
@@ -214,7 +218,10 @@ public sealed class SkiaLcdViewportControl : Control
         int fsrQualityMode,
         bool frameGeneration,
         int depth3dMode = 0,
-        int depth3dStrength = 50)
+        int depth3dStrength = 50,
+        string? retroArchShaderPath = null,
+        IReadOnlyList<ShaderPassConfigRecord>? customShaderPasses = null,
+        IReadOnlyDictionary<string, float>? shaderParams = null)
     {
         lock (_stateLock)
         {
@@ -239,6 +246,9 @@ public sealed class SkiaLcdViewportControl : Control
             _frameGeneration = frameGeneration;
             _depth3dMode = Math.Clamp(depth3dMode, 0, 3);
             _depth3dStrength = Math.Clamp(depth3dStrength, 25, 100);
+            _retroArchShaderPath = retroArchShaderPath ?? string.Empty;
+            _customShaderPasses = customShaderPasses != null && customShaderPasses.Count > 0 ? [.. customShaderPasses] : null;
+            _shaderParams = shaderParams != null && shaderParams.Count > 0 ? new Dictionary<string, float>(shaderParams, StringComparer.OrdinalIgnoreCase) : null;
             if (_depth3dMode != 1)
             {
                 _depthTiltX = 0f;
@@ -334,6 +344,9 @@ public sealed class SkiaLcdViewportControl : Control
         float depth3dStrength;
         float depthTiltX;
         float depthTiltY;
+        string raShaderPath;
+        List<ShaderPassConfigRecord>? customPasses;
+        Dictionary<string, float>? shaderParams;
         SKImage? currImage = null;
         SKImage? prevImage = null;
 
@@ -359,6 +372,9 @@ public sealed class SkiaLcdViewportControl : Control
             depth3dStrength = Math.Clamp(_depth3dStrength / 100f, 0f, 1f);
             depthTiltX = _depthTiltX;
             depthTiltY = _depthTiltY;
+            raShaderPath = _retroArchShaderPath;
+            customPasses = _customShaderPasses;
+            shaderParams = _shaderParams;
 
             var srcInfo = new SKImageInfo(srcW, srcH, SKColorType.Bgra8888, SKAlphaType.Premul);
             currImage = SKImage.FromPixelCopy(srcInfo, _currBgra.AsSpan(0, need), srcW * 4);
@@ -478,15 +494,33 @@ public sealed class SkiaLcdViewportControl : Control
             }
 
             bool gpuDrawn = false;
-            if (filter == StormVideoFilter.Fsr1)
+            bool hasRetroArchShader = !string.IsNullOrWhiteSpace(raShaderPath) || (customPasses != null && customPasses.Count > 0);
+            if (hasRetroArchShader)
+            {
+                DisposeHistoryOnRenderThread();
+                gpuDrawn = RetroArchSkslEngine.Instance.RenderPreset(
+                    drawCanvas,
+                    gr,
+                    workingImage,
+                    srcW,
+                    srcH,
+                    outW,
+                    outH,
+                    drawRect,
+                    (uint)frameSeq,
+                    raShaderPath,
+                    customPasses,
+                    shaderParams);
+            }
+            if (!gpuDrawn && filter == StormVideoFilter.Fsr1)
             {
                 gpuDrawn = RenderFsr1(drawCanvas, gr, workingImage, srcW, srcH, outW, outH, drawRect, fsrSharpness, fsrQualityMode);
             }
-            else if (filter == StormVideoFilter.Fsr3)
+            else if (!gpuDrawn && filter == StormVideoFilter.Fsr3)
             {
                 gpuDrawn = RenderFsr3(drawCanvas, gr, workingImage, prevImage ?? workingImage, srcW, srcH, outW, outH, drawRect, haltonIndex, fsrSharpness, fsrQualityMode);
             }
-            else
+            else if (!gpuDrawn)
             {
                 DisposeHistoryOnRenderThread();
                 gpuDrawn = DrawSinglePassEffect(drawCanvas, workingImage, srcW, srcH, drawRect, filter);

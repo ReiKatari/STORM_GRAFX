@@ -77,7 +77,7 @@ public sealed class VolumetricButton : Button
 public sealed class InstallerForm : Form
 {
     private const string AppDisplayName = "STORM GRAFX";
-    private const string AppVersion = "1.3.0";
+    private const string AppVersion = "1.4.0";
     private const string AppFolderName = "STORM GRAFX";
     private const string ExeName = "STORM GRAFX.exe";
     private const string UninstallerExeName = "Uninstall.exe";

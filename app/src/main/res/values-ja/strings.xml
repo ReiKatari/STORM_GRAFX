@@ -1297,4 +1297,16 @@
     <string name="ctrl_enable_3d_shell_sub">ゲーム画面の周囲に3Dハードウェア枠を表示します (初期設定はオフ)</string>
     <string name="skin_disabled_summary">無効 (全画面表示)</string>
     <string name="layout_dock_toolbar">配置</string>
+    <string name="shader_chain_editor_title">シェーダーチェーンエディタ</string>
+    <string name="shader_chain_editor_sub">パス構成・パラメータ調整・.slangp / .glslp 読込</string>
+    <string name="skin_tab_artistic_bezels">アートベゼル</string>
+    <string name="skin_tab_3d_shells">3Dシェル</string>
+    <string name="skin_import_bezel">ベゼル読込 (PNG / CFG)</string>
+    <string name="skin_bezel_imported_fmt">ベゼルを読み込みました: %s</string>
+    <string name="skin_bezel_import_fail">ベゼル画像または CFG の読み込みに失敗しました</string>
+    <string name="skin_bezel_style_hardware_studio">ハードウェアスタジオ</string>
+    <string name="skin_bezel_style_jp_edition">日本版エディション</string>
+    <string name="skin_bezel_style_crt_monitor">CRTモニター</string>
+    <string name="skin_bezel_style_custom">カスタム</string>
+    <string name="skin_bezel_style_side_art">サイドアート</string>
 </resources>

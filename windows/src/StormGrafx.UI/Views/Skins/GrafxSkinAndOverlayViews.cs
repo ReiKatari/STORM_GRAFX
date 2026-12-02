@@ -13,6 +13,7 @@ using Storm.AuroraFluid.Kit.Services;
 using StormGrafx.Core.Configuration;
 using StormGrafx.Core.Localization;
 using StormGrafx.Core.Native;
+using StormGrafx.Core.Subsystems;
 using StormGrafx.UI.Common;
 using StormGrafx.UI.Views.Emulation;
 
@@ -158,9 +159,21 @@ public class GrafxSkinAndOverlayViews : Grid
         StormPlatform plat = platforms[_selectedSystemTab];
         string platTitle = GrafxRomRecord.GetPlatformFullName(plat);
 
-        // 1. 3D Console Skins Catalog (dedicated skins first, followed by all 24 NEC skins)
+        // 1. Master 3D Shell / Bezel Toggle + Artistic NEC Bezels + 3D Console Skins Catalog
         var skinCard = new AuroraGlassCard { Padding = new Thickness(16), SpotlightEnabled = true };
         var skinStack = new StackPanel { Spacing = 10 };
+
+        var masterToggle = new AuroraNeonCheckBox { Label = GrafxLoc.T("SetEnable3dShell"), IsChecked = s.Enable3dConsoleShell };
+        masterToggle.IsCheckedChanged += (_, v) =>
+        {
+            s.Set3dConsoleShellEnabled(v, plat);
+            StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
+            Dispatcher.UIThread.Post(RefreshBody);
+        };
+        skinStack.Children.Add(masterToggle);
+
+        skinStack.Children.Add(ArtisticBezelSelectorPanel.Build(plat, this, compactMode: false, () => RefreshBody()));
+
         skinStack.Children.Add(new TextBlock
         {
             Text = GrafxLoc.Format("StudioPickSkinFmt", platTitle),
@@ -448,21 +461,7 @@ public class GrafxSkinAndOverlayViews : Grid
             StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
         }));
 
-        var shaderFiles = DiscoverRetroArchShaders();
-        var shaderLabels = new List<string> { GrafxLoc.T("StudioShaderOffBuiltin") };
-        shaderLabels.AddRange(shaderFiles.Select(Path.GetFileNameWithoutExtension)!);
-        int shaderIdx = 0;
-        if (!string.IsNullOrWhiteSpace(prof.RetroArchShaderPath))
-        {
-            int found = shaderFiles.FindIndex(f => string.Equals(f, prof.RetroArchShaderPath, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(Path.GetFileName(f), Path.GetFileName(prof.RetroArchShaderPath), StringComparison.OrdinalIgnoreCase));
-            if (found >= 0) shaderIdx = found + 1;
-        }
-        screenStack.Children.Add(CreateCombo(GrafxLoc.T("StudioShaderLabel"), shaderLabels.ToArray(), shaderIdx, idx =>
-        {
-            prof.RetroArchShaderPath = idx == 0 ? string.Empty : shaderFiles[idx - 1];
-            StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
-        }));
+        screenStack.Children.Add(RetroArchShaderEditorPanel.Build(plat, this, compactMode: false, () => RefreshBody()));
 
         var resetBtn = new AuroraVolumetricButton { Height = 32, Width = 240, HorizontalAlignment = HorizontalAlignment.Left };
         resetBtn.Content = new TextBlock { Text = GrafxLoc.T("StudioResetGeoBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -476,26 +475,6 @@ public class GrafxSkinAndOverlayViews : Grid
 
         screenCard.Content = screenStack;
         _bodyStack.Children.Add(screenCard);
-    }
-
-    private static List<string> DiscoverRetroArchShaders()
-    {
-        var dirs = new[]
-        {
-            Path.Combine(AppContext.BaseDirectory, "shaders"),
-            Path.Combine(AppContext.BaseDirectory, "assets", "shaders"),
-            @"F:\STORM GRAFX\windows\assets\shaders"
-        };
-        foreach (string dir in dirs)
-        {
-            if (Directory.Exists(dir))
-            {
-                return Directory.EnumerateFiles(dir, "*.slangp", SearchOption.TopDirectoryOnly)
-                    .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-            }
-        }
-        return [];
     }
 
     private void UpdateOverlayPreview(StormPlatform plat, SystemOverlayProfile prof)

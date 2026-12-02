@@ -1297,4 +1297,16 @@
     <string name="ctrl_enable_3d_shell_sub">3D-Hardware-Rahmen um den Spielbildschirm anzeigen (standardmäßig aus)</string>
     <string name="skin_disabled_summary">Deaktiviert (Vollbildansicht)</string>
     <string name="layout_dock_toolbar">Andocken</string>
+    <string name="shader_chain_editor_title">Shader-Ketten-Editor</string>
+    <string name="shader_chain_editor_sub">Passes kombinieren, Parameter regeln &amp; .slangp / .glslp laden</string>
+    <string name="skin_tab_artistic_bezels">Art-Rahmen</string>
+    <string name="skin_tab_3d_shells">3D-Gehäuse</string>
+    <string name="skin_import_bezel">Rahmen importieren (PNG / CFG)</string>
+    <string name="skin_bezel_imported_fmt">Rahmen importiert: %s</string>
+    <string name="skin_bezel_import_fail">Rahmenbild oder RetroArch-CFG konnte nicht importiert werden</string>
+    <string name="skin_bezel_style_hardware_studio">Hardware-Studio</string>
+    <string name="skin_bezel_style_jp_edition">JP-Edition</string>
+    <string name="skin_bezel_style_crt_monitor">CRT-Monitor</string>
+    <string name="skin_bezel_style_custom">Eigener Rahmen</string>
+    <string name="skin_bezel_style_side_art">Side Art</string>
 </resources>

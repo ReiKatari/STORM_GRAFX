@@ -85,6 +85,14 @@ public enum RightStickMode
     Off = 5,
 }
 
+public sealed class ShaderPassConfigRecord
+{
+    public string ShaderPath { get; set; } = string.Empty;
+    public bool FilterLinear { get; set; } = false;
+    public string ScaleType { get; set; } = "source";
+    public float Scale { get; set; } = 1.0f;
+}
+
 public sealed class ScreenRectSettings
 {
     public bool UseCustom { get; set; } = false;
@@ -210,10 +218,14 @@ public sealed class GrafxAppSettings
     // Per-System 3D NEC Console Skins & Overlays (all 11 NEC systems)
     public bool Enable3dConsoleShell { get; set; } = false;
     public int ShellSettingsVersion { get; set; } = 2;
+    public string SelectedImageBezelKey { get; set; } = string.Empty;
+    public Dictionary<string, string> SystemImageBezels { get; set; } = CreateDefaultImageBezels();
     public Dictionary<string, NecConsoleSkin> SystemSkins { get; set; } = CreateDefaultSkins();
     public Dictionary<string, int> SystemSkinDimming { get; set; } = CreateDefaultSkinDimming();
     public Dictionary<string, SystemOverlayProfile> SystemOverlays { get; set; } = CreateDefaultOverlays();
     public bool SkinNightDimming { get; set; } = false;
+    public List<ShaderPassConfigRecord> CustomShaderPasses { get; set; } = [];
+    public Dictionary<string, float> RetroArchShaderParams { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     // Peripherals & Input
     public bool RumbleToXInput { get; set; } = true;
@@ -299,6 +311,57 @@ public sealed class GrafxAppSettings
     public NecConsoleSkin GetEffectiveSkinForPlatform(StormPlatform platform) =>
         Enable3dConsoleShell ? GetSkinForPlatform(platform) : NecConsoleSkin.None;
 
+    public string GetImageBezelForPlatform(StormPlatform platform)
+    {
+        string key = platform.ToString();
+        if (SystemImageBezels != null && SystemImageBezels.TryGetValue(key, out string? bezel) && !string.IsNullOrWhiteSpace(bezel))
+        {
+            return NormalizeBezelKey(bezel);
+        }
+        return NormalizeBezelKey(SelectedImageBezelKey);
+    }
+
+    public string GetEffectiveImageBezelForPlatform(StormPlatform platform) =>
+        Enable3dConsoleShell ? GetImageBezelForPlatform(platform) : string.Empty;
+
+    public void SetImageBezelForPlatform(StormPlatform platform, string? bezelKey)
+    {
+        SystemImageBezels ??= CreateDefaultImageBezels();
+        string norm = NormalizeBezelKey(bezelKey);
+        SystemImageBezels[platform.ToString()] = norm;
+        SelectedImageBezelKey = norm;
+        if (!string.IsNullOrEmpty(norm))
+        {
+            Enable3dConsoleShell = true;
+            var rect = GetOverlayProfileForPlatform(platform).ScreenRect;
+            if (!rect.UseCustom && rect.ScreenPreset == 1)
+            {
+                rect.ScreenPreset = 0;
+            }
+        }
+        else if (AllNecPlatforms.All(p => GetSkinForPlatform(p) == NecConsoleSkin.None && string.IsNullOrEmpty(GetImageBezelForPlatform(p))))
+        {
+            Enable3dConsoleShell = false;
+        }
+    }
+
+    private static string NormalizeBezelKey(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return string.Empty;
+        string trimmed = key.Trim();
+        return string.Equals(trimmed, "none", StringComparison.OrdinalIgnoreCase) ? string.Empty : trimmed;
+    }
+
+    public static Dictionary<string, string> CreateDefaultImageBezels()
+    {
+        var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in AllNecPlatforms)
+        {
+            dict[p.ToString()] = string.Empty;
+        }
+        return dict;
+    }
+
     public void Set3dConsoleShellEnabled(bool enabled, StormPlatform? activePlatform = null)
     {
         Enable3dConsoleShell = enabled;
@@ -307,7 +370,7 @@ public sealed class GrafxAppSettings
         {
             foreach (var p in AllNecPlatforms)
             {
-                if (GetSkinForPlatform(p) == NecConsoleSkin.None)
+                if (GetSkinForPlatform(p) == NecConsoleSkin.None && string.IsNullOrEmpty(GetImageBezelForPlatform(p)))
                 {
                     SystemSkins[p.ToString()] = GetRecommendedSkinForPlatform(p);
                 }
@@ -631,6 +694,10 @@ public sealed class RetroAchievementsQueueItem
 [JsonSerializable(typeof(GrafxAppSettings))]
 [JsonSerializable(typeof(SystemOverlayProfile))]
 [JsonSerializable(typeof(ScreenRectSettings))]
+[JsonSerializable(typeof(ShaderPassConfigRecord))]
+[JsonSerializable(typeof(List<ShaderPassConfigRecord>))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
+[JsonSerializable(typeof(Dictionary<string, float>))]
 [JsonSerializable(typeof(List<GrafxRomRecord>))]
 [JsonSerializable(typeof(List<GrafxCheatEntry>))]
 [JsonSerializable(typeof(List<RetroAchievementsQueueItem>))]
@@ -732,11 +799,21 @@ public static class GrafxSettingsStore
         s.DrcMaxSkew = Math.Clamp(s.DrcMaxSkew, 0.001f, 0.05f);
 
         s.SystemSkins ??= GrafxAppSettings.CreateDefaultSkins();
+        s.SystemImageBezels ??= GrafxAppSettings.CreateDefaultImageBezels();
         s.SystemSkinDimming ??= GrafxAppSettings.CreateDefaultSkinDimming();
         s.SystemOverlays ??= GrafxAppSettings.CreateDefaultOverlays();
+        s.CustomShaderPasses ??= [];
+        s.RetroArchShaderParams ??= new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        if (string.Equals(s.SelectedImageBezelKey?.Trim(), "none", StringComparison.OrdinalIgnoreCase))
+        {
+            s.SelectedImageBezelKey = string.Empty;
+        }
+        s.SelectedImageBezelKey ??= string.Empty;
         foreach (var p in GrafxAppSettings.AllNecPlatforms)
         {
             string key = p.ToString();
+            if (!s.SystemImageBezels.ContainsKey(key) || string.Equals(s.SystemImageBezels[key]?.Trim(), "none", StringComparison.OrdinalIgnoreCase))
+                s.SystemImageBezels[key] = string.Empty;
             if (!s.SystemSkins.ContainsKey(key))
                 s.SystemSkins[key] = GrafxAppSettings.GetDefaultSkinForPlatform(p);
             if (!s.SystemSkinDimming.ContainsKey(key))

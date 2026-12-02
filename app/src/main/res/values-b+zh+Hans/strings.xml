@@ -1297,4 +1297,16 @@
     <string name="ctrl_enable_3d_shell_sub">在游戏画面周围显示 3D 硬件边框 (默认关闭)</string>
     <string name="skin_disabled_summary">已禁用 (全屏画面)</string>
     <string name="layout_dock_toolbar">停靠</string>
+    <string name="shader_chain_editor_title">着色器链编辑器</string>
+    <string name="shader_chain_editor_sub">组合通道、调节参数并加载 .slangp / .glslp</string>
+    <string name="skin_tab_artistic_bezels">艺术边框</string>
+    <string name="skin_tab_3d_shells">3D 主机外壳</string>
+    <string name="skin_import_bezel">导入边框 (PNG / CFG)</string>
+    <string name="skin_bezel_imported_fmt">已导入边框：%s</string>
+    <string name="skin_bezel_import_fail">无法导入边框图像或 RetroArch CFG</string>
+    <string name="skin_bezel_style_hardware_studio">硬件工作室</string>
+    <string name="skin_bezel_style_jp_edition">日版限定</string>
+    <string name="skin_bezel_style_crt_monitor">CRT 显示器</string>
+    <string name="skin_bezel_style_custom">自定义</string>
+    <string name="skin_bezel_style_side_art">经典侧绘</string>
 </resources>

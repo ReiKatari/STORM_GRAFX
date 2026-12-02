@@ -674,8 +674,17 @@ public class SingleScreenSessionView : Grid
         else
         {
             var plat = GetActiveOrFallbackPlatform();
-            var skin = StormGrafxUiState.Instance.Settings.GetEffectiveSkinForPlatform(plat);
-            _skinLabel.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(skin);
+            var settings = StormGrafxUiState.Instance.Settings;
+            string bezelKey = settings.GetEffectiveImageBezelForPlatform(plat);
+            if (!string.IsNullOrEmpty(bezelKey))
+            {
+                _skinLabel.Text = BezelCatalogService.Instance.FindBezel(bezelKey)?.Title ?? bezelKey;
+            }
+            else
+            {
+                var skin = settings.GetEffectiveSkinForPlatform(plat);
+                _skinLabel.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(skin);
+            }
         }
 
         _ovLabel.Text = GrafxLoc.T("HudOverlayBtn");
@@ -952,6 +961,8 @@ public class SingleScreenSessionView : Grid
     {
         var emu = StormGrafxUiState.Instance.Emulator;
         var settings = StormGrafxUiState.Instance.Settings;
+        var plat = GetActiveOrFallbackPlatform();
+        var prof = settings.GetOverlayProfileForPlatform(plat);
         var effectiveFilter = settings.VideoFilter;
 
         _lcdViewport.UpdateFromSession(
@@ -961,7 +972,10 @@ public class SingleScreenSessionView : Grid
             settings.FsrQualityMode,
             settings.FrameGeneration,
             settings.Depth3dMode,
-            settings.Depth3dStrength);
+            settings.Depth3dStrength,
+            prof.RetroArchShaderPath,
+            settings.CustomShaderPasses,
+            settings.RetroArchShaderParams);
 
         if (_lcdViewport.SourceWidth > 0 && _lcdViewport.SourceHeight > 0 &&
             (_lcdW != _lcdViewport.SourceWidth || _lcdH != _lcdViewport.SourceHeight))
@@ -1018,8 +1032,11 @@ public class SingleScreenSessionView : Grid
         int natH = _lcdH > 0 ? _lcdH : defH;
 
         var skin = settings.GetEffectiveSkinForPlatform(plat);
+        string bezelKey = settings.GetEffectiveImageBezelForPlatform(plat);
         var palette = GrafxConsoleSkinRenderer.GetPalette(skin);
-        _skinLabel.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(skin);
+        _skinLabel.Text = !string.IsNullOrEmpty(bezelKey)
+            ? (BezelCatalogService.Instance.FindBezel(bezelKey)?.Title ?? bezelKey)
+            : GrafxConsoleSkinRenderer.GetLocalizedSkinName(skin);
 
         var vp = GrafxConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings);
         _lastViewportRect = vp;
@@ -1038,7 +1055,8 @@ public class SingleScreenSessionView : Grid
         _lcdViewport.RenderTransform = rot != 0 ? new RotateTransform(rot) : null;
         _lcdViewport.InvalidateVisual();
 
-        bool hideSkin = skin == NecConsoleSkin.None || GrafxConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
+        bool hideSkin = (skin == NecConsoleSkin.None && string.IsNullOrEmpty(bezelKey))
+            || GrafxConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
         _chassisImage.IsVisible = !hideSkin;
         if (hideSkin)
         {
@@ -1047,13 +1065,14 @@ public class SingleScreenSessionView : Grid
         }
         else
         {
-            bool nightDim = settings.SkinNightDimming || settings.GetSkinDimmingForPlatform(plat) < 90;
-            string skinKey = $"{w}x{h}|{plat}|{skin}|{nightDim}|{hideSkin}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
+            int dimPct = settings.GetSkinDimmingForPlatform(plat);
+            bool nightDim = settings.SkinNightDimming || dimPct < 90;
+            string skinKey = $"{w}x{h}|{plat}|{skin}|{bezelKey}|{dimPct}|{nightDim}|{hideSkin}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
             if (force || skinKey != _lastSkinKey || _lastSkinPlatform != plat)
             {
                 _lastSkinKey = skinKey;
                 _lastSkinPlatform = plat;
-                _chassisImage.Source = GrafxConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, nightDim);
+                _chassisImage.Source = GrafxConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, nightDim, bezelKey, dimPct);
             }
         }
 

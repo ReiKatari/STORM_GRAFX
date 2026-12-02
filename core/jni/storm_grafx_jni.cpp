@@ -26,6 +26,9 @@ std::string gles_get_version_string();
 bool librashader_is_available();
 std::string librashader_status();
 void librashader_set_preset(const std::string& path);
+void librashader_set_param(const std::string& name, float value);
+void librashader_clear_params();
+void librashader_force_reload();
 
 bool vk_probe_info(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver);
 bool vk_probe_telemetry(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver,
@@ -661,6 +664,31 @@ Java_ru_stormgames_grafx_NativeCore_nativeSetRetroArchShader(JNIEnv* env, jclass
         }
     }
     storm::librashader_set_preset(p);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeSetRetroArchShaderParam(JNIEnv* env, jclass, jstring name, jfloat value) {
+    std::string n;
+    if (name) {
+        const char* c = env->GetStringUTFChars(name, nullptr);
+        if (c) {
+            n = c;
+            env->ReleaseStringUTFChars(name, c);
+        }
+    }
+    if (!n.empty()) {
+        storm::librashader_set_param(n, static_cast<float>(value));
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeClearRetroArchShaderParams(JNIEnv*, jclass) {
+    storm::librashader_clear_params();
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeReloadRetroArchShader(JNIEnv*, jclass) {
+    storm::librashader_force_reload();
 }
 
 JNIEXPORT jboolean JNICALL

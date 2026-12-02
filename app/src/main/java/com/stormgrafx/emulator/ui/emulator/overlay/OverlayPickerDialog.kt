@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.OpenWith
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +63,7 @@ import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.OverlayLayoutPreset
 import com.stormgrafx.emulator.model.RightStickMode
 import com.stormgrafx.emulator.ui.common.StormDsSwitch
+import com.stormgrafx.emulator.ui.emulator.ShaderChainEditorDialog
 import com.stormgrafx.emulator.ui.settings.InterlockInlineHint
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
 import com.stormgrafx.emulator.ui.theme.Theme
@@ -115,6 +117,7 @@ fun OverlayPickerDialog(
     val scope = rememberCoroutineScope()
     var activeTab by remember { mutableStateOf(initialSystem) }
     var shaderListTick by remember { mutableIntStateOf(0) }
+    var showShaderChainEditor by remember { mutableStateOf(false) }
 
     var raPresets by remember { mutableStateOf<List<RetroArchShaderPreset>>(emptyList()) }
     var librashaderReady by remember { mutableStateOf(false) }
@@ -348,6 +351,36 @@ fun OverlayPickerDialog(
                                 Spacer(Modifier.width(4.dp))
                                 Text(stringResource(R.string.vid_import_shader), color = colors.green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.greenDim)
+                            .border(1.dp, colors.green.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+                            .clickable { showShaderChainEditor = true }
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                    ) {
+                        Icon(Icons.Filled.Tune, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(9.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.shader_chain_editor_title),
+                                color = colors.green,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = stringResource(R.string.shader_chain_editor_sub),
+                                color = colors.text2,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
 
@@ -698,5 +731,18 @@ fun OverlayPickerDialog(
                 }
 
         }
+    }
+
+    if (showShaderChainEditor) {
+        ShaderChainEditorDialog(
+            initialPresetPath = profile.retroArchShaderPath,
+            onPresetApplied = { path ->
+                GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(retroArchShaderPath = path) }
+                runCatching { NativeCore.nativeSetRetroArchShader(path.ifBlank { null }) }
+                onShaderChanged?.invoke(activeTab, path)
+                shaderListTick++
+            },
+            onDismiss = { showShaderChainEditor = false },
+        )
     }
 }

@@ -81,7 +81,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormgrafx.emulator.R
+import com.stormgrafx.emulator.data.BezelRepository
 import com.stormgrafx.emulator.data.GrafxPrefs
+import com.stormgrafx.emulator.ui.common.stormTopSystemBarInsets
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.CustomControlPos
 import com.stormgrafx.emulator.model.OrientationControlsLayout
@@ -271,17 +273,23 @@ private fun LayoutEditorScreen(
         } else {
             rawSkinKey
         }
-        val baseSkinId = if (profile.enable3dShell) {
+        val isArtisticBezel = BezelRepository.isImageBezelKey(resolvedSkinKey)
+        val hideSkinNow = currentScreenCfg.hideSkinInFullscreen && if (isArtisticBezel) {
+            currentScreenCfg.screenPreset == 2 ||
+                (currentScreenCfg.useCustom && currentScreenCfg.widthFraction >= 0.96f && currentScreenCfg.heightFraction >= 0.88f)
+        } else {
+            currentScreenCfg.screenPreset == 1 ||
+                currentScreenCfg.screenPreset == 2 ||
+                (currentScreenCfg.useCustom && currentScreenCfg.widthFraction >= 0.96f && currentScreenCfg.heightFraction >= 0.88f)
+        }
+        val effectiveSkinKey = if (profile.enable3dShell && !hideSkinNow) resolvedSkinKey else GrafxSkinId.NONE.key
+        val baseSkinId = if (profile.enable3dShell && !isArtisticBezel) {
             GrafxSkinId.fromKey(resolvedSkinKey, activeSystem)
         } else {
             GrafxSkinId.NONE
         }
-        val hideSkinNow = currentScreenCfg.hideSkinInFullscreen && (
-            currentScreenCfg.screenPreset == 1 ||
-                currentScreenCfg.screenPreset == 2 ||
-                (currentScreenCfg.useCustom && currentScreenCfg.widthFraction >= 0.96f && currentScreenCfg.heightFraction >= 0.88f)
-            )
         val effectiveSkinId = if (hideSkinNow) GrafxSkinId.NONE else baseSkinId
+        val statusTopSafePx = stormTopSystemBarInsets().getTop(density).toFloat()
         val viewportRect = computeGameViewportRect(
             containerW = w.roundToInt(),
             containerH = h.roundToInt(),
@@ -291,14 +299,17 @@ private fun LayoutEditorScreen(
             nativeW = nativeW,
             nativeH = nativeH,
             customScreen = currentScreenCfg,
+            skinKey = effectiveSkinKey,
+            statusTopSafePx = statusTopSafePx,
         )
 
-        if (effectiveSkinId != GrafxSkinId.NONE) {
+        if (effectiveSkinId != GrafxSkinId.NONE || BezelRepository.isImageBezelKey(effectiveSkinKey)) {
             ConsoleSkinOverlayView(
                 skinId = effectiveSkinId,
                 screenRect = viewportRect,
                 dimmingPercent = GrafxPrefs.getSkinDimming(activeSystem),
                 modifier = Modifier.fillMaxSize(),
+                skinKey = effectiveSkinKey,
             )
         }
 

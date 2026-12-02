@@ -23,9 +23,11 @@ using StormGrafx.Core.Library;
 using StormGrafx.Core.Localization;
 using StormGrafx.Core.Native;
 using StormGrafx.Core.Paths;
+using StormGrafx.Core.Subsystems;
 using StormGrafx.UI.Common;
 using StormGrafx.UI.Views.Bento;
 using StormGrafx.UI.Views.Emulation;
+using StormGrafx.UI.Views.Skins;
 
 namespace StormGrafx.UI.Views.Settings;
 
@@ -1707,11 +1709,11 @@ public class SettingsView : Grid
         }
 
         string activeShaderPath = GetActiveRetroArchShaderPath(s);
-        bool hasCustomShader = !string.IsNullOrWhiteSpace(activeShaderPath);
+        bool hasCustomShader = !string.IsNullOrWhiteSpace(activeShaderPath) || s.CustomShaderPasses.Count > 0;
         bool isFsrFilter = s.VideoFilter is StormVideoFilter.Fsr1 or StormVideoFilter.Fsr3;
         bool canTuneFsr = isFsrFilter && !hasCustomShader;
 
-        p.Children.Add(BuildVideoInterlockBanner(s, isLiteProfile, activeShaderPath, canTuneFsr, out var interlockBannerText));
+        p.Children.Add(BuildVideoInterlockBanner(s, isLiteProfile, hasCustomShader && string.IsNullOrWhiteSpace(activeShaderPath) ? "custom_chain" : activeShaderPath, canTuneFsr, out var interlockBannerText));
 
         string fsr3OptionLabel = isLiteProfile
             ? $"{GrafxLoc.T("FilterFsr3")} [{GrafxLoc.T("FsrInterlockLockedTag")}]"
@@ -2002,6 +2004,11 @@ public class SettingsView : Grid
 
         p.Children.Add(CreateSlider(GrafxLoc.T("SetGhostingCheck"), 0, 100, s.LcdGhosting, "%", v => s.LcdGhosting = (int)v));
         p.Children.Add(CreateCheck(GrafxLoc.T("SetBoot3dCheck"), s.Show3DBootSplash, v => s.Show3DBootSplash = v));
+
+        var shaderPlat = StormGrafxUiState.Instance.IsEmulationActive && StormGrafxUiState.Instance.Emulator.ActivePlatform != StormPlatform.None
+            ? StormGrafxUiState.Instance.Emulator.ActivePlatform
+            : _selectedSkinPlatform;
+        p.Children.Add(RetroArchShaderEditorPanel.Build(shaderPlat, this, compactMode: false, ReloadActiveTabPreservingScroll));
     }
 
     private static string GetActiveRetroArchShaderPath(GrafxAppSettings s)
@@ -2130,6 +2137,8 @@ public class SettingsView : Grid
                     }
                 }
 
+                s.CustomShaderPasses.Clear();
+                RetroArchSkslEngine.Instance.InvalidateCache();
                 StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
 
                 CommitSave();
@@ -2629,6 +2638,18 @@ public class SettingsView : Grid
         }
         p.Children.Add(sysTabs);
 
+        // Artistic NEC Bezels sub-selector with thumbnails + Import PNG/CFG
+        p.Children.Add(new Border
+        {
+            Padding = new Thickness(12, 10),
+            Margin = new Thickness(0, 2, 0, 4),
+            CornerRadius = new CornerRadius(10),
+            Background = StormThemeBrushes.RowSurface,
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+            Child = ArtisticBezelSelectorPanel.Build(_selectedSkinPlatform, this, compactMode: false, ReloadActiveTabPreservingScroll)
+        });
+
         // Selected NEC system: all 24 NEC skins + None
         var allSkins = Enum.GetValues<NecConsoleSkin>();
         var skinNames = allSkins.Select(GetLocalizedSkinName).ToArray();
@@ -2694,11 +2715,15 @@ public class SettingsView : Grid
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center
             });
+            string platBezel = s.GetEffectiveImageBezelForPlatform(plat);
+            string skinSummary = !shellEnabled
+                ? GrafxLoc.T("SkinDisabledLabel")
+                : !string.IsNullOrEmpty(platBezel)
+                    ? $"{BezelCatalogService.Instance.FindBezel(platBezel)?.Title ?? platBezel} (Bezel)"
+                    : GetLocalizedSkinName(s.GetEffectiveSkinForPlatform(plat));
             var valTb = new TextBlock
             {
-                Text = shellEnabled
-                    ? GetLocalizedSkinName(s.GetEffectiveSkinForPlatform(plat))
-                    : GrafxLoc.T("SkinDisabledLabel"),
+                Text = skinSummary,
                 FontSize = 11,
                 FontWeight = FontWeight.SemiBold,
                 Foreground = !shellEnabled

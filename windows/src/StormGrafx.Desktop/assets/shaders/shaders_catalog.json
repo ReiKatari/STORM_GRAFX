@@ -1,0 +1,309 @@
+[
+  {
+    "id": "dot_glsl",
+    "name": "Dot Matrix (dot.glsl)",
+    "category": "handheld",
+    "presetPath": "handheld/shaders/dot.glsl",
+    "slangpFallback": "handheld/dot.slangp",
+    "passes": 1,
+    "featured": true,
+    "format": "glsl"
+  },
+  {
+    "id": "ra_crt_lottes",
+    "name": "CRT Lottes",
+    "category": "crt",
+    "presetPath": "crt/crt-lottes.slangp",
+    "passes": 1,
+    "featured": true,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_crt_lottes_fast",
+    "name": "CRT Lottes Fast",
+    "category": "crt",
+    "presetPath": "crt/crt-lottes-fast.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_crt_geom",
+    "name": "CRT Geom",
+    "category": "crt",
+    "presetPath": "crt/crt-geom.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_crt_easymode",
+    "name": "CRT EasyMode",
+    "category": "crt",
+    "presetPath": "crt/crt-easymode.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_crt_hyllian",
+    "name": "CRT Hyllian",
+    "category": "crt",
+    "presetPath": "crt/crt-hyllian.slangp",
+    "passes": 5,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_crt_aperture",
+    "name": "CRT Aperture Grille",
+    "category": "crt",
+    "presetPath": "crt/crt-aperture.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_crt_mattias",
+    "name": "CRT Mattias",
+    "category": "crt",
+    "presetPath": "crt/crt-mattias.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_crt_consumer",
+    "name": "CRT Consumer TV",
+    "category": "crt",
+    "presetPath": "crt/crt-consumer.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_crt_caligari",
+    "name": "CRT Caligari",
+    "category": "crt",
+    "presetPath": "crt/crt-caligari.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_zfast_crt",
+    "name": "zFast CRT",
+    "category": "crt",
+    "presetPath": "crt/zfast-crt.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_fakelottes",
+    "name": "CRT FakeLottes",
+    "category": "crt",
+    "presetPath": "crt/fakelottes.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_nearest",
+    "name": "Nearest Crisp Pixel",
+    "category": "pixel",
+    "presetPath": "nearest.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_bilinear",
+    "name": "Bilinear Smooth",
+    "category": "pixel",
+    "presetPath": "bilinear.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_fxaa",
+    "name": "FXAA Anti-Aliasing",
+    "category": "aa_ntsc",
+    "presetPath": "anti-aliasing/fxaa.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_smaa",
+    "name": "SMAA Anti-Aliasing",
+    "category": "aa_ntsc",
+    "presetPath": "anti-aliasing/smaa.slangp",
+    "passes": 4,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_adaptive_sharpen",
+    "name": "Adaptive Sharpen",
+    "category": "aa_ntsc",
+    "presetPath": "sharpen/adaptive-sharpen.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "storm_crt_scanlines",
+    "name": "STORM CRT Scanlines",
+    "category": "crt",
+    "presetPath": "crt-scanlines.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "storm_lcd3x_sharp",
+    "name": "STORM LCD3x Sharp",
+    "category": "handheld",
+    "presetPath": "lcd3x-sharp.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "storm_sharp_bilinear",
+    "name": "STORM Sharp Bilinear",
+    "category": "pixel",
+    "presetPath": "sharp-bilinear.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "storm_fsr1",
+    "name": "AMD FSR 1 (EASU + RCAS)",
+    "category": "aa_ntsc",
+    "presetPath": "fsr1-easu-rcas.slangp",
+    "passes": 2,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "storm_fsr3",
+    "name": "AMD FSR 3 (Temporal + RCAS)",
+    "category": "aa_ntsc",
+    "presetPath": "fsr3-temporal-rcas.slangp",
+    "passes": 2,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "storm_xbrz_smooth",
+    "name": "STORM xBRZ Smooth",
+    "category": "pixel",
+    "presetPath": "xbrz-smooth.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "storm_vibrant_hd",
+    "name": "STORM Vibrant HD",
+    "category": "aa_ntsc",
+    "presetPath": "vibrant-hd.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "dot_matrix_slang",
+    "name": "Dot Matrix (RetroArch dot.slang)",
+    "category": "handheld",
+    "presetPath": "handheld/dot.slangp",
+    "passes": 1,
+    "featured": true,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_lcd3x",
+    "name": "LCD3x (RetroArch)",
+    "category": "handheld",
+    "presetPath": "handheld/lcd3x.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_lcd_grid_v2",
+    "name": "LCD Grid v2 (Subpixel)",
+    "category": "handheld",
+    "presetPath": "handheld/lcd-grid-v2.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_xbrz_freescale",
+    "name": "xBRZ Freescale HD",
+    "category": "pixel",
+    "presetPath": "edge-smoothing/xbrz/xbrz-freescale.slangp",
+    "passes": 1,
+    "featured": true,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_hq2x",
+    "name": "hq2x Retro Scaler",
+    "category": "pixel",
+    "presetPath": "edge-smoothing/hqx/hq2x.slangp",
+    "passes": 5,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_sabr",
+    "name": "SABR Pixel Smooth",
+    "category": "pixel",
+    "presetPath": "edge-smoothing/sabr/sabr.slangp",
+    "passes": 1,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_scalefx",
+    "name": "ScaleFX Clean Vector",
+    "category": "pixel",
+    "presetPath": "edge-smoothing/scalefx/scalefx.slangp",
+    "passes": 6,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_super_xbr",
+    "name": "Super xBR",
+    "category": "pixel",
+    "presetPath": "edge-smoothing/xbr/super-xbr.slangp",
+    "passes": 6,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_ntsc_adaptive",
+    "name": "NTSC Adaptive RF/Composite",
+    "category": "aa_ntsc",
+    "presetPath": "ntsc/ntsc-adaptive.slangp",
+    "passes": 4,
+    "featured": false,
+    "format": "slangp"
+  },
+  {
+    "id": "ra_vhs",
+    "name": "VHS Retro Tape",
+    "category": "aa_ntsc",
+    "presetPath": "vhs/vhs.slangp",
+    "passes": 2,
+    "featured": false,
+    "format": "slangp"
+  }
+]

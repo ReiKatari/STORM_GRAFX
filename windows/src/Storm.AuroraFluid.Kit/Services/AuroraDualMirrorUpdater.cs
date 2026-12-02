@@ -188,7 +188,7 @@ public sealed record AuroraUpdateCheckResult(
 /// </summary>
 public sealed class AuroraDualMirrorUpdater
 {
-    public const string CurrentAppVersionString = "1.3.0";
+    public const string CurrentAppVersionString = "1.4.0";
     public const string DefaultGitHubOwner = "ReiKatari";
     public const string DefaultGitHubRepo = "STORM_GRAFX";
 

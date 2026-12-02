@@ -5,12 +5,12 @@
 <h1 align="center">STORM GRAFX</h1>
 
 <p align="center">
-  <strong>Флагманский кроссплатформенный эмулятор консолей и компьютеров NEC (11 систем + единое ядро STORM CORE + STORM COMPILER + Vulkan 1.1 / librashader + 24 аутентичных 3D-скина + интерактивная клавиатура/мышь/смена дисков NEC + ARM Mali PanVK Driver Hub + интерфейс STORM Watermelon / AuroraFluid)</strong><br />
+  <strong>Флагманский кроссплатформенный эмулятор консолей и компьютеров NEC (11 систем + единое ядро STORM CORE + STORM COMPILER + Vulkan 1.1 / GLES3 / librashader / SkSL + 32 арт-рамки и 24 3D-скина + 34 шейдера RetroArch + интерактивная клавиатура/мышь/смена дисков NEC + ARM Mali PanVK Driver Hub + интерфейс STORM Watermelon / AuroraFluid)</strong><br />
   Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
 </p>
 
 <p align="center">
-  <strong>Версия 1.3.0</strong> -
+  <strong>Версия 1.4.0</strong> -
   <a href="https://github.com/ReiKatari/STORM_GRAFX">GitHub Repository</a> -
   <a href="https://github.com/ReiKatari/STORM_GRAFX/releases/latest">Последний релиз (Latest Release)</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GRAFX">Страница на STORM GAMES WORLD</a> -
@@ -24,7 +24,7 @@
 
 **STORM GRAFX** - это 100% бесплатный эмулятор с открытым исходным кодом (MPL-2.0, без рекламы, без платных подписок и без телеметрии) для полной линейки консолей и компьютеров **NEC** на **Android 8.0+ (API 26+)** и **Windows 10/11 (x64)**.
 
-Проект выполнен в фирменной дизайн-системе экосистемы **STORM** (**Watermelon** на Android и **AuroraFluid** на Windows), открывается в истинно полноэкранном режиме, полностью локализован на **11 языков** (`ru`, `en`, `de`, `es`, `fr`, `it`, `pt`, `ja`, `zh`, `ko`, `hi`) и объединяет **единое ядро STORM CORE для всех 11 систем NEC**, **STORM COMPILER**, **Vulkan 1.1 / OpenGL ES 3.2 / SkiaSharp SkSL**, **шейдеры RetroArch (`.slangp` через `librashader`)**, **24 процедурных 3D-скина NEC**, **RetroAchievements (`rcheevos`)** и **единый 11-платформенный каталог STORM GAMES WORLD**.
+Проект выполнен в фирменной дизайн-системе экосистемы **STORM** (**Watermelon** на Android и **AuroraFluid** на Windows), открывается в истинно полноэкранном режиме, полностью локализован на **11 языков** (`ru`, `en`, `de`, `es`, `fr`, `it`, `pt`, `ja`, `zh`, `ko`, `hi`) и объединяет **единое ядро STORM CORE для всех 11 систем NEC**, **STORM COMPILER**, **Vulkan 1.1 / OpenGL ES 3.2 / SkiaSharp SkSL**, **официальные шейдеры RetroArch (`dot.glsl` + 34 пресета, `.glsl`/`.glslp`/`.slang`/`.slangp` через `librashader` и SkSL)**, **32 художественные рамки NEC и 24 процедурных 3D-скина**, **RetroAchievements (`rcheevos`)** и **единый 11-платформенный каталог STORM GAMES WORLD**.
 
 ---
 
@@ -59,13 +59,13 @@
 - **Neko Project II kai (`storm_engine_np2`):** изолированный движок для `NEC PC-9801` и `NEC PC-9821` с поддержкой HLE BIOS, FDD/HDD, SASI/IDE, FPU, MMX/SSE и звуковых плат PC-9801-86 / Sound Blaster 16.
 - **STORM COMPILER (суперблочный JIT и FastDispatch):** режимы `Interpreter`, `Balanced`, `Turbo` и `Max`, хеш-таблица `FastDispatch`, нативный x86-64 и ARM64 V810 SuperBlock JIT для `PC-FX`, O(1) negative-cache и прямой SuperBlock chaining, пропуск циклов ожидания (`IdleSkip`), инвалидация при самомодифицирующемся коде (`SMC`) и телеметрия кэша в реальном времени.
 - **Графика, звук и функции удобства:**
-  - **Vulkan 1.1 + OpenGL ES 3.2 + RetroArch `librashader`** на Android и **SkiaSharp SkSL** на Windows (`CRT Scanlines`, `LCD Grid`, `RGB Subpixel`, `Sharp Bilinear`, `xBRZ`, **AMD FidelityFX FSR 1** и **FSR 3**).
+  - **Vulkan 1.1 + OpenGL ES 3.2 + RetroArch `librashader`** на Android и **SkiaSharp SkSL** на Windows (`dot.glsl`, 34 готовых пресета `.glsl`/`.glslp`/`.slang`/`.slangp`, многопроходный редактор цепочки шейдеров, `CRT Scanlines`, `LCD Grid`, `RGB Subpixel`, `Sharp Bilinear`, `xBRZ`, **AMD FidelityFX FSR 1** и **FSR 3**, а также точное выравнивание GLES3-вьюпорта под вырезы рамок).
   - **Цветокоррекция NEC:** профили `PCE RGB`, `TG-16 Composite`, `TurboExpress LCD`, `PC-98 CRT`, `PC-6001 Green` и `Modern Boost`.
   - **Аудио DSP и низкая задержка:** динамический контроль частоты (**Dynamic Rate Control, DRC**), Эрмитова интерполяция, 3-режимный фильтр верхних частот (`Off` / `Accurate` / `Remove DC`) и **Google Oboe** (Android) / **WinMM** (Windows).
   - **Перемотка, патчи и читы:** XOR дельта-сжатие перемотки назад (`Rewind`), быстрые слоты сохранений (`.st0`..`.st9`), мягкое патчирование на лету (**IPS, IPS32, UPS, BPS**), движок чит-кодов и живой сканер памяти **RAM Cheat Finder**.
 
-### 2. 24 3D-скина NEC, эргономичные оверлеи, правый стик, клавиатура, мышь и смена носителей
-- **24 фотореалистичных процедурных 3D-корпуса NEC + режим «Без корпуса»:** модели для `TurboGrafx-16`, `PC Engine`, `CoreGrafx I/II`, `TurboDuo`, `PC Engine Duo-RX`, `SuperGrafx`, `TurboExpress`, `PC Engine GT`, `PC-FX` (White / Dark Edition), `PC-6001` / `mkII`, `PC-6601SR`, `PC-8001` / `mkII`, `PC-8801` (`mkIISR` / `MA2`), `PC-9801` (`VM` / Amber CRT / Green CRT), `PC-9821Ra`, а также `Trinitron CRT` и `STORM Aurora`.
+### 2. 32 арт-рамки NEC, 24 3D-скина, эргономичные оверлеи, правый стик, клавиатура, мышь и смена носителей
+- **32 художественные рамки NEC + импорт PNG/CFG и 24 3D-корпуса + режим «Без корпуса»:** тематические рамки (`Side Art`, `Hardware Studio`, `JP Edition`, `CRT Monitor`) для всех 11 систем с автоподгонкой под портрет и альбом, импортом `.png`/`.webp`/`.cfg`, а также модели 3D-корпусов для `TurboGrafx-16`, `PC Engine`, `CoreGrafx I/II`, `TurboDuo`, `PC Engine Duo-RX`, `SuperGrafx`, `TurboExpress`, `PC Engine GT`, `PC-FX` (White / Dark Edition), `PC-6001` / `mkII`, `PC-6601SR`, `PC-8001` / `mkII`, `PC-8801` (`mkIISR` / `MA2`), `PC-9801` (`VM` / Amber CRT / Green CRT), `PC-9821Ra`, `Trinitron CRT` и `STORM Aurora`.
 - **Независимые профили по системам, оверлей и редактор с Undo/Redo:** увеличенный эргономичный оверлей с быстрыми действиями (`Клавиатура`, `Диск / Носитель`, `6 кнопок`, `Мышь`, `Правый стик`, `Скриншот`), редактор раскладки с историей отмены до 40 шагов, карусель 10 быстрых слотов с превью, кастомизатор меню паузы 1:1 с `STORM DS`, а также отдельные по платформам 3D-скин, затемнение корпуса, пресет экрана, стиль кнопок, 2-кнопочный / 6-кнопочный оверлей (`Avenue Pad 6` / `FX-PAD`), турбо-переключатели `I`/`II` и шейдер RetroArch.
 - **Правый аналоговый стик, интерактивная клавиатура, мышь и горячая смена дисков:** сквозной правый стик с режимами (`Авто`, `Мышь NEC`, `Кнопки действий`, `Дубль D-Pad`, `Горячие клавиши`, `Выключен`), встроенная экранная и сквозная физическая клавиатура NEC (`STORM_NEC_KEY_*`) для компьютеров `PC-6001..PC-9821`, проброс мыши для `PC-FX` и `PC-98xx` и мгновенная смена CD/дискет/кассет прямо во время игры.
 
@@ -83,7 +83,7 @@
 
 | Артефакт | Платформа | Назначение |
 | --- | --- | --- |
-| **Android APK** | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Подписанная универсальная сборка с единым ядром STORM CORE, `Google Oboe`, `librashader`, 24 3D-скинами, хабом драйверов Vulkan / PanVK и каталогом STORM GAMES WORLD |
+| **Android APK** | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Подписанная универсальная сборка с единым ядром STORM CORE, `Google Oboe`, `librashader`, 32 арт-рамками и 24 3D-скинами, хабом драйверов Vulkan / PanVK и каталогом STORM GAMES WORLD |
 | **Windows Portable ZIP** | Windows 10/11 (x64) | Автономный `STORM GRAFX.exe` + нативные библиотеки (`storm_grafx_core.dll`, `storm_engine_pce.dll`, `storm_engine_pcfx.dll`, `storm_engine_q88.dll`, `storm_engine_np2.dll`), режим портативного хранения через `portable.txt` |
 | **Windows Setup EXE** | Windows 10/11 (x64) | Фирменный установщик `STORM INSTALLER` (11 языков, темы AuroraFluid, режимы Standard / Portable, установка в `Program Files` и регистрация в Windows) |
 

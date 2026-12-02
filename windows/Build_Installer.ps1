@@ -11,7 +11,7 @@ $installerProj = Join-Path $installerProjDir "StormGrafx.Installer.csproj"
 $publishDir = Join-Path $scriptDir "src\StormGrafx.Desktop\publish\win-x64"
 $nativeBuildDir = Join-Path $repoRoot "core\build_win"
 
-$appVersion = "1.3.0"
+$appVersion = "1.4.0"
 try {
     [xml]$appProjXml = Get-Content $desktopProj
     $verFromProj = ($appProjXml.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)

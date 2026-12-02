@@ -11,6 +11,7 @@
 #include <chrono>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 
 #define LIBRA_RUNTIME_OPENGL 1
 #define LIBRA_RUNTIME_VULKAN 1
@@ -83,10 +84,12 @@ struct LibraLoader {
 
     PFN_libra_gl_filter_chain_create gl_create = nullptr;
     PFN_libra_gl_filter_chain_frame gl_frame = nullptr;
+    PFN_libra_gl_filter_chain_set_param gl_set_param = nullptr;
     PFN_libra_gl_filter_chain_free gl_free = nullptr;
 
     PFN_libra_vk_filter_chain_create vk_create = nullptr;
     PFN_libra_vk_filter_chain_frame vk_frame = nullptr;
+    PFN_libra_vk_filter_chain_set_param vk_set_param = nullptr;
     PFN_libra_vk_filter_chain_free vk_free = nullptr;
 
     bool ensure_loaded() {
@@ -112,9 +115,11 @@ struct LibraLoader {
         load(preset_free, "libra_preset_free");
         load(gl_create, "libra_gl_filter_chain_create");
         load(gl_frame, "libra_gl_filter_chain_frame");
+        load(gl_set_param, "libra_gl_filter_chain_set_param");
         load(gl_free, "libra_gl_filter_chain_free");
         load(vk_create, "libra_vk_filter_chain_create");
         load(vk_frame, "libra_vk_filter_chain_frame");
+        load(vk_set_param, "libra_vk_filter_chain_set_param");
         load(vk_free, "libra_vk_filter_chain_free");
         LOGI("liblibrashader.so loaded successfully (gl=%d, vk=%d)", gl_create ? 1 : 0, vk_create ? 1 : 0);
         return preset_ctx_create && preset_create_with_options && preset_free;
@@ -159,6 +164,28 @@ public:
         }
     }
 
+    void set_param(const std::string& name, float value) {
+        if (name.empty()) return;
+        std::lock_guard<std::mutex> lock(mu_);
+        param_overrides_[name] = value;
+        auto& api = loader();
+        if (!api.ensure_loaded()) return;
+        apply_single_param_locked(api, gl_chain_, api.gl_set_param, "gl.set_param", name, value);
+        apply_single_param_locked(api, vk_chain_, api.vk_set_param, "vk.set_param", name, value);
+    }
+
+    void clear_params() {
+        std::lock_guard<std::mutex> lock(mu_);
+        param_overrides_.clear();
+    }
+
+    void force_reload() {
+        std::lock_guard<std::mutex> lock(mu_);
+        failed_preset_.clear();
+        force_reload_gl_ = true;
+        force_reload_vk_ = true;
+    }
+
     std::string get_preset() {
         std::lock_guard<std::mutex> lock(mu_);
         return desired_preset_;
@@ -179,6 +206,7 @@ public:
         std::lock_guard<std::mutex> lock(mu_);
         if (desired_preset_.empty() || src_tex == 0 || src_w == 0 || src_h == 0 || vp_w == 0 || vp_h == 0) {
             if (gl_chain_) reset_gl_locked();
+            if (desired_preset_.empty()) force_reload_gl_ = false;
             return false;
         }
         if (failed_preset_ == desired_preset_) return false;
@@ -186,7 +214,10 @@ public:
         auto& api = loader();
         if (!api.ensure_loaded() || !api.gl_create || !api.gl_frame) return false;
 
-        if (gl_chain_ && gl_active_preset_ != desired_preset_) {
+        if (force_reload_gl_) {
+            force_reload_gl_ = false;
+            if (gl_chain_) reset_gl_locked();
+        } else if (gl_chain_ && gl_active_preset_ != desired_preset_) {
             reset_gl_locked();
         }
 
@@ -231,6 +262,7 @@ public:
             }
             gl_active_preset_ = desired_preset_;
             gl_frame_count_ = 0;
+            apply_params_to_chain_locked(api, gl_chain_, api.gl_set_param, "gl.set_param");
             last_status_ = "OpenGL ES 3.2: " + desired_preset_;
         }
 
@@ -292,6 +324,7 @@ public:
         std::lock_guard<std::mutex> lock(mu_);
         if (desired_preset_.empty() || !device || !src_img || !dst_img || src_w == 0 || src_h == 0 || dst_w == 0 || dst_h == 0) {
             if (vk_chain_) reset_vk_locked();
+            if (desired_preset_.empty()) force_reload_vk_ = false;
             return false;
         }
         if (failed_preset_ == desired_preset_) return false;
@@ -299,7 +332,10 @@ public:
         auto& api = loader();
         if (!api.ensure_loaded() || !api.vk_create || !api.vk_frame) return false;
 
-        if (vk_chain_ && (vk_active_preset_ != desired_preset_ || vk_device_ != device)) {
+        if (force_reload_vk_) {
+            force_reload_vk_ = false;
+            if (vk_chain_) reset_vk_locked();
+        } else if (vk_chain_ && (vk_active_preset_ != desired_preset_ || vk_device_ != device)) {
             reset_vk_locked();
         }
 
@@ -350,6 +386,7 @@ public:
             vk_active_preset_ = desired_preset_;
             vk_device_ = device;
             vk_frame_count_ = 0;
+            apply_params_to_chain_locked(api, vk_chain_, api.vk_set_param, "vk.set_param");
             last_status_ = "Vulkan: " + desired_preset_;
         }
 
@@ -378,6 +415,23 @@ public:
     }
 
 private:
+    template <typename Chain, typename SetParamFn>
+    void apply_single_param_locked(LibraLoader& api, Chain& chain, SetParamFn fn, const char* tag,
+                                   const std::string& name, float value) {
+        if (!chain || !fn) return;
+        if (libra_error_t err = fn(&chain, name.c_str(), value)) {
+            api.consume_error(tag, err);
+        }
+    }
+
+    template <typename Chain, typename SetParamFn>
+    void apply_params_to_chain_locked(LibraLoader& api, Chain& chain, SetParamFn fn, const char* tag) {
+        if (!chain || !fn) return;
+        for (const auto& kv : param_overrides_) {
+            apply_single_param_locked(api, chain, fn, tag, kv.first, kv.second);
+        }
+    }
+
     void reset_gl_locked() {
         auto& api = loader();
         if (gl_chain_ && api.gl_free) {
@@ -389,6 +443,7 @@ private:
         gl_out_w_ = gl_out_h_ = 0;
         gl_active_preset_.clear();
         gl_frame_count_ = 0;
+        force_reload_gl_ = false;
     }
 
     void reset_vk_locked() {
@@ -400,12 +455,16 @@ private:
         vk_device_ = VK_NULL_HANDLE;
         vk_active_preset_.clear();
         vk_frame_count_ = 0;
+        force_reload_vk_ = false;
     }
 
     std::mutex mu_;
     std::string desired_preset_;
     std::string failed_preset_;
     std::string last_status_ = "Ожидание пресета";
+    std::unordered_map<std::string, float> param_overrides_;
+    bool force_reload_gl_ = false;
+    bool force_reload_vk_ = false;
 
     libra_gl_filter_chain_t gl_chain_ = nullptr;
     std::string gl_active_preset_;
@@ -429,6 +488,9 @@ bool librashader_is_available() { return g_libra.is_available(); }
 bool librashader_has_preset() { return g_libra.is_available() && !g_libra.get_preset().empty(); }
 std::string librashader_status() { return g_libra.status(); }
 void librashader_set_preset(const std::string& path) { g_libra.set_preset(path); }
+void librashader_set_param(const std::string& name, float value) { g_libra.set_param(name, value); }
+void librashader_clear_params() { g_libra.clear_params(); }
+void librashader_force_reload() { g_libra.force_reload(); }
 void librashader_reset_gl() { g_libra.reset_gl(); }
 void librashader_reset_vk() { g_libra.reset_vk(); }
 

@@ -1297,4 +1297,16 @@
     <string name="ctrl_enable_3d_shell_sub">Mostrar un marco 3D de la consola alrededor del juego (desactivado por defecto)</string>
     <string name="skin_disabled_summary">Desactivada (pantalla completa)</string>
     <string name="layout_dock_toolbar">Barra</string>
+    <string name="shader_chain_editor_title">Editor de cadena de shaders</string>
+    <string name="shader_chain_editor_sub">Combina pasadas, ajusta parámetros y carga .slangp / .glslp</string>
+    <string name="skin_tab_artistic_bezels">Marcos artísticos</string>
+    <string name="skin_tab_3d_shells">Carcasas 3D</string>
+    <string name="skin_import_bezel">Importar marco (PNG / CFG)</string>
+    <string name="skin_bezel_imported_fmt">Marco importado: %s</string>
+    <string name="skin_bezel_import_fail">No se pudo importar la imagen o el archivo CFG del marco</string>
+    <string name="skin_bezel_style_hardware_studio">Estudio de hardware</string>
+    <string name="skin_bezel_style_jp_edition">Edición JP</string>
+    <string name="skin_bezel_style_crt_monitor">Monitor CRT</string>
+    <string name="skin_bezel_style_custom">Personalizado</string>
+    <string name="skin_bezel_style_side_art">Arte lateral</string>
 </resources>

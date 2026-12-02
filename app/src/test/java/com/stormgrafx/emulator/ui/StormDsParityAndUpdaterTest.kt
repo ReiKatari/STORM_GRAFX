@@ -1,6 +1,8 @@
 package com.stormgrafx.emulator.ui
 
 import com.stormgrafx.emulator.data.GrafxPrefs
+import com.stormgrafx.emulator.data.ImageBezelDef
+import com.stormgrafx.emulator.data.RetroArchShaderConverter
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.RightStickMode
 import com.stormgrafx.emulator.sgw.SgwApiClient
@@ -12,6 +14,10 @@ import com.stormgrafx.emulator.ui.emulator.skin.GrafxSkinId
 import com.stormgrafx.emulator.ui.sgw.SgwStoreTab
 import com.stormgrafx.emulator.update.UpdateDownloadSource
 import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -122,10 +128,12 @@ class StormDsParityAndUpdaterTest {
         forbiddenDashes.forEach { ch ->
             assertFalse("RELEASE_NOTES.md contains forbidden dash", notes.indexOf(ch) >= 0)
         }
+        assertFalse("RELEASE_NOTES.md must not prefix version with v1.4.0", notes.contains("v1.4.0", ignoreCase = true))
         assertFalse("RELEASE_NOTES.md must not prefix version with v1.3.0", notes.contains("v1.3.0", ignoreCase = true))
         assertFalse("RELEASE_NOTES.md must not prefix version with v1.2.0", notes.contains("v1.2.0", ignoreCase = true))
         assertFalse("RELEASE_NOTES.md must not prefix version with v1.1.0", notes.contains("v1.1.0", ignoreCase = true))
-        assertTrue("RELEASE_NOTES.md must document 1.3.0", notes.contains("1.3.0"))
+        assertTrue("RELEASE_NOTES.md must document 1.4.0", notes.contains("1.4.0"))
+        assertEquals("Expected 1309 string keys", 1309, baseKeys?.size)
     }
 
     @Test
@@ -182,6 +190,63 @@ class StormDsParityAndUpdaterTest {
             assertEquals(GrafxSkinId.NONE, GrafxSkinId.fromKey("", sys))
             assertEquals(GrafxSkinId.NONE, GrafxSkinId.fromKey("none", sys))
             assertEquals(GrafxSkinId.NONE, GrafxSkinId.fromKey(null, sys))
+        }
+    }
+
+    @Test
+    fun bezelsCatalogCoversAllNecSystemsWithValidCutoutsAndExistingAssets() {
+        val root = findRepoRoot()
+        val assetsDir = File(root, "app/src/main/assets")
+        val catalogFile = File(assetsDir, "bezels/bezels_catalog.json")
+        assertTrue("bezels_catalog.json must exist", catalogFile.isFile)
+        val json = Json { ignoreUnknownKeys = true }
+        val bezels = json.decodeFromString<List<ImageBezelDef>>(catalogFile.readText())
+        assertTrue("Expected at least 32 bezels in catalog, got ${bezels.size}", bezels.size >= 32)
+        val catalogSystems = bezels.map { it.system.uppercase() }.toSet()
+        ConsoleSystem.entries.forEach { sys ->
+            assertTrue("bezels_catalog.json missing NEC system ${sys.name}", sys.name in catalogSystems)
+        }
+        bezels.forEach { bezel ->
+            assertTrue("Bezel ${bezel.id} cutLeft (${bezel.cutLeft}) must be < cutRight (${bezel.cutRight})", bezel.cutLeft < bezel.cutRight)
+            assertTrue("Bezel ${bezel.id} cutTop (${bezel.cutTop}) must be < cutBottom (${bezel.cutBottom})", bezel.cutTop < bezel.cutBottom)
+            val ext = File(bezel.assetFile).extension.lowercase()
+            assertTrue("Bezel ${bezel.id} asset must be webp/png, got ${bezel.assetFile}", ext in setOf("webp", "png"))
+            assertTrue("Bezel ${bezel.id} asset missing: ${bezel.assetFile}", File(assetsDir, bezel.assetFile).isFile)
+        }
+    }
+
+    @Test
+    fun shadersCatalogIncludesDotGlslAndTranspilerExtractsParameters() {
+        val root = findRepoRoot()
+        val shadersDir = File(root, "app/src/main/assets/shaders")
+        val catalogFile = File(shadersDir, "shaders_catalog.json")
+        assertTrue("shaders_catalog.json must exist", catalogFile.isFile)
+        val entries = Json.parseToJsonElement(catalogFile.readText()).jsonArray
+        val dotEntry = entries.firstOrNull { el ->
+            val presetPath = el.jsonObject["presetPath"]?.jsonPrimitive?.content ?: ""
+            presetPath.endsWith("dot.glsl", ignoreCase = true)
+        }
+        assertNotNull("shaders_catalog.json must include dot.glsl", dotEntry)
+        val dotPath = dotEntry!!.jsonObject["presetPath"]!!.jsonPrimitive.content
+        val dotFile = File(shadersDir, dotPath)
+        assertTrue("dot.glsl asset must exist at $dotPath", dotFile.isFile)
+
+        val slang = RetroArchShaderConverter.transpileGlslToSlang(dotFile.readText(), dotFile.name)
+        assertTrue("Transpiled Slang must start with #version 450", slang.startsWith("#version 450"))
+        listOf("gamma", "shine", "blend", "soft").forEach { paramName ->
+            assertTrue(
+                "Transpiled dot.glsl Slang missing #pragma parameter $paramName",
+                slang.contains("#pragma parameter $paramName "),
+            )
+        }
+    }
+
+    @Test
+    fun librashaderJniLibrariesExistForAllTargetAbis() {
+        val root = findRepoRoot()
+        listOf("arm64-v8a", "armeabi-v7a", "x86_64").forEach { abi ->
+            val soFile = File(root, "app/src/main/jniLibs/$abi/liblibrashader.so")
+            assertTrue("Missing liblibrashader.so for ABI $abi", soFile.isFile && soFile.length() > 0L)
         }
     }
 }

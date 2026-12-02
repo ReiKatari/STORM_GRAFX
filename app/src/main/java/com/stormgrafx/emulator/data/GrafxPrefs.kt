@@ -40,6 +40,7 @@ object GrafxPrefs {
     val raHardcoreState = mutableStateOf(false)
     val installedVulkanDriversState = mutableStateOf<List<InstalledVulkanDriver>>(emptyList())
     val coverCacheGenState = mutableStateOf(0)
+    val shaderParamsState = mutableStateOf<Map<String, Float>>(emptyMap())
     private var romFoldersDirty: Boolean = false
 
     fun consumeRomFoldersDirty(): Boolean {
@@ -194,13 +195,24 @@ object GrafxPrefs {
         for (sys in ConsoleSystem.entries) {
             val loadedProfile = loadOverlayProfile(sys)
             overlayStates[sys]?.value = loadedProfile
-            skinStates[sys]?.value = prefs.getString("skin_${sys.name}", defaultSkinFor(sys))
+            val persistedSkin = prefs.getString("skin_${sys.name}", defaultSkinFor(sys))
                 ?.takeIf { it.isNotBlank() } ?: defaultSkinFor(sys)
+            val resolvedSkin = if (persistedSkin.equals(GrafxSkinId.NONE.key, ignoreCase = true) &&
+                loadedProfile.enable3dShell &&
+                loadedProfile.skinId.isNotBlank() &&
+                !loadedProfile.skinId.equals(GrafxSkinId.NONE.key, ignoreCase = true)
+            ) {
+                loadedProfile.skinId
+            } else {
+                persistedSkin
+            }
+            skinStates[sys]?.value = resolvedSkin
             skinDimmingStates[sys]?.intValue = prefs.getInt("skin_dim_${sys.name}", 100).coerceIn(30, 100)
         }
         romFoldersState.value = loadRomFolders()
         raHardcoreState.value = prefs.getBoolean("ra_hardcore", false)
         installedVulkanDriversState.value = loadInstalledVulkanDrivers()
+        shaderParamsState.value = loadShaderParams()
     }
 
     private fun detectDeviceCapabilities(context: Context) {
@@ -273,6 +285,13 @@ object GrafxPrefs {
 
     fun getSkinKey(system: ConsoleSystem): String =
         skinStates[system]?.value ?: defaultSkinFor(system)
+
+    fun getSkinDisplayLabel(context: Context, system: ConsoleSystem, key: String = getSkinKey(system)): String {
+        if (BezelRepository.isImageBezelKey(key)) {
+            return BezelRepository.findByKey(key, context)?.title ?: key.substringAfter(':')
+        }
+        return GrafxSkinId.fromKey(key, system).localizedLabel(context)
+    }
 
     fun setSkinKey(system: ConsoleSystem, key: String) {
         val isNone = key.isBlank() || key.equals(GrafxSkinId.NONE.key, ignoreCase = true)
@@ -700,6 +719,42 @@ object GrafxPrefs {
         updateOverlayProfile(system) { profile }
     }
 
+    private fun loadShaderParams(): Map<String, Float> {
+        if (!::prefs.isInitialized) return emptyMap()
+        val raw = prefs.getString("retroarch_shader_params_v1", null) ?: return emptyMap()
+        return runCatching { json.decodeFromString<Map<String, Float>>(raw) }.getOrDefault(emptyMap())
+    }
+
+    fun getShaderParams(): Map<String, Float> = shaderParamsState.value
+
+    fun setShaderParam(key: String, value: Float) {
+        val trimmed = key.trim()
+        if (trimmed.isEmpty() || !value.isFinite()) return
+        val next = shaderParamsState.value.toMutableMap()
+        next[trimmed] = value
+        shaderParamsState.value = next
+        if (::prefs.isInitialized) {
+            prefs.edit().putString("retroarch_shader_params_v1", json.encodeToString(next)).apply()
+        }
+    }
+
+    fun clearShaderParams() {
+        shaderParamsState.value = emptyMap()
+        if (::prefs.isInitialized) {
+            prefs.edit().remove("retroarch_shader_params_v1").apply()
+        }
+    }
+
+    fun getShaderChainConfigJson(): String {
+        if (!::prefs.isInitialized) return ""
+        return prefs.getString("retroarch_shader_chain_json", "") ?: ""
+    }
+
+    fun setShaderChainConfigJson(rawJson: String) {
+        if (!::prefs.isInitialized) return
+        prefs.edit().putString("retroarch_shader_chain_json", rawJson).apply()
+    }
+
     fun resetAllSettings() {
         val defaultCfg = GrafxCoreConfig()
         prefs.edit().putString("core_config_json", json.encodeToString(defaultCfg)).apply()
@@ -710,7 +765,8 @@ object GrafxPrefs {
             updateOverlayProfile(sys) { defaultOverlayFor(sys) }
         }
         resetKeyMappings()
-        prefs.edit().remove("pause_menu_hidden_tiles").apply()
+        clearShaderParams()
+        prefs.edit().remove("pause_menu_hidden_tiles").remove("retroarch_shader_chain_json").apply()
     }
 
     fun exportAllPrefsJson(): String {

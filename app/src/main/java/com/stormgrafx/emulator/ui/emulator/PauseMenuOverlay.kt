@@ -1785,6 +1785,7 @@ private fun VideoSettingsDialog(
     var showColorModeChoice by remember { mutableStateOf(false) }
     var showDepth3dModeChoice by remember { mutableStateOf(false) }
     var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
+    var showShaderChainEditor by remember { mutableStateOf(false) }
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
@@ -1820,6 +1821,18 @@ private fun VideoSettingsDialog(
                     applyBalancedProfile()
                     onConfigApplied()
                 },
+            )
+
+            val activeShaderLabel = overlayProf.retroArchShaderPath
+                .takeIf { it.isNotBlank() }
+                ?.let { File(it).nameWithoutExtension }
+                ?: stringResource(R.string.off_label)
+            StormPreferenceCardRow(
+                title = stringResource(R.string.shader_chain_editor_title),
+                summary = stringResource(R.string.shader_chain_editor_sub),
+                valuePill = activeShaderLabel,
+                leadingIcon = Icons.Filled.Tune,
+                onClick = { showShaderChainEditor = true },
             )
 
             Text(stringResource(R.string.vid_scale), color = colors.text, fontFamily = Manrope, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
@@ -2120,6 +2133,20 @@ private fun VideoSettingsDialog(
                 onConfigApplied()
             },
             onDismiss = { showDepth3dStrengthChoice = false },
+        )
+    }
+
+    if (showShaderChainEditor) {
+        ShaderChainEditorDialog(
+            initialPresetPath = overlayProf.retroArchShaderPath,
+            onPresetApplied = { path ->
+                GrafxPrefs.updateOverlayProfile(system) { it.copy(retroArchShaderPath = path) }
+                if (nativeHandle != 0L) {
+                    runCatching { NativeCore.nativeSetRetroArchShader(path.ifBlank { null }) }
+                }
+                onConfigApplied()
+            },
+            onDismiss = { showShaderChainEditor = false },
         )
     }
 }
