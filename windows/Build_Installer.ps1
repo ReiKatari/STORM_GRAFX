@@ -10,34 +10,34 @@ $installerProjDir = Join-Path $scriptDir "installer"
 $installerProj = Join-Path $installerProjDir "StormGrafx.Installer.csproj"
 $publishDir = Join-Path $scriptDir "src\StormGrafx.Desktop\publish\win-x64"
 $nativeBuildDir = Join-Path $repoRoot "core\build_win"
-$releasesDir = Join-Path $repoRoot "releases"
 
-if (-not (Test-Path $releasesDir)) { New-Item -ItemType Directory -Path $releasesDir | Out-Null }
-
-$appVersion = "1.2.0"
+$appVersion = "1.3.0"
 try {
     [xml]$appProjXml = Get-Content $desktopProj
     $verFromProj = ($appProjXml.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)
     if ($verFromProj) { $appVersion = [string]$verFromProj }
 } catch { }
 
+$distDir = Join-Path (Join-Path $repoRoot "dist") $appVersion
+if (-not (Test-Path $distDir)) { New-Item -ItemType Directory -Path $distDir -Force | Out-Null }
+
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "   STORM GRAFX $appVersion - STORM INSTALLER PIPELINE" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 
 $setupExeName = "STORM_GRAFX_${appVersion}_Setup.exe"
-$setupExeReleases = Join-Path $releasesDir $setupExeName
-$portableZipReleases = Join-Path $releasesDir "STORM_GRAFX_${appVersion}_Windows.zip"
+$setupExeDist = Join-Path $distDir $setupExeName
+$portableZipDist = Join-Path $distDir "STORM_GRAFX_${appVersion}_Windows.zip"
 
 # Step 0: Close running instances
 Write-Host "[0/5] Closing running STORM GRAFX / StormInstaller instances..." -ForegroundColor Yellow
 Get-Process "STORM GRAFX", "StormGrafx", "StormInstaller" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 500
 
-# Step 1: Publish Windows Desktop App (Low-CPU -m:4)
+# Step 1: Publish Windows Desktop App (Low-CPU -m:2)
 Write-Host "[1/5] Publishing StormGrafx.Desktop (win-x64 self-contained)..." -ForegroundColor Yellow
 if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force -ErrorAction SilentlyContinue }
-dotnet publish $desktopProj -c Release -r win-x64 --self-contained true -o $publishDir -m:4 /nr:false
+dotnet publish $desktopProj -c Release -r win-x64 --self-contained true -o $publishDir -m:2 /nr:false
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish StormGrafx.Desktop failed (rc=$LASTEXITCODE)" }
 
 $desktopExe = Join-Path $publishDir "STORM GRAFX.exe"
@@ -144,15 +144,15 @@ foreach ($dllName in $nativeDlls) {
     Invoke-StormSign (Join-Path $publishDir $dllName)
 }
 
-# Step 3: Package Portable ZIP into releases/
+# Step 3: Package Portable ZIP into dist/<version>/
 Write-Host "[3/5] Packaging Portable ZIP..." -ForegroundColor Yellow
-if (Test-Path $portableZipReleases) { Remove-Item $portableZipReleases -Force }
+if (Test-Path $portableZipDist) { Remove-Item $portableZipDist -Force }
 $sevenZip = @("F:\STORM SWITCH BOX\tools\7z.exe", "C:\Program Files\7-Zip\7z.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($sevenZip) {
-    & $sevenZip a -tzip -mx=7 -mmt=2 $portableZipReleases "$publishDir\*"
+    & $sevenZip a -tzip -mx=7 -mmt=2 $portableZipDist "$publishDir\*"
     if ($LASTEXITCODE -ne 0) { throw "7z packaging failed (rc=$LASTEXITCODE)" }
 } else {
-    Compress-Archive -Path "$publishDir\*" -DestinationPath $portableZipReleases -Force
+    Compress-Archive -Path "$publishDir\*" -DestinationPath $portableZipDist -Force
 }
 
 # Step 4: Publish Single-File WinForms StormInstaller (840x580 UI, 11 languages)
@@ -161,23 +161,23 @@ if (Test-Path (Join-Path $installerProjDir "bin")) { Remove-Item (Join-Path $ins
 if (Test-Path (Join-Path $installerProjDir "obj")) { Remove-Item (Join-Path $installerProjDir "obj") -Recurse -Force -ErrorAction SilentlyContinue }
 
 $env:STORM_CERT_PATH = $cerInstaller
-$env:STORM_PAYLOAD_ZIP = $portableZipReleases
-dotnet publish $installerProj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -m:4 /nr:false
+$env:STORM_PAYLOAD_ZIP = $portableZipDist
+dotnet publish $installerProj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -m:2 /nr:false
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish StormGrafx.Installer failed (rc=$LASTEXITCODE)" }
 
 $publishedInstaller = Join-Path $installerProjDir "bin\Release\net10.0-windows\win-x64\publish\StormInstaller.exe"
 if (-not (Test-Path $publishedInstaller)) {
     throw "Error: StormInstaller.exe was not created at $publishedInstaller!"
 }
-Copy-Item $publishedInstaller $setupExeReleases -Force
+Copy-Item $publishedInstaller $setupExeDist -Force
 
 # Step 5: Sign Setup.exe & Verify + Clean temp CER
 Write-Host "[5/5] Signing Setup.exe & verifying Authenticode signature..." -ForegroundColor Yellow
-Invoke-StormSign $setupExeReleases
-Unblock-File $setupExeReleases -ErrorAction SilentlyContinue
+Invoke-StormSign $setupExeDist
+Unblock-File $setupExeDist -ErrorAction SilentlyContinue
 if (Test-Path $cerInstaller) { Remove-Item $cerInstaller -Force -ErrorAction SilentlyContinue }
 
-$sig = Get-AuthenticodeSignature $setupExeReleases
+$sig = Get-AuthenticodeSignature $setupExeDist
 Write-Host "  -> Signature Status: $($sig.Status) | Signer: $($sig.SignerCertificate.Subject)" -ForegroundColor Green
-Write-Host "  -> Installer (Releases): $setupExeReleases ($((Get-Item $setupExeReleases).Length) bytes)" -ForegroundColor Green
-Write-Host "  -> Portable ZIP:         $portableZipReleases ($((Get-Item $portableZipReleases).Length) bytes)" -ForegroundColor Green
+Write-Host "  -> Installer (Dist): $setupExeDist ($((Get-Item $setupExeDist).Length) bytes)" -ForegroundColor Green
+Write-Host "  -> Portable ZIP:     $portableZipDist ($((Get-Item $portableZipDist).Length) bytes)" -ForegroundColor Green

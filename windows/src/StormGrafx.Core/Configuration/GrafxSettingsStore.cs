@@ -75,11 +75,21 @@ public enum GrafxScaleMode
     StretchFill = 2,
 }
 
+public enum RightStickMode
+{
+    Auto = 0,
+    NecMouse = 1,
+    FaceButtons = 2,
+    DpadMirror = 3,
+    Hotkeys = 4,
+    Off = 5,
+}
+
 public sealed class ScreenRectSettings
 {
     public bool UseCustom { get; set; } = false;
     // 0 = Inside 3D Skin, 1 = Max Aspect Fit, 2 = Fullscreen 100% Stretch, 3 = Integer Pixel-Perfect, 4 = Free Custom
-    public int ScreenPreset { get; set; } = 0;
+    public int ScreenPreset { get; set; } = 1;
     public bool HideSkinInFullscreen { get; set; } = true;
     public float CenterX { get; set; } = 0.50f;
     public float CenterY { get; set; } = 0.48f;
@@ -102,6 +112,7 @@ public sealed class SystemOverlayProfile
     public bool ShowKeyboardToggle { get; set; } = false;
     public bool SeparateFaceButtons { get; set; } = false;
     public int ButtonSpacingPercent { get; set; } = 135;
+    public bool ShowQuickActionsBar { get; set; } = true;
     public ScreenRectSettings ScreenRect { get; set; } = new();
 }
 
@@ -197,6 +208,8 @@ public sealed class GrafxAppSettings
     public bool AudioMuted { get; set; } = false;
 
     // Per-System 3D NEC Console Skins & Overlays (all 11 NEC systems)
+    public bool Enable3dConsoleShell { get; set; } = false;
+    public int ShellSettingsVersion { get; set; } = 2;
     public Dictionary<string, NecConsoleSkin> SystemSkins { get; set; } = CreateDefaultSkins();
     public Dictionary<string, int> SystemSkinDimming { get; set; } = CreateDefaultSkinDimming();
     public Dictionary<string, SystemOverlayProfile> SystemOverlays { get; set; } = CreateDefaultOverlays();
@@ -206,6 +219,10 @@ public sealed class GrafxAppSettings
     public bool RumbleToXInput { get; set; } = true;
     public bool NecKeyboardPassThrough { get; set; } = true;
     public bool MouseCaptureEnabled { get; set; } = true;
+    public RightStickMode RightStickMode { get; set; } = RightStickMode.Auto;
+    public int RightStickDeadzonePercent { get; set; } = 20;
+    public float RightStickSensitivity { get; set; } = 1.2f;
+    public bool ShowQuickActionsBar { get; set; } = true;
 
     // Window & Tray Behavior
     public bool MinimizeToTrayOnClose { get; set; } = true;
@@ -257,7 +274,7 @@ public sealed class GrafxAppSettings
     public List<string> FavoriteRoms { get; set; } = [];
     public List<string> RecentRoms { get; set; } = [];
 
-    public static NecConsoleSkin GetDefaultSkinForPlatform(StormPlatform platform) => platform switch
+    public static NecConsoleSkin GetRecommendedSkinForPlatform(StormPlatform platform) => platform switch
     {
         StormPlatform.Tg16 => NecConsoleSkin.Tg16Charcoal,
         StormPlatform.TgCd => NecConsoleSkin.TurboDuoPro,
@@ -272,6 +289,50 @@ public sealed class GrafxAppSettings
         StormPlatform.Pc9821 => NecConsoleSkin.Pc9821Ra,
         _ => NecConsoleSkin.Tg16Charcoal,
     };
+
+    public static NecConsoleSkin GetDefaultSkinForPlatform(StormPlatform platform)
+    {
+        _ = platform;
+        return NecConsoleSkin.None;
+    }
+
+    public NecConsoleSkin GetEffectiveSkinForPlatform(StormPlatform platform) =>
+        Enable3dConsoleShell ? GetSkinForPlatform(platform) : NecConsoleSkin.None;
+
+    public void Set3dConsoleShellEnabled(bool enabled, StormPlatform? activePlatform = null)
+    {
+        Enable3dConsoleShell = enabled;
+        SystemSkins ??= CreateDefaultSkins();
+        if (enabled)
+        {
+            foreach (var p in AllNecPlatforms)
+            {
+                if (GetSkinForPlatform(p) == NecConsoleSkin.None)
+                {
+                    SystemSkins[p.ToString()] = GetRecommendedSkinForPlatform(p);
+                }
+            }
+            if (activePlatform.HasValue)
+            {
+                var rect = GetOverlayProfileForPlatform(activePlatform.Value).ScreenRect;
+                if (!rect.UseCustom && rect.ScreenPreset == 1)
+                {
+                    rect.ScreenPreset = 0;
+                }
+            }
+        }
+        else
+        {
+            foreach (var p in AllNecPlatforms)
+            {
+                var rect = GetOverlayProfileForPlatform(p).ScreenRect;
+                if (!rect.UseCustom && rect.ScreenPreset == 0)
+                {
+                    rect.ScreenPreset = 1;
+                }
+            }
+        }
+    }
 
     public static IReadOnlyList<NecConsoleSkin> GetSkinsForPlatform(StormPlatform platform)
     {
@@ -307,6 +368,14 @@ public sealed class GrafxAppSettings
     {
         SystemSkins ??= CreateDefaultSkins();
         SystemSkins[platform.ToString()] = skin;
+        if (skin != NecConsoleSkin.None)
+        {
+            Enable3dConsoleShell = true;
+        }
+        else if (AllNecPlatforms.All(p => GetSkinForPlatform(p) == NecConsoleSkin.None))
+        {
+            Enable3dConsoleShell = false;
+        }
     }
 
     public int GetSkinDimmingForPlatform(StormPlatform platform)
@@ -583,8 +652,18 @@ public static class GrafxSettingsStore
                 var loaded = JsonSerializer.Deserialize(json, GrafxJsonContext.Default.GrafxAppSettings);
                 if (loaded != null)
                 {
+                    bool needsShellMigration = !json.Contains("\"ShellSettingsVersion\"", StringComparison.Ordinal) || loaded.ShellSettingsVersion < 2;
+                    if (needsShellMigration && loaded.ShellSettingsVersion >= 2)
+                    {
+                        loaded.ShellSettingsVersion = 1;
+                    }
                     Normalize(loaded);
+                    bool needsBadgeMigration = loaded.UiBadgeDefaultsVersion < 1;
                     MigrateBadgeDefaultsIfNeeded(loaded);
+                    if (needsShellMigration && !needsBadgeMigration)
+                    {
+                        Save(loaded);
+                    }
                     return loaded;
                 }
             }
@@ -670,6 +749,22 @@ public static class GrafxSettingsStore
                 ov.ScreenRect ??= new ScreenRectSettings();
         }
 
+        if (s.ShellSettingsVersion < 2)
+        {
+            s.ShellSettingsVersion = 2;
+            s.Enable3dConsoleShell = false;
+            foreach (var p in GrafxAppSettings.AllNecPlatforms)
+            {
+                string key = p.ToString();
+                s.SystemSkins[key] = NecConsoleSkin.None;
+                var rect = s.GetOverlayProfileForPlatform(p).ScreenRect;
+                if (rect.ScreenPreset == 0)
+                {
+                    rect.ScreenPreset = 1;
+                }
+            }
+        }
+
         s.GraphicsBackend = Math.Clamp(s.GraphicsBackend, 0, 1);
         s.ResolutionScale = Math.Clamp(s.ResolutionScale, 1, 16);
         s.FsrSharpness = Math.Clamp(s.FsrSharpness, 0, 100);
@@ -678,6 +773,14 @@ public static class GrafxSettingsStore
         s.Depth3dStrength = s.Depth3dStrength <= 37 ? 25 : s.Depth3dStrength <= 62 ? 50 : s.Depth3dStrength <= 87 ? 75 : 100;
         s.CpuOverclockPct = Math.Clamp(s.CpuOverclockPct, 50, 400);
         s.FrameSkip = Math.Clamp(s.FrameSkip, 0, 4);
+        if (!Enum.IsDefined(typeof(RightStickMode), s.RightStickMode))
+        {
+            s.RightStickMode = RightStickMode.Auto;
+        }
+        s.RightStickDeadzonePercent = Math.Clamp(s.RightStickDeadzonePercent, 5, 50);
+        s.RightStickSensitivity = float.IsFinite(s.RightStickSensitivity)
+            ? Math.Clamp(s.RightStickSensitivity, 0.4f, 3.0f)
+            : 1.2f;
         s.KeyBindings ??= new Dictionary<string, string>();
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];

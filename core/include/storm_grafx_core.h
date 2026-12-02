@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GRAFX_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GRAFX_VERSION_STRING "1.1.0"
+#define STORM_GRAFX_VERSION_STRING "1.3.0"
 
 /* Structured error codes */
 #define STORM_OK                   0
@@ -331,9 +331,11 @@ STORM_GRAFX_API int storm_grafx_apply_patch_buffer(const void* rom_data, size_t 
                                                    uint8_t** out_patched, size_t* out_size);
 STORM_GRAFX_API void storm_grafx_free_buffer(void* ptr);
 
-/* Execution & Input (Gamepad, NEC Keyboard, NEC Mouse) */
+/* Execution & Input (Gamepad, Analog, NEC Keyboard, NEC Mouse) */
 STORM_GRAFX_API void storm_grafx_set_keys(StormGrafxContext* ctx, uint32_t mask);
 STORM_GRAFX_API void storm_grafx_set_keys_port(StormGrafxContext* ctx, int port, uint32_t mask);
+STORM_GRAFX_API void storm_grafx_set_analog(StormGrafxContext* ctx, int16_t lx, int16_t ly, int16_t rx, int16_t ry);
+STORM_GRAFX_API void storm_grafx_set_mouse_enabled(StormGrafxContext* ctx, int enabled);
 STORM_GRAFX_API void storm_grafx_send_key(StormGrafxContext* ctx, int nec_scancode, int pressed);
 STORM_GRAFX_API void storm_grafx_send_mouse(StormGrafxContext* ctx, int dx, int dy, uint32_t buttons_mask);
 STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx);

@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Controls;
+using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
 using StormGrafx.Core.Configuration;
 using StormGrafx.Core.Engine;
@@ -22,30 +23,30 @@ using StormGrafx.UI.Common;
 namespace StormGrafx.UI.Views.Emulation;
 
 /// <summary>
-/// Full-featured In-Game Quick Pause & Tuning Overlay for all 11 NEC systems:
-/// 10 Savestate Slots with Screenshot Thumbnails, Rewind, Fast-Forward 1x..8x,
-/// 24 NEC 3D Skins & Overlays, Video/Color Correction/FSR1/FSR3, Audio DSP,
-/// Media Swap (CD/Floppy/Tape) + NEC Keyboard/Mouse, STORM COMPILER Telemetry & PCE Core Choice,
-/// RAM Finder, and RetroAchievements.
+/// Translucent 1:1 STORM DS Pause &amp; Live-Tuning Overlay (ESC) for all 11 NEC systems:
+/// Quick Slots 1..4 + 2-column action tiles on the main card, expanding smoothly into
+/// 10 Savestate Slots with Thumbnails, Media Swap, NEC Hardware &amp; Input, 24 3D Skins,
+/// Video/Shaders/FSR1/FSR3, Audio DSP, STORM COMPILER, RAM Finder, and RetroAchievements.
 /// </summary>
 public class EmulationPauseOverlay : Border
 {
+    private readonly AuroraGlassCard _centerCard;
+    private readonly Border _subNavBar;
+    private readonly TextBlock _subBackLabel;
+    private readonly TextBlock _subTitleLabel;
     private readonly StackPanel _bodyPanel;
-    private readonly WrapPanel _tabBar;
     private readonly TextBlock _bannerGameTitle;
     private readonly TextBlock _bannerTelemetry;
     private readonly TextBlock _pausedBadgeLabel;
     private readonly TextBlock _resumeBtnLabel;
-    private readonly List<TextBlock> _tabLabels = [];
-    private readonly List<Border> _bottomPills = [];
-    private readonly Border _bottomRewindBtn;
+    private readonly Button _bottomRewindBtn;
     private readonly TextBlock _bottomRewindLabel;
     private readonly TextBlock _bottomResetLabel;
     private readonly TextBlock _bottomExitLabel;
-    private int _activeTab;
+
+    private int _subView = -1;
     private bool _pendingHardcoreConfirm;
     private bool _fsr3BlockedNotice;
-    private DateTime _sessionOpenedUtc = DateTime.UtcNow;
 
     private StormMemoryRegion _ramRegion = StormMemoryRegion.Wram;
     private int _ramValSize = 1;
@@ -63,142 +64,304 @@ public class EmulationPauseOverlay : Border
 
     public EmulationPauseOverlay()
     {
-        Background = new SolidColorBrush(Color.FromArgb(215, 8, 10, 18));
+        Background = new SolidColorBrush(Color.FromArgb(210, 10, 12, 20));
         HorizontalAlignment = HorizontalAlignment.Stretch;
         VerticalAlignment = VerticalAlignment.Stretch;
-        Padding = new Thickness(24, 16);
+        Padding = new Thickness(24, 20);
 
-        var card = new AuroraGlassCard
+        _centerCard = new AuroraGlassCard
         {
-            MaxWidth = 780,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Width = 560,
+            MaxWidth = 560,
+            HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Padding = new Thickness(20, 16),
+            Padding = new Thickness(24, 20),
             SpotlightEnabled = true
         };
 
         var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
 
-        // Top Game Banner with PAUSED Badge + Live Telemetry
-        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12, Margin = new Thickness(0, 0, 0, 10) };
-        var titleStack = new StackPanel { Spacing = 4 };
+        // DS Header: Game Title + PAUSED pill & telemetry on left, AuroraVolumetricButton Resume on right
+        var headerRow = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+            ColumnSpacing = 12
+        };
+
+        var titleStack = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         var titleRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        _bannerGameTitle = new TextBlock { Text = "STORM GRAFX", FontSize = 16, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 2), TextWrapping = TextWrapping.Wrap };
-        _pausedBadgeLabel = new TextBlock { Text = GrafxLoc.T("PauseBadge"), FontSize = 10, FontWeight = FontWeight.Black, Foreground = Brushes.White };
+        _bannerGameTitle = new TextBlock
+        {
+            Text = "STORM GRAFX",
+            FontSize = 16,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.Accent,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 8, 2),
+            TextWrapping = TextWrapping.Wrap
+        };
+        _pausedBadgeLabel = new TextBlock
+        {
+            Text = GrafxLoc.T("PauseBadge"),
+            FontSize = 9.5,
+            FontWeight = FontWeight.Black,
+            Foreground = Brushes.White
+        };
         var pausedBadge = new Border
         {
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = new CornerRadius(5),
             Background = new SolidColorBrush(Color.Parse("#EF4444")),
-            Padding = new Thickness(8, 2),
+            Padding = new Thickness(7, 2),
             VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 0, 2),
             Child = _pausedBadgeLabel
         };
         titleRow.Children.Add(_bannerGameTitle);
         titleRow.Children.Add(pausedBadge);
         titleStack.Children.Add(titleRow);
-        _bannerTelemetry = new TextBlock { Text = GrafxLoc.T("PauseEscResume"), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
+
+        _bannerTelemetry = new TextBlock
+        {
+            Text = GrafxLoc.T("PauseEscReturnFull"),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap
+        };
         titleStack.Children.Add(_bannerTelemetry);
-        header.Children.Add(titleStack);
+        headerRow.Children.Add(titleStack);
 
-        var resumeBtn = new AuroraVolumetricButton { IsHero = true, Height = 36, MinWidth = 136, Padding = new Thickness(14, 0) };
-        _resumeBtnLabel = new TextBlock { Text = GrafxLoc.T("PauseBtnResume"), FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        resumeBtn.Content = _resumeBtnLabel;
+        var resumeBtn = new AuroraVolumetricButton
+        {
+            IsHero = true,
+            Height = 36,
+            Width = 140
+        };
+        var resContent = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        resContent.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.PlayPrism, Size = 14, VerticalAlignment = VerticalAlignment.Center });
+        _resumeBtnLabel = new TextBlock
+        {
+            Text = GrafxLoc.T("PauseBtnResume"),
+            FontSize = 12,
+            FontWeight = FontWeight.Bold,
+            Foreground = Brushes.White,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        resContent.Children.Add(_resumeBtnLabel);
+        resumeBtn.Content = resContent;
         resumeBtn.Click += (_, _) => ResumeRequested?.Invoke();
-        header.Children.Add(resumeBtn);
+        headerRow.Children.Add(resumeBtn);
         Grid.SetColumn(resumeBtn, 1);
-        root.Children.Add(header);
+        root.Children.Add(headerRow);
 
-        // Tabs
-        _tabBar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
-        AddTab(0, GrafxLoc.T("PauseTabSlots"));
-        AddTab(1, GrafxLoc.T("PauseTabSkins"));
-        AddTab(2, GrafxLoc.T("PauseTabVideo"));
-        AddTab(3, GrafxLoc.T("PauseTabAudio"));
-        AddTab(4, GrafxLoc.T("MediaSwapTitle"));
-        AddTab(5, "STORM COMPILER");
-        AddTab(6, GrafxLoc.T("PauseTabRam"));
-        AddTab(7, "RetroAchievements");
-        root.Children.Add(_tabBar);
-        Grid.SetRow(_tabBar, 1);
+        // 1px divider + sub-view Back bar
+        var dividerStack = new StackPanel { Spacing = 10, Margin = new Thickness(0, 12, 0, 10) };
+        dividerStack.Children.Add(new Border { Height = 1, Background = StormThemeBrushes.SubtleBorder });
 
+        _subNavBar = new Border
+        {
+            IsVisible = false,
+            Padding = new Thickness(0, 0, 0, 2)
+        };
+        var subGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 12 };
+        _subBackLabel = new TextBlock
+        {
+            Text = GrafxLoc.T("PauseBackToMenu"),
+            FontSize = 11.5,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        var backBtn = new Border
+        {
+            Padding = new Thickness(12, 6),
+            CornerRadius = new CornerRadius(8),
+            Background = StormThemeBrushes.HoverSurface,
+            BorderBrush = StormThemeBrushes.Accent,
+            BorderThickness = new Thickness(1),
+            Cursor = new Cursor(StandardCursorType.Hand),
+            Child = _subBackLabel
+        };
+        backBtn.PointerPressed += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            SwitchSubView(-1);
+        };
+        subGrid.Children.Add(backBtn);
+
+        _subTitleLabel = new TextBlock
+        {
+            FontSize = 13,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.Accent,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        subGrid.Children.Add(_subTitleLabel);
+        Grid.SetColumn(_subTitleLabel, 1);
+        _subNavBar.Child = subGrid;
+        dividerStack.Children.Add(_subNavBar);
+
+        root.Children.Add(dividerStack);
+        Grid.SetRow(dividerStack, 1);
+
+        // Scrollable Body (Main Pause View or active sub-view)
         var scroll = new ScrollViewer
         {
-            Padding = new Thickness(0, 0, 10, 0),
+            Padding = new Thickness(0, 0, 4, 0),
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
-        _bodyPanel = new StackPanel { Spacing = 10 };
+        _bodyPanel = new StackPanel { Spacing = 12 };
         scroll.Content = _bodyPanel;
         root.Children.Add(scroll);
         Grid.SetRow(scroll, 2);
 
-        // Bottom bar
-        var bottom = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 12, 0, 0), ColumnSpacing = 8 };
-        var leftBottom = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        var rwBtn = CreateActionPill(GrafxLoc.T("PauseBtnRewind"), Color.Parse("#38BDF8"), () =>
+        // DS Bottom Bar: Rewind flat button left, Reset + Exit to Library AuroraVolumetricButtons right
+        var bottomRow = new Grid
         {
-            if (StormGrafxUiState.Instance.Emulator.IsHardcoreMode) return;
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+            Margin = new Thickness(0, 12, 0, 0),
+            ColumnSpacing = 8
+        };
+
+        _bottomRewindBtn = new Button
+        {
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(2, 4),
+            Cursor = new Cursor(StandardCursorType.Hand),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        var rwStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        rwStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.RewindVortex, Size = 15, VerticalAlignment = VerticalAlignment.Center });
+        _bottomRewindLabel = new TextBlock
+        {
+            Text = GrafxLoc.T("PauseBtnRewind"),
+            FontSize = 11,
+            Foreground = new SolidColorBrush(Color.Parse("#94A3B8")),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        rwStack.Children.Add(_bottomRewindLabel);
+        _bottomRewindBtn.Content = rwStack;
+        _bottomRewindBtn.Click += (_, _) =>
+        {
+            if (StormGrafxUiState.Instance.Emulator.IsHardcoreMode)
+            {
+                StormGrafxUiState.Instance.NotifyStatus(GrafxLoc.T("CoreRewindHardcoreBlocked"));
+                return;
+            }
+            AuroraTactileFeedbackService.Instance.PlayClick();
             RewindRequested?.Invoke();
-        });
-        _bottomRewindBtn = rwBtn;
-        _bottomRewindLabel = (TextBlock)rwBtn.Child!;
-        rwBtn.Margin = new Thickness(0, 0, 8, 4);
-        var rstBtn = CreateActionPill(GrafxLoc.T("PauseBtnReset"), Color.Parse("#F59E0B"), () => ResetRequested?.Invoke());
-        _bottomResetLabel = (TextBlock)rstBtn.Child!;
-        rstBtn.Margin = new Thickness(0, 0, 8, 4);
-        leftBottom.Children.Add(rwBtn);
-        leftBottom.Children.Add(rstBtn);
-        bottom.Children.Add(leftBottom);
+        };
+        bottomRow.Children.Add(_bottomRewindBtn);
 
-        var exitBtn = CreateActionPill(GrafxLoc.T("PauseBtnExitLib"), Color.Parse("#EF4444"), () => StopRequested?.Invoke());
-        _bottomExitLabel = (TextBlock)exitBtn.Child!;
-        exitBtn.Margin = new Thickness(0, 0, 0, 4);
-        bottom.Children.Add(exitBtn);
-        Grid.SetColumn(exitBtn, 1);
+        var rightActions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            VerticalAlignment = VerticalAlignment.Center
+        };
 
-        _bottomPills.Add(rwBtn);
-        _bottomPills.Add(rstBtn);
-        _bottomPills.Add(exitBtn);
+        var resetBtn = new AuroraVolumetricButton
+        {
+            Height = 32,
+            MinWidth = 116,
+            Padding = new Thickness(10, 2)
+        };
+        var rstStack = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        rstStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.ResetCycle, Size = 13, VerticalAlignment = VerticalAlignment.Center });
+        _bottomResetLabel = new TextBlock
+        {
+            Text = GrafxLoc.T("PauseBtnReset"),
+            FontSize = 11,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = new SolidColorBrush(Color.Parse("#F59E0B")),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        rstStack.Children.Add(_bottomResetLabel);
+        resetBtn.Content = rstStack;
+        resetBtn.Click += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            ResetRequested?.Invoke();
+        };
+        rightActions.Children.Add(resetBtn);
 
-        root.Children.Add(bottom);
-        Grid.SetRow(bottom, 3);
+        var exitBtn = new AuroraVolumetricButton
+        {
+            Height = 32,
+            Width = 164,
+            Padding = new Thickness(8, 2)
+        };
+        var exStack = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        exStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.StopOctagon, Size = 13, VerticalAlignment = VerticalAlignment.Center });
+        _bottomExitLabel = new TextBlock
+        {
+            Text = GrafxLoc.T("PauseBtnExitLib"),
+            FontSize = 11,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = new SolidColorBrush(Color.Parse("#EF4444")),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        exStack.Children.Add(_bottomExitLabel);
+        exitBtn.Content = exStack;
+        exitBtn.Click += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            StopRequested?.Invoke();
+        };
+        rightActions.Children.Add(exitBtn);
 
-        card.Content = root;
-        Child = card;
+        bottomRow.Children.Add(rightActions);
+        Grid.SetColumn(rightActions, 1);
+
+        root.Children.Add(bottomRow);
+        Grid.SetRow(bottomRow, 3);
+
+        _centerCard.Content = root;
+        Child = _centerCard;
 
         GrafxLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLanguage);
         StormThemeBrushes.BindTheme(this, () =>
         {
-            _bannerGameTitle.Foreground = StormThemeBrushes.PrimaryText;
+            _bannerGameTitle.Foreground = StormThemeBrushes.Accent;
             _bannerTelemetry.Foreground = StormThemeBrushes.SecondaryText;
-            foreach (var p in _bottomPills)
-            {
-                if (p.Child is TextBlock tb) tb.Foreground = StormThemeBrushes.PrimaryText;
-            }
-            RefreshTab();
+            _subBackLabel.Foreground = StormThemeBrushes.PrimaryText;
+            _subTitleLabel.Foreground = StormThemeBrushes.Accent;
+            RefreshView();
         });
-        RefreshTab();
+
+        RefreshView();
     }
 
     private void RefreshLanguage()
     {
         _pausedBadgeLabel.Text = GrafxLoc.T("PauseBadge");
         _resumeBtnLabel.Text = GrafxLoc.T("PauseBtnResume");
-        if (_tabLabels.Count >= 7)
-        {
-            _tabLabels[0].Text = GrafxLoc.T("PauseTabSlots");
-            _tabLabels[1].Text = GrafxLoc.T("PauseTabSkins");
-            _tabLabels[2].Text = GrafxLoc.T("PauseTabVideo");
-            _tabLabels[3].Text = GrafxLoc.T("PauseTabAudio");
-            _tabLabels[4].Text = GrafxLoc.T("MediaSwapTitle");
-            _tabLabels[5].Text = "STORM COMPILER";
-            _tabLabels[6].Text = GrafxLoc.T("PauseTabRam");
-        }
+        _subBackLabel.Text = GrafxLoc.T("PauseBackToMenu");
         _bottomRewindLabel.Text = GrafxLoc.T("PauseBtnRewind");
         _bottomResetLabel.Text = GrafxLoc.T("PauseBtnReset");
         _bottomExitLabel.Text = GrafxLoc.T("PauseBtnExitLib");
         UpdateBannerTelemetry();
-        RefreshTab();
+        RefreshView();
     }
 
     private void UpdateBannerTelemetry()
@@ -210,12 +373,12 @@ public class EmulationPauseOverlay : Border
         string jitTag = stats.compiled_blocks > 0 ? $" | JIT:{stats.compiled_blocks} ({stats.fast_dispatch_hit_rate:P0})" : string.Empty;
         string platName = GrafxRomRecord.GetPlatformFullName(GetActivePlatform());
         string coreName = string.IsNullOrWhiteSpace(emu.ActiveCoreName) ? m.ActiveCore : emu.ActiveCoreName;
-        _bannerTelemetry.Text = $"{platName} | {coreName} | {m.MeasuredFps:0.0} FPS{jitTag}{hcTag} | {GrafxLoc.T("PauseEscResume")}";
+        _bannerTelemetry.Text = $"{GrafxLoc.T("PauseEscReturnFull")} | {platName} | {coreName} | {m.MeasuredFps:0.0} FPS{jitTag}{hcTag}";
     }
 
     public void RefreshOnOpen()
     {
-        _sessionOpenedUtc = DateTime.UtcNow;
+        _subView = -1;
         var rom = StormGrafxUiState.Instance.SelectedRom;
         _bannerGameTitle.Text = rom != null ? rom.GetDisplayTitle() : "STORM GRAFX";
         UpdateBannerTelemetry();
@@ -225,7 +388,201 @@ public class EmulationPauseOverlay : Border
         _bottomRewindBtn.Opacity = hc ? 0.42 : 1.0;
         ToolTip.SetTip(_bottomRewindBtn, hc ? GrafxLoc.T("CoreRewindHardcoreBlocked") : GrafxLoc.T("PauseBtnRewind"));
 
-        RefreshTab();
+        RefreshView();
+    }
+
+    private void SwitchSubView(int subView)
+    {
+        _subView = subView;
+        RefreshView();
+    }
+
+    private string GetSubViewTitle(int subView) => subView switch
+    {
+        0 => GrafxLoc.T("PauseTabSlots"),
+        1 => GrafxLoc.T("PauseTabSkins"),
+        2 => GrafxLoc.T("PauseTabVideo"),
+        3 => GrafxLoc.T("PauseTabAudio"),
+        4 => GrafxLoc.T("MediaSwapTitle"),
+        5 => "STORM COMPILER",
+        6 => GrafxLoc.T("PauseTabRam"),
+        7 => "RetroAchievements",
+        8 => GrafxLoc.T("PauseTileHwTitle"),
+        _ => string.Empty,
+    };
+
+    private void RefreshView()
+    {
+        bool isMain = _subView < 0;
+        _centerCard.Width = isMain ? 560 : double.NaN;
+        _centerCard.MaxWidth = isMain ? 560 : 760;
+        _centerCard.HorizontalAlignment = isMain ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+        _subNavBar.IsVisible = !isMain;
+        _subTitleLabel.Text = GetSubViewTitle(_subView);
+
+        _bodyPanel.Children.Clear();
+        switch (_subView)
+        {
+            case -1: BuildMainPauseView(); break;
+            case 0: BuildSlotsTab(); break;
+            case 1: BuildSkinOverlayTab(); break;
+            case 2: BuildVideoTab(); break;
+            case 3: BuildAudioMixerTab(); break;
+            case 4: BuildMediaSwapTab(); break;
+            case 5: BuildCompilerAndCoreTab(); break;
+            case 6: BuildRamFinderTab(); break;
+            case 7: BuildRetroAchievementsTab(); break;
+            case 8: BuildNecHardwareAndInputTab(); break;
+        }
+    }
+
+    private void BuildMainPauseView()
+    {
+        bool hc = StormGrafxUiState.Instance.Emulator.IsHardcoreMode;
+        string romKey = StormGrafxUiState.Instance.Emulator.ActiveRomKey;
+
+        // Section Header: Quick Slots 1..4 + Link to All 10 Slots
+        var slotsHdr = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        slotsHdr.Children.Add(new TextBlock
+        {
+            Text = GrafxLoc.T("InspectorQuickSlots"),
+            FontSize = 10,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.BodyText,
+            VerticalAlignment = VerticalAlignment.Center
+        });
+
+        var allSlotsLink = new Border
+        {
+            Padding = new Thickness(8, 3),
+            CornerRadius = new CornerRadius(6),
+            Background = StormThemeBrushes.RowSurface,
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+            Cursor = new Cursor(StandardCursorType.Hand),
+            Child = new TextBlock
+            {
+                Text = GrafxLoc.T("PauseAllSlotsLink"),
+                FontSize = 10,
+                FontWeight = FontWeight.SemiBold,
+                Foreground = StormThemeBrushes.Accent
+            }
+        };
+        allSlotsLink.PointerPressed += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            SwitchSubView(0);
+        };
+        slotsHdr.Children.Add(allSlotsLink);
+        Grid.SetColumn(allSlotsLink, 1);
+        _bodyPanel.Children.Add(slotsHdr);
+
+        // Quick Save & Load Grid (Slots 1..4)
+        var slotsGrid = new UniformGrid { Columns = 4 };
+        for (int i = 0; i < 4; i++)
+        {
+            int slot = i;
+            string stPath = StormGrafxPaths.GetSaveStateFilePath(romKey, slot);
+            string thumbPath = StormGrafxPaths.GetSaveStateThumbnailPath(romKey, slot);
+            bool exists = File.Exists(stPath);
+            var thumbBmp = File.Exists(thumbPath) ? BitmapHelper.LoadBitmapCached(thumbPath) : null;
+
+            var card = new Border
+            {
+                Margin = new Thickness(3),
+                Padding = new Thickness(6),
+                Background = StormThemeBrushes.RowSurface,
+                BorderBrush = exists ? new SolidColorBrush(Color.FromArgb(120, 16, 185, 129)) : StormThemeBrushes.SubtleBorder,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8)
+            };
+
+            var sPanel = new StackPanel { Spacing = 5 };
+            var slotTitleRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 4 };
+            slotTitleRow.Children.Add(new TextBlock
+            {
+                Text = GrafxLoc.Format("SlotNumberFmt", slot + 1),
+                FontSize = 11,
+                FontWeight = FontWeight.Bold,
+                Foreground = StormThemeBrushes.PrimaryText,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+
+            if (thumbBmp != null)
+            {
+                var thumbBadge = new Border
+                {
+                    Width = 22,
+                    Height = 14,
+                    CornerRadius = new CornerRadius(3),
+                    BorderBrush = new SolidColorBrush(Color.Parse("#10B981")),
+                    BorderThickness = new Thickness(1),
+                    ClipToBounds = true,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = new Image { Source = thumbBmp, Stretch = Stretch.UniformToFill }
+                };
+                slotTitleRow.Children.Add(thumbBadge);
+                Grid.SetColumn(thumbBadge, 1);
+            }
+            else if (exists)
+            {
+                var dotBadge = new Border
+                {
+                    Width = 8,
+                    Height = 8,
+                    CornerRadius = new CornerRadius(4),
+                    Background = new SolidColorBrush(Color.Parse("#10B981")),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                slotTitleRow.Children.Add(dotBadge);
+                Grid.SetColumn(dotBadge, 1);
+            }
+            sPanel.Children.Add(slotTitleRow);
+
+            var btnRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 4 };
+            var saveBtn = CreateMiniSlotButton(GrafxLoc.T("PauseQuickSaveShort"), Color.Parse("#10B981"), () =>
+            {
+                SaveSlotRequested?.Invoke(slot);
+                RefreshView();
+            });
+            var loadBtn = CreateMiniSlotButton(GrafxLoc.T("PauseQuickLoadShort"), Color.Parse("#38BDF8"), () =>
+            {
+                if (hc)
+                {
+                    StormGrafxUiState.Instance.NotifyStatus(GrafxLoc.T("CoreLoadHardcoreBlocked"));
+                    return;
+                }
+                LoadSlotRequested?.Invoke(slot);
+                ResumeRequested?.Invoke();
+            });
+            if (hc)
+            {
+                loadBtn.Opacity = 0.45;
+                ToolTip.SetTip(loadBtn, GrafxLoc.T("CoreLoadHardcoreBlocked"));
+            }
+            btnRow.Children.Add(saveBtn);
+            btnRow.Children.Add(loadBtn);
+            Grid.SetColumn(loadBtn, 1);
+
+            sPanel.Children.Add(btnRow);
+            card.Child = sPanel;
+            slotsGrid.Children.Add(card);
+        }
+        _bodyPanel.Children.Add(slotsGrid);
+
+        // 2-Column Action Tile Grid (1:1 STORM DS aesthetic)
+        var tuningGrid = new UniformGrid { Columns = 2 };
+        tuningGrid.Children.Add(CreateActionTile(AuroraIconKind.SaveSlotRibbon, GrafxLoc.T("PauseTabSlots"), GrafxLoc.T("PauseTileSlotsSub"), () => SwitchSubView(0)));
+        tuningGrid.Children.Add(CreateActionTile(AuroraIconKind.RomCartridge, GrafxLoc.T("MediaSwapTitle"), GrafxLoc.T("PauseTileMediaSub"), () => SwitchSubView(4)));
+        tuningGrid.Children.Add(CreateActionTile(AuroraIconKind.GamepadController, GrafxLoc.T("PauseTileHwTitle"), GrafxLoc.T("PauseTileHwSub"), () => SwitchSubView(8)));
+        tuningGrid.Children.Add(CreateActionTile(AuroraIconKind.DualScreenLayout, GrafxLoc.T("PauseTabSkins"), GrafxLoc.T("PauseTileSkinsSub"), () => SwitchSubView(1)));
+        tuningGrid.Children.Add(CreateActionTile(AuroraIconKind.ShaderPrism, GrafxLoc.T("PauseTabVideo"), GrafxLoc.T("PauseTileVideoSub"), () => SwitchSubView(2)));
+        tuningGrid.Children.Add(CreateActionTile(AuroraIconKind.AudioWaveDsp, GrafxLoc.T("PauseTabAudio"), GrafxLoc.T("PauseTileAudioSub"), () => SwitchSubView(3)));
+        tuningGrid.Children.Add(CreateActionTile(AuroraIconKind.SettingsCore, "STORM COMPILER", GrafxLoc.T("PauseTileCompilerSub"), () => SwitchSubView(5)));
+        tuningGrid.Children.Add(CreateActionTile(AuroraIconKind.MemoryRam, GrafxLoc.T("PauseTabRam"), GrafxLoc.T("PauseTileRamSub"), () => SwitchSubView(6)));
+        tuningGrid.Children.Add(CreateActionTile(AuroraIconKind.TrophyCrown, "RetroAchievements", GrafxLoc.T("PauseTileRaSub"), () => SwitchSubView(7)));
+
+        _bodyPanel.Children.Add(tuningGrid);
     }
 
     private static StormPlatform GetActivePlatform()
@@ -235,55 +592,6 @@ public class EmulationPauseOverlay : Border
         return StormGrafxUiState.Instance.SelectedRom?.Platform is { } p && p != StormPlatform.None
             ? p
             : StormPlatform.Tg16;
-    }
-
-    private void AddTab(int idx, string title)
-    {
-        var tb = new TextBlock { Text = title, FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.BodyText };
-        _tabLabels.Add(tb);
-        var b = new Border
-        {
-            Padding = new Thickness(12, 6),
-            Margin = new Thickness(0, 0, 6, 6),
-            CornerRadius = new CornerRadius(8),
-            BorderThickness = new Thickness(1),
-            Cursor = new Cursor(StandardCursorType.Hand),
-            Child = tb
-        };
-        b.PointerPressed += (_, _) =>
-        {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            _activeTab = idx;
-            RefreshTab();
-        };
-        _tabBar.Children.Add(b);
-    }
-
-    private void RefreshTab()
-    {
-        for (int i = 0; i < _tabBar.Children.Count; i++)
-        {
-            if (_tabBar.Children[i] is Border b)
-            {
-                bool sel = i == _activeTab;
-                b.Background = sel ? StormThemeBrushes.HoverSurface : StormThemeBrushes.RowSurface;
-                b.BorderBrush = sel ? StormThemeBrushes.Accent : StormThemeBrushes.SubtleBorder;
-                if (b.Child is TextBlock tb) tb.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
-            }
-        }
-
-        _bodyPanel.Children.Clear();
-        switch (_activeTab)
-        {
-            case 0: BuildSlotsTab(); break;
-            case 1: BuildSkinOverlayTab(); break;
-            case 2: BuildVideoTab(); break;
-            case 3: BuildAudioMixerTab(); break;
-            case 4: BuildMediaAndPeripheralsTab(); break;
-            case 5: BuildCompilerAndCoreTab(); break;
-            case 6: BuildRamFinderTab(); break;
-            case 7: BuildRetroAchievementsTab(); break;
-        }
     }
 
     private void BuildSlotsTab()
@@ -356,7 +664,7 @@ public class EmulationPauseOverlay : Border
             btns.Children.Add(CreateMiniBtn(GrafxLoc.T("PauseSaveBtn"), Color.Parse("#10B981"), () =>
             {
                 SaveSlotRequested?.Invoke(slot);
-                RefreshTab();
+                RefreshView();
             }));
             var loadBtn = CreateMiniBtn(GrafxLoc.T("PauseLoadBtn"), Color.Parse("#38BDF8"), () =>
             {
@@ -424,24 +732,70 @@ public class EmulationPauseOverlay : Border
         var s = StormGrafxUiState.Instance.Settings;
         var plat = GetActivePlatform();
         var prof = s.GetOverlayProfileForPlatform(plat);
+        bool shellEnabled = s.Enable3dConsoleShell;
 
         _bodyPanel.Children.Add(new TextBlock
         {
             Text = GrafxLoc.Format("PauseActivePlatFmt", GrafxRomRecord.GetPlatformFullName(plat)),
             FontSize = 12,
             FontWeight = FontWeight.Bold,
-            Foreground = StormThemeBrushes.Accent
+            Foreground = StormThemeBrushes.Accent,
+            TextWrapping = TextWrapping.Wrap
+        });
+
+        var shellCardStack = new StackPanel { Spacing = 4 };
+        var shellToggle = new AuroraNeonCheckBox { Label = GrafxLoc.T("SetEnable3dShell"), IsChecked = shellEnabled };
+        shellToggle.IsCheckedChanged += (_, v) =>
+        {
+            s.Set3dConsoleShellEnabled(v, plat);
+            StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
+            Dispatcher.UIThread.Post(RefreshView);
+        };
+        shellCardStack.Children.Add(shellToggle);
+        shellCardStack.Children.Add(new TextBlock
+        {
+            Text = GrafxLoc.T("SetEnable3dShellSub"),
+            FontSize = 10.5,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(30, 0, 0, 0)
+        });
+        _bodyPanel.Children.Add(new Border
+        {
+            Padding = new Thickness(10, 8),
+            Margin = new Thickness(0, 2, 0, 4),
+            CornerRadius = new CornerRadius(8),
+            Background = StormThemeBrushes.RowSurface,
+            BorderBrush = shellEnabled ? StormThemeBrushes.Accent : StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+            Child = shellCardStack
         });
 
         var allSkins = Enum.GetValues<NecConsoleSkin>();
         var skinLabels = allSkins.Select(GrafxConsoleSkinRenderer.GetLocalizedSkinName).ToArray();
-        var currentSkin = s.GetSkinForPlatform(plat);
+        var currentSkin = s.GetEffectiveSkinForPlatform(plat);
         int skinIdx = Math.Max(0, Array.IndexOf(allSkins, currentSkin));
-        _bodyPanel.Children.Add(CreateCombo(GrafxLoc.T("InspectorSkin"), skinLabels, skinIdx, idx =>
+        var skinCombo = CreateCombo(GrafxLoc.T("InspectorSkin"), skinLabels, skinIdx, idx =>
         {
             s.SetSkinForPlatform(plat, allSkins[idx]);
             StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
-        }));
+            Dispatcher.UIThread.Post(RefreshView);
+        });
+        skinCombo.IsEnabled = shellEnabled;
+        skinCombo.Opacity = shellEnabled ? 1.0 : 0.45;
+        _bodyPanel.Children.Add(skinCombo);
+
+        if (!shellEnabled)
+        {
+            _bodyPanel.Children.Add(new TextBlock
+            {
+                Text = GrafxLoc.T("SkinDisabledLabel"),
+                FontSize = 10.5,
+                Foreground = StormThemeBrushes.SecondaryText,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(4, 0, 0, 2)
+            });
+        }
 
         _bodyPanel.Children.Add(CreateCombo(GrafxLoc.T("StudioOverlayLayoutLabel"), Enum.GetNames<OverlayBezelStyle>().Select(n => n == "None" ? GrafxLoc.T("SkinNoneLabel") : n).ToArray(), (int)prof.OverlayLayout, idx =>
         {
@@ -485,6 +839,8 @@ public class EmulationPauseOverlay : Border
             s.SkinNightDimming = v;
             StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
         };
+        dimCheck.IsEnabled = shellEnabled;
+        dimCheck.Opacity = shellEnabled ? 1.0 : 0.45;
         _bodyPanel.Children.Add(dimCheck);
     }
 
@@ -625,7 +981,7 @@ public class EmulationPauseOverlay : Border
             activeProf.VideoFilter = filter;
             StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
             StormGrafxUiState.Instance.SaveSettings();
-            Dispatcher.UIThread.Post(RefreshTab);
+            Dispatcher.UIThread.Post(RefreshView);
         }));
 
         if (isLiteProfile)
@@ -686,7 +1042,7 @@ public class EmulationPauseOverlay : Border
             s.FrameGeneration = v;
             StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
             StormGrafxUiState.Instance.SaveSettings();
-            Dispatcher.UIThread.Post(RefreshTab);
+            Dispatcher.UIThread.Post(RefreshView);
         };
         _bodyPanel.Children.Add(fgCheck);
 
@@ -708,7 +1064,7 @@ public class EmulationPauseOverlay : Border
                 s.Depth3dMode = Math.Clamp(idx, 0, 3);
                 StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
                 StormGrafxUiState.Instance.SaveSettings();
-                Dispatcher.UIThread.Post(RefreshTab);
+                Dispatcher.UIThread.Post(RefreshView);
             }));
 
         var pauseDepthValues = new[] { 25, 50, 75, 100 };
@@ -775,7 +1131,7 @@ public class EmulationPauseOverlay : Border
                 _fsr3BlockedNotice = false;
                 StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
                 StormGrafxUiState.Instance.SaveSettings();
-                Dispatcher.UIThread.Post(RefreshTab);
+                Dispatcher.UIThread.Post(RefreshView);
             };
         }
         else if (hasCustomShader)
@@ -790,7 +1146,7 @@ public class EmulationPauseOverlay : Border
                 activeProf.RetroArchShaderPath = string.Empty;
                 StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
                 StormGrafxUiState.Instance.SaveSettings();
-                Dispatcher.UIThread.Post(RefreshTab);
+                Dispatcher.UIThread.Post(RefreshView);
             };
         }
         else if (canTuneFsr)
@@ -895,7 +1251,7 @@ public class EmulationPauseOverlay : Border
         _bodyPanel.Children.Add(uiAudioChk);
     }
 
-    private void BuildMediaAndPeripheralsTab()
+    private void BuildMediaSwapTab()
     {
         var s = StormGrafxUiState.Instance.Settings;
         var emu = StormGrafxUiState.Instance.Emulator;
@@ -914,23 +1270,45 @@ public class EmulationPauseOverlay : Border
             var row = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             var swapPill = CreateActionPill($"{GrafxLoc.T("MediaSwapTitle")} #{slot + 1}...", Color.Parse("#0EA5E9"), async () => await PickAndSwapMediaSlotAsync(capturedSlot));
             swapPill.Margin = new Thickness(0, 0, 8, 6);
-            var ejectPill = CreateActionPill($"Eject #{slot + 1}", Color.Parse("#EF4444"), () => emu.SwapMedia(capturedSlot, null));
+            var ejectPill = CreateActionPill(GrafxLoc.Format("PauseEjectSlotFmt", slot + 1), Color.Parse("#EF4444"), () => emu.SwapMedia(capturedSlot, null));
             ejectPill.Margin = new Thickness(0, 0, 8, 6);
             row.Children.Add(swapPill);
             row.Children.Add(ejectPill);
             _bodyPanel.Children.Add(row);
         }
 
+        var bios = BiosInspection.InspectSystem(GetActivePlatform(), s.BiosDirectoryPath);
+        _bodyPanel.Children.Add(new Border
+        {
+            Padding = new Thickness(12, 9),
+            CornerRadius = new CornerRadius(10),
+            Background = StormThemeBrushes.RowSurface,
+            BorderBrush = bios.LaunchBlocked ? new SolidColorBrush(Color.Parse("#EF4444")) : StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+            Child = new TextBlock
+            {
+                Text = $"{GrafxLoc.T("BiosTitle")}: {bios.Summary}",
+                FontSize = 11.5,
+                Foreground = bios.LaunchBlocked ? new SolidColorBrush(Color.Parse("#EF4444")) : StormThemeBrushes.SecondaryText,
+                TextWrapping = TextWrapping.Wrap
+            }
+        });
+    }
+
+    private void BuildNecHardwareAndInputTab()
+    {
+        var s = StormGrafxUiState.Instance.Settings;
+        var emu = StormGrafxUiState.Instance.Emulator;
+
         _bodyPanel.Children.Add(new TextBlock
         {
             Text = GrafxLoc.T("SetSecXinput"),
             FontSize = 12,
             FontWeight = FontWeight.Bold,
-            Foreground = StormThemeBrushes.Accent,
-            Margin = new Thickness(0, 6, 0, 2)
+            Foreground = StormThemeBrushes.Accent
         });
 
-        var sixBtnChk = new AuroraNeonCheckBox { Label = GrafxLoc.T("SetXinputRumble"), IsChecked = s.SixButtonPad };
+        var sixBtnChk = new AuroraNeonCheckBox { Label = GrafxLoc.T("SetHwSixButtonPad"), IsChecked = s.SixButtonPad };
         sixBtnChk.IsCheckedChanged += (_, v) =>
         {
             s.SixButtonPad = v;
@@ -946,13 +1324,31 @@ public class EmulationPauseOverlay : Border
         };
         _bodyPanel.Children.Add(arcadeChk);
 
-        var kbChk = new AuroraNeonCheckBox { Label = GrafxLoc.T("SetRtcSync"), IsChecked = s.NecKeyboardPassThrough };
-        kbChk.IsCheckedChanged += (_, v) =>
+        _bodyPanel.Children.Add(CreateCombo(
+            GrafxLoc.T("PauseRightStickModeLabel"),
+            [
+                GrafxLoc.T("PauseRightStickAuto"),
+                GrafxLoc.T("PauseRightStickMouse"),
+                GrafxLoc.T("PauseRightStickFaceButtons"),
+                GrafxLoc.T("PauseRightStickDpad"),
+                GrafxLoc.T("PauseRightStickHotkeys"),
+                GrafxLoc.T("PauseRightStickOff")
+            ],
+            Math.Clamp((int)s.RightStickMode, 0, 5),
+            idx =>
+            {
+                s.RightStickMode = (RightStickMode)Math.Clamp(idx, 0, 5);
+                StormGrafxUiState.Instance.SaveSettings();
+            }));
+
+        var quickBarChk = new AuroraNeonCheckBox { Label = GrafxLoc.T("PauseShowQuickActionsBar"), IsChecked = s.ShowQuickActionsBar };
+        quickBarChk.IsCheckedChanged += (_, v) =>
         {
-            s.NecKeyboardPassThrough = v;
+            s.ShowQuickActionsBar = v;
+            StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
             StormGrafxUiState.Instance.SaveSettings();
         };
-        _bodyPanel.Children.Add(kbChk);
+        _bodyPanel.Children.Add(quickBarChk);
 
         var mouseChk = new AuroraNeonCheckBox { Label = GrafxLoc.T("NecMouseCaptureLabel"), IsChecked = s.MouseCaptureEnabled };
         mouseChk.IsCheckedChanged += (_, v) =>
@@ -961,6 +1357,14 @@ public class EmulationPauseOverlay : Border
             StormGrafxUiState.Instance.SaveSettings();
         };
         _bodyPanel.Children.Add(mouseChk);
+
+        var kbChk = new AuroraNeonCheckBox { Label = GrafxLoc.T("SetRtcSync"), IsChecked = s.NecKeyboardPassThrough };
+        kbChk.IsCheckedChanged += (_, v) =>
+        {
+            s.NecKeyboardPassThrough = v;
+            StormGrafxUiState.Instance.SaveSettings();
+        };
+        _bodyPanel.Children.Add(kbChk);
 
         _bodyPanel.Children.Add(new TextBlock
         {
@@ -1194,7 +1598,7 @@ public class EmulationPauseOverlay : Border
             int n = emu.MemSearchReset(_ramRegion, _ramValSize);
             _ramHits = n <= 64 ? emu.MemSearchGetResults(48) : [];
             _ramStatusProvider = () => GrafxLoc.Format("RamSnapshotFmt", n);
-            RefreshTab();
+            RefreshView();
         });
         AddSearchPill(GrafxLoc.T("RamEq"), Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Eq));
         AddSearchPill(GrafxLoc.T("RamGt"), Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Gt));
@@ -1230,7 +1634,7 @@ public class EmulationPauseOverlay : Border
                 {
                     _ramStatusProvider = () => GrafxLoc.Format("RamWroteFmt", wv, hexAddr);
                     _ramHits = emu.MemSearchGetResults(48);
-                    RefreshTab();
+                    RefreshView();
                 }
             });
             g.Children.Add(wBtn);
@@ -1246,7 +1650,7 @@ public class EmulationPauseOverlay : Border
         int n = StormGrafxUiState.Instance.Emulator.MemSearchFilter(op, val);
         _ramHits = StormGrafxUiState.Instance.Emulator.MemSearchGetResults(48);
         _ramStatusProvider = () => GrafxLoc.Format("RamMatchesFmt", n);
-        RefreshTab();
+        RefreshView();
     }
 
     private void BuildRetroAchievementsTab()
@@ -1296,7 +1700,7 @@ public class EmulationPauseOverlay : Border
                 else
                 {
                     _pendingHardcoreConfirm = true;
-                    RefreshTab();
+                    RefreshView();
                 }
             });
         modeGrid.Children.Add(toggleBtn);
@@ -1333,7 +1737,7 @@ public class EmulationPauseOverlay : Border
             cBtns.Children.Add(CreateActionPill(GrafxLoc.T("ActionCancel"), Color.Parse("#64748B"), () =>
             {
                 _pendingHardcoreConfirm = false;
-                RefreshTab();
+                RefreshView();
             }));
             cStack.Children.Add(cBtns);
             confirmCard.Child = cStack;
@@ -1440,6 +1844,86 @@ public class EmulationPauseOverlay : Border
         }
     }
 
+    private static Button CreateMiniSlotButton(string text, Color accent, Action onClick)
+    {
+        var btn = new Button
+        {
+            Height = 24,
+            Padding = new Thickness(4, 1),
+            Background = new SolidColorBrush(Color.FromArgb(45, accent.R, accent.G, accent.B)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(120, accent.R, accent.G, accent.B)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(5),
+            Cursor = new Cursor(StandardCursorType.Hand),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Content = new TextBlock
+            {
+                Text = text,
+                FontSize = 9.5,
+                FontWeight = FontWeight.Bold,
+                Foreground = StormThemeBrushes.PrimaryText
+            }
+        };
+        btn.Click += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            onClick();
+        };
+        return btn;
+    }
+
+    private static Border CreateActionTile(AuroraIconKind icon, string title, string sub, Action onClick)
+    {
+        var border = new Border
+        {
+            Margin = new Thickness(4),
+            Padding = new Thickness(8, 6),
+            CornerRadius = new CornerRadius(8),
+            Background = StormThemeBrushes.RowSurface,
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+            Cursor = new Cursor(StandardCursorType.Hand)
+        };
+
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+        row.Children.Add(new AuroraVectorIcon
+        {
+            Kind = icon,
+            Size = 18,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 8, 0)
+        });
+
+        var textStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        textStack.Children.Add(new TextBlock
+        {
+            Text = title,
+            FontSize = 11,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        textStack.Children.Add(new TextBlock
+        {
+            Text = sub,
+            FontSize = 9.5,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        row.Children.Add(textStack);
+        Grid.SetColumn(textStack, 1);
+
+        border.Child = row;
+        border.PointerPressed += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            onClick();
+        };
+        return border;
+    }
+
     private static Border CreateMiniBtn(string text, Color accent, Action onClick)
     {
         var b = new Border
@@ -1484,8 +1968,8 @@ public class EmulationPauseOverlay : Border
 
     private static Grid CreateCombo(string label, string[] options, int selectedIdx, Action<int> onChanged)
     {
-        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,230"), Margin = new Thickness(0, 2) };
-        g.Children.Add(new TextBlock { Text = label, FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, VerticalAlignment = VerticalAlignment.Center });
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,230"), ColumnSpacing = 10, Margin = new Thickness(0, 2) };
+        g.Children.Add(new TextBlock { Text = label, FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
         var combo = new ComboBox { ItemsSource = options, SelectedIndex = Math.Clamp(selectedIdx, 0, Math.Max(0, options.Length - 1)), HorizontalAlignment = HorizontalAlignment.Stretch };
         combo.SelectionChanged += (_, _) =>
         {
@@ -1499,8 +1983,8 @@ public class EmulationPauseOverlay : Border
     private static Grid CreateSlider(string label, double min, double max, double val, string unit, Action<double> onChanged, Func<double, double>? quantize = null)
     {
         double init = quantize != null ? quantize(val) : val;
-        var g = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto"), Margin = new Thickness(0, 2) };
-        var lbl = new TextBlock { Text = $"{label} {init:0.##} {unit}", FontSize = 11, Foreground = StormThemeBrushes.BodyText };
+        var g = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto"), RowSpacing = 3, Margin = new Thickness(0, 2) };
+        var lbl = new TextBlock { Text = $"{label} {init:0.##} {unit}", FontSize = 11, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap };
         g.Children.Add(lbl);
         var sld = new AuroraVolumetricSlider { Minimum = min, Maximum = max, Value = Math.Clamp(init, min, max), Height = 22 };
         sld.ValueChanged += (_, v) =>

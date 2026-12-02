@@ -2567,6 +2567,33 @@ public class SettingsView : Grid
         var s = StormGrafxUiState.Instance.Settings;
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("SetSecSkins")));
 
+        bool shellEnabled = s.Enable3dConsoleShell;
+        var shellToggleStack = new StackPanel { Spacing = 4 };
+        shellToggleStack.Children.Add(CreateCheck(GrafxLoc.T("SetEnable3dShell"), shellEnabled, v =>
+        {
+            s.Set3dConsoleShellEnabled(v, _selectedSkinPlatform);
+            StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
+            Dispatcher.UIThread.Post(ReloadActiveTabPreservingScroll);
+        }));
+        shellToggleStack.Children.Add(new TextBlock
+        {
+            Text = GrafxLoc.T("SetEnable3dShellSub"),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(30, 0, 0, 2)
+        });
+        p.Children.Add(new Border
+        {
+            Padding = new Thickness(12, 9),
+            Margin = new Thickness(0, 2, 0, 4),
+            CornerRadius = new CornerRadius(10),
+            Background = StormThemeBrushes.RowSurface,
+            BorderBrush = shellEnabled ? StormThemeBrushes.Accent : StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+            Child = shellToggleStack
+        });
+
         // 11 NEC System Tabs
         var sysTabs = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 4) };
         foreach (var plat in GrafxAppSettings.AllNecPlatforms)
@@ -2575,8 +2602,8 @@ public class SettingsView : Grid
             var accent = StormThemeBrushes.AccentPrimaryColor;
             var chip = new Border
             {
-                Height = 30,
-                Padding = new Thickness(10, 3),
+                MinHeight = 30,
+                Padding = new Thickness(10, 4),
                 Margin = new Thickness(0, 0, 6, 6),
                 CornerRadius = new CornerRadius(14),
                 Background = sel ? new SolidColorBrush(Color.FromArgb(70, accent.R, accent.G, accent.B)) : StormThemeBrushes.RowSurface,
@@ -2605,10 +2632,10 @@ public class SettingsView : Grid
         // Selected NEC system: all 24 NEC skins + None
         var allSkins = Enum.GetValues<NecConsoleSkin>();
         var skinNames = allSkins.Select(GetLocalizedSkinName).ToArray();
-        var curSkin = s.GetSkinForPlatform(_selectedSkinPlatform);
+        var curSkin = s.GetEffectiveSkinForPlatform(_selectedSkinPlatform);
         int curSkinIdx = Math.Max(0, Array.IndexOf(allSkins, curSkin));
 
-        p.Children.Add(CreateCombo(
+        var skinComboRow = CreateCombo(
             $"{GrafxRomRecord.GetPlatformFullName(_selectedSkinPlatform)} (24 Skins):",
             skinNames,
             curSkinIdx,
@@ -2617,9 +2644,12 @@ public class SettingsView : Grid
                 s.SetSkinForPlatform(_selectedSkinPlatform, allSkins[Math.Clamp(i, 0, allSkins.Length - 1)]);
                 StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
             },
-            reloadAfter: true));
+            reloadAfter: true);
+        skinComboRow.IsEnabled = shellEnabled;
+        skinComboRow.Opacity = shellEnabled ? 1.0 : 0.45;
+        p.Children.Add(skinComboRow);
 
-        p.Children.Add(CreateSlider(
+        var brightnessSlider = CreateSlider(
             $"{GrafxRomRecord.GetPlatformFullName(_selectedSkinPlatform)} Brightness:",
             30,
             100,
@@ -2629,13 +2659,19 @@ public class SettingsView : Grid
             {
                 s.SetSkinDimmingForPlatform(_selectedSkinPlatform, (int)Math.Round(v));
                 StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
-            }));
+            });
+        brightnessSlider.IsEnabled = shellEnabled;
+        brightnessSlider.Opacity = shellEnabled ? 1.0 : 0.45;
+        p.Children.Add(brightnessSlider);
 
-        p.Children.Add(CreateCheck(GrafxLoc.T("SetSkinDimLabel"), s.SkinNightDimming, v =>
+        var nightDimCheck = CreateCheck(GrafxLoc.T("SetSkinDimLabel"), s.SkinNightDimming, v =>
         {
             s.SkinNightDimming = v;
             StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
-        }));
+        });
+        nightDimCheck.IsEnabled = shellEnabled;
+        nightDimCheck.Opacity = shellEnabled ? 1.0 : 0.45;
+        p.Children.Add(nightDimCheck);
 
         // Summary grid of all 11 NEC systems
         var summaryCard = new Border
@@ -2649,19 +2685,27 @@ public class SettingsView : Grid
         var sumStack = new StackPanel { Spacing = 4 };
         foreach (var plat in GrafxAppSettings.AllNecPlatforms)
         {
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("180,*"), Margin = new Thickness(0, 1) };
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("180,*"), ColumnSpacing = 10, Margin = new Thickness(0, 1) };
             row.Children.Add(new TextBlock
             {
                 Text = GrafxRomRecord.GetPlatformFullName(plat),
                 FontSize = 11,
-                Foreground = StormThemeBrushes.SecondaryText
+                Foreground = StormThemeBrushes.SecondaryText,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Center
             });
             var valTb = new TextBlock
             {
-                Text = GetLocalizedSkinName(s.GetSkinForPlatform(plat)),
+                Text = shellEnabled
+                    ? GetLocalizedSkinName(s.GetEffectiveSkinForPlatform(plat))
+                    : GrafxLoc.T("SkinDisabledLabel"),
                 FontSize = 11,
                 FontWeight = FontWeight.SemiBold,
-                Foreground = plat == _selectedSkinPlatform ? StormThemeBrushes.Accent : StormThemeBrushes.PrimaryText
+                Foreground = !shellEnabled
+                    ? StormThemeBrushes.SecondaryText
+                    : (plat == _selectedSkinPlatform ? StormThemeBrushes.Accent : StormThemeBrushes.PrimaryText),
+                TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Center
             };
             row.Children.Add(valTb);
             Grid.SetColumn(valTb, 1);
@@ -2783,6 +2827,65 @@ public class SettingsView : Grid
         p.Children.Add(CreateCheck(GrafxLoc.T("SetXinputRumble"), s.SixButtonPad, v => s.SixButtonPad = v));
         p.Children.Add(CreateCheck(GrafxLoc.T("SetRtcSync"), s.NecKeyboardPassThrough, v => s.NecKeyboardPassThrough = v));
         p.Children.Add(CreateCheck(GrafxLoc.T("NecMouseCaptureLabel"), s.MouseCaptureEnabled, v => s.MouseCaptureEnabled = v));
+
+        p.Children.Add(CreateSectionTitle(GrafxLoc.T("SetRightStickTitle")));
+        var rsCard = new Border
+        {
+            Padding = new Thickness(14, 12),
+            CornerRadius = new CornerRadius(12),
+            Background = StormThemeBrushes.CardSurface,
+            BorderBrush = new SolidColorBrush(Color.FromArgb(110, StormThemeBrushes.AccentPrimaryColor.R, StormThemeBrushes.AccentPrimaryColor.G, StormThemeBrushes.AccentPrimaryColor.B)),
+            BorderThickness = new Thickness(1)
+        };
+        var rsCol = new StackPanel { Spacing = 8 };
+        rsCol.Children.Add(new TextBlock
+        {
+            Text = GrafxLoc.T("SetRightStickDesc"),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        rsCol.Children.Add(CreateCombo(
+            GrafxLoc.T("SetRightStickModeLabel"),
+            [
+                GrafxLoc.T("RightStickModeAuto"),
+                GrafxLoc.T("RightStickModeNecMouse"),
+                GrafxLoc.T("RightStickModeFaceButtons"),
+                GrafxLoc.T("RightStickModeDpadMirror"),
+                GrafxLoc.T("RightStickModeHotkeys"),
+                GrafxLoc.T("RightStickModeOff")
+            ],
+            Math.Clamp((int)s.RightStickMode, 0, 5),
+            i => s.RightStickMode = (RightStickMode)Math.Clamp(i, 0, 5)));
+        rsCol.Children.Add(CreateSlider(
+            GrafxLoc.T("SetRightStickDeadzoneLabel"),
+            5,
+            50,
+            Math.Clamp(s.RightStickDeadzonePercent, 5, 50),
+            "%",
+            v => s.RightStickDeadzonePercent = Math.Clamp((int)Math.Round(v), 5, 50),
+            v => Math.Clamp(Math.Round(v), 5, 50)));
+        rsCol.Children.Add(CreateSlider(
+            GrafxLoc.T("SetRightStickSensitivityLabel"),
+            0.4,
+            3.0,
+            Math.Clamp(s.RightStickSensitivity, 0.4f, 3.0f),
+            "x",
+            v => s.RightStickSensitivity = (float)Math.Clamp(Math.Round(v, 1), 0.4, 3.0),
+            v => Math.Clamp(Math.Round(v, 1), 0.4, 3.0)));
+        rsCol.Children.Add(CreateCheck(
+            GrafxLoc.T("SetShowQuickActionsBar"),
+            s.ShowQuickActionsBar,
+            v =>
+            {
+                s.ShowQuickActionsBar = v;
+                foreach (var plat in GrafxAppSettings.AllNecPlatforms)
+                {
+                    s.GetOverlayProfileForPlatform(plat).ShowQuickActionsBar = v;
+                }
+            }));
+        rsCard.Child = rsCol;
+        p.Children.Add(rsCard);
     }
 
 
@@ -3774,7 +3877,7 @@ public class SettingsView : Grid
 
         double initVal = quantize != null ? quantize(initial) : initial;
 
-        var g = new Grid { Margin = new Thickness(0, 4), RowDefinitions = new RowDefinitions("Auto,Auto") };
+        var g = new Grid { Margin = new Thickness(0, 4), RowDefinitions = new RowDefinitions("Auto,Auto"), RowSpacing = 4 };
 
         var lbl = new TextBlock { Text = $"{label} {initVal:0.##} {unit}", FontSize = 11, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap };
 

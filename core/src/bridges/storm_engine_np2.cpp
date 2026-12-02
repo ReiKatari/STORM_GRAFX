@@ -28,6 +28,8 @@ static StormEngineInstance* np2_create(const StormEngineCallbacks* cb, void* use
     inst->host.options["np2kai_async_cpu"] = "ON";
     inst->host.options["np2kai_usefmgen"] = "ON";
     inst->host.options["np2kai_joymode"] = "Arrows";
+    inst->host.options["np2kai_inputmouse"] = "ON";
+    inst->host.options["np2kai_stick2mouse"] = "R-stick";
     inst->host.options["np2kai_PEGC"] = "OFF";
     inst->host.options["np2kai_SNDboard"] = "PC9801-86";
     inst->host.options["np2kai_cpu_feature"] = "Intel 80386";
@@ -67,6 +69,8 @@ static void np2_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, i
         inst->host.options["np2kai_ExMemory"] = "8";
     }
     inst->host.options["np2kai_async_cpu"] = cfg->enable_storm_compiler ? "ON" : "OFF";
+    inst->host.options["np2kai_inputmouse"] = "ON";
+    inst->host.options["np2kai_stick2mouse"] = "R-stick";
     inst->host.options_dirty = true;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
                              cfg->storm_compiler_cache_mb,
@@ -193,6 +197,20 @@ static void np2_set_keys(StormEngineInstance* h, int port, uint32_t mask) {
     if (inst && port >= 0 && port < 2) inst->host.joy_masks[port] = mask;
 }
 
+static void np2_set_analog(StormEngineInstance* h, int16_t lx, int16_t ly, int16_t rx, int16_t ry) {
+    auto* inst = reinterpret_cast<Np2kaiInstance*>(h);
+    if (!inst) return;
+    inst->host.analog_lx = lx;
+    inst->host.analog_ly = ly;
+    inst->host.analog_rx = rx;
+    inst->host.analog_ry = ry;
+}
+
+static void np2_set_mouse_enabled(StormEngineInstance* h, int enabled) {
+    auto* inst = reinterpret_cast<Np2kaiInstance*>(h);
+    if (inst) inst->host.mouse_enabled = (enabled != 0);
+}
+
 static void np2_send_key(StormEngineInstance* h, int nec_scancode, int pressed) {
     auto* inst = reinterpret_cast<Np2kaiInstance*>(h);
     if (!inst) return;
@@ -290,7 +308,7 @@ static const StormEngineVTable kNp2kaiVTable = {
     STORM_CORE_NP2KAI,
     "STORM CORE",
     np2_create, np2_destroy, np2_configure, np2_load_media, np2_unload_media,
-    np2_reset, np2_run_frame, np2_set_keys, np2_send_key, np2_send_mouse,
+    np2_reset, np2_run_frame, np2_set_keys, np2_set_analog, np2_set_mouse_enabled, np2_send_key, np2_send_mouse,
     np2_swap_media, np2_serialize_size, np2_serialize, np2_unserialize,
     np2_read_memory, np2_write_memory, np2_get_sram, np2_set_sram,
     np2_clear_cheats, np2_add_cheat, np2_get_compiler_stats,

@@ -262,8 +262,34 @@ object NativeCore {
 
     @JvmStatic external fun nativeSetKeys(handle: Long, keyMask: Int)
     @JvmStatic external fun nativeSetKeysPort(handle: Long, port: Int, keyMask: Int)
+    @JvmStatic external fun nativeSetAnalog(handle: Long, lx: Int, ly: Int, rx: Int, ry: Int)
+    @JvmStatic external fun nativeSetMouseEnabled(handle: Long, enabled: Boolean)
     @JvmStatic external fun nativeSendKey(handle: Long, necScancode: Int, pressed: Boolean)
     @JvmStatic external fun nativeSendMouse(handle: Long, dx: Int, dy: Int, buttons: Int)
+
+    private val inputLock = Any()
+
+    @JvmStatic
+    fun setAnalogInput(handle: Long, lx: Int, ly: Int, rx: Int, ry: Int) {
+        if (!isNativeLoaded || handle == 0L) return
+        synchronized(inputLock) {
+            nativeSetAnalog(
+                handle,
+                lx.coerceIn(-32768, 32767),
+                ly.coerceIn(-32768, 32767),
+                rx.coerceIn(-32768, 32767),
+                ry.coerceIn(-32768, 32767),
+            )
+        }
+    }
+
+    @JvmStatic
+    fun setMouseEnabled(handle: Long, enabled: Boolean) {
+        if (!isNativeLoaded || handle == 0L) return
+        synchronized(inputLock) {
+            nativeSetMouseEnabled(handle, enabled)
+        }
+    }
     @JvmStatic external fun nativeSwapMedia(handle: Long, slot: Int, path: String?): Int
 
     @JvmStatic external fun nativeRunFrame(handle: Long): Int

@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
+import com.stormgrafx.emulator.ui.common.StormDsSwitch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,7 +72,12 @@ fun ConsoleSkinPickerDialog(
     val context = LocalContext.current
     var activeTab by remember { mutableStateOf(initialSystem) }
 
-    val selectedKey = GrafxPrefs.skinStates[activeTab]?.value ?: GrafxPrefs.defaultSkinFor(activeTab)
+    val activeProfile = GrafxPrefs.overlayStates[activeTab]?.value ?: GrafxPrefs.getOverlayProfile(activeTab)
+    val selectedKey = if (!activeProfile.enable3dShell) {
+        GrafxSkinId.NONE.key
+    } else {
+        GrafxPrefs.skinStates[activeTab]?.value ?: GrafxPrefs.defaultSkinFor(activeTab)
+    }
     val dimming = GrafxPrefs.skinDimmingStates[activeTab]?.intValue ?: 100
     val skins = remember(activeTab) { GrafxSkinId.forSystem(activeTab) }
 
@@ -116,6 +122,32 @@ fun ConsoleSkinPickerDialog(
                             )
                         }
                     }
+                }
+
+                // Enable 3D Console Shell Switch
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text(
+                            text = stringResource(R.string.ctrl_enable_3d_shell),
+                            color = colors.text,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = stringResource(R.string.ctrl_enable_3d_shell_sub),
+                            color = colors.text2,
+                            fontSize = 11.sp,
+                        )
+                    }
+                    StormDsSwitch(
+                        checked = activeProfile.enable3dShell,
+                        onCheckedChange = { checked -> GrafxPrefs.set3dShellEnabled(activeTab, checked) },
+                    )
                 }
 
                 // Night dimming slider

@@ -33,20 +33,25 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Mouse
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -85,6 +90,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.OverlayLayoutPreset
+import com.stormgrafx.emulator.model.RightStickMode
 import com.stormgrafx.emulator.model.SystemOverlayProfile
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
 import com.stormgrafx.emulator.ui.theme.WatermelonMono
@@ -123,6 +129,11 @@ private enum class QuickActionId {
     MENU,
     KEYBOARD,
     SWAP_MEDIA,
+    SCREENSHOT,
+    TOGGLE_SIX_BTN,
+    TOGGLE_MOUSE,
+    MOUSE_LMB,
+    MOUSE_RMB,
 }
 
 private val ConsoleSystem.supportsMediaSwap: Boolean
@@ -155,6 +166,15 @@ data class ResolvedControlRects(
     val quickLoadCenter: Offset,
     val keyboardCenter: Offset,
     val mediaSwapCenter: Offset,
+    val screenshotCenter: Offset,
+    val sixBtnToggleCenter: Offset,
+    val mouseToggleCenter: Offset,
+    val mouseLmbCenter: Offset,
+    val mouseRmbCenter: Offset,
+    val auxPillW: Float,
+    val auxPillH: Float,
+    val rightStickCenter: Offset,
+    val rightStickRadius: Float,
     val quickBtnRadius: Float,
 )
 
@@ -173,6 +193,15 @@ fun VirtualGamepadOverlay(
     keyboardVisible: Boolean = false,
     onToggleKeyboard: () -> Unit = {},
     onSwapMedia: (() -> Unit)? = null,
+    onRightStickChanged: (Float, Float) -> Unit = { _, _ -> },
+    onRightStickClick: () -> Unit = {},
+    onScreenshotClick: () -> Unit = {},
+    onToggleSixButtons: () -> Unit = {},
+    onToggleMouseMode: () -> Unit = {},
+    isMouseModeActive: Boolean = false,
+    onMouseLeftChanged: (Boolean) -> Unit = {},
+    onMouseRightChanged: (Boolean) -> Unit = {},
+    externalHighlightedKeys: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -187,7 +216,11 @@ fun VirtualGamepadOverlay(
         preset == OverlayLayoutPreset.FX_PAD
     val showTurboSwitches = profile.showTurboSwitches && !system.isComputer
     val showKeyboardPill = system.isComputer || profile.showKeyboardBtn
-    val showMediaSwapPill = onSwapMedia != null && system.supportsMediaSwap
+    val showMediaSwapPill = onSwapMedia != null && profile.showMediaBtn && system.supportsMediaSwap
+    val showScreenshotBtn = profile.showQuickStrip && profile.showScreenshotBtn
+    val showSixBtnTogglePill = !system.isComputer && profile.showSixBtnToggle
+    val showMouseTogglePill = profile.showMouseToggle
+    val showRightStickWidget = profile.showRightStick && profile.rightStickMode != RightStickMode.OFF
 
     var activeTouchMask by remember { mutableIntStateOf(0) }
     var turboIActive by remember { mutableStateOf(false) }
@@ -195,17 +228,34 @@ fun VirtualGamepadOverlay(
     fun currentTurboMask(): Int =
         (if (turboIActive) NativeCore.KEY_TURBO_I else 0) or
             (if (turboIIActive) NativeCore.KEY_TURBO_II else 0)
-    val touchMaskProvider = remember { { activeTouchMask or currentTurboMask() } }
+    val latestExternalKeys by rememberUpdatedState(externalHighlightedKeys)
+    val touchMaskProvider = remember { { activeTouchMask or currentTurboMask() or latestExternalKeys } }
     val pointerButtons = remember { mutableMapOf<Int, Int>() }
     val quickBounds = remember { mutableStateMapOf<QuickActionId, Rect>() }
     val pointerQuickButtons = remember { mutableMapOf<Int, QuickActionId>() }
     val quickCallbacks = remember { mutableMapOf<QuickActionId, () -> Unit>() }
+
+    var mouseLmbPressed by remember { mutableStateOf(false) }
+    var mouseRmbPressed by remember { mutableStateOf(false) }
+    val pointerMouseButtons = remember { mutableMapOf<Int, QuickActionId>() }
+    val latestOnMouseLeftChanged by rememberUpdatedState(onMouseLeftChanged)
+    val latestOnMouseRightChanged by rememberUpdatedState(onMouseRightChanged)
+    val latestOnRightStickChanged by rememberUpdatedState(onRightStickChanged)
+    val latestOnRightStickClick by rememberUpdatedState(onRightStickClick)
 
     var stickDx by remember { mutableFloatStateOf(0f) }
     var stickDy by remember { mutableFloatStateOf(0f) }
     var stickPointerId by remember { mutableIntStateOf(-1) }
     val stickDxProvider = remember { { stickDx } }
     val stickDyProvider = remember { { stickDy } }
+
+    var rightStickDx by remember { mutableFloatStateOf(0f) }
+    var rightStickDy by remember { mutableFloatStateOf(0f) }
+    var rightStickPointerId by remember { mutableIntStateOf(-1) }
+    var rightStickDownTimeMs by remember { mutableLongStateOf(0L) }
+    var rightStickMaxMovePx by remember { mutableFloatStateOf(0f) }
+    val rightStickDxProvider = remember { { rightStickDx } }
+    val rightStickDyProvider = remember { { rightStickDy } }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat().coerceAtLeast(1f)
@@ -222,18 +272,22 @@ fun VirtualGamepadOverlay(
         val safeBottomPx = safeDrawing.getBottom(density).toFloat()
 
         val rects = remember(
-            w, h, isLandscape, preset, profile, baseScale, activeControls,
+            w, h, isLandscape, preset, profile, baseScale, activeControls, density,
             safeLeftPx, safeTopPx, safeRightPx, safeBottomPx,
             showSixButtons, showTurboSwitches, showKeyboardPill, showMediaSwapPill,
+            showScreenshotBtn, showSixBtnTogglePill, showMouseTogglePill, showRightStickWidget,
         ) {
             val minDim = minOf(w, h)
-            val dpadR = (minDim * 0.155f * baseScale).coerceIn(84f, 180f)
-            val abR = (minDim * 0.080f * baseScale).coerceIn(46f, 95f)
-            val pillW = (minDim * 0.152f * baseScale).coerceIn(96f, 174f)
-            val pillH = pillW * 0.39f
-            val turboW = pillW * 0.80f
-            val turboH = pillH * 0.94f
-            val qBtnR = (minDim * 0.048f * baseScale).coerceIn(34f, 60f)
+            val dpadR = (maxOf(minDim * 0.175f, with(density) { 78.dp.toPx() }) * baseScale).coerceIn(108f, 235f)
+            val abR = (maxOf(minDim * 0.095f, with(density) { 40.dp.toPx() }) * baseScale).coerceIn(62f, 128f)
+            val pillW = (maxOf(minDim * 0.172f, with(density) { 74.dp.toPx() }) * baseScale).coerceIn(116f, 215f)
+            val pillH = pillW * 0.42f
+            val turboW = pillW * 0.90f
+            val turboH = pillH * 0.98f
+            val qBtnR = (maxOf(minDim * 0.056f, with(density) { 24.dp.toPx() }) * baseScale).coerceIn(44f, 76f)
+            val auxPillW = (pillW * 0.78f).coerceIn(92f, 168f)
+            val auxPillH = (pillH * 0.88f).coerceIn(40f, 72f)
+            val rStickR = (dpadR * 0.58f).coerceIn(72f, 138f)
 
             val dpadC: Offset
             val abBase: Offset
@@ -248,34 +302,34 @@ fun VirtualGamepadOverlay(
                     startC = Offset(w * activeControls.startPos.xFraction, h * activeControls.startPos.yFraction)
                 }
                 OverlayLayoutPreset.AVENUE_PAD_6, OverlayLayoutPreset.FX_PAD -> {
-                    dpadC = Offset(w * (if (isLandscape) 0.095f else 0.175f), h * (if (isLandscape) 0.610f else 0.745f))
-                    abBase = Offset(w * (if (isLandscape) 0.875f else 0.790f), h * (if (isLandscape) 0.610f else 0.745f))
-                    selectC = Offset(w * (if (isLandscape) 0.095f else 0.330f), h * (if (isLandscape) 0.905f else 0.922f))
-                    startC = Offset(w * (if (isLandscape) 0.905f else 0.670f), h * (if (isLandscape) 0.905f else 0.922f))
+                    dpadC = Offset(w * (if (isLandscape) 0.095f else 0.185f), h * (if (isLandscape) 0.610f else 0.765f))
+                    abBase = Offset(w * (if (isLandscape) 0.875f else 0.790f), h * (if (isLandscape) 0.610f else 0.765f))
+                    selectC = Offset(w * (if (isLandscape) 0.095f else 0.365f), h * (if (isLandscape) 0.905f else 0.932f))
+                    startC = Offset(w * (if (isLandscape) 0.905f else 0.635f), h * (if (isLandscape) 0.905f else 0.932f))
                 }
                 OverlayLayoutPreset.TURBOEXPRESS_HANDHELD -> {
-                    dpadC = Offset(w * (if (isLandscape) 0.095f else 0.170f), h * (if (isLandscape) 0.605f else 0.740f))
-                    abBase = Offset(w * (if (isLandscape) 0.905f else 0.830f), h * (if (isLandscape) 0.605f else 0.740f))
-                    selectC = Offset(w * (if (isLandscape) 0.095f else 0.330f), h * (if (isLandscape) 0.905f else 0.922f))
-                    startC = Offset(w * (if (isLandscape) 0.905f else 0.670f), h * (if (isLandscape) 0.905f else 0.922f))
+                    dpadC = Offset(w * (if (isLandscape) 0.095f else 0.180f), h * (if (isLandscape) 0.605f else 0.760f))
+                    abBase = Offset(w * (if (isLandscape) 0.905f else 0.820f), h * (if (isLandscape) 0.605f else 0.760f))
+                    selectC = Offset(w * (if (isLandscape) 0.095f else 0.365f), h * (if (isLandscape) 0.905f else 0.932f))
+                    startC = Offset(w * (if (isLandscape) 0.905f else 0.635f), h * (if (isLandscape) 0.905f else 0.932f))
                 }
                 OverlayLayoutPreset.NEC_COMPUTER_HYBRID -> {
-                    dpadC = Offset(w * (if (isLandscape) 0.100f else 0.185f), h * (if (isLandscape) 0.625f else 0.755f))
-                    abBase = Offset(w * (if (isLandscape) 0.900f else 0.815f), h * (if (isLandscape) 0.625f else 0.755f))
-                    selectC = Offset(w * (if (isLandscape) 0.100f else 0.335f), h * (if (isLandscape) 0.910f else 0.926f))
-                    startC = Offset(w * (if (isLandscape) 0.900f else 0.665f), h * (if (isLandscape) 0.910f else 0.926f))
+                    dpadC = Offset(w * (if (isLandscape) 0.100f else 0.195f), h * (if (isLandscape) 0.625f else 0.765f))
+                    abBase = Offset(w * (if (isLandscape) 0.900f else 0.805f), h * (if (isLandscape) 0.625f else 0.765f))
+                    selectC = Offset(w * (if (isLandscape) 0.100f else 0.365f), h * (if (isLandscape) 0.910f else 0.932f))
+                    startC = Offset(w * (if (isLandscape) 0.900f else 0.635f), h * (if (isLandscape) 0.910f else 0.932f))
                 }
                 OverlayLayoutPreset.COMPACT_MINIMAL -> {
-                    dpadC = Offset(w * (if (isLandscape) 0.105f else 0.185f), h * (if (isLandscape) 0.635f else 0.760f))
-                    abBase = Offset(w * (if (isLandscape) 0.895f else 0.815f), h * (if (isLandscape) 0.635f else 0.760f))
-                    selectC = Offset(w * (if (isLandscape) 0.105f else 0.340f), h * (if (isLandscape) 0.915f else 0.930f))
-                    startC = Offset(w * (if (isLandscape) 0.895f else 0.660f), h * (if (isLandscape) 0.915f else 0.930f))
+                    dpadC = Offset(w * (if (isLandscape) 0.105f else 0.195f), h * (if (isLandscape) 0.635f else 0.770f))
+                    abBase = Offset(w * (if (isLandscape) 0.895f else 0.805f), h * (if (isLandscape) 0.635f else 0.770f))
+                    selectC = Offset(w * (if (isLandscape) 0.105f else 0.365f), h * (if (isLandscape) 0.915f else 0.934f))
+                    startC = Offset(w * (if (isLandscape) 0.895f else 0.635f), h * (if (isLandscape) 0.915f else 0.934f))
                 }
                 OverlayLayoutPreset.FLOATING_GLASS -> {
-                    dpadC = Offset(w * (if (isLandscape) 0.110f else 0.190f), h * (if (isLandscape) 0.610f else 0.745f))
-                    abBase = Offset(w * (if (isLandscape) 0.890f else 0.810f), h * (if (isLandscape) 0.610f else 0.745f))
-                    selectC = Offset(w * (if (isLandscape) 0.110f else 0.335f), h * (if (isLandscape) 0.900f else 0.920f))
-                    startC = Offset(w * (if (isLandscape) 0.890f else 0.665f), h * (if (isLandscape) 0.900f else 0.920f))
+                    dpadC = Offset(w * (if (isLandscape) 0.110f else 0.195f), h * (if (isLandscape) 0.610f else 0.765f))
+                    abBase = Offset(w * (if (isLandscape) 0.890f else 0.805f), h * (if (isLandscape) 0.610f else 0.765f))
+                    selectC = Offset(w * (if (isLandscape) 0.110f else 0.365f), h * (if (isLandscape) 0.900f else 0.932f))
+                    startC = Offset(w * (if (isLandscape) 0.890f else 0.635f), h * (if (isLandscape) 0.900f else 0.932f))
                 }
             }
 
@@ -283,10 +337,12 @@ fun VirtualGamepadOverlay(
             val faceBtnRadius: Float
             val faceButtons: List<ResolvedFaceButton>
             if (showSixButtons) {
-                val r6 = (abR * 0.76f).coerceIn(36f, 76f)
+                val rawR6 = (abR * 0.84f).coerceIn(50f, 102f)
+                val maxFitR6 = if (!isLandscape) ((w * 0.54f) / 6.44f).coerceAtLeast(50f) else 102f
+                val r6 = minOf(rawR6, maxFitR6)
                 faceBtnRadius = r6
-                val stepX = r6 * 2.12f * (0.85f + 0.15f * spacingFactor)
-                val rowGap = r6 * 2.15f
+                val stepX = r6 * 2.18f * (0.92f + 0.08f * spacingFactor)
+                val rowGap = r6 * 2.18f
                 val cxMin = (r6 + stepX + 10f).coerceAtMost(w * 0.5f)
                 val cxMax = (w - r6 - stepX - 10f).coerceAtLeast(cxMin)
                 val cx = abBase.x.coerceIn(cxMin, cxMax)
@@ -319,7 +375,7 @@ fun VirtualGamepadOverlay(
                         (h * activeControls.btnBPos.yFraction).coerceIn(abR + 8f, (h - abR - 8f).coerceAtLeast(abR + 8f)),
                     )
                 } else {
-                    val halfDist = abR * 1.12f * spacingFactor
+                    val halfDist = abR * 1.05f * (0.75f + 0.25f * spacingFactor)
                     val dx = halfDist * 0.86f
                     val dy = halfDist * 0.51f
                     val maxCenterX = (w - abR - 10f - dx).coerceAtLeast(abR + dx + 10f)
@@ -342,12 +398,12 @@ fun VirtualGamepadOverlay(
                 startC.y.coerceIn(pillH + 6f, (h - pillH - 6f).coerceAtLeast(pillH + 6f)),
             )
             val turboIIPos = Offset(
-                resolvedSelect.x,
-                (resolvedSelect.y - pillH * 1.38f).coerceAtLeast(turboH + 8f),
+                (w * activeControls.turboIIPos.xFraction).coerceIn(turboW * 0.55f + 6f, (w - turboW * 0.55f - 6f).coerceAtLeast(turboW * 0.55f + 6f)),
+                (h * activeControls.turboIIPos.yFraction).coerceIn(turboH * 0.6f + 6f, (h - turboH * 0.6f - 6f).coerceAtLeast(turboH * 0.6f + 6f)),
             )
             val turboIPos = Offset(
-                resolvedStart.x,
-                (resolvedStart.y - pillH * 1.38f).coerceAtLeast(turboH + 8f),
+                (w * activeControls.turboIPos.xFraction).coerceIn(turboW * 0.55f + 6f, (w - turboW * 0.55f - 6f).coerceAtLeast(turboW * 0.55f + 6f)),
+                (h * activeControls.turboIPos.yFraction).coerceIn(turboH * 0.6f + 6f, (h - turboH * 0.6f - 6f).coerceAtLeast(turboH * 0.6f + 6f)),
             )
 
             val minQuickX = safeLeftPx + qBtnR + 6f
@@ -360,18 +416,34 @@ fun VirtualGamepadOverlay(
                 (h * yf).coerceIn(minQuickY, maxQuickY),
             )
 
-            val baseKbd = clampQuick(activeControls.keyboardBtnPos.xFraction, activeControls.keyboardBtnPos.yFraction)
-            val pairGap = qBtnR * 1.45f
-            val kbdCenter = if (showKeyboardPill && showMediaSwapPill) {
-                Offset((baseKbd.x - pairGap).coerceIn(minQuickX, maxQuickX), baseKbd.y)
+            val minAuxX = safeLeftPx + auxPillW * 0.5f + 6f
+            val maxAuxX = (w - safeRightPx - auxPillW * 0.5f - 6f).coerceAtLeast(minAuxX)
+            val minAuxY = safeTopPx + auxPillH * 0.5f + 6f
+            val maxAuxY = (h - safeBottomPx - auxPillH * 0.5f - 6f).coerceAtLeast(minAuxY)
+
+            fun clampAuxPill(xf: Float, yf: Float): Offset = Offset(
+                (w * xf).coerceIn(minAuxX, maxAuxX),
+                (h * yf).coerceIn(minAuxY, maxAuxY),
+            )
+
+            val kbdCenter = clampAuxPill(activeControls.keyboardBtnPos.xFraction, activeControls.keyboardBtnPos.yFraction)
+            val mediaCenter = clampAuxPill(activeControls.mediaBtnPos.xFraction, activeControls.mediaBtnPos.yFraction)
+            val sixBtnCenter = clampAuxPill(activeControls.sixBtnTogglePos.xFraction, activeControls.sixBtnTogglePos.yFraction)
+            val mouseCenter = clampAuxPill(activeControls.mouseTogglePos.xFraction, activeControls.mouseTogglePos.yFraction)
+            val screenshotCenter = clampQuick(activeControls.screenshotBtnPos.xFraction, activeControls.screenshotBtnPos.yFraction)
+
+            val mouseSubY = if (mouseCenter.y + auxPillH * 1.9f < h - safeBottomPx - 8f) {
+                mouseCenter.y + auxPillH * 1.18f
             } else {
-                baseKbd
+                (mouseCenter.y - auxPillH * 1.18f).coerceAtLeast(minAuxY)
             }
-            val mediaCenter = if (showKeyboardPill && showMediaSwapPill) {
-                Offset((baseKbd.x + pairGap).coerceIn(minQuickX, maxQuickX), baseKbd.y)
-            } else {
-                baseKbd
-            }
+            val lmbX = (mouseCenter.x - auxPillW * 0.54f).coerceIn(minAuxX, (maxAuxX - auxPillW * 1.08f).coerceAtLeast(minAuxX))
+            val rmbX = (lmbX + auxPillW * 1.08f).coerceIn(minAuxX, maxAuxX)
+
+            val rStickCenter = Offset(
+                (w * activeControls.rightStickPos.xFraction).coerceIn(rStickR + 8f, (w - rStickR - 8f).coerceAtLeast(rStickR + 8f)),
+                (h * activeControls.rightStickPos.yFraction).coerceIn(rStickR + 8f, (h - rStickR - 8f).coerceAtLeast(rStickR + 8f)),
+            )
 
             ResolvedControlRects(
                 dpadCenter = Offset(
@@ -396,6 +468,15 @@ fun VirtualGamepadOverlay(
                 quickLoadCenter = clampQuick(activeControls.quickLoadBtnPos.xFraction, activeControls.quickLoadBtnPos.yFraction),
                 keyboardCenter = kbdCenter,
                 mediaSwapCenter = mediaCenter,
+                screenshotCenter = screenshotCenter,
+                sixBtnToggleCenter = sixBtnCenter,
+                mouseToggleCenter = mouseCenter,
+                mouseLmbCenter = Offset(lmbX, mouseSubY),
+                mouseRmbCenter = Offset(rmbX, mouseSubY),
+                auxPillW = auxPillW,
+                auxPillH = auxPillH,
+                rightStickCenter = rStickCenter,
+                rightStickRadius = rStickR,
                 quickBtnRadius = qBtnR,
             )
         }
@@ -438,6 +519,23 @@ fun VirtualGamepadOverlay(
                 stickDx = dx
                 stickDy = dy
             }
+        }
+
+        fun updateRightStickDisplacement(dx: Float, dy: Float) {
+            val maxTravel = (rects.rightStickRadius * 0.46f).coerceAtLeast(1f)
+            val dist = hypot(dx, dy)
+            if (dist > maxTravel && dist > 0.001f) {
+                val s = maxTravel / dist
+                rightStickDx = dx * s
+                rightStickDy = dy * s
+            } else {
+                rightStickDx = dx
+                rightStickDy = dy
+            }
+            latestOnRightStickChanged(
+                (rightStickDx / maxTravel).coerceIn(-1f, 1f),
+                (rightStickDy / maxTravel).coerceIn(-1f, 1f),
+            )
         }
 
         fun resolveNonDpadMaskAt(pt: Offset): Int {
@@ -486,15 +584,46 @@ fun VirtualGamepadOverlay(
             return false
         }
 
-        fun isInsideDpadArea(pt: Offset, radiusMultiplier: Float = 1.25f): Boolean {
+        fun isInsideDpadArea(pt: Offset, radiusMultiplier: Float = 1.30f): Boolean {
             val dx = pt.x - rects.dpadCenter.x
             val dy = pt.y - rects.dpadCenter.y
             val hitR = rects.dpadRadius * radiusMultiplier
             return dx * dx + dy * dy <= hitR * hitR
         }
 
+        fun isInsideRightStickArea(pt: Offset, radiusMultiplier: Float = 1.25f): Boolean {
+            if (!showRightStickWidget) return false
+            val dx = pt.x - rects.rightStickCenter.x
+            val dy = pt.y - rects.rightStickCenter.y
+            val hitR = rects.rightStickRadius * radiusMultiplier
+            return dx * dx + dy * dy <= hitR * hitR
+        }
+
+        fun resolveMouseButtonHit(pt: Offset): QuickActionId? {
+            if (!isMouseModeActive) return null
+            val lmbRect = quickBounds[QuickActionId.MOUSE_LMB]
+            if (lmbRect != null && lmbRect.contains(pt)) return QuickActionId.MOUSE_LMB
+            val rmbRect = quickBounds[QuickActionId.MOUSE_RMB]
+            if (rmbRect != null && rmbRect.contains(pt)) return QuickActionId.MOUSE_RMB
+            return null
+        }
+
+        fun syncMouseButtonStates() {
+            val lPressed = pointerMouseButtons.values.any { it == QuickActionId.MOUSE_LMB }
+            val rPressed = pointerMouseButtons.values.any { it == QuickActionId.MOUSE_RMB }
+            if (lPressed != mouseLmbPressed) {
+                mouseLmbPressed = lPressed
+                latestOnMouseLeftChanged(lPressed)
+            }
+            if (rPressed != mouseRmbPressed) {
+                mouseRmbPressed = rPressed
+                latestOnMouseRightChanged(rPressed)
+            }
+        }
+
         fun dispatchQuickActionAt(pt: Offset): QuickActionId? {
             for ((id, rect) in quickBounds) {
+                if (id == QuickActionId.MOUSE_LMB || id == QuickActionId.MOUSE_RMB) continue
                 if (rect.contains(pt)) {
                     quickCallbacks[id]?.invoke()
                     return id
@@ -518,35 +647,55 @@ fun VirtualGamepadOverlay(
                         MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                             val pid = ev.getPointerId(idx)
                             val pt = Offset(ev.getX(idx), ev.getY(idx))
-                            val quickId = dispatchQuickActionAt(pt)
-                            if (quickId != null) {
-                                pointerQuickButtons[pid] = quickId
-                            } else if (resolveTurboSwitchTap(pt)) {
-                                turboSwitchPointers.add(pid)
-                            } else if (stickPointerId == -1 && isInsideDpadArea(pt, 1.25f)) {
-                                stickPointerId = pid
-                                val dx = pt.x - rects.dpadCenter.x
-                                val dy = pt.y - rects.dpadCenter.y
-                                updateStickDisplacement(dx, dy)
-                                pointerButtons[pid] = resolveDirectionalMask(dx, dy)
-                                changed = true
+                            val mouseBtn = resolveMouseButtonHit(pt)
+                            if (mouseBtn != null) {
+                                pointerMouseButtons[pid] = mouseBtn
+                                triggerHapticTick(vibrator, profile.hapticsEnabled)
+                                syncMouseButtonStates()
                             } else {
-                                val mask = resolveNonDpadMaskAt(pt)
-                                if (mask != 0) {
-                                    pointerButtons[pid] = mask
+                                val quickId = dispatchQuickActionAt(pt)
+                                if (quickId != null) {
+                                    pointerQuickButtons[pid] = quickId
+                                } else if (resolveTurboSwitchTap(pt)) {
+                                    turboSwitchPointers.add(pid)
+                                } else if (rightStickPointerId == -1 && isInsideRightStickArea(pt, 1.25f)) {
+                                    rightStickPointerId = pid
+                                    rightStickDownTimeMs = System.currentTimeMillis()
+                                    val dx = pt.x - rects.rightStickCenter.x
+                                    val dy = pt.y - rects.rightStickCenter.y
+                                    rightStickMaxMovePx = hypot(dx, dy)
+                                    updateRightStickDisplacement(dx, dy)
+                                    triggerHapticTick(vibrator, profile.hapticsEnabled)
+                                } else if (stickPointerId == -1 && isInsideDpadArea(pt, 1.30f)) {
+                                    stickPointerId = pid
+                                    val dx = pt.x - rects.dpadCenter.x
+                                    val dy = pt.y - rects.dpadCenter.y
+                                    updateStickDisplacement(dx, dy)
+                                    pointerButtons[pid] = resolveDirectionalMask(dx, dy)
                                     changed = true
+                                } else {
+                                    val mask = resolveNonDpadMaskAt(pt)
+                                    if (mask != 0) {
+                                        pointerButtons[pid] = mask
+                                        changed = true
+                                    }
                                 }
                             }
                         }
                         MotionEvent.ACTION_MOVE -> {
                             for (i in 0 until ev.pointerCount) {
                                 val pid = ev.getPointerId(i)
-                                if (pid in pointerQuickButtons || pid in turboSwitchPointers) continue
+                                if (pid in pointerQuickButtons || pid in turboSwitchPointers || pid in pointerMouseButtons) continue
                                 val pt = Offset(ev.getX(i), ev.getY(i))
-                                if (pid == stickPointerId) {
+                                if (pid == rightStickPointerId) {
+                                    val dx = pt.x - rects.rightStickCenter.x
+                                    val dy = pt.y - rects.rightStickCenter.y
+                                    rightStickMaxMovePx = maxOf(rightStickMaxMovePx, hypot(dx, dy))
+                                    updateRightStickDisplacement(dx, dy)
+                                } else if (pid == stickPointerId) {
                                     val dx = pt.x - rects.dpadCenter.x
                                     val dy = pt.y - rects.dpadCenter.y
-                                    if (profile.useAnalogStick || isInsideDpadArea(pt, 1.32f)) {
+                                    if (profile.useAnalogStick || isInsideDpadArea(pt, 1.36f)) {
                                         updateStickDisplacement(dx, dy)
                                         val mask = resolveDirectionalMask(dx, dy)
                                         val prev = pointerButtons[pid] ?: 0
@@ -565,7 +714,7 @@ fun VirtualGamepadOverlay(
                                             changed = true
                                         }
                                     }
-                                } else if (stickPointerId == -1 && isInsideDpadArea(pt, 1.25f)) {
+                                } else if (stickPointerId == -1 && isInsideDpadArea(pt, 1.30f)) {
                                     stickPointerId = pid
                                     val dx = pt.x - rects.dpadCenter.x
                                     val dy = pt.y - rects.dpadCenter.y
@@ -590,6 +739,20 @@ fun VirtualGamepadOverlay(
                             val pid = ev.getPointerId(idx)
                             pointerQuickButtons.remove(pid)
                             turboSwitchPointers.remove(pid)
+                            if (pointerMouseButtons.remove(pid) != null) {
+                                syncMouseButtonStates()
+                            }
+                            if (pid == rightStickPointerId) {
+                                val elapsed = System.currentTimeMillis() - rightStickDownTimeMs
+                                val wasTap = elapsed < 240L && rightStickMaxMovePx < rects.rightStickRadius * 0.24f
+                                rightStickPointerId = -1
+                                rightStickDx = 0f
+                                rightStickDy = 0f
+                                latestOnRightStickChanged(0f, 0f)
+                                if (wasTap) {
+                                    latestOnRightStickClick()
+                                }
+                            }
                             if (pid == stickPointerId) {
                                 stickPointerId = -1
                                 stickDx = 0f
@@ -600,6 +763,16 @@ fun VirtualGamepadOverlay(
                         MotionEvent.ACTION_CANCEL -> {
                             pointerQuickButtons.clear()
                             turboSwitchPointers.clear()
+                            if (pointerMouseButtons.isNotEmpty()) {
+                                pointerMouseButtons.clear()
+                                syncMouseButtonStates()
+                            }
+                            if (rightStickPointerId != -1) {
+                                rightStickPointerId = -1
+                                rightStickDx = 0f
+                                rightStickDy = 0f
+                                latestOnRightStickChanged(0f, 0f)
+                            }
                             stickPointerId = -1
                             stickDx = 0f
                             stickDy = 0f
@@ -622,7 +795,12 @@ fun VirtualGamepadOverlay(
                             onKeyMaskChanged(combined or currentTurboMask())
                         }
                     }
-                    pointerButtons.isNotEmpty() || stickPointerId != -1 || pointerQuickButtons.isNotEmpty() || turboSwitchPointers.isNotEmpty()
+                    pointerButtons.isNotEmpty() ||
+                        stickPointerId != -1 ||
+                        rightStickPointerId != -1 ||
+                        pointerQuickButtons.isNotEmpty() ||
+                        turboSwitchPointers.isNotEmpty() ||
+                        pointerMouseButtons.isNotEmpty()
                 },
         ) {
             if (profile.useAnalogStick) {
@@ -640,6 +818,19 @@ fun VirtualGamepadOverlay(
                     radius = rects.dpadRadius,
                     style = style,
                     touchMaskProvider = touchMaskProvider,
+                )
+            }
+
+            if (showRightStickWidget) {
+                ModernAnalogStick(
+                    center = rects.rightStickCenter,
+                    radius = rects.rightStickRadius,
+                    stickDxProvider = rightStickDxProvider,
+                    stickDyProvider = rightStickDyProvider,
+                    style = style,
+                    touchMaskProvider = { 0 },
+                    badgeText = "R",
+                    showDeflectionRing = true,
                 )
             }
 
@@ -664,7 +855,7 @@ fun VirtualGamepadOverlay(
                     textColor = style.labelColor,
                     keyBit = btn.keyBit,
                     touchMaskProvider = touchMaskProvider,
-                    fontSizeSp = if (showSixButtons) 14f else 18f,
+                    fontSizeSp = if (showSixButtons) 15f else 19f,
                 )
             }
 
@@ -719,7 +910,7 @@ fun VirtualGamepadOverlay(
             }
         }
 
-        // 5 separately positionable quick action buttons
+        // Separately positionable quick action buttons
         val showAnyQuick = profile.showQuickStrip
         if (showAnyQuick && profile.showRewindBtn) {
             val cb = {
@@ -805,6 +996,27 @@ fun VirtualGamepadOverlay(
             quickBounds.remove(QuickActionId.QUICK_LOAD)
             quickCallbacks.remove(QuickActionId.QUICK_LOAD)
         }
+        if (showScreenshotBtn) {
+            val cb = {
+                triggerHapticTick(vibrator, profile.hapticsEnabled)
+                onScreenshotClick()
+            }
+            quickCallbacks[QuickActionId.SCREENSHOT] = cb
+            FloatingQuickActionButton(
+                icon = Icons.Filled.CameraAlt,
+                center = rects.screenshotCenter,
+                radiusPx = rects.quickBtnRadius,
+                accent = Color(0xFF22C55E),
+                borderGlow = style.glow,
+                active = false,
+                alpha = alpha,
+                onBoundsChanged = { quickBounds[QuickActionId.SCREENSHOT] = it },
+                onClick = cb,
+            )
+        } else {
+            quickBounds.remove(QuickActionId.SCREENSHOT)
+            quickCallbacks.remove(QuickActionId.SCREENSHOT)
+        }
         if (profile.showMenuBtn || !showAnyQuick) {
             val cb = {
                 triggerHapticTick(vibrator, profile.hapticsEnabled)
@@ -837,8 +1049,8 @@ fun VirtualGamepadOverlay(
                 label = "KBD",
                 icon = Icons.Filled.Keyboard,
                 center = rects.keyboardCenter,
-                pillW = rects.pillW * 0.96f,
-                pillH = rects.pillH * 1.04f,
+                pillW = rects.auxPillW,
+                pillH = rects.auxPillH,
                 accent = style.glow,
                 active = keyboardVisible,
                 alpha = alpha,
@@ -860,8 +1072,8 @@ fun VirtualGamepadOverlay(
                 label = if (system.isComputer) "DISK" else "DISC",
                 icon = Icons.Filled.Album,
                 center = rects.mediaSwapCenter,
-                pillW = rects.pillW * 0.96f,
-                pillH = rects.pillH * 1.04f,
+                pillW = rects.auxPillW,
+                pillH = rects.auxPillH,
                 accent = Color(0xFF38BDF8),
                 active = false,
                 alpha = alpha,
@@ -871,6 +1083,82 @@ fun VirtualGamepadOverlay(
         } else {
             quickBounds.remove(QuickActionId.SWAP_MEDIA)
             quickCallbacks.remove(QuickActionId.SWAP_MEDIA)
+        }
+
+        if (showSixBtnTogglePill) {
+            val cb = {
+                triggerHapticTick(vibrator, profile.hapticsEnabled)
+                onToggleSixButtons()
+            }
+            quickCallbacks[QuickActionId.TOGGLE_SIX_BTN] = cb
+            QuickPillToggleButton(
+                label = if (showSixButtons) "6B" else "2B",
+                icon = Icons.Filled.SportsEsports,
+                center = rects.sixBtnToggleCenter,
+                pillW = rects.auxPillW,
+                pillH = rects.auxPillH,
+                accent = style.glow,
+                active = showSixButtons,
+                alpha = alpha,
+                onBoundsChanged = { quickBounds[QuickActionId.TOGGLE_SIX_BTN] = it },
+                onClick = cb,
+            )
+        } else {
+            quickBounds.remove(QuickActionId.TOGGLE_SIX_BTN)
+            quickCallbacks.remove(QuickActionId.TOGGLE_SIX_BTN)
+        }
+
+        if (showMouseTogglePill) {
+            val cb = {
+                triggerHapticTick(vibrator, profile.hapticsEnabled)
+                onToggleMouseMode()
+            }
+            quickCallbacks[QuickActionId.TOGGLE_MOUSE] = cb
+            QuickPillToggleButton(
+                label = "MOUSE",
+                icon = Icons.Filled.Mouse,
+                center = rects.mouseToggleCenter,
+                pillW = rects.auxPillW,
+                pillH = rects.auxPillH,
+                accent = Color(0xFF22D3EE),
+                active = isMouseModeActive,
+                alpha = alpha,
+                onBoundsChanged = { quickBounds[QuickActionId.TOGGLE_MOUSE] = it },
+                onClick = cb,
+            )
+        } else {
+            quickBounds.remove(QuickActionId.TOGGLE_MOUSE)
+            quickCallbacks.remove(QuickActionId.TOGGLE_MOUSE)
+        }
+
+        if (isMouseModeActive) {
+            QuickPillToggleButton(
+                label = "LMB",
+                icon = Icons.Filled.Mouse,
+                center = rects.mouseLmbCenter,
+                pillW = rects.auxPillW * 0.92f,
+                pillH = rects.auxPillH * 0.92f,
+                accent = Color(0xFF22C55E),
+                active = mouseLmbPressed,
+                alpha = alpha,
+                onBoundsChanged = { quickBounds[QuickActionId.MOUSE_LMB] = it },
+                onClick = {},
+            )
+            QuickPillToggleButton(
+                label = "RMB",
+                icon = Icons.Filled.Mouse,
+                center = rects.mouseRmbCenter,
+                pillW = rects.auxPillW * 0.92f,
+                pillH = rects.auxPillH * 0.92f,
+                accent = Color(0xFFF59E0B),
+                active = mouseRmbPressed,
+                alpha = alpha,
+                onBoundsChanged = { quickBounds[QuickActionId.MOUSE_RMB] = it },
+                onClick = {},
+            )
+        } else {
+            quickBounds.remove(QuickActionId.MOUSE_LMB)
+            quickBounds.remove(QuickActionId.MOUSE_RMB)
         }
     }
 }
@@ -1255,6 +1543,8 @@ private fun ModernAnalogStick(
     stickDyProvider: () -> Float,
     style: GrafxButtonStyle,
     touchMaskProvider: () -> Int,
+    badgeText: String? = null,
+    showDeflectionRing: Boolean = false,
 ) {
     val targetDx = stickDxProvider()
     val targetDy = stickDyProvider()
@@ -1274,6 +1564,7 @@ private fun ModernAnalogStick(
         label = "stickActiveGlow",
     )
 
+    val density = LocalDensity.current
     val socketR = radius * 0.98f
     val thumbR = radius * 0.52f
 
@@ -1314,7 +1605,7 @@ private fun ModernAnalogStick(
         drawLine(tickColor, Offset(center.x - tickInner, center.y), Offset(center.x - tickOuter, center.y), strokeWidth = 2.4f, cap = StrokeCap.Round)
         drawLine(tickColor, Offset(center.x + tickInner, center.y), Offset(center.x + tickOuter, center.y), strokeWidth = 2.4f, cap = StrokeCap.Round)
 
-        // 2. Active directional radial rim glow along deflected direction
+        // 2. Active directional radial rim glow + live deflection vector arc ring
         val deflDist = hypot(animDx, animDy)
         if (activeGlowAnim > 0.02f && deflDist > 1f) {
             val nx = animDx / deflDist
@@ -1330,6 +1621,19 @@ private fun ModernAnalogStick(
                 radius = rimGlowR,
                 center = rimGlowCenter,
             )
+            if (showDeflectionRing) {
+                val angleDeg = Math.toDegrees(atan2(animDy.toDouble(), animDx.toDouble())).toFloat()
+                val ringR = socketR + 3.5f
+                drawArc(
+                    color = style.glow.copy(alpha = 0.88f * activeGlowAnim),
+                    startAngle = angleDeg - 38f,
+                    sweepAngle = 76f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - ringR, center.y - ringR),
+                    size = Size(ringR * 2f, ringR * 2f),
+                    style = Stroke(width = 3.2f, cap = StrokeCap.Round),
+                )
+            }
         }
 
         // 3. 3D Thumb Cap at (c.x + animDx, c.y + animDy)
@@ -1414,6 +1718,30 @@ private fun ModernAnalogStick(
             center = thumbCenter,
             style = Stroke(width = 1.8f),
         )
+    }
+
+    if (!badgeText.isNullOrBlank()) {
+        val badgeSizePx = with(density) { 18.dp.toPx() }
+        val badgeOffsetX = (center.x + socketR * 0.68f - badgeSizePx * 0.5f).roundToInt()
+        val badgeOffsetY = (center.y - socketR * 0.88f - badgeSizePx * 0.5f).roundToInt()
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(badgeOffsetX, badgeOffsetY) }
+                .size(18.dp)
+                .clip(CircleShape)
+                .background(Color(0xDD0A0F1C))
+                .border(1.dp, if (isDeflected) style.glow else style.dpadBorder.copy(alpha = 0.8f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = badgeText,
+                color = if (isDeflected) style.glow else style.labelColor,
+                fontFamily = WatermelonMono,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

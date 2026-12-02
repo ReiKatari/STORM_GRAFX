@@ -338,7 +338,7 @@ public class RomInspectorPane : Border
         var plat = rom?.Platform ?? StormPlatform.Tg16;
 
         _coreVal.Text = "STORM CORE";
-        var skin = s.GetSkinForPlatform(plat);
+        var skin = s.GetEffectiveSkinForPlatform(plat);
         _skinVal.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(skin);
         string overlayRaw = s.GetOverlayProfileForPlatform(plat).ButtonStyle.ToString();
         _overlayVal.Text = string.Equals(overlayRaw, "None", StringComparison.OrdinalIgnoreCase)

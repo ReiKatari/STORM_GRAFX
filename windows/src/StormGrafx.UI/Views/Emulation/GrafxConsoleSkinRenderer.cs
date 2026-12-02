@@ -114,7 +114,7 @@ public static class GrafxConsoleSkinRenderer
     };
 
     public static bool IsSkinNone(StormPlatform platform, GrafxAppSettings settings) =>
-        settings.GetSkinForPlatform(platform) == NecConsoleSkin.None;
+        settings.GetEffectiveSkinForPlatform(platform) == NecConsoleSkin.None;
 
     public static bool ShouldHideSkinForScreen(StormPlatform platform, GrafxAppSettings settings)
     {
@@ -129,7 +129,7 @@ public static class GrafxConsoleSkinRenderer
     }
 
     public static ConsoleSkinPalette ResolvePalette(StormPlatform platform, GrafxAppSettings settings) =>
-        GetPalette(settings.GetSkinForPlatform(platform));
+        GetPalette(settings.GetEffectiveSkinForPlatform(platform));
 
     /// <summary>
     /// Computes exact viewport rectangle inside container (width x height), honoring all 5 ScreenPresets:
@@ -150,7 +150,12 @@ public static class GrafxConsoleSkinRenderer
         double srcH = Math.Max(1, rotated ? nativeW : nativeH);
         double aspect = srcW / srcH;
 
-        int preset = custom?.ScreenPreset ?? 0;
+        bool none = IsSkinNone(platform, settings);
+        int preset = custom?.ScreenPreset ?? 1;
+        if (none && preset == 0)
+        {
+            preset = 1;
+        }
 
         if (custom != null && (custom.UseCustom || preset == 4))
         {
@@ -198,7 +203,6 @@ public static class GrafxConsoleSkinRenderer
             return new Rect(Math.Round((width - pW) * 0.5), Math.Round((height - pH) * 0.5), Math.Round(pW), Math.Round(pH));
         }
 
-        bool none = IsSkinNone(platform, settings);
         double deckReserve = overlay.ShowControlsDeck ? Math.Clamp(height * 0.20, 76, 145) : 14;
         double padX = none ? 14 : Math.Clamp(width * 0.08, 28, 120);
         double padTop = none ? 12 : Math.Clamp(height * 0.055, 22, 54);

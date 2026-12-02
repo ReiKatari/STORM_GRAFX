@@ -310,7 +310,7 @@ public sealed class CatalogView : Grid
         Children.Add(_sgwBanner);
         Grid.SetRow(_sgwBanner, 1);
 
-        // 3. All + 11 NEC System Tabs + Updates (N), plus Status/Region/Sort row
+        // 3. All + 11 NEC System Tabs + Translations (N) + Updates (N), plus Status/Region/Sort row
         var filterRowsHost = new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 0, 6) };
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal };
         AddFilterChip(CatalogFilterKind.All, AuroraIconKind.LibraryGrid, GrafxLoc.T("CatalogFilterAll"), Color.Parse("#38BDF8"));
@@ -318,6 +318,7 @@ public sealed class CatalogView : Grid
         {
             AddFilterChip(tab.Kind, AuroraIconKind.RomCartridge, tab.Label, tab.Accent);
         }
+        AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.LanguageWorld, GrafxLoc.T("CatalogFilterTranslations"), Color.Parse("#10B981"));
         AddFilterChip(CatalogFilterKind.Updates, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, GrafxLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#06B6D4"));
         filterRowsHost.Children.Add(_chipsPanel);
 
@@ -712,6 +713,11 @@ public sealed class CatalogView : Grid
         RebuildMasterAndDetail();
     }
 
+    private static string ResolveFullPlatformLabel(SgwCatalogGame game) =>
+        !string.IsNullOrWhiteSpace(game.PlatformName) && game.PlatformName.StartsWith("NEC ", StringComparison.Ordinal)
+            ? game.PlatformName
+            : GrafxRomRecord.GetPlatformFullName(game.Platform);
+
     private static Color GetPlatformColor(StormPlatform platform)
     {
         foreach (var tab in s_platformTabs)
@@ -779,7 +785,16 @@ public sealed class CatalogView : Grid
 
     private void UpdateChipLabelsAndStyles()
     {
+        var allGames = StormGrafxUiState.Instance.CatalogGames;
+        int allCount = allGames.Count;
+        int transCount = allGames.Count(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation);
         int updateCount = StormGrafxUiState.Instance.AvailableRomUpdates.Count;
+        var countsByPlatform = new Dictionary<StormPlatform, int>();
+        foreach (var g in allGames)
+        {
+            countsByPlatform[g.Platform] = countsByPlatform.GetValueOrDefault(g.Platform) + 1;
+        }
+
         _headerUpdatesBadge.IsVisible = updateCount > 0;
         _headerUpdatesBadgeText.Text = updateCount > 99 ? "99+" : updateCount.ToString(CultureInfo.InvariantCulture);
 
@@ -787,15 +802,24 @@ public sealed class CatalogView : Grid
         {
             if (kind == CatalogFilterKind.All)
             {
-                label.Text = GrafxLoc.T("CatalogFilterAll");
+                label.Text = $"{GrafxLoc.T("CatalogFilterAll")} ({allCount})";
             }
             else if (kind == CatalogFilterKind.Translations)
             {
-                label.Text = GrafxLoc.T("CatalogFilterTranslations");
+                label.Text = $"{GrafxLoc.T("CatalogFilterTranslations")} ({transCount})";
             }
             else if (kind == CatalogFilterKind.Updates)
             {
                 label.Text = string.Format(CultureInfo.InvariantCulture, GrafxLoc.T("CatalogFilterUpdatesFmt"), updateCount);
+            }
+            else
+            {
+                var tab = Array.Find(s_platformTabs, t => t.Kind == kind);
+                if (tab != null)
+                {
+                    int count = countsByPlatform.GetValueOrDefault(tab.Platform);
+                    label.Text = $"{tab.Label} ({count})";
+                }
             }
 
             bool sel = kind == _activeFilter;
@@ -1066,7 +1090,7 @@ public sealed class CatalogView : Grid
         });
 
         var badges = new WrapPanel { Orientation = Orientation.Horizontal };
-        badges.Children.Add(BentoRomCard.CreateTagBadge(game.PlatformName, platColor, true));
+        badges.Children.Add(BentoRomCard.CreateTagBadge(ResolveFullPlatformLabel(game), platColor, true));
         foreach (string reg in SgwCatalogService.SplitRegionStrings(game.Regions).Take(2))
         {
             badges.Children.Add(BentoRomCard.CreateTagBadge(GrafxLoc.LocalizeRegion(reg), Color.Parse("#38BDF8"), false));
@@ -1210,7 +1234,7 @@ public sealed class CatalogView : Grid
         }
 
         var badges = new WrapPanel { Orientation = Orientation.Horizontal };
-        badges.Children.Add(BentoRomCard.CreateTagBadge(game.PlatformName, platColor, true));
+        badges.Children.Add(BentoRomCard.CreateTagBadge(ResolveFullPlatformLabel(game), platColor, true));
         foreach (string reg in SgwCatalogService.SplitRegionStrings(game.Regions))
         {
             badges.Children.Add(BentoRomCard.CreateTagBadge(GrafxLoc.LocalizeRegion(reg), Color.Parse("#38BDF8"), false));

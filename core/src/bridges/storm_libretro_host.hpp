@@ -28,9 +28,16 @@ struct HostState {
     double sample_rate = 44100.0;
 
     uint32_t joy_masks[2] = {0, 0};
+    int16_t analog_lx = 0;
+    int16_t analog_ly = 0;
+    int16_t analog_rx = 0;
+    int16_t analog_ry = 0;
+    bool mouse_enabled = false;
     bool key_state[RETROK_LAST] = {};
     int mouse_dx = 0;
     int mouse_dy = 0;
+    int16_t polled_mouse_dx = 0;
+    int16_t polled_mouse_dy = 0;
     uint32_t mouse_buttons = 0;
 
     std::vector<uint32_t> frame_rgba;
@@ -235,9 +242,18 @@ inline size_t lr_audio_sample_batch(const int16_t* data, size_t frames) {
     return frames;
 }
 
-inline void lr_input_poll(void) {}
+inline void lr_input_poll(void) {
+    HostState* st = active_host();
+    if (!st) return;
+    int dx = std::clamp(st->mouse_dx, -32767, 32767);
+    int dy = std::clamp(st->mouse_dy, -32767, 32767);
+    st->polled_mouse_dx = static_cast<int16_t>(dx);
+    st->polled_mouse_dy = static_cast<int16_t>(dy);
+    st->mouse_dx -= dx;
+    st->mouse_dy -= dy;
+}
 
-inline int16_t lr_input_state(unsigned port, unsigned device, unsigned /*index*/, unsigned id) {
+inline int16_t lr_input_state(unsigned port, unsigned device, unsigned index, unsigned id) {
     HostState* st = active_host();
     if (!st) return 0;
 
@@ -246,10 +262,22 @@ inline int16_t lr_input_state(unsigned port, unsigned device, unsigned /*index*/
     }
 
     if (device == RETRO_DEVICE_MOUSE) {
-        if (id == RETRO_DEVICE_ID_MOUSE_X) { int v = st->mouse_dx; st->mouse_dx = 0; return static_cast<int16_t>(v); }
-        if (id == RETRO_DEVICE_ID_MOUSE_Y) { int v = st->mouse_dy; st->mouse_dy = 0; return static_cast<int16_t>(v); }
+        if (id == RETRO_DEVICE_ID_MOUSE_X) return st->polled_mouse_dx;
+        if (id == RETRO_DEVICE_ID_MOUSE_Y) return st->polled_mouse_dy;
         if (id == RETRO_DEVICE_ID_MOUSE_LEFT) return (st->mouse_buttons & 1u) ? 1 : 0;
         if (id == RETRO_DEVICE_ID_MOUSE_RIGHT) return (st->mouse_buttons & 2u) ? 1 : 0;
+        if (id == RETRO_DEVICE_ID_MOUSE_MIDDLE) return (st->mouse_buttons & 4u) ? 1 : 0;
+        return 0;
+    }
+
+    if (device == RETRO_DEVICE_ANALOG && port == 0) {
+        if (index == RETRO_DEVICE_INDEX_ANALOG_LEFT) {
+            if (id == RETRO_DEVICE_ID_ANALOG_X) return st->analog_lx;
+            if (id == RETRO_DEVICE_ID_ANALOG_Y) return st->analog_ly;
+        } else if (index == RETRO_DEVICE_INDEX_ANALOG_RIGHT) {
+            if (id == RETRO_DEVICE_ID_ANALOG_X) return st->analog_rx;
+            if (id == RETRO_DEVICE_ID_ANALOG_Y) return st->analog_ry;
+        }
         return 0;
     }
 

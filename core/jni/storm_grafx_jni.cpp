@@ -1029,6 +1029,22 @@ Java_ru_stormgames_grafx_NativeCore_nativeSetKeysPort(JNIEnv*, jclass, jlong han
 }
 
 JNIEXPORT void JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeSetAnalog(JNIEnv*, jclass, jlong handle, jint lx, jint ly, jint rx, jint ry) {
+    storm_grafx_set_analog(
+        reinterpret_cast<StormGrafxContext*>(handle),
+        static_cast<int16_t>(std::clamp<jint>(lx, -32768, 32767)),
+        static_cast<int16_t>(std::clamp<jint>(ly, -32768, 32767)),
+        static_cast<int16_t>(std::clamp<jint>(rx, -32768, 32767)),
+        static_cast<int16_t>(std::clamp<jint>(ry, -32768, 32767))
+    );
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeSetMouseEnabled(JNIEnv*, jclass, jlong handle, jboolean enabled) {
+    storm_grafx_set_mouse_enabled(reinterpret_cast<StormGrafxContext*>(handle), enabled == JNI_TRUE ? 1 : 0);
+}
+
+JNIEXPORT void JNICALL
 Java_ru_stormgames_grafx_NativeCore_nativeSendKey(JNIEnv*, jclass, jlong handle, jint scancode, jboolean pressed) {
     storm_grafx_send_key(reinterpret_cast<StormGrafxContext*>(handle), scancode, pressed == JNI_TRUE ? 1 : 0);
 }

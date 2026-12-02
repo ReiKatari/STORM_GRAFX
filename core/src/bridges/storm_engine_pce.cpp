@@ -134,6 +134,9 @@ static int bpce_load_media(StormEngineInstance* h, int platform, const char* fil
     if (av.timing.sample_rate > 1000.0) inst->host.sample_rate = av.timing.sample_rate;
 
     inst->host.loaded = true;
+    if (inst->host.mouse_enabled) {
+        retro_set_controller_port_device(0, RETRO_DEVICE_MOUSE);
+    }
     storm_lr::active_host() = nullptr;
     return STORM_OK;
 }
@@ -182,6 +185,28 @@ static int bpce_run_frame(StormEngineInstance* h) {
 static void bpce_set_keys(StormEngineInstance* h, int port, uint32_t mask) {
     auto* inst = reinterpret_cast<BeetlePceInstance*>(h);
     if (inst && port >= 0 && port < 2) inst->host.joy_masks[port] = mask;
+}
+
+static void bpce_set_analog(StormEngineInstance* h, int16_t lx, int16_t ly, int16_t rx, int16_t ry) {
+    auto* inst = reinterpret_cast<BeetlePceInstance*>(h);
+    if (!inst) return;
+    inst->host.analog_lx = lx;
+    inst->host.analog_ly = ly;
+    inst->host.analog_rx = rx;
+    inst->host.analog_ry = ry;
+}
+
+static void bpce_set_mouse_enabled(StormEngineInstance* h, int enabled) {
+    auto* inst = reinterpret_cast<BeetlePceInstance*>(h);
+    if (!inst) return;
+    bool en = (enabled != 0);
+    if (inst->host.mouse_enabled == en) return;
+    inst->host.mouse_enabled = en;
+    if (inst->host.loaded) {
+        storm_lr::active_host() = &inst->host;
+        retro_set_controller_port_device(0, en ? RETRO_DEVICE_MOUSE : RETRO_DEVICE_JOYPAD);
+        storm_lr::active_host() = nullptr;
+    }
 }
 
 static void bpce_send_key(StormEngineInstance* h, int nec_scancode, int pressed) {
@@ -315,7 +340,7 @@ static const StormEngineVTable kBeetlePceVTable = {
     STORM_CORE_BEETLE_PCE,
     "STORM CORE",
     bpce_create, bpce_destroy, bpce_configure, bpce_load_media, bpce_unload_media,
-    bpce_reset, bpce_run_frame, bpce_set_keys, bpce_send_key, bpce_send_mouse,
+    bpce_reset, bpce_run_frame, bpce_set_keys, bpce_set_analog, bpce_set_mouse_enabled, bpce_send_key, bpce_send_mouse,
     bpce_swap_media, bpce_serialize_size, bpce_serialize, bpce_unserialize,
     bpce_read_memory, bpce_write_memory, bpce_get_sram, bpce_set_sram,
     bpce_clear_cheats, bpce_add_cheat, bpce_get_compiler_stats,

@@ -123,6 +123,7 @@ import com.stormgrafx.emulator.model.BiosStatusKind
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.GrafxCoreConfig
 import com.stormgrafx.emulator.model.PhysicalAction
+import com.stormgrafx.emulator.model.RightStickMode
 import com.stormgrafx.emulator.model.SystemBiosInfo
 import com.stormgrafx.emulator.ui.common.StormBottomBackBar
 import com.stormgrafx.emulator.ui.common.StormChoiceOption
@@ -138,6 +139,7 @@ import com.stormgrafx.emulator.ui.emulator.MultiplayerPanelContent
 import com.stormgrafx.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormgrafx.emulator.ui.emulator.overlay.ButtonThemeManager
 import com.stormgrafx.emulator.ui.emulator.overlay.OverlayPickerDialog
+import com.stormgrafx.emulator.ui.emulator.overlay.labelRes
 import com.stormgrafx.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormgrafx.emulator.ui.emulator.skin.GrafxSkinId
 import com.stormgrafx.emulator.ui.ra.RetroAchievementsSettingsContent
@@ -396,6 +398,7 @@ private class SettingsDialogFlags {
     var showUpdateSourceChoice by mutableStateOf(false)
     var showFastForwardSpeedChoice by mutableStateOf(false)
     var showRewindBufferChoice by mutableStateOf(false)
+    var showRightStickModeChoice by mutableStateOf(false)
     var showResetAllConfirm by mutableStateOf(false)
 }
 
@@ -654,6 +657,7 @@ private fun SettingsScreen(
         SettingsSearchEntry(stringResource(R.string.vid_builtin_filter), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
         SettingsSearchEntry(stringResource(R.string.vid_shaders), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
         SettingsSearchEntry(stringResource(R.string.vid_lcd_ghosting), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tv),
+        SettingsSearchEntry(stringResource(R.string.ctrl_enable_3d_shell), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Devices),
         SettingsSearchEntry(stringResource(R.string.skin_title), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Devices),
         SettingsSearchEntry(stringResource(R.string.vid_depth3d_mode_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
         SettingsSearchEntry(stringResource(R.string.aud_enable), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
@@ -663,6 +667,9 @@ private fun SettingsScreen(
         SettingsSearchEntry(stringResource(R.string.aud_interp_title), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
         SettingsSearchEntry(stringResource(R.string.aud_highpass), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
         SettingsSearchEntry(stringResource(R.string.ctrl_gamepad), stringResource(R.string.set_controls_title), SettingsPage.GAMEPAD, Icons.Filled.Gamepad),
+        SettingsSearchEntry(stringResource(R.string.right_stick_mode_title), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Gamepad),
+        SettingsSearchEntry(stringResource(R.string.right_stick_deadzone), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Gamepad),
+        SettingsSearchEntry(stringResource(R.string.right_stick_sensitivity), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Gamepad),
         SettingsSearchEntry(stringResource(R.string.save_auto_exit_title), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
         SettingsSearchEntry(stringResource(R.string.save_auto_load_title), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
         SettingsSearchEntry(stringResource(R.string.save_periodic_title), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
@@ -959,15 +966,27 @@ private fun SettingsScreen(
                             }
                         }
                     }
-                    val ov = GrafxPrefs.getOverlayProfile(controlsTabSystem)
+                    val ov = GrafxPrefs.overlayStates[controlsTabSystem]?.value ?: GrafxPrefs.getOverlayProfile(controlsTabSystem)
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_screen_fmt, controlsTabSystem.label),
                         summary = if (ov.portraitScreen.useCustom || ov.landscapeScreen.useCustom) stringResource(R.string.screen_preset_custom) else stringResource(R.string.auto),
                         onClick = { onOpenLayoutEditor(controlsTabSystem) },
                     )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_enable_3d_shell),
+                        summary = stringResource(R.string.ctrl_enable_3d_shell_sub),
+                        checked = ov.enable3dShell,
+                        onCheckedChange = { checked ->
+                            GrafxPrefs.set3dShellEnabled(controlsTabSystem, checked)
+                        },
+                    )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_skin_fmt, controlsTabSystem.label),
-                        summary = "${GrafxSkinId.fromKey(GrafxPrefs.getSkinKey(controlsTabSystem), controlsTabSystem).localizedLabel()} (${GrafxPrefs.getSkinDimming(controlsTabSystem)}%)",
+                        summary = if (ov.enable3dShell) {
+                            "${GrafxSkinId.fromKey(GrafxPrefs.getSkinKey(controlsTabSystem), controlsTabSystem).localizedLabel()} (${GrafxPrefs.getSkinDimming(controlsTabSystem)}%)"
+                        } else {
+                            stringResource(R.string.skin_disabled_summary)
+                        },
                         onClick = { skinDialogSystem = controlsTabSystem },
                     )
                     StormDsPreferenceCard(
@@ -980,6 +999,44 @@ private fun SettingsScreen(
                         summary = stringResource(R.string.overlay_use_analog_stick_sub),
                         checked = ov.useAnalogStick,
                         onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(useAnalogStick = c) } },
+                    )
+
+                    StormDsPreferenceCategory(stringResource(R.string.ctrl_cat_right_stick))
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.right_stick_show),
+                        summary = stringResource(R.string.right_stick_show_sub),
+                        checked = ov.showRightStick,
+                        onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(showRightStick = c) } },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.right_stick_mode_title),
+                        summary = stringResource(ov.rightStickMode.labelRes()),
+                        onClick = { dlg.showRightStickModeChoice = true },
+                    )
+                    StormDsSeekBarPreferenceCard(
+                        title = stringResource(R.string.right_stick_deadzone),
+                        valueText = "${ov.rightStickDeadzonePercent}%",
+                        value = ov.rightStickDeadzonePercent.toFloat(),
+                        valueRange = 5f..50f,
+                        formatValue = { "${it.roundToInt()}%" },
+                        onValueChangeFinished = { v ->
+                            GrafxPrefs.updateOverlayProfile(controlsTabSystem) {
+                                it.copy(rightStickDeadzonePercent = v.roundToInt().coerceIn(5, 50))
+                            }
+                        },
+                    )
+                    StormDsSeekBarPreferenceCard(
+                        title = stringResource(R.string.right_stick_sensitivity),
+                        valueText = "%.1fx".format(ov.rightStickSensitivity),
+                        value = ov.rightStickSensitivity,
+                        valueRange = 0.5f..3.0f,
+                        formatValue = { "%.1fx".format(it) },
+                        onValueChangeFinished = { v ->
+                            val rounded = (v * 10f).roundToInt().coerceIn(5, 30) / 10f
+                            GrafxPrefs.updateOverlayProfile(controlsTabSystem) {
+                                it.copy(rightStickSensitivity = rounded)
+                            }
+                        },
                     )
                 }
 
@@ -1404,6 +1461,25 @@ private fun SettingsScreen(
 
     overlayDialogSystem?.let { sys ->
         OverlayPickerDialog(initialSystem = sys, onDismiss = { overlayDialogSystem = null })
+    }
+
+    if (dlg.showRightStickModeChoice) {
+        val modes = RightStickMode.entries
+        val curOv = GrafxPrefs.overlayStates[controlsTabSystem]?.value ?: GrafxPrefs.getOverlayProfile(controlsTabSystem)
+        val selIdx = modes.indexOf(curOv.rightStickMode).coerceAtLeast(0)
+        val opts = modes.map { m -> StormChoiceOption(title = stringResource(m.labelRes())) }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.right_stick_mode_title),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Gamepad,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = modes.getOrElse(idx) { RightStickMode.AUTO }
+                GrafxPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(rightStickMode = chosen) }
+            },
+            onDismiss = { dlg.showRightStickModeChoice = false },
+        )
     }
 
     SettingsChoiceModalsPart1(cfg = cfg, vkSupported = vkSupported, gfxTelemetry = gfxTelemetry, dlg = dlg)

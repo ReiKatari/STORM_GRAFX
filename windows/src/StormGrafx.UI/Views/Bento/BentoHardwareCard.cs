@@ -132,8 +132,8 @@ public class BentoHardwareCard : AuroraGlassCard
         {
             _statLabels[2].Text = $"{GrafxRomRecord.GetPlatformFullName(selPlat)}:";
         }
-        _consoleSkinVal.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(s.GetSkinForPlatform(selPlat));
-        _pcSkinVal.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(s.GetSkinForPlatform(StormPlatform.Pc9801));
+        _consoleSkinVal.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(s.GetEffectiveSkinForPlatform(selPlat));
+        _pcSkinVal.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(s.GetEffectiveSkinForPlatform(StormPlatform.Pc9801));
     }
 
     private Grid CreateStat(string label, out TextBlock valBlock, string hexColor)

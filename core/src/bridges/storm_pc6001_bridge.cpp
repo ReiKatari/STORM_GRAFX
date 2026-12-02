@@ -370,6 +370,10 @@ static void p6_set_keys(StormEngineInstance* h, int port, uint32_t mask) {
     if (inst->el) inst->el->ApplyGamepad(mask);
 }
 
+static void p6_set_analog(StormEngineInstance*, int16_t, int16_t, int16_t, int16_t) {}
+
+static void p6_set_mouse_enabled(StormEngineInstance*, int) {}
+
 static void p6_send_key(StormEngineInstance* h, int nec_scancode, int pressed) {
     auto* inst = reinterpret_cast<Pc6001Instance*>(h);
     if (inst && inst->el) inst->el->SendKey(nec_scancode, pressed != 0);
@@ -464,6 +468,8 @@ static const StormEngineVTable kPc6001VTable = {
     p6_reset,
     p6_run_frame,
     p6_set_keys,
+    p6_set_analog,
+    p6_set_mouse_enabled,
     p6_send_key,
     p6_send_mouse,
     p6_swap_media,

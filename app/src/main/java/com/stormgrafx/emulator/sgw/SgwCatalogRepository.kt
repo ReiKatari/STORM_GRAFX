@@ -48,18 +48,26 @@ object SgwCatalogRepository {
             try {
                 val fetched = withContext(Dispatchers.IO) {
                     coroutineScope {
-                        val mainJobs = SgwPlatform.entries.associateWith { p -> async { SgwApiClient.fetchGames(p) } }
-                        val transJobs = SgwPlatform.entries.associateWith { p -> async { SgwApiClient.fetchTranslatedGames(p) } }
+                        val idToPlatform = SgwApiClient.resolvePlatformIds()
+                        val mainJobs = idToPlatform.entries.map { (platId, p) -> p to async { SgwApiClient.fetchGames(p, platId) } }
+                        val transJobs = idToPlatform.entries.map { (platId, p) -> p to async { SgwApiClient.fetchTranslatedGames(p, platId) } }
                         val overviewJob = async { SgwApiClient.fetchTranslationsOverview() }
 
-                        val mainResults = mainJobs.mapValues { it.value.await() }
-                        val transResults = transJobs.mapValues { it.value.await() }
+                        val mainResults = mainJobs.map { (p, job) -> p to job.await() }
+                        val transResults = transJobs.map { (p, job) -> p to job.await() }
                         val overviewRes = overviewJob.await()
 
-                        val rawByPlatform = mainResults.mapValues { (_, res) ->
-                            res.getOrDefault(emptyList()).distinctBy { it.platform to it.id }
+                        val rawByPlatformMutable = LinkedHashMap<SgwPlatform, MutableList<SgwGameEntry>>()
+                        for (p in SgwPlatform.entries) {
+                            rawByPlatformMutable[p] = ArrayList()
                         }
-                        val perPlatformTranslations = transResults.values.flatMap { it.getOrDefault(emptyList()) }
+                        for ((p, res) in mainResults) {
+                            rawByPlatformMutable.getOrPut(p) { ArrayList() }.addAll(res.getOrDefault(emptyList()))
+                        }
+                        val rawByPlatform = rawByPlatformMutable.mapValues { (_, list) ->
+                            list.distinctBy { it.platform to it.id }
+                        }
+                        val perPlatformTranslations = transResults.flatMap { it.second.getOrDefault(emptyList()) }
                         val overviewTranslations = overviewRes.getOrDefault(emptyList())
                         val rawTranslations = (perPlatformTranslations + overviewTranslations)
                             .distinctBy { it.platform to it.id }
@@ -86,8 +94,8 @@ object SgwCatalogRepository {
                         )
 
                         val allMergedMain = gamesByPlatform.values.flatten()
-                        val errors = mainResults.values.mapNotNull { it.exceptionOrNull()?.message } +
-                            transResults.values.mapNotNull { it.exceptionOrNull()?.message }
+                        val errors = mainResults.mapNotNull { it.second.exceptionOrNull()?.message } +
+                            transResults.mapNotNull { it.second.exceptionOrNull()?.message }
                         val err = errors.takeIf { allMergedMain.isEmpty() && translations.isEmpty() }?.firstOrNull()
 
                         val installedMeta = GrafxPrefs.getSgwInstalledMeta()

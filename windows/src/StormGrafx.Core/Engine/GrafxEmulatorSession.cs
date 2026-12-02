@@ -53,8 +53,24 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
     private uint _keyboardMask;
     private uint _overlayMask;
     private uint _port2Mask;
+    private volatile uint _rightStickPadMask;
     private float _fastForwardMult = 1.0f;
+    private volatile float _configuredFastForwardMult = 3.0f;
     private bool _fastForwardActive;
+
+    private volatile int _rightStickMode = (int)RightStickMode.Auto;
+    private volatile int _rightStickDeadzonePercent = 20;
+    private volatile float _rightStickSensitivity = 1.2f;
+    private volatile bool _sixButtonPad = true;
+    private volatile bool _mouseCaptureEnabled = true;
+
+    private readonly object _rightStickLock = new();
+    private float _rightStickLastRx;
+    private float _rightStickLastRy;
+    private string _rightStickHudStatus = string.Empty;
+    private float _cursorX = 0.5f;
+    private float _cursorY = 0.5f;
+    private long _lastMouseMoveTicks;
 
     private byte[] _frameBgra = new byte[256 * 224 * 4];
     private byte[] _prevFrameBgra = new byte[256 * 224 * 4];
@@ -97,9 +113,25 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
     public string CurrentRichPresence => _currentRichPresence;
     public string LastErrorMessage { get; private set; } = string.Empty;
     public XInputGamepadService Gamepad => _gamepad;
+    public uint RightStickPadMask => _rightStickPadMask;
+    public float RightStickLastRx { get { lock (_rightStickLock) return _rightStickLastRx; } }
+    public float RightStickLastRy { get { lock (_rightStickLock) return _rightStickLastRy; } }
+    public string RightStickHudStatus { get { lock (_rightStickLock) return _rightStickHudStatus; } }
+    public float CursorX { get { lock (_rightStickLock) return _cursorX; } }
+    public float CursorY { get { lock (_rightStickLock) return _cursorY; } }
+    public bool IsRightStickMouseRecentlyActive
+    {
+        get
+        {
+            long ticks = Interlocked.Read(ref _lastMouseMoveTicks);
+            if (ticks == 0) return false;
+            return (Stopwatch.GetTimestamp() - ticks) / (double)Stopwatch.Frequency <= 1.8;
+        }
+    }
 
     public event Action<GrafxFrameMetrics>? FrameCompleted;
     public event Action<string>? StatusMessage;
+    public event Action? PauseRequested;
     public event Action<StormPlatform, SystemBiosReport>? BiosMissing;
     public event Action<RaAchievementInfo, bool>? RaAchievementUnlocked;
     public event Action<uint, string, bool>? RaChallengePrimedChanged;
@@ -179,6 +211,16 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         _audioOut.IsMuted = settings.AudioMuted;
         _audioOut.Volume = 1.0f;
         _fastForwardMult = Math.Clamp(settings.FastForwardMultiplier, 1f, 8f);
+        _configuredFastForwardMult = _fastForwardMult;
+        _rightStickMode = Enum.IsDefined(typeof(RightStickMode), settings.RightStickMode)
+            ? (int)settings.RightStickMode
+            : (int)RightStickMode.Auto;
+        _rightStickDeadzonePercent = Math.Clamp(settings.RightStickDeadzonePercent, 5, 50);
+        _rightStickSensitivity = float.IsFinite(settings.RightStickSensitivity)
+            ? Math.Clamp(settings.RightStickSensitivity, 0.4f, 3.0f)
+            : 1.2f;
+        _sixButtonPad = settings.SixButtonPad;
+        _mouseCaptureEnabled = settings.MouseCaptureEnabled;
     }
 
     public bool LoadAndStartRom(
@@ -307,6 +349,16 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         _frameCounter = 0;
         _isPaused = false;
         _fastForwardActive = false;
+        _rightStickPadMask = 0;
+        lock (_rightStickLock)
+        {
+            _rightStickLastRx = 0f;
+            _rightStickLastRy = 0f;
+            _rightStickHudStatus = string.Empty;
+            _cursorX = 0.5f;
+            _cursorY = 0.5f;
+        }
+        Interlocked.Exchange(ref _lastMouseMoveTicks, 0);
         _stopRequested = false;
         _isRunning = true;
         _audioOut.BeginHighResTimer();
@@ -376,6 +428,9 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         }
         _runnerThread = null;
         _gamepad.StopRumble();
+        _rightStickPadMask = 0;
+        UpdateRightStickTelemetry(0f, 0f, string.Empty);
+        Interlocked.Exchange(ref _lastMouseMoveTicks, 0);
         _audioOut.ResetQueue();
         _audioOut.EndHighResTimer();
 
@@ -725,6 +780,32 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
 
     private static uint MapXInputToNecPad(uint xinputMask) => xinputMask;
 
+    private static short ToInt16Axis(float value)
+        => (short)Math.Clamp((int)MathF.Round(Math.Clamp(value, -1f, 1f) * 32767f), short.MinValue, short.MaxValue);
+
+    private RightStickMode ResolveEffectiveRightStickMode()
+    {
+        var mode = (RightStickMode)_rightStickMode;
+        if (mode != RightStickMode.Auto) return mode;
+
+        bool isComputerOrPcfx = ActivePlatform is StormPlatform.Pcfx
+            or StormPlatform.Pc6001 or StormPlatform.Pc6601
+            or StormPlatform.Pc8001 or StormPlatform.Pc8801
+            or StormPlatform.Pc9801 or StormPlatform.Pc9821;
+        bool hasMouseHw = ActiveHardwareFlags.HasFlag(StormHwFlags.Mouse) && _mouseCaptureEnabled;
+        return (isComputerOrPcfx || hasMouseHw) ? RightStickMode.NecMouse : RightStickMode.FaceButtons;
+    }
+
+    private void UpdateRightStickTelemetry(float rx, float ry, string hudStatus)
+    {
+        lock (_rightStickLock)
+        {
+            _rightStickLastRx = rx;
+            _rightStickLastRy = ry;
+            _rightStickHudStatus = hudStatus;
+        }
+    }
+
     private void EmulationLoop()
     {
         var sw = Stopwatch.StartNew();
@@ -732,6 +813,16 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         long fpsSampleStartTicks = sw.ElapsedTicks;
         int fpsSampleFrames = 0;
         int sramFlushTick = 0;
+
+        float mouseAccumX = 0f;
+        float mouseAccumY = 0f;
+        bool mouseEnabledSent = false;
+        bool prevMouseR3 = false;
+        bool prevR3 = false;
+        bool prevHkRight = false;
+        bool prevHkLeft = false;
+        bool prevHkUp = false;
+        bool prevHkDown = false;
 
         while (!_stopRequested)
         {
@@ -745,9 +836,135 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
             double frameStartMs = sw.Elapsed.TotalMilliseconds;
             int steps = _fastForwardActive ? Math.Clamp((int)Math.Round(_fastForwardMult), 2, 8) : 1;
 
-            uint rawGpMask = _gamepad.PollButtonMask(out _, out _);
+            uint rawGpMask = _gamepad.PollGamepadState(
+                out float lx,
+                out float ly,
+                out float rx,
+                out float ry,
+                out bool r3Pressed,
+                _rightStickDeadzonePercent);
             uint gpNecMask = MapXInputToNecPad(rawGpMask);
-            uint combinedMask = _keyboardMask | _overlayMask | gpNecMask;
+
+            RightStickMode effMode = ResolveEffectiveRightStickMode();
+            uint rsPadMask = 0;
+            int mouseDx = 0;
+            int mouseDy = 0;
+            bool sendMousePacket = false;
+            bool enableMouseNow = false;
+            bool deflected = MathF.Abs(rx) > 0.05f || MathF.Abs(ry) > 0.05f || r3Pressed;
+            string hudStatus = string.Empty;
+
+            switch (effMode)
+            {
+                case RightStickMode.NecMouse:
+                {
+                    bool mouseActive = MathF.Abs(rx) > 0.001f || MathF.Abs(ry) > 0.001f || r3Pressed;
+                    if (mouseActive && !mouseEnabledSent)
+                    {
+                        enableMouseNow = true;
+                        mouseEnabledSent = true;
+                    }
+                    const float basePxPerFrame = 8.0f;
+                    mouseAccumX += rx * basePxPerFrame * _rightStickSensitivity;
+                    mouseAccumY += -ry * basePxPerFrame * _rightStickSensitivity;
+                    mouseDx = (int)MathF.Truncate(mouseAccumX);
+                    mouseDy = (int)MathF.Truncate(mouseAccumY);
+                    mouseAccumX -= mouseDx;
+                    mouseAccumY -= mouseDy;
+
+                    if (mouseDx != 0 || mouseDy != 0 || r3Pressed != prevMouseR3)
+                    {
+                        sendMousePacket = true;
+                        float refW = Math.Max(256, _frameWidth);
+                        float refH = Math.Max(192, _frameHeight);
+                        lock (_rightStickLock)
+                        {
+                            _cursorX = Math.Clamp(_cursorX + mouseDx / refW, 0f, 1f);
+                            _cursorY = Math.Clamp(_cursorY + mouseDy / refH, 0f, 1f);
+                        }
+                        if (mouseDx != 0 || mouseDy != 0)
+                        {
+                            Interlocked.Exchange(ref _lastMouseMoveTicks, Stopwatch.GetTimestamp());
+                        }
+                    }
+                    prevMouseR3 = r3Pressed;
+                    if (deflected) hudStatus = r3Pressed ? "MOUSE CLICK" : "MOUSE";
+                    break;
+                }
+                case RightStickMode.FaceButtons:
+                {
+                    const float thresh = 0.35f;
+                    bool sixBtn = _sixButtonPad || ActiveHardwareFlags.HasFlag(StormHwFlags.SixButton);
+                    if (rx > thresh) rsPadMask |= (uint)StormKeyMask.ButtonI;
+                    if (ry < -thresh) rsPadMask |= (uint)StormKeyMask.ButtonII;
+                    if (rx < -thresh) rsPadMask |= (uint)(sixBtn ? StormKeyMask.ButtonIII : StormKeyMask.ButtonII);
+                    if (ry > thresh) rsPadMask |= (uint)(sixBtn ? StormKeyMask.ButtonIV : StormKeyMask.ButtonI);
+                    if (r3Pressed && !prevR3)
+                    {
+                        SetFastForward(!_fastForwardActive, _configuredFastForwardMult);
+                    }
+                    if (deflected)
+                    {
+                        hudStatus = rsPadMask != 0 ? "FACE" : (r3Pressed ? "FF" : "PAD");
+                    }
+                    break;
+                }
+                case RightStickMode.DpadMirror:
+                {
+                    const float thresh = 0.35f;
+                    if (rx > thresh) rsPadMask |= (uint)StormKeyMask.Right;
+                    if (rx < -thresh) rsPadMask |= (uint)StormKeyMask.Left;
+                    if (ry > thresh) rsPadMask |= (uint)StormKeyMask.Up;
+                    if (ry < -thresh) rsPadMask |= (uint)StormKeyMask.Down;
+                    if (r3Pressed && !prevR3)
+                    {
+                        PauseRequested?.Invoke();
+                    }
+                    if (deflected) hudStatus = "D-PAD";
+                    break;
+                }
+                case RightStickMode.Hotkeys:
+                {
+                    const float hkThresh = 0.45f;
+                    bool hkRight = rx > hkThresh;
+                    bool hkLeft = rx < -hkThresh;
+                    bool hkUp = ry > hkThresh;
+                    bool hkDown = ry < -hkThresh;
+                    if (hkRight && !prevHkRight) SetFastForward(!_fastForwardActive, _configuredFastForwardMult);
+                    if (hkLeft && !prevHkLeft) RewindStep();
+                    if (hkUp && !prevHkUp) SaveState(0);
+                    if (hkDown && !prevHkDown) LoadState(0);
+                    if (r3Pressed && !prevR3) PauseRequested?.Invoke();
+                    prevHkRight = hkRight;
+                    prevHkLeft = hkLeft;
+                    prevHkUp = hkUp;
+                    prevHkDown = hkDown;
+                    if (deflected) hudStatus = "HOTKEYS";
+                    break;
+                }
+                default:
+                    mouseAccumX = 0f;
+                    mouseAccumY = 0f;
+                    break;
+            }
+
+            if (effMode != RightStickMode.Hotkeys)
+            {
+                prevHkRight = false;
+                prevHkLeft = false;
+                prevHkUp = false;
+                prevHkDown = false;
+            }
+            if (effMode != RightStickMode.NecMouse)
+            {
+                prevMouseR3 = false;
+            }
+            prevR3 = r3Pressed;
+
+            _rightStickPadMask = rsPadMask;
+            UpdateRightStickTelemetry(rx, ry, hudStatus);
+
+            uint combinedMask = _keyboardMask | _overlayMask | gpNecMask | rsPadMask;
 
             int rwAvail = 0;
 
@@ -756,6 +973,15 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
                 if (_ctx == nint.Zero || _stopRequested) break;
 
                 NativeCoreBindings.storm_grafx_set_keys_port(_ctx, 0, combinedMask);
+                NativeCoreBindings.storm_grafx_set_analog(_ctx, ToInt16Axis(lx), ToInt16Axis(ly), ToInt16Axis(rx), ToInt16Axis(ry));
+                if (enableMouseNow)
+                {
+                    NativeCoreBindings.storm_grafx_set_mouse_enabled(_ctx, 1);
+                }
+                if (sendMousePacket)
+                {
+                    NativeCoreBindings.storm_grafx_send_mouse(_ctx, mouseDx, mouseDy, r3Pressed ? 1u : 0u);
+                }
                 if (_port2Mask != 0)
                 {
                     NativeCoreBindings.storm_grafx_set_keys_port(_ctx, 1, _port2Mask);

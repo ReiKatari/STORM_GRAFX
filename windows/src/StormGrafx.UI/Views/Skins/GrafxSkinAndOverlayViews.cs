@@ -180,7 +180,7 @@ public class GrafxSkinAndOverlayViews : Grid
             if (!orderedSkins.Contains(sk)) orderedSkins.Add(sk);
         }
 
-        var currentSkin = s.GetSkinForPlatform(plat);
+        var currentSkin = s.GetEffectiveSkinForPlatform(plat);
         var skinsWrap = new WrapPanel { Orientation = Orientation.Horizontal };
         foreach (var skin in orderedSkins)
         {

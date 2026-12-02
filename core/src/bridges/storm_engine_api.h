@@ -30,6 +30,8 @@ typedef struct StormEngineVTable {
     void (*reset)(StormEngineInstance* inst);
     int (*run_frame)(StormEngineInstance* inst);
     void (*set_keys)(StormEngineInstance* inst, int port, uint32_t mask);
+    void (*set_analog)(StormEngineInstance* inst, int16_t lx, int16_t ly, int16_t rx, int16_t ry);
+    void (*set_mouse_enabled)(StormEngineInstance* inst, int enabled);
     void (*send_key)(StormEngineInstance* inst, int nec_scancode, int pressed);
     void (*send_mouse)(StormEngineInstance* inst, int dx, int dy, uint32_t buttons);
     int (*swap_media)(StormEngineInstance* inst, int slot, const char* path);

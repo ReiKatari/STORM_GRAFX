@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,6 +48,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
@@ -59,6 +60,7 @@ import com.stormgrafx.emulator.data.RetroArchShaderPreset
 import com.stormgrafx.emulator.data.ShaderRepository
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.OverlayLayoutPreset
+import com.stormgrafx.emulator.model.RightStickMode
 import com.stormgrafx.emulator.ui.common.StormDsSwitch
 import com.stormgrafx.emulator.ui.settings.InterlockInlineHint
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
@@ -91,6 +93,15 @@ private fun OverlayLayoutPreset.labelRes(): Int = when (this) {
     OverlayLayoutPreset.COMPACT_MINIMAL -> R.string.preset_compact_minimal
     OverlayLayoutPreset.FLOATING_GLASS -> R.string.preset_floating_glass
     OverlayLayoutPreset.CUSTOM -> R.string.preset_custom
+}
+
+internal fun RightStickMode.labelRes(): Int = when (this) {
+    RightStickMode.AUTO -> R.string.right_stick_mode_auto
+    RightStickMode.NEC_MOUSE -> R.string.right_stick_mode_nec_mouse
+    RightStickMode.FACE_BUTTONS -> R.string.right_stick_mode_face_buttons
+    RightStickMode.DPAD_MIRROR -> R.string.right_stick_mode_dpad_mirror
+    RightStickMode.HOTKEYS -> R.string.right_stick_mode_hotkeys
+    RightStickMode.OFF -> R.string.right_stick_mode_off
 }
 
 @Composable
@@ -185,7 +196,7 @@ fun OverlayPickerDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 460.dp)
+                        .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState())
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -216,6 +227,27 @@ fun OverlayPickerDialog(
                                 fontSize = 13.sp,
                             )
                         }
+                    }
+
+                    // Enable 3D Console Shell Switch
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text(
+                                text = stringResource(R.string.ctrl_enable_3d_shell),
+                                color = colors.text,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = stringResource(R.string.ctrl_enable_3d_shell_sub),
+                                color = colors.text2,
+                                fontSize = 10.5.sp,
+                            )
+                        }
+                        StormDsSwitch(
+                            checked = profile.enable3dShell,
+                            onCheckedChange = { c -> GrafxPrefs.set3dShellEnabled(activeTab, c) },
+                        )
                     }
 
                     // 1-Tap Screen Display Mode Presets (Fullscreen / Max Fit / 3D Skin / Integer)
@@ -262,6 +294,9 @@ fun OverlayPickerDialog(
                                             color = if (selected) Color(0xFF05060A) else colors.text,
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -558,6 +593,73 @@ fun OverlayPickerDialog(
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.qbtn_qload), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
                                 StormDsSwitch(checked = profile.showQuickLoadBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showQuickLoadBtn = c) } })
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.overlay_show_screenshot_btn), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                                StormDsSwitch(checked = profile.showScreenshotBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showScreenshotBtn = c) } })
+                            }
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.overlay_show_keyboard_btn), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                            StormDsSwitch(checked = profile.showKeyboardBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showKeyboardBtn = c) } })
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.overlay_show_media_btn), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                            StormDsSwitch(checked = profile.showMediaBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showMediaBtn = c) } })
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.overlay_show_six_btn_toggle), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                            StormDsSwitch(checked = profile.showSixBtnToggle, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showSixBtnToggle = c) } })
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.overlay_show_mouse_toggle), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                            StormDsSwitch(checked = profile.showMouseToggle, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showMouseToggle = c) } })
+                        }
+                    }
+
+                    // Virtual Right Stick toggle & Right Stick Mode selector
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(stringResource(R.string.right_stick_show), color = colors.text, fontSize = 13.sp)
+                            Text(stringResource(R.string.right_stick_show_sub), color = colors.text2, fontSize = 10.5.sp)
+                        }
+                        StormDsSwitch(
+                            checked = profile.showRightStick,
+                            onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showRightStick = c) } },
+                        )
+                    }
+
+                    Text(stringResource(R.string.right_stick_mode_title), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        RightStickMode.entries.chunked(2).forEach { pair ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                pair.forEach { mode ->
+                                    val selected = profile.rightStickMode == mode
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(if (selected) colors.green else colors.surface2)
+                                            .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
+                                            .clickable {
+                                                GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(rightStickMode = mode) }
+                                            }
+                                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = stringResource(mode.labelRes()),
+                                            color = if (selected) Color(0xFF05060A) else colors.text,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
                     }

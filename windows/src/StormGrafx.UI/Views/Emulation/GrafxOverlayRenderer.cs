@@ -22,15 +22,47 @@ public sealed record ButtonStylePalette(
     SKColor GlowColor
 );
 
+public enum OverlayQuickAction
+{
+    None = 0,
+    Pause,
+    FastForward,
+    Rewind,
+    QuickSave,
+    QuickLoad,
+    Screenshot,
+    SixButtonToggle,
+    MouseToggle,
+    KeyboardToggle,
+    DiscSwap
+}
+
 public readonly record struct OverlayHitbox(StormKeyMask Key, Rect Bounds);
 
+public readonly record struct OverlayActionHitbox(OverlayQuickAction Action, Rect Bounds);
+
 /// <summary>
-/// Per-System NEC Overlay & Interactive Button Deck renderer using SkiaSharp.
+/// Per-System NEC Overlay &amp; Interactive Button Deck renderer using SkiaSharp.
 /// Supports TurboPad (I/II, RUN/SELECT), 6-Button Avenue Pad 6 / FX-PAD (I..VI),
-/// TurboExpress handheld switches (T-I/T-II), and NEC Computer Hybrid bezels.
+/// TurboExpress handheld switches (T-I/T-II), quick-action top bar pills,
+/// R-STICK analog dome indicator, and NEC Computer Hybrid bezels.
 /// </summary>
 public static class GrafxOverlayRenderer
 {
+    private static readonly (OverlayQuickAction Action, string Label)[] s_quickActions =
+    [
+        (OverlayQuickAction.Pause, "PAUSE"),
+        (OverlayQuickAction.FastForward, "FF"),
+        (OverlayQuickAction.Rewind, "REW"),
+        (OverlayQuickAction.QuickSave, "SAVE"),
+        (OverlayQuickAction.QuickLoad, "LOAD"),
+        (OverlayQuickAction.Screenshot, "CAM"),
+        (OverlayQuickAction.SixButtonToggle, "6B"),
+        (OverlayQuickAction.MouseToggle, "MOUSE"),
+        (OverlayQuickAction.KeyboardToggle, "KBD"),
+        (OverlayQuickAction.DiscSwap, "DISC"),
+    ];
+
     public static ButtonStylePalette GetButtonPalette(OverlayButtonStyle style) => style switch
     {
         OverlayButtonStyle.Tg16Charcoal => new("NEC TurboGrafx-16 Charcoal", new SKColor(24, 27, 34, 165), SKColor.Parse("#1F232B"), SKColor.Parse("#FF5500"), SKColor.Parse("#FF5500"), SKColor.Parse("#374151"), SKColor.Parse("#4B5563"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#FF5500")),
@@ -53,12 +85,12 @@ public static class GrafxOverlayRenderer
         if (!profile.ShowControlsDeck || width < 120 || height < 120) return boxes;
 
         double s = Math.Clamp(profile.Scale, 0.5, 2.0);
-        double deckH = Math.Clamp(height * 0.19 * s, 72, 160);
+        double deckH = Math.Clamp(height * 0.22 * s, 88, 195);
         double cy = height - deckH * 0.52;
 
         // D-Pad on left
-        double dpadR = Math.Clamp(deckH * 0.34, 24, 50);
-        double dpadCx = Math.Clamp(width * 0.085, dpadR + 14, 132);
+        double dpadR = Math.Clamp(deckH * 0.36, 30, 64);
+        double dpadCx = Math.Clamp(width * 0.085, dpadR + 14, 150);
         double arm = dpadR * 0.72;
         boxes.Add(new(StormKeyMask.Up, new Rect(dpadCx - arm * 0.5, cy - dpadR, arm, arm)));
         boxes.Add(new(StormKeyMask.Down, new Rect(dpadCx - arm * 0.5, cy + dpadR - arm, arm, arm)));
@@ -66,10 +98,10 @@ public static class GrafxOverlayRenderer
         boxes.Add(new(StormKeyMask.Right, new Rect(dpadCx + dpadR - arm, cy - arm * 0.5, arm, arm)));
 
         // NEC Face Buttons (II & I bottom-right; III/IV/V/VI upper row when ShowSixButtons is enabled)
-        double btnR = Math.Clamp(deckH * (profile.ShowSixButtons ? 0.175 : 0.21), 14, 30);
+        double btnR = Math.Clamp(deckH * (profile.ShowSixButtons ? 0.195 : 0.235), 18, 38);
         double spacingFactor = Math.Clamp(profile.ButtonSpacingPercent, 95, 200) / 100.0;
         double distX = btnR * (profile.SeparateFaceButtons ? 2.65 : 2.35) * spacingFactor;
-        double rightMargin = Math.Clamp(width * 0.11, btnR * 3.0 + 18, 175);
+        double rightMargin = Math.Clamp(width * 0.11, btnR * 3.0 + 18, 195);
         double baseCx = width - rightMargin;
 
         if (profile.ShowSixButtons)
@@ -103,8 +135,8 @@ public static class GrafxOverlayRenderer
         }
 
         // SELECT & RUN pills in center-bottom
-        double pillW = Math.Clamp(54 * s, 40, 80);
-        double pillH = Math.Clamp(18 * s, 14, 24);
+        double pillW = Math.Clamp(64 * s, 48, 96);
+        double pillH = Math.Clamp(22 * s, 16, 30);
         double midX = width * 0.5;
         double pillY = height - pillH - 10;
         boxes.Add(new(StormKeyMask.Select, new Rect(midX - pillW - 8, pillY, pillW, pillH)));
@@ -113,11 +145,67 @@ public static class GrafxOverlayRenderer
         // Optional Turbo Switches (T-II / T-I) above Select/Run
         if (profile.ShowTurboSwitches)
         {
-            double swW = Math.Clamp(42 * s, 32, 62);
-            double swH = Math.Clamp(16 * s, 13, 21);
+            double swW = Math.Clamp(50 * s, 38, 74);
+            double swH = Math.Clamp(18 * s, 14, 24);
             double swY = pillY - swH - 6;
             boxes.Add(new(StormKeyMask.TurboII, new Rect(midX - swW - 6, swY, swW, swH)));
             boxes.Add(new(StormKeyMask.TurboI, new Rect(midX + 6, swY, swW, swH)));
+        }
+
+        return boxes;
+    }
+
+    public static List<OverlayActionHitbox> ComputeQuickActionHitboxes(int width, int height, SystemOverlayProfile profile)
+    {
+        var boxes = new List<OverlayActionHitbox>();
+        if (!profile.ShowControlsDeck || width < 160 || height < 140) return boxes;
+
+        double s = Math.Clamp(profile.Scale, 0.5, 2.0);
+        double pillH = Math.Clamp(22 * s, 18, 28);
+        double idealW = Math.Clamp(52 * s, 40, 68);
+        double padX = 12.0;
+        double topY = 8.0;
+        double availW = width - padX * 2;
+        int count = s_quickActions.Length;
+
+        double singleGap = 6.0;
+        if (count * idealW + (count - 1) * singleGap <= availW)
+        {
+            double totalW = count * idealW + (count - 1) * singleGap;
+            double startX = (width - totalW) * 0.5;
+            for (int i = 0; i < count; i++)
+            {
+                double x = startX + i * (idealW + singleGap);
+                boxes.Add(new(s_quickActions[i].Action, new Rect(x, topY, idealW, pillH)));
+            }
+        }
+        else if (count * 36.0 + (count - 1) * 4.0 <= availW)
+        {
+            double compactGap = 4.0;
+            double compactW = (availW - (count - 1) * compactGap) / count;
+            double startX = padX;
+            for (int i = 0; i < count; i++)
+            {
+                double x = startX + i * (compactW + compactGap);
+                boxes.Add(new(s_quickActions[i].Action, new Rect(x, topY, compactW, pillH)));
+            }
+        }
+        else
+        {
+            int cols = 5;
+            double rowGap = 5.0;
+            double colGap = 5.0;
+            double cellW = Math.Min(idealW, (availW - (cols - 1) * colGap) / cols);
+            double rowTotalW = cols * cellW + (cols - 1) * colGap;
+            double startX = (width - rowTotalW) * 0.5;
+            for (int i = 0; i < count; i++)
+            {
+                int row = i / cols;
+                int col = i % cols;
+                double x = startX + col * (cellW + colGap);
+                double y = topY + row * (pillH + rowGap);
+                boxes.Add(new(s_quickActions[i].Action, new Rect(x, y, cellW, pillH)));
+            }
         }
 
         return boxes;
@@ -129,7 +217,32 @@ public static class GrafxOverlayRenderer
         Rect screenRect,
         StormPlatform platform,
         SystemOverlayProfile profile,
-        uint pressedMask)
+        uint pressedMask,
+        IReadOnlySet<OverlayQuickAction>? activeQuickActions,
+        float rightStickX = 0f,
+        float rightStickY = 0f)
+    {
+        uint mask = 0;
+        if (activeQuickActions != null)
+        {
+            foreach (var action in activeQuickActions)
+            {
+                mask |= 1u << ((int)action & 31);
+            }
+        }
+        return RenderOverlayBitmap(width, height, screenRect, platform, profile, pressedMask, mask, rightStickX, rightStickY);
+    }
+
+    public static WriteableBitmap RenderOverlayBitmap(
+        int width,
+        int height,
+        Rect screenRect,
+        StormPlatform platform,
+        SystemOverlayProfile profile,
+        uint pressedMask,
+        uint activeQuickActions = 0,
+        float rightStickX = 0f,
+        float rightStickY = 0f)
     {
         int w = Math.Max(64, width);
         int h = Math.Max(64, height);
@@ -150,6 +263,14 @@ public static class GrafxOverlayRenderer
         {
             var hitboxes = ComputeHitboxes(w, h, profile);
             DrawButtonDeck(canvas, w, h, profile, pal, hitboxes, pressedMask, alpha);
+
+            var quickHitboxes = ComputeQuickActionHitboxes(w, h, profile);
+            DrawQuickActionBar(canvas, pal, quickHitboxes, activeQuickActions, alpha);
+
+            if (MathF.Abs(rightStickX) > 0.01f || MathF.Abs(rightStickY) > 0.01f)
+            {
+                DrawRightStickIndicator(canvas, w, h, profile, pal, rightStickX, rightStickY, alpha);
+            }
         }
 
         canvas.Flush();
@@ -246,7 +367,7 @@ public static class GrafxOverlayRenderer
     {
         if (profile.OverlayLayout is OverlayBezelStyle.GlassDeck or OverlayBezelStyle.StormNeonDeck or OverlayBezelStyle.RetroPlastic or OverlayBezelStyle.TrinitronBezel)
         {
-            float deckH = (float)Math.Clamp(h * 0.19 * profile.Scale, 64, 160);
+            float deckH = (float)Math.Clamp(h * 0.22 * profile.Scale, 88, 195);
             var deckRect = new SKRect(10, h - deckH - 4, w - 10, h - 4);
             var deckColor = pal.DeckFill.WithAlpha((byte)Math.Clamp((int)(pal.DeckFill.Alpha * (alpha / 255f)), 25, 210));
             using var deckPaint = new SKPaint { Color = deckColor, IsAntialias = true };
@@ -323,6 +444,157 @@ public static class GrafxOverlayRenderer
                 }
             }
         }
+    }
+
+    private static void DrawQuickActionBar(
+        SKCanvas canvas,
+        ButtonStylePalette pal,
+        List<OverlayActionHitbox> hitboxes,
+        uint activeQuickActions,
+        byte alpha)
+    {
+        if (hitboxes.Count == 0) return;
+        byte pillAlpha = (byte)Math.Clamp((int)(alpha * 0.85f), 45, 225);
+
+        foreach (var box in hitboxes)
+        {
+            uint bit = 1u << (int)box.Action;
+            bool active = (activeQuickActions & bit) != 0;
+            var r = new SKRect((float)box.Bounds.X, (float)box.Bounds.Y, (float)box.Bounds.Right, (float)box.Bounds.Bottom);
+            string label = GetQuickActionLabel(box.Action);
+            SKColor fill = active
+                ? pal.GlowColor.WithAlpha(alpha)
+                : pal.RunSelectFill.WithAlpha(pillAlpha);
+            DrawPillButton(canvas, r, fill, pal.GlyphColor.WithAlpha(alpha), label, active, pal.GlowColor);
+        }
+    }
+
+    private static string GetQuickActionLabel(OverlayQuickAction action) => action switch
+    {
+        OverlayQuickAction.Pause => "PAUSE",
+        OverlayQuickAction.FastForward => "FF",
+        OverlayQuickAction.Rewind => "REW",
+        OverlayQuickAction.QuickSave => "SAVE",
+        OverlayQuickAction.QuickLoad => "LOAD",
+        OverlayQuickAction.Screenshot => "CAM",
+        OverlayQuickAction.SixButtonToggle => "6B",
+        OverlayQuickAction.MouseToggle => "MOUSE",
+        OverlayQuickAction.KeyboardToggle => "KBD",
+        OverlayQuickAction.DiscSwap => "DISC",
+        _ => string.Empty,
+    };
+
+    private static void DrawRightStickIndicator(
+        SKCanvas canvas,
+        int w,
+        int h,
+        SystemOverlayProfile profile,
+        ButtonStylePalette pal,
+        float rightStickX,
+        float rightStickY,
+        byte alpha)
+    {
+        double s = Math.Clamp(profile.Scale, 0.5, 2.0);
+        double deckH = Math.Clamp(h * 0.22 * s, 88, 195);
+        double cy = h - deckH * 0.52;
+        double btnR = Math.Clamp(deckH * (profile.ShowSixButtons ? 0.195 : 0.235), 18, 38);
+        double rightMargin = Math.Clamp(w * 0.11, btnR * 3.0 + 18, 195);
+        double baseCx = w - rightMargin;
+
+        float stickCx = (float)(baseCx - btnR * (profile.ShowSixButtons ? 5.2 : 3.8));
+        stickCx = Math.Max((float)(w * 0.5 + 110.0), stickCx);
+        float stickCy = (float)cy;
+        float domeR = (float)Math.Clamp(deckH * 0.24, 20, 38);
+
+        float rx = Math.Clamp(rightStickX, -1f, 1f);
+        float ry = Math.Clamp(rightStickY, -1f, 1f);
+        float mag = MathF.Sqrt(rx * rx + ry * ry);
+        if (mag > 1f)
+        {
+            rx /= mag;
+            ry /= mag;
+        }
+
+        // Ambient glow behind R-STICK dome
+        using (var glow = new SKPaint
+        {
+            Color = pal.GlowColor.WithAlpha((byte)(alpha * 0.42f)),
+            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 6f),
+            IsAntialias = true
+        })
+        {
+            canvas.DrawCircle(stickCx, stickCy, domeR + 3f, glow);
+        }
+
+        // Dome socket
+        using (var socket = new SKPaint
+        {
+            Color = pal.DeckFill.WithAlpha((byte)Math.Clamp((int)(alpha * 0.90f), 60, 230)),
+            IsAntialias = true
+        })
+        {
+            canvas.DrawCircle(stickCx, stickCy, domeR, socket);
+        }
+
+        using (var rim = new SKPaint
+        {
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 1.5f,
+            Color = pal.GlowColor.WithAlpha(alpha),
+            IsAntialias = true
+        })
+        {
+            canvas.DrawCircle(stickCx, stickCy, domeR, rim);
+        }
+
+        // Subtle crosshairs
+        using (var cross = new SKPaint
+        {
+            Color = pal.GlyphColor.WithAlpha((byte)(alpha * 0.28f)),
+            StrokeWidth = 1f,
+            IsAntialias = true
+        })
+        {
+            canvas.DrawLine(stickCx - domeR * 0.7f, stickCy, stickCx + domeR * 0.7f, stickCy, cross);
+            canvas.DrawLine(stickCx, stickCy - domeR * 0.7f, stickCx, stickCy + domeR * 0.7f, cross);
+        }
+
+        // Movable analog cap
+        float capR = domeR * 0.44f;
+        float capX = stickCx + rx * (domeR * 0.56f);
+        float capY = stickCy + ry * (domeR * 0.56f);
+        SKColor capFill = pal.Button1Fill.WithAlpha(alpha);
+        using (var capPaint = new SKPaint
+        {
+            Shader = SKShader.CreateRadialGradient(
+                new SKPoint(capX - capR * 0.25f, capY - capR * 0.25f),
+                capR * 1.3f,
+                [pal.GlowColor.WithAlpha(alpha), capFill],
+                SKShaderTileMode.Clamp),
+            IsAntialias = true
+        })
+        {
+            canvas.DrawCircle(capX, capY, capR, capPaint);
+        }
+
+        using (var capBorder = new SKPaint
+        {
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 1.2f,
+            Color = new SKColor(255, 255, 255, (byte)(alpha * 0.75f)),
+            IsAntialias = true
+        })
+        {
+            canvas.DrawCircle(capX, capY, capR, capBorder);
+        }
+
+        // Micro label R-STICK below dome
+        using var tf = SKTypeface.FromFamilyName("Segoe UI", SKFontStyleWeight.Bold, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright);
+        using var font = new SKFont(tf, Math.Clamp(domeR * 0.34f, 7.5f, 10.5f));
+        using var tp = new SKPaint { Color = pal.GlyphColor.WithAlpha(alpha), IsAntialias = true };
+        var fm = font.Metrics;
+        float labelY = stickCy + domeR + Math.Abs(fm.Ascent) + 2f;
+        canvas.DrawText("R-STICK", stickCx, labelY, SKTextAlign.Center, font, tp);
     }
 
     private static void DrawRoundButton(SKCanvas canvas, float cx, float cy, float radius, SKColor fill, SKColor glyphCol, string text, bool pressed, SKColor glow)

@@ -1124,6 +1124,7 @@ fun StormDsDialogScaffold(
                     .widthIn(max = maxWidth)
                     .fillMaxWidth()
                     .stormTopSystemBarPadding()
+                    .stormBottomSystemBarPadding()
                     .stormHorizontalSafePadding()
                     .padding(bottom = 16.dp)
                     .clickable(

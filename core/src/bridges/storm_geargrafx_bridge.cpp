@@ -47,6 +47,12 @@ struct GeargrafxInstance {
     std::vector<uint32_t> frame_rgba;
     std::vector<int16_t> audio_buf;
     uint32_t last_keys[2] = {0, 0};
+    int16_t analog_lx = 0;
+    int16_t analog_ly = 0;
+    int16_t analog_rx = 0;
+    int16_t analog_ry = 0;
+    bool mouse_enabled = false;
+    uint32_t mouse_buttons = 0;
     bool loaded = false;
     uint64_t frame_count = 0;
 
@@ -70,6 +76,10 @@ struct GeargrafxInstance {
         };
         /* Turbo toggles alternate I / II at 15 Hz */
         uint32_t eff = mask;
+        if (port == 0 && mouse_enabled) {
+            if (mouse_buttons & 1u) eff |= STORM_KEY_I;
+            if (mouse_buttons & 2u) eff |= STORM_KEY_II;
+        }
         if ((eff & STORM_KEY_TURBO_I) && ((frame_count & 2u) == 0)) eff |= STORM_KEY_I;
         if ((eff & STORM_KEY_TURBO_II) && ((frame_count & 2u) == 0)) eff |= STORM_KEY_II;
 
@@ -106,9 +116,9 @@ static void gg_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, in
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
                              cfg->storm_compiler_cache_mb, "STORM COMPILER (HuC6280)");
     if (inst->core && inst->core->GetInput()) {
-        auto ctype = cfg->six_button_pad ? GG_CONTROLLER_AVENUE_PAD_6 : GG_CONTROLLER_STANDARD;
-        inst->core->GetInput()->SetControllerType(GG_CONTROLLER_1, ctype);
-        inst->core->GetInput()->SetControllerType(GG_CONTROLLER_2, ctype);
+        auto base_ctype = cfg->six_button_pad ? GG_CONTROLLER_AVENUE_PAD_6 : GG_CONTROLLER_STANDARD;
+        inst->core->GetInput()->SetControllerType(GG_CONTROLLER_1, inst->mouse_enabled ? GG_CONTROLLER_MOUSE : base_ctype);
+        inst->core->GetInput()->SetControllerType(GG_CONTROLLER_2, base_ctype);
     }
 }
 
@@ -161,9 +171,9 @@ static int gg_load_media(StormEngineInstance* h, int platform, const char* file_
         return STORM_ERR_LOAD_FAILED;
     }
 
-    auto ctype = inst->cfg.six_button_pad ? GG_CONTROLLER_AVENUE_PAD_6 : GG_CONTROLLER_STANDARD;
-    inst->core->GetInput()->SetControllerType(GG_CONTROLLER_1, ctype);
-    inst->core->GetInput()->SetControllerType(GG_CONTROLLER_2, ctype);
+    auto base_ctype = inst->cfg.six_button_pad ? GG_CONTROLLER_AVENUE_PAD_6 : GG_CONTROLLER_STANDARD;
+    inst->core->GetInput()->SetControllerType(GG_CONTROLLER_1, inst->mouse_enabled ? GG_CONTROLLER_MOUSE : base_ctype);
+    inst->core->GetInput()->SetControllerType(GG_CONTROLLER_2, base_ctype);
     inst->core->Pause(false);
     inst->loaded = true;
     inst->frame_count = 0;
@@ -225,16 +235,41 @@ static void gg_set_keys(StormEngineInstance* h, int port, uint32_t mask) {
     inst->apply_keys_port(port, mask);
 }
 
+static void gg_set_analog(StormEngineInstance* h, int16_t lx, int16_t ly, int16_t rx, int16_t ry) {
+    auto* inst = reinterpret_cast<GeargrafxInstance*>(h);
+    if (!inst) return;
+    inst->analog_lx = lx;
+    inst->analog_ly = ly;
+    inst->analog_rx = rx;
+    inst->analog_ry = ry;
+}
+
+static void gg_set_mouse_enabled(StormEngineInstance* h, int enabled) {
+    auto* inst = reinterpret_cast<GeargrafxInstance*>(h);
+    if (!inst) return;
+    bool en = (enabled != 0);
+    if (inst->mouse_enabled == en) return;
+    inst->mouse_enabled = en;
+    if (inst->core && inst->core->GetInput()) {
+        auto base_ctype = inst->cfg.six_button_pad ? GG_CONTROLLER_AVENUE_PAD_6 : GG_CONTROLLER_STANDARD;
+        inst->core->GetInput()->SetControllerType(GG_CONTROLLER_1, en ? GG_CONTROLLER_MOUSE : base_ctype);
+    }
+    if (!en) {
+        inst->mouse_buttons = 0;
+        inst->apply_keys_port(0, inst->last_keys[0]);
+    }
+}
+
 static void gg_send_key(StormEngineInstance*, int, int) {}
 
 static void gg_send_mouse(StormEngineInstance* h, int dx, int dy, uint32_t buttons) {
     auto* inst = reinterpret_cast<GeargrafxInstance*>(h);
     if (!inst || !inst->core || !inst->core->GetInput()) return;
+    inst->mouse_buttons = buttons;
     inst->core->GetInput()->SetMouseDelta(dx, dy);
-    if (buttons & 1u) inst->core->KeyPressed(GG_CONTROLLER_1, GG_KEY_I);
-    else inst->core->KeyReleased(GG_CONTROLLER_1, GG_KEY_I);
-    if (buttons & 2u) inst->core->KeyPressed(GG_CONTROLLER_1, GG_KEY_II);
-    else inst->core->KeyReleased(GG_CONTROLLER_1, GG_KEY_II);
+    if (inst->mouse_enabled) {
+        inst->apply_keys_port(0, inst->last_keys[0]);
+    }
 }
 
 static int gg_swap_media(StormEngineInstance* h, int slot, const char* path) {
@@ -377,6 +412,8 @@ static const StormEngineVTable kGeargrafxVTable = {
     gg_reset,
     gg_run_frame,
     gg_set_keys,
+    gg_set_analog,
+    gg_set_mouse_enabled,
     gg_send_key,
     gg_send_mouse,
     gg_swap_media,

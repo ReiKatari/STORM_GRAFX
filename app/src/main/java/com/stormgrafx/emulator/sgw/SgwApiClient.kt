@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-GRAFX/1.0.1 (Android)"
+    private const val USER_AGENT = "STORM-GRAFX/1.3.0 (Android)"
 
     private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
@@ -307,6 +307,16 @@ object SgwApiClient {
             .build()
     }
 
+    private val platformResolveClient: OkHttpClient by lazy {
+        jsonClient.newBuilder()
+            .callTimeout(5, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private val resolvedIdToPlatformRef = AtomicReference<Map<Int, SgwPlatform>>(
+        SgwPlatform.entries.associateBy { it.platformId },
+    )
+
     val downloadClient: OkHttpClient by lazy { SgwSmartDns.createHttpClient() }
 
     val imageHttpClient: OkHttpClient by lazy {
@@ -328,14 +338,72 @@ object SgwApiClient {
         val internalBuild: Int,
     )
 
-    suspend fun fetchGames(platform: SgwPlatform): Result<List<SgwGameEntry>> = withContext(Dispatchers.IO) {
+    /**
+     * Resolves NEC platform IDs dynamically from /api/platforms?all=1 with immediate
+     * fallback to the static SgwPlatform.platformId mapping on slow/offline networks.
+     */
+    suspend fun resolvePlatformIds(): Map<Int, SgwPlatform> = withContext(Dispatchers.IO) {
+        val fallback = SgwPlatform.entries.associateBy { it.platformId }
+        val resolved = runCatching {
+            val body = executeGetString("$BASE_URL/api/platforms?all=1", client = platformResolveClient)
+            if (body.isBlank()) return@runCatching null
+            val arr = extractArray(body, "platforms", "data")
+            val matched = LinkedHashMap<Int, SgwPlatform>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val id = obj.optInt("id", 0)
+                val name = obj.optCleanString("name")
+                if (id <= 0 || name.isBlank()) continue
+                matchNecPlatformByNameOrId(id, name)?.let { matched[id] = it }
+            }
+            if (matched.isEmpty()) null else matched
+        }.getOrNull()
+
+        val finalMap = when {
+            resolved == null -> fallback
+            resolved.size >= SgwPlatform.entries.size -> resolved
+            else -> fallback + resolved
+        }
+        resolvedIdToPlatformRef.set(finalMap)
+        finalMap
+    }
+
+    internal fun matchNecPlatformByNameOrId(id: Int, name: String): SgwPlatform? {
+        SgwPlatform.fromPlatformId(id)?.let { return it }
+        val n = name.trim().lowercase(Locale.ROOT)
+        return when {
+            n.contains("turboexpress") || n.contains("pc engine gt") -> SgwPlatform.TURBOEXPRESS
+            n.contains("supergrafx") -> SgwPlatform.SGFX
+            n.contains("turbografx-cd") || n.contains("pc engine cd") || n.contains("cd-rom2") -> SgwPlatform.TGCD
+            n.contains("turbografx") || n.contains("pc engine") -> SgwPlatform.TG16
+            n.contains("pc-fx") || n.contains("pcfx") -> SgwPlatform.PCFX
+            n.contains("pc-6601") || n.contains("pc6601") -> SgwPlatform.PC6601
+            n.contains("pc-6001") || n.contains("pc6001") -> SgwPlatform.PC6001
+            n.contains("pc-8001") || n.contains("pc8001") -> SgwPlatform.PC8001
+            n.contains("pc-8801") || n.contains("pc8801") -> SgwPlatform.PC8801
+            n.contains("pc-9821") || n.contains("pc9821") -> SgwPlatform.PC9821
+            n.contains("pc-9801") || n.contains("pc9801") || n.contains("pc-98") -> SgwPlatform.PC9801
+            else -> null
+        }
+    }
+
+    fun resolvePlatformFromId(id: Int): SgwPlatform? =
+        resolvedIdToPlatformRef.get()[id] ?: SgwPlatform.fromPlatformId(id)
+
+    fun resolvePlatformId(platform: SgwPlatform): Int =
+        resolvedIdToPlatformRef.get().entries.firstOrNull { it.value == platform }?.key ?: platform.platformId
+
+    suspend fun fetchGames(
+        platform: SgwPlatform,
+        platformId: Int = resolvePlatformId(platform),
+    ): Result<List<SgwGameEntry>> = withContext(Dispatchers.IO) {
         runCatching {
             val collected = ArrayList<SgwGameEntry>()
             var cursor: String? = null
             val seenCursors = HashSet<String>()
             for (page in 0 until 25) {
                 val url = buildString {
-                    append("$BASE_URL/api/games?platformId=${platform.platformId}")
+                    append("$BASE_URL/api/games?platformId=$platformId")
                     if (!cursor.isNullOrBlank()) {
                         append("&cursor=")
                         append(URLEncoder.encode(cursor, "UTF-8"))
@@ -353,9 +421,12 @@ object SgwApiClient {
         }
     }
 
-    suspend fun fetchTranslatedGames(platform: SgwPlatform): Result<List<SgwGameEntry>> = withContext(Dispatchers.IO) {
+    suspend fun fetchTranslatedGames(
+        platform: SgwPlatform,
+        platformId: Int = resolvePlatformId(platform),
+    ): Result<List<SgwGameEntry>> = withContext(Dispatchers.IO) {
         runCatching {
-            val url = "$BASE_URL/api/translations?mode=games&platformId=${platform.platformId}&onlyTranslated=true"
+            val url = "$BASE_URL/api/translations?mode=games&platformId=$platformId&onlyTranslated=true"
             val body = executeGetString(url)
             val arr = extractArray(body, "games", "items", "data")
             parseTranslatedArray(arr, forcedPlatform = platform)
@@ -375,7 +446,7 @@ object SgwApiClient {
         val out = ArrayList<SgwGameEntry>(arr.length())
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            val platform = forcedPlatform ?: SgwPlatform.fromPlatformId(o.optInt("platformId", 0)) ?: continue
+            val platform = forcedPlatform ?: resolvePlatformFromId(o.optInt("platformId", 0)) ?: continue
             val baseGame = parseGameObject(o, platform, SgwSourceKind.TRANSLATION) ?: continue
             val best = pickBestTranslationRelease(o.optJSONArray("translationReleases"), baseGame.id)
             val resolvedEntry = if (best != null) {
@@ -746,13 +817,13 @@ object SgwApiClient {
         )
     }
 
-    private suspend fun executeGetString(url: String): String {
+    private suspend fun executeGetString(url: String, client: OkHttpClient = jsonClient): String {
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", USER_AGENT)
             .header("Accept", "application/json")
             .build()
-        val call = jsonClient.newCall(request)
+        val call = client.newCall(request)
         val completionHandle = currentCoroutineContext()[Job]?.invokeOnCompletion {
             call.cancel()
         }

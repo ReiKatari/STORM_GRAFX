@@ -11,7 +11,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -98,7 +97,6 @@ import com.stormgrafx.emulator.ui.common.StormBottomBackBar
 import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
 import com.stormgrafx.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormgrafx.emulator.ui.common.StormColorPill
-import com.stormgrafx.emulator.ui.common.StormCoverPlatformPill
 import com.stormgrafx.emulator.ui.common.StormModalDialog
 import com.stormgrafx.emulator.ui.common.StormPillPalette
 import com.stormgrafx.emulator.ui.common.WatermelonRowSeparator
@@ -210,6 +208,7 @@ fun StormGamesWorldScreen(
             }
             else -> {
                 val list = when (selectedTab) {
+                    SgwStoreTab.ALL -> snapshot.allMainGames
                     SgwStoreTab.TRANSLATIONS -> snapshot.translations
                     SgwStoreTab.UPDATES -> emptyList()
                     else -> selectedTab.platform?.let { snapshot.gamesFor(it) } ?: emptyList()
@@ -233,6 +232,7 @@ fun StormGamesWorldScreen(
             val e = item.entry
             val queryOk = q.isBlank() ||
                 e.title.lowercase(Locale.ROOT).contains(q) ||
+                e.platform.label.lowercase(Locale.ROOT).contains(q) ||
                 (e.translatorTeam?.lowercase(Locale.ROOT)?.contains(q) == true) ||
                 (e.codeName?.lowercase(Locale.ROOT)?.contains(q) == true) ||
                 (e.serialId?.lowercase(Locale.ROOT)?.contains(q) == true) ||
@@ -356,12 +356,22 @@ fun StormGamesWorldScreen(
                                 "${downloadProgress.statusText}: ${downloadProgress.title}"
                             }
                         }
-                        totalCatalogCount > 0 -> stringResource(
-                            R.string.sgw_catalog_count_summary,
-                            totalCatalogCount,
-                            snapshot.translations.size,
-                            snapshot.updates.size,
-                        )
+                        totalCatalogCount > 0 -> {
+                            val parts = SgwPlatform.entries.mapNotNull { plat ->
+                                val c = snapshot.gamesFor(plat).size
+                                if (c > 0) "${plat.label}: $c" else null
+                            }.joinToString(", ")
+                            if (parts.isNotEmpty()) {
+                                "${stringResource(R.string.sgw_filter_all)}: $totalCatalogCount ($parts)"
+                            } else {
+                                stringResource(
+                                    R.string.sgw_catalog_count_summary,
+                                    totalCatalogCount,
+                                    snapshot.translations.size,
+                                    snapshot.updates.size,
+                                )
+                            }
+                        }
                         else -> stringResource(R.string.sgw_store_subtitle)
                     }
                     Text(
@@ -452,26 +462,51 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Platform & Section Segmented Tabs with Live Counts (STORM DS style + full NEC names)
-            val tabs = SgwPlatform.entries.mapNotNull { plat ->
+            // Platform & Section Segmented Tabs with Live Counts (STORM DS LazyRow style + full NEC names)
+            val tabs = listOf(
+                SgwStoreTab.ALL to "${stringResource(R.string.sgw_filter_all)} (${snapshot.allMainGames.size})",
+            ) + SgwPlatform.entries.mapNotNull { plat ->
                 val tab = SgwStoreTab.entries.firstOrNull { it.platform == plat } ?: return@mapNotNull null
                 tab to "${plat.label} (${snapshot.gamesFor(plat).size})"
             } + listOf(
                 SgwStoreTab.TRANSLATIONS to "${stringResource(R.string.sgw_tab_translations)} (${snapshot.translations.size})",
                 SgwStoreTab.UPDATES to stringResource(R.string.sgw_tab_updates, snapshot.updates.size),
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp),
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                tabs.forEach { (tab, label) ->
+                items(tabs, key = { it.first.name }) { (tab, label) ->
                     val selected = selectedTab == tab
-                    val activeBorder = if (selected) colors.green else colors.line
-                    val activeBg = if (selected) colors.red else colors.surface
-                    val activeTextColor = if (selected) Color.White else colors.text2
+                    val activeBorder = when {
+                        !selected -> colors.line
+                        tab == SgwStoreTab.TG16 || tab == SgwStoreTab.PC6601 -> pills.emeraldText
+                        tab == SgwStoreTab.TGCD || tab == SgwStoreTab.PC8801 -> pills.cyanText
+                        tab == SgwStoreTab.SGFX || tab == SgwStoreTab.PCFX || tab == SgwStoreTab.PC9801 -> pills.purpleText
+                        tab == SgwStoreTab.TURBOEXPRESS || tab == SgwStoreTab.PC6001 -> pills.amberText
+                        tab == SgwStoreTab.PC8001 || tab == SgwStoreTab.PC9821 -> pills.blueText
+                        else -> colors.green
+                    }
+                    val activeBg = when {
+                        !selected -> colors.surface
+                        tab == SgwStoreTab.TG16 || tab == SgwStoreTab.PC6601 -> pills.emeraldBg
+                        tab == SgwStoreTab.TGCD || tab == SgwStoreTab.PC8801 -> pills.cyanBg
+                        tab == SgwStoreTab.SGFX || tab == SgwStoreTab.PCFX || tab == SgwStoreTab.PC9801 -> pills.purpleBg
+                        tab == SgwStoreTab.TURBOEXPRESS || tab == SgwStoreTab.PC6001 -> pills.amberBg
+                        tab == SgwStoreTab.PC8001 || tab == SgwStoreTab.PC9821 -> pills.blueBg
+                        else -> colors.red
+                    }
+                    val activeTextColor = when {
+                        !selected -> colors.text2
+                        tab == SgwStoreTab.TG16 || tab == SgwStoreTab.PC6601 -> pills.emeraldText
+                        tab == SgwStoreTab.TGCD || tab == SgwStoreTab.PC8801 -> pills.cyanText
+                        tab == SgwStoreTab.SGFX || tab == SgwStoreTab.PCFX || tab == SgwStoreTab.PC9801 -> pills.purpleText
+                        tab == SgwStoreTab.TURBOEXPRESS || tab == SgwStoreTab.PC6001 -> pills.amberText
+                        tab == SgwStoreTab.PC8001 || tab == SgwStoreTab.PC9821 -> pills.blueText
+                        else -> Color.White
+                    }
                     Box(
                         modifier = Modifier
                             .height(34.dp)
@@ -482,14 +517,14 @@ fun StormGamesWorldScreen(
                                 selectedItemKey = null
                                 onSelectTab(tab)
                             }
-                            .padding(horizontal = 12.dp),
+                            .padding(horizontal = 11.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = label,
                             color = activeTextColor,
                             fontFamily = Manrope,
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false,
@@ -962,7 +997,7 @@ private fun SgwGameCard(
         else -> colors.line
     }
 
-    val (platShort, platAccent) = platformShortBadge(entry.platform, pills)
+    val (_, platAccent) = platformShortBadge(entry.platform, pills)
 
     Row(
         modifier = Modifier
@@ -974,28 +1009,17 @@ private fun SgwGameCard(
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Left: Region-matched Box Art + Platform corner pill (STORM DS exact style)
-        Box(
+        // Left: Region-matched Box Art (STORM DS exact style, no corner overlay clipping)
+        SgwEntryCoverBox(
+            entry = entry,
+            imageLoader = imageLoader,
+            coverFile = coverFile,
+            onResolveCover = onResolveCover,
+            isUpdate = installStatus == SgwEntryStatus.UPDATE_AVAILABLE,
             modifier = Modifier
                 .width(64.dp)
                 .aspectRatio(StormBoxArtAspectRatio),
-        ) {
-            SgwEntryCoverBox(
-                entry = entry,
-                imageLoader = imageLoader,
-                coverFile = coverFile,
-                onResolveCover = onResolveCover,
-                isUpdate = installStatus == SgwEntryStatus.UPDATE_AVAILABLE,
-                modifier = Modifier.fillMaxSize(),
-            )
-            StormCoverPlatformPill(
-                text = platShort,
-                accent = platAccent,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(3.dp),
-            )
-        }
+        )
 
         Spacer(Modifier.width(11.dp))
 
@@ -1267,7 +1291,7 @@ private fun SgwSelectedDetailsCard(
         ?: if (isTranslatedEntry) "1.0" else ""
     val copyTarget = entry.serialId?.takeIf { it.isNotBlank() }
         ?: entry.codeName?.takeIf { it.isNotBlank() }
-    val (platShort, platAccent) = platformShortBadge(entry.platform, pills)
+    val (_, platAccent) = platformShortBadge(entry.platform, pills)
 
     Column(
         modifier = modifier
@@ -1283,27 +1307,16 @@ private fun SgwSelectedDetailsCard(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
         ) {
-            Box(
+            SgwEntryCoverBox(
+                entry = entry,
+                imageLoader = imageLoader,
+                coverFile = coverFile,
+                onResolveCover = onResolveCover,
+                isUpdate = item.installStatus == SgwEntryStatus.UPDATE_AVAILABLE,
                 modifier = Modifier
                     .width(72.dp)
                     .aspectRatio(StormBoxArtAspectRatio),
-            ) {
-                SgwEntryCoverBox(
-                    entry = entry,
-                    imageLoader = imageLoader,
-                    coverFile = coverFile,
-                    onResolveCover = onResolveCover,
-                    isUpdate = item.installStatus == SgwEntryStatus.UPDATE_AVAILABLE,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                StormCoverPlatformPill(
-                    text = platShort,
-                    accent = platAccent,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(3.dp),
-                )
-            }
+            )
 
             Spacer(Modifier.width(12.dp))
 
@@ -1412,8 +1425,8 @@ private fun SgwSelectedDetailsCard(
                 ) {
                     StormColorPill(
                         text = entry.platform.label,
-                        bg = if (entry.platform == SgwPlatform.PCFX || entry.platform == SgwPlatform.SGFX) pills.purpleBg else pills.cyanBg,
-                        textColor = if (entry.platform == SgwPlatform.PCFX || entry.platform == SgwPlatform.SGFX) pills.purpleText else pills.cyanText,
+                        bg = platAccent.copy(alpha = 0.16f),
+                        textColor = platAccent,
                         fontSize = 9.5.sp,
                     )
                     if (copyTarget != null) {

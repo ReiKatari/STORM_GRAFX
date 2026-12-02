@@ -20,6 +20,7 @@ public sealed unsafe class XInputGamepadService
     private const ushort XINPUT_GAMEPAD_DPAD_RIGHT = 0x0008;
     private const ushort XINPUT_GAMEPAD_START = 0x0010;
     private const ushort XINPUT_GAMEPAD_BACK = 0x0020;
+    private const ushort XINPUT_GAMEPAD_RIGHT_THUMB = 0x0080;
     private const ushort XINPUT_GAMEPAD_LEFT_SHOULDER = 0x0100;
     private const ushort XINPUT_GAMEPAD_RIGHT_SHOULDER = 0x0200;
     private const ushort XINPUT_GAMEPAD_A = 0x1000;
@@ -106,8 +107,66 @@ public sealed unsafe class XInputGamepadService
         IsConnected = true;
         thumbX = Math.Clamp(state.Gamepad.sThumbLX / 32767f, -1f, 1f);
         thumbY = Math.Clamp(state.Gamepad.sThumbLY / 32767f, -1f, 1f);
+        return BuildButtonMask(in state.Gamepad);
+    }
 
-        ushort b = state.Gamepad.wButtons;
+    /// <summary>
+    /// Reads full XInput player 0 digital mask, deadzone-scaled left/right analog sticks, and R3 press state.
+    /// </summary>
+    public uint PollGamepadState(out float lx, out float ly, out float rx, out float ry, out bool r3Pressed, int deadzonePercent = 20)
+    {
+        lx = 0f;
+        ly = 0f;
+        rx = 0f;
+        ry = 0f;
+        r3Pressed = false;
+
+        if (_xInputGetState == null)
+        {
+            IsConnected = false;
+            return 0;
+        }
+
+        XINPUT_STATE state = default;
+        if (_xInputGetState(0, &state) != 0)
+        {
+            IsConnected = false;
+            return 0;
+        }
+
+        IsConnected = true;
+        float dz = Math.Clamp(deadzonePercent, 5, 50) / 100f;
+        ApplyRadialAxialDeadzone(state.Gamepad.sThumbLX, state.Gamepad.sThumbLY, dz, out lx, out ly);
+        ApplyRadialAxialDeadzone(state.Gamepad.sThumbRX, state.Gamepad.sThumbRY, dz, out rx, out ry);
+        r3Pressed = (state.Gamepad.wButtons & XINPUT_GAMEPAD_RIGHT_THUMB) != 0;
+        return BuildButtonMask(in state.Gamepad);
+    }
+
+    private static void ApplyRadialAxialDeadzone(short rawX, short rawY, float deadzone01, out float outX, out float outY)
+    {
+        float nx = Math.Clamp(rawX / 32767f, -1f, 1f);
+        float ny = Math.Clamp(rawY / 32767f, -1f, 1f);
+        float mag = MathF.Sqrt(nx * nx + ny * ny);
+        if (mag <= deadzone01 || mag < 1e-5f)
+        {
+            outX = 0f;
+            outY = 0f;
+            return;
+        }
+
+        float scaledMag = Math.Clamp((mag - deadzone01) / Math.Max(0.001f, 1f - deadzone01), 0f, 1f);
+        float scale = scaledMag / mag;
+        float ax = Math.Clamp(nx * scale, -1f, 1f);
+        float ay = Math.Clamp(ny * scale, -1f, 1f);
+
+        float axialSnap = deadzone01 * 0.18f;
+        outX = MathF.Abs(ax) < axialSnap ? 0f : ax;
+        outY = MathF.Abs(ay) < axialSnap ? 0f : ay;
+    }
+
+    private static uint BuildButtonMask(in XINPUT_GAMEPAD gp)
+    {
+        ushort b = gp.wButtons;
         uint mask = 0;
 
         // NEC 6-button Avenue Pad / FX-PAD layout: B -> I, A -> II, X -> III, Y -> IV, LB/LT -> V, RB/RT -> VI
@@ -115,15 +174,15 @@ public sealed unsafe class XInputGamepadService
         if ((b & XINPUT_GAMEPAD_A) != 0) mask |= (uint)StormKeyMask.ButtonII;
         if ((b & XINPUT_GAMEPAD_X) != 0) mask |= (uint)StormKeyMask.ButtonIII;
         if ((b & XINPUT_GAMEPAD_Y) != 0) mask |= (uint)StormKeyMask.ButtonIV;
-        if ((b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0 || state.Gamepad.bLeftTrigger > 80) mask |= (uint)StormKeyMask.ButtonV;
-        if ((b & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0 || state.Gamepad.bRightTrigger > 80) mask |= (uint)StormKeyMask.ButtonVI;
+        if ((b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0 || gp.bLeftTrigger > 80) mask |= (uint)StormKeyMask.ButtonV;
+        if ((b & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0 || gp.bRightTrigger > 80) mask |= (uint)StormKeyMask.ButtonVI;
         if ((b & XINPUT_GAMEPAD_BACK) != 0) mask |= (uint)StormKeyMask.Select;
         if ((b & XINPUT_GAMEPAD_START) != 0) mask |= (uint)StormKeyMask.Run;
 
-        if ((b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0 || state.Gamepad.sThumbLX > Deadzone) mask |= (uint)StormKeyMask.Right;
-        if ((b & XINPUT_GAMEPAD_DPAD_LEFT) != 0 || state.Gamepad.sThumbLX < -Deadzone) mask |= (uint)StormKeyMask.Left;
-        if ((b & XINPUT_GAMEPAD_DPAD_UP) != 0 || state.Gamepad.sThumbLY > Deadzone) mask |= (uint)StormKeyMask.Up;
-        if ((b & XINPUT_GAMEPAD_DPAD_DOWN) != 0 || state.Gamepad.sThumbLY < -Deadzone) mask |= (uint)StormKeyMask.Down;
+        if ((b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0 || gp.sThumbLX > Deadzone) mask |= (uint)StormKeyMask.Right;
+        if ((b & XINPUT_GAMEPAD_DPAD_LEFT) != 0 || gp.sThumbLX < -Deadzone) mask |= (uint)StormKeyMask.Left;
+        if ((b & XINPUT_GAMEPAD_DPAD_UP) != 0 || gp.sThumbLY > Deadzone) mask |= (uint)StormKeyMask.Up;
+        if ((b & XINPUT_GAMEPAD_DPAD_DOWN) != 0 || gp.sThumbLY < -Deadzone) mask |= (uint)StormKeyMask.Down;
 
         return mask;
     }

@@ -3,6 +3,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -59,7 +60,11 @@ public class SingleScreenSessionView : Grid
     private readonly Grid _stageHost;
     private readonly Image _chassisImage;
     private readonly SkiaLcdViewportControl _lcdViewport;
+    private readonly Canvas _cursorOverlayCanvas;
+    private readonly Grid _cursorReticle;
     private readonly Image _overlayImage;
+    private readonly Border _rightStickBadge;
+    private readonly TextBlock _rightStickBadgeText;
     private readonly Border _biosPromptBanner;
     private readonly TextBlock _biosPromptTitle;
     private readonly TextBlock _biosPromptDetails;
@@ -100,7 +105,13 @@ public class SingleScreenSessionView : Grid
     private string _lastSkinKey = string.Empty;
     private uint _lastOverlayMask = uint.MaxValue;
     private string _lastOverlayKey = string.Empty;
+    private string _lastQuickActionSig = string.Empty;
+    private float _lastOverlayRx;
+    private float _lastOverlayRy;
+    private bool _lastKnownFastForward;
     private List<OverlayHitbox> _hitboxes = [];
+    private List<OverlayActionHitbox> _quickActionHitboxes = [];
+    private OverlayQuickAction? _pressedQuickAction;
     private uint _keyboardMask;
     private uint _pointerOverlayMask;
     private int _activeSlot;
@@ -241,7 +252,36 @@ public class SingleScreenSessionView : Grid
 
         _stageHost.Children.Add(_chassisImage);
         _stageHost.Children.Add(_lcdViewport);
+
+        _cursorOverlayCanvas = new Canvas { IsHitTestVisible = false };
+        _cursorReticle = CreateMouseCursorReticle();
+        _cursorReticle.IsVisible = false;
+        _cursorOverlayCanvas.Children.Add(_cursorReticle);
+        _stageHost.Children.Add(_cursorOverlayCanvas);
+
         _stageHost.Children.Add(_overlayImage);
+
+        _rightStickBadgeText = new TextBlock
+        {
+            FontSize = 11,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = new SolidColorBrush(Color.Parse("#BAE6FD"))
+        };
+        _rightStickBadge = new Border
+        {
+            IsVisible = false,
+            IsHitTestVisible = false,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(14),
+            Padding = new Thickness(9, 4),
+            CornerRadius = new CornerRadius(8),
+            Background = new SolidColorBrush(Color.FromArgb(205, 11, 15, 25)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(140, 56, 189, 248)),
+            BorderThickness = new Thickness(1),
+            Child = _rightStickBadgeText
+        };
+        _stageHost.Children.Add(_rightStickBadge);
 
         // Pre-launch / Runtime BIOS Missing Warning Banner
         _biosPromptTitle = new TextBlock { FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap };
@@ -487,6 +527,13 @@ public class SingleScreenSessionView : Grid
         };
 
         var emu = StormGrafxUiState.Instance.Emulator;
+        emu.PauseRequested += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (StormGrafxUiState.Instance.IsEmulationActive && !_pauseOverlay.IsVisible)
+            {
+                SetPauseOverlay(true);
+            }
+        });
         emu.RaSessionActivated += (session, hardcore) => Dispatcher.UIThread.Post(() =>
         {
             UpdateHardcoreHudButtons();
@@ -503,6 +550,7 @@ public class SingleScreenSessionView : Grid
         {
             _keyboardMask = 0;
             _pointerOverlayMask = 0;
+            _pressedQuickAction = null;
             _lastMousePos = null;
             PushMasks();
         };
@@ -564,6 +612,10 @@ public class SingleScreenSessionView : Grid
         _pauseOverlay.IsVisible = false;
         _keyboardMask = 0;
         _pointerOverlayMask = 0;
+        _pressedQuickAction = null;
+        _lastKnownFastForward = false;
+        _rightStickBadge.IsVisible = false;
+        _cursorReticle.IsVisible = false;
         _lastMousePos = null;
         _necKeyboardOverride = rom.IsNecComputer;
         UpdateKeyboardHudVisual();
@@ -606,6 +658,9 @@ public class SingleScreenSessionView : Grid
         _raLeaderboardPill.IsVisible = false;
         _bootSplash.Dismiss();
         _pauseOverlay.IsVisible = false;
+        _pressedQuickAction = null;
+        _rightStickBadge.IsVisible = false;
+        _cursorReticle.IsVisible = false;
         _lastMousePos = null;
     }
 
@@ -619,7 +674,7 @@ public class SingleScreenSessionView : Grid
         else
         {
             var plat = GetActiveOrFallbackPlatform();
-            var skin = StormGrafxUiState.Instance.Settings.GetSkinForPlatform(plat);
+            var skin = StormGrafxUiState.Instance.Settings.GetEffectiveSkinForPlatform(plat);
             _skinLabel.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(skin);
         }
 
@@ -780,12 +835,48 @@ public class SingleScreenSessionView : Grid
             PushFrameToViewport();
         }
 
+        if (emu.IsFastForward != _lastKnownFastForward)
+        {
+            _lastKnownFastForward = emu.IsFastForward;
+            UpdateFastForwardLabel();
+        }
+
         uint gpMask = emu.Gamepad.PollButtonMask(out _, out _);
-        uint visualMask = _keyboardMask | _pointerOverlayMask | gpMask;
-        if (visualMask != _lastOverlayMask)
+        uint visualMask = _keyboardMask | _pointerOverlayMask | gpMask | emu.RightStickPadMask;
+        float rx = emu.RightStickLastRx;
+        float ry = emu.RightStickLastRy;
+        var activeQa = BuildActiveQuickActions(emu, StormGrafxUiState.Instance.Settings);
+        string qaSig = BuildQuickActionSignature(activeQa);
+        bool stickDeltaChanged = MathF.Abs(rx - _lastOverlayRx) > 0.02f || MathF.Abs(ry - _lastOverlayRy) > 0.02f;
+
+        if (visualMask != _lastOverlayMask || qaSig != _lastQuickActionSig || stickDeltaChanged)
         {
             _lastOverlayMask = visualMask;
             RefreshOverlayBitmapOnly(visualMask);
+        }
+
+        string rHud = emu.RightStickHudStatus;
+        if (!string.IsNullOrEmpty(rHud))
+        {
+            _rightStickBadgeText.Text = $"R-STICK: {rHud}";
+            _rightStickBadge.IsVisible = true;
+        }
+        else
+        {
+            _rightStickBadge.IsVisible = false;
+        }
+
+        if (emu.IsRightStickMouseRecentlyActive && _lastViewportRect.Width > 4 && _lastViewportRect.Height > 4)
+        {
+            double cx = _lastViewportRect.X + Math.Clamp(emu.CursorX, 0f, 1f) * _lastViewportRect.Width;
+            double cy = _lastViewportRect.Y + Math.Clamp(emu.CursorY, 0f, 1f) * _lastViewportRect.Height;
+            Canvas.SetLeft(_cursorReticle, cx - 9);
+            Canvas.SetTop(_cursorReticle, cy - 9);
+            _cursorReticle.IsVisible = true;
+        }
+        else
+        {
+            _cursorReticle.IsVisible = false;
         }
 
         var metrics = StormGrafxUiState.Instance.LastMetrics;
@@ -926,7 +1017,7 @@ public class SingleScreenSessionView : Grid
         int natW = _lcdW > 0 ? _lcdW : defW;
         int natH = _lcdH > 0 ? _lcdH : defH;
 
-        var skin = settings.GetSkinForPlatform(plat);
+        var skin = settings.GetEffectiveSkinForPlatform(plat);
         var palette = GrafxConsoleSkinRenderer.GetPalette(skin);
         _skinLabel.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(skin);
 
@@ -947,23 +1038,34 @@ public class SingleScreenSessionView : Grid
         _lcdViewport.RenderTransform = rot != 0 ? new RotateTransform(rot) : null;
         _lcdViewport.InvalidateVisual();
 
-        bool hideSkin = GrafxConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
+        bool hideSkin = skin == NecConsoleSkin.None || GrafxConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
         _chassisImage.IsVisible = !hideSkin;
-        bool nightDim = settings.SkinNightDimming || settings.GetSkinDimmingForPlatform(plat) < 90;
-        string skinKey = $"{w}x{h}|{plat}|{skin}|{nightDim}|{hideSkin}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
-        if (!hideSkin && (force || skinKey != _lastSkinKey || _lastSkinPlatform != plat))
+        if (hideSkin)
         {
-            _lastSkinKey = skinKey;
-            _lastSkinPlatform = plat;
-            _chassisImage.Source = GrafxConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, nightDim);
+            _chassisImage.Source = null;
+            _lastSkinKey = string.Empty;
+        }
+        else
+        {
+            bool nightDim = settings.SkinNightDimming || settings.GetSkinDimmingForPlatform(plat) < 90;
+            string skinKey = $"{w}x{h}|{plat}|{skin}|{nightDim}|{hideSkin}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
+            if (force || skinKey != _lastSkinKey || _lastSkinPlatform != plat)
+            {
+                _lastSkinKey = skinKey;
+                _lastSkinPlatform = plat;
+                _chassisImage.Source = GrafxConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, nightDim);
+            }
         }
 
         var prof = settings.GetOverlayProfileForPlatform(plat);
-        string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowSixButtons}|{prof.ShowTurboSwitches}|{prof.SeparateFaceButtons}|{prof.ButtonSpacingPercent}|{vp.X},{vp.Y}";
+        string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowSixButtons}|{prof.ShowTurboSwitches}|{prof.SeparateFaceButtons}|{prof.ButtonSpacingPercent}|{prof.ShowQuickActionsBar}|{settings.ShowQuickActionsBar}|{vp.X},{vp.Y}";
         if (force || ovKey != _lastOverlayKey)
         {
             _lastOverlayKey = ovKey;
             _hitboxes = GrafxOverlayRenderer.ComputeHitboxes(w, h, prof);
+            _quickActionHitboxes = (settings.ShowQuickActionsBar && prof.ShowQuickActionsBar)
+                ? GrafxOverlayRenderer.ComputeQuickActionHitboxes(w, h, prof)
+                : [];
             RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
         }
     }
@@ -975,12 +1077,67 @@ public class SingleScreenSessionView : Grid
         if (w < 64 || h < 64) return;
 
         var settings = StormGrafxUiState.Instance.Settings;
+        var emu = StormGrafxUiState.Instance.Emulator;
         var plat = GetActiveOrFallbackPlatform();
         var prof = settings.GetOverlayProfileForPlatform(plat);
         var vp = _lastViewportRect.Width > 0
             ? _lastViewportRect
             : new Rect(_lcdViewport.Margin.Left, _lcdViewport.Margin.Top, _lcdViewport.Width, _lcdViewport.Height);
-        _overlayImage.Source = GrafxOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask);
+        var activeQuickActions = BuildActiveQuickActions(emu, settings);
+        float rx = emu.RightStickLastRx;
+        float ry = emu.RightStickLastRy;
+        _lastOverlayRx = rx;
+        _lastOverlayRy = ry;
+        _lastQuickActionSig = BuildQuickActionSignature(activeQuickActions);
+        _overlayImage.Source = GrafxOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask, activeQuickActions, rx, ry);
+    }
+
+    private HashSet<OverlayQuickAction> BuildActiveQuickActions(GrafxEmulatorSession emu, GrafxAppSettings settings)
+    {
+        var active = new HashSet<OverlayQuickAction>();
+        if (emu.IsPaused || _pauseOverlay.IsVisible) active.Add(OverlayQuickAction.Pause);
+        if (emu.IsFastForward) active.Add(OverlayQuickAction.FastForward);
+        if (settings.SixButtonPad) active.Add(OverlayQuickAction.SixButtonToggle);
+        if (IsMouseForwardingEnabled()) active.Add(OverlayQuickAction.MouseToggle);
+        if (IsNecKeyboardActive()) active.Add(OverlayQuickAction.KeyboardToggle);
+        if (_pressedQuickAction is { } qa) active.Add(qa);
+        return active;
+    }
+
+    private static string BuildQuickActionSignature(HashSet<OverlayQuickAction> actions)
+    {
+        uint bits = 0;
+        foreach (var a in actions) bits |= 1u << ((int)a & 31);
+        return bits.ToString("X");
+    }
+
+    private static Grid CreateMouseCursorReticle()
+    {
+        var g = new Grid { Width = 18, Height = 18, IsHitTestVisible = false };
+        g.Children.Add(new Ellipse
+        {
+            Width = 14,
+            Height = 14,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Stroke = new SolidColorBrush(Color.Parse("#38BDF8")),
+            StrokeThickness = 1.6,
+            Fill = new SolidColorBrush(Color.FromArgb(40, 56, 189, 248))
+        });
+        g.Children.Add(new Ellipse
+        {
+            Width = 3.5,
+            Height = 3.5,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Fill = Brushes.White
+        });
+        var tickBrush = new SolidColorBrush(Color.FromArgb(220, 255, 255, 255));
+        g.Children.Add(new Line { StartPoint = new Point(9, 0), EndPoint = new Point(9, 4), Stroke = tickBrush, StrokeThickness = 1.3 });
+        g.Children.Add(new Line { StartPoint = new Point(9, 14), EndPoint = new Point(9, 18), Stroke = tickBrush, StrokeThickness = 1.3 });
+        g.Children.Add(new Line { StartPoint = new Point(0, 9), EndPoint = new Point(4, 9), Stroke = tickBrush, StrokeThickness = 1.3 });
+        g.Children.Add(new Line { StartPoint = new Point(14, 9), EndPoint = new Point(18, 9), Stroke = tickBrush, StrokeThickness = 1.3 });
+        return g;
     }
 
     private bool IsMouseForwardingEnabled()
@@ -1004,6 +1161,17 @@ public class SingleScreenSessionView : Grid
     {
         Focus();
         var pt = e.GetCurrentPoint(_overlayImage);
+        foreach (var qa in _quickActionHitboxes)
+        {
+            if (qa.Bounds.Contains(pt.Position))
+            {
+                _pressedQuickAction = qa.Action;
+                e.Pointer.Capture(_overlayImage);
+                RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
+                e.Handled = true;
+                return;
+            }
+        }
         bool hitButton = _hitboxes.Any(hb => hb.Bounds.Contains(pt.Position));
         if (hitButton)
         {
@@ -1020,6 +1188,10 @@ public class SingleScreenSessionView : Grid
 
     private void OnOverlayPointerMoved(object? sender, PointerEventArgs e)
     {
+        if (_pressedQuickAction.HasValue)
+        {
+            return;
+        }
         var pt = e.GetCurrentPoint(_overlayImage);
         if (_isPointerDownOnOverlay)
         {
@@ -1048,6 +1220,20 @@ public class SingleScreenSessionView : Grid
         {
             e.Pointer.Capture(null);
         }
+        if (_pressedQuickAction is { } qa)
+        {
+            _pressedQuickAction = null;
+            var pt = e.GetCurrentPoint(_overlayImage);
+            bool inside = _quickActionHitboxes.Any(box => box.Action == qa && box.Bounds.Contains(pt.Position));
+            if (inside)
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                ExecuteQuickAction(qa);
+            }
+            RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
+            e.Handled = true;
+            return;
+        }
         if (_isPointerDownOnOverlay)
         {
             ReleaseOverlayButtons();
@@ -1059,9 +1245,59 @@ public class SingleScreenSessionView : Grid
         }
     }
 
+    private void ExecuteQuickAction(OverlayQuickAction action)
+    {
+        switch (action)
+        {
+            case OverlayQuickAction.Pause:
+                TogglePauseMenu();
+                break;
+            case OverlayQuickAction.FastForward:
+                ToggleFastForward();
+                break;
+            case OverlayQuickAction.Rewind:
+                PerformRewind();
+                break;
+            case OverlayQuickAction.QuickSave:
+                PerformQuickSave(_activeSlot);
+                break;
+            case OverlayQuickAction.QuickLoad:
+                PerformQuickLoad(_activeSlot);
+                break;
+            case OverlayQuickAction.Screenshot:
+                TakeScreenshot();
+                break;
+            case OverlayQuickAction.SixButtonToggle:
+            {
+                var s = StormGrafxUiState.Instance.Settings;
+                s.SixButtonPad = !s.SixButtonPad;
+                var plat = GetActiveOrFallbackPlatform();
+                s.GetOverlayProfileForPlatform(plat).ShowSixButtons = s.SixButtonPad;
+                StormGrafxUiState.Instance.SaveSettings(notify: true);
+                InvalidateStageVisuals(force: true);
+                break;
+            }
+            case OverlayQuickAction.MouseToggle:
+            {
+                var s = StormGrafxUiState.Instance.Settings;
+                s.MouseCaptureEnabled = !s.MouseCaptureEnabled;
+                StormGrafxUiState.Instance.SaveSettings(notify: true);
+                RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
+                break;
+            }
+            case OverlayQuickAction.KeyboardToggle:
+                ToggleNecKeyboardMode();
+                break;
+            case OverlayQuickAction.DiscSwap:
+                _ = PickAndSwapMediaAsync(0);
+                break;
+        }
+    }
+
     private void ReleaseOverlayButtons()
     {
         _isPointerDownOnOverlay = false;
+        _pressedQuickAction = null;
         _pointerOverlayMask = 0;
         PushMasks();
     }
@@ -1327,7 +1563,7 @@ public class SingleScreenSessionView : Grid
         var s = StormGrafxUiState.Instance.Settings;
         var plat = GetActiveOrFallbackPlatform();
         var skins = GrafxAppSettings.GetSkinsForPlatform(plat);
-        var current = s.GetSkinForPlatform(plat);
+        var current = s.GetEffectiveSkinForPlatform(plat);
         int idx = -1;
         for (int i = 0; i < skins.Count; i++)
         {
@@ -1396,6 +1632,8 @@ public class SingleScreenSessionView : Grid
         {
             _keyboardMask = 0;
             _pointerOverlayMask = 0;
+            _pressedQuickAction = null;
+            _cursorReticle.IsVisible = false;
             _lastMousePos = null;
             PushMasks();
         }
@@ -1472,10 +1710,10 @@ public class SingleScreenSessionView : Grid
             int bytes = StormGrafxUiState.Instance.Emulator.CopyCurrentFrameBgra(ref snap, out int w, out int h);
             if (bytes <= 0) return;
             string key = StormGrafxPaths.SanitizeFileKey(StormGrafxUiState.Instance.Emulator.ActiveRomKey);
-            string file = Path.Combine(StormGrafxPaths.ScreenshotsDirectory, $"{key}_{DateTime.Now:yyyyMMdd_HHmmss}.png");
+            string file = System.IO.Path.Combine(StormGrafxPaths.ScreenshotsDirectory, $"{key}_{DateTime.Now:yyyyMMdd_HHmmss}.png");
             BitmapHelper.SaveBgraPng(snap, w, h, file);
             AuroraTactileFeedbackService.Instance.PlayAchievementChime();
-            StormGrafxUiState.Instance.NotifyStatus(GrafxLoc.Format("HudScreenshotSavedFmt", Path.GetFileName(file)));
+            StormGrafxUiState.Instance.NotifyStatus(GrafxLoc.Format("HudScreenshotSavedFmt", System.IO.Path.GetFileName(file)));
         }
         catch (Exception ex)
         {

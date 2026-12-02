@@ -32,6 +32,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,11 +65,18 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -89,9 +97,12 @@ import com.stormgrafx.emulator.data.ShaderRepository
 import com.stormgrafx.emulator.model.BiosStatusKind
 import com.stormgrafx.emulator.model.CheatItem
 import com.stormgrafx.emulator.model.ConsoleSystem
+import com.stormgrafx.emulator.model.OverlayLayoutPreset
 import com.stormgrafx.emulator.model.PhysicalAction
+import com.stormgrafx.emulator.model.RightStickMode
 import com.stormgrafx.emulator.model.RomEntry
 import com.stormgrafx.emulator.model.SystemBiosInfo
+import com.stormgrafx.emulator.model.SystemOverlayProfile
 import com.stormgrafx.emulator.ui.common.StormModalDialog
 import com.stormgrafx.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
@@ -146,6 +157,7 @@ import java.util.concurrent.locks.ReentrantLock
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.concurrent.withLock
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 class EmulatorActivity : AppCompatActivity(), SensorEventListener {
@@ -153,6 +165,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         const val EXTRA_ROM_JSON = "extra_rom_json"
         private const val FRAME_DURATION_NS = 16_666_667L // ~60 Hz NEC NTSC standard
         private const val DEPTH_3D_GYRO_PARALLAX = 1
+        private const val PERIODIC_AUTOSAVE_SLOT = 99
         private const val STORM_ERR_BIOS_MISSING = -10
         private const val STORM_ERR_HARDCORE_BLOCKED = -11
 
@@ -195,6 +208,27 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val fastForward = AtomicBoolean(false)
     private val touchKeyMask = AtomicInteger(0)
     private val physicalKeyMask = AtomicInteger(0)
+    private val rightStickKeyMask = AtomicInteger(0)
+    private val rightStickVisualKeyMaskState = androidx.compose.runtime.mutableIntStateOf(0)
+    private val rightStickDeflectedState = mutableStateOf(false)
+    private val necMouseEnabledState = mutableStateOf(false)
+    private val slowMotionActiveState = mutableStateOf(false)
+    private val slowMotionSpeedState = mutableFloatStateOf(0.5f)
+    @Volatile private var slowMotionActiveFlag = false
+    @Volatile private var slowMotionSpeedFactor = 0.5f
+    @Volatile private var physLx: Float = 0f
+    @Volatile private var physLy: Float = 0f
+    @Volatile private var physRx: Float = 0f
+    @Volatile private var physRy: Float = 0f
+    @Volatile private var virtRx: Float = 0f
+    @Volatile private var virtRy: Float = 0f
+    @Volatile private var nativeMouseCurrentlyEnabled = false
+    private var mouseAccX: Float = 0f
+    private var mouseAccY: Float = 0f
+    private var rightStickHotkeyLatch: Int = 0
+    private val cursorNormXState = mutableFloatStateOf(0.5f)
+    private val cursorNormYState = mutableFloatStateOf(0.5f)
+    private val lastCursorActivityMsState = mutableLongStateOf(0L)
     @Volatile private var mouseButtonsMask: Int = 0
     private var lastMouseX: Float = Float.NaN
     private var lastMouseY: Float = Float.NaN
@@ -259,7 +293,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private val mediaSwapLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) swapMediaFromUri(pendingSwapSlot, uri)
+        if (reopenPauseAfterMediaSwap) {
+            reopenPauseAfterMediaSwap = false
+            setPaused(true)
+        }
     }
+
+    private var reopenPauseAfterMediaSwap = false
+    private var periodicAutoSaveJob: Job? = null
+    private var lastPeriodicAutoSaveMs: Long = 0L
 
     @Volatile private var activeRotationDeg = 0
 
@@ -321,7 +363,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val skinDim = GrafxPrefs.skinDimmingStates[currentSystem]?.intValue ?: 100
                 val overlayProfile = GrafxPrefs.overlayStates[currentSystem]?.value
                     ?: GrafxPrefs.getOverlayProfile(currentSystem)
-                val skinId = remember(skinKey, currentSystem) { GrafxSkinId.fromKey(skinKey, currentSystem) }
+                val baseSkinId = remember(skinKey, currentSystem, overlayProfile.enable3dShell) {
+                    if (overlayProfile.enable3dShell) GrafxSkinId.fromKey(skinKey, currentSystem) else GrafxSkinId.NONE
+                }
                 val coreCfg = GrafxPrefs.coreConfigState.value
                 val aspectMode = coreCfg.aspectMode
                 val isVulkanActive = useVulkanState.value
@@ -349,7 +393,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 BackHandler {
                     when {
                         missingBiosInfoState.value != null -> finish()
-                        showSwapMediaDialogState.value -> showSwapMediaDialogState.value = false
+                        showSwapMediaDialogState.value -> dismissSwapMediaDialog()
                         showKeyboard -> showNecKeyboardState.value = false
                         else -> togglePauseMenu()
                     }
@@ -371,15 +415,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         requestVideoRender()
                     }
 
+                    val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
+                        activeScreenCfg.screenPreset == 2 ||
+                        (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
+                    val effectiveSkinId = remember(baseSkinId, isFullscreenMode, activeScreenCfg.hideSkinInFullscreen) {
+                        if (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen) GrafxSkinId.NONE else baseSkinId
+                    }
+
                     val screenRect = remember(
-                        wPx, hPx, currentSystem, skinId, aspectMode,
+                        wPx, hPx, currentSystem, effectiveSkinId, aspectMode,
                         videoWidthState.intValue, videoHeightState.intValue, activeScreenCfg,
                     ) {
                         computeGameViewportRect(
                             containerW = wPx,
                             containerH = hPx,
                             system = currentSystem,
-                            skinId = skinId,
+                            skinId = effectiveSkinId,
                             aspectMode = aspectMode,
                             nativeW = videoWidthState.intValue,
                             nativeH = videoHeightState.intValue,
@@ -424,19 +475,59 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         }
                     }
 
-                    val effectiveSkinId = remember(skinId, activeScreenCfg, screenRect, wPx, hPx) {
-                        val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
-                            activeScreenCfg.screenPreset == 2 ||
-                            (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
-                        if (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen) GrafxSkinId.NONE else skinId
+                    if (effectiveSkinId != GrafxSkinId.NONE) {
+                        ConsoleSkinOverlayView(
+                            skinId = effectiveSkinId,
+                            screenRect = screenRect,
+                            dimmingPercent = skinDim,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
 
-                    ConsoleSkinOverlayView(
-                        skinId = effectiveSkinId,
-                        screenRect = screenRect,
-                        dimmingPercent = skinDim,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    val effectiveRightStickMode = resolveEffectiveRightStickMode(overlayProfile, currentSystem)
+                    val isMouseCursorMode = effectiveRightStickMode == RightStickMode.NEC_MOUSE || necMouseEnabledState.value
+                    var showCursorReticle by remember { mutableStateOf(false) }
+                    val lastCursorActivityMs = lastCursorActivityMsState.longValue
+                    LaunchedEffect(lastCursorActivityMs, isMouseCursorMode) {
+                        if (isMouseCursorMode && lastCursorActivityMs > 0L) {
+                            val remaining = 2500L - (System.currentTimeMillis() - lastCursorActivityMs)
+                            if (remaining > 0L) {
+                                showCursorReticle = true
+                                delay(remaining)
+                                showCursorReticle = false
+                            } else {
+                                showCursorReticle = false
+                            }
+                        } else {
+                            showCursorReticle = false
+                        }
+                    }
+
+                    if (showCursorReticle && screenRect.width > 0f && screenRect.height > 0f && !showPauseMenuState.value) {
+                        val normX = cursorNormXState.floatValue.coerceIn(0f, 1f)
+                        val normY = cursorNormYState.floatValue.coerceIn(0f, 1f)
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val cx = screenRect.left + normX * screenRect.width
+                            val cy = screenRect.top + normY * screenRect.height
+                            val center = Offset(cx, cy)
+                            val r = 13.dp.toPx()
+                            val innerGap = 5.dp.toPx()
+                            val outerTick = 18.dp.toPx()
+                            val cyan = Color(0xFF00E5FF)
+                            val darkHalo = Color.Black.copy(alpha = 0.72f)
+                            drawCircle(color = darkHalo, radius = r, center = center, style = Stroke(width = 3.5.dp.toPx()))
+                            drawCircle(color = cyan, radius = r, center = center, style = Stroke(width = 1.8.dp.toPx()))
+                            val dirs = listOf(Offset(1f, 0f), Offset(-1f, 0f), Offset(0f, 1f), Offset(0f, -1f))
+                            for (d in dirs) {
+                                val p1 = Offset(cx + d.x * innerGap, cy + d.y * innerGap)
+                                val p2 = Offset(cx + d.x * outerTick, cy + d.y * outerTick)
+                                drawLine(color = darkHalo, start = p1, end = p2, strokeWidth = 3.2.dp.toPx())
+                                drawLine(color = cyan, start = p1, end = p2, strokeWidth = 1.6.dp.toPx())
+                            }
+                            drawCircle(color = darkHalo, radius = 3.4.dp.toPx(), center = center)
+                            drawCircle(color = cyan, radius = 2.2.dp.toPx(), center = center)
+                        }
+                    }
 
                     VirtualGamepadOverlay(
                         system = currentSystem,
@@ -453,8 +544,53 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         onOpenMenu = { togglePauseMenu() },
                         keyboardVisible = showKeyboard,
                         onToggleKeyboard = { toggleNecKeyboard() },
-                        onSwapMedia = { showSwapMediaDialogState.value = true },
+                        onSwapMedia = {
+                            reopenPauseAfterMediaSwap = false
+                            showSwapMediaDialogState.value = true
+                        },
+                        onRightStickChanged = { rx, ry -> updateVirtualRightStick(rx, ry) },
+                        onRightStickClick = { handleRightStickClick(pressed = true, momentary = true) },
+                        onScreenshotClick = { captureAndSaveScreenshot() },
+                        onToggleSixButtons = { toggleSixButtonMode(currentSystem) },
+                        onToggleMouseMode = { toggleNecMouseMode() },
+                        isMouseModeActive = necMouseEnabledState.value,
+                        onMouseLeftChanged = { pressed -> setMouseButton(1, pressed) },
+                        onMouseRightChanged = { pressed -> setMouseButton(2, pressed) },
+                        externalHighlightedKeys = rightStickVisualKeyMaskState.intValue,
                     )
+
+                    if (rightStickDeflectedState.value &&
+                        effectiveRightStickMode != RightStickMode.OFF &&
+                        !showPauseMenuState.value
+                    ) {
+                        val pillText = when (effectiveRightStickMode) {
+                            RightStickMode.NEC_MOUSE -> "R-STICK: MOUSE"
+                            RightStickMode.FACE_BUTTONS -> "R-STICK: I-IV"
+                            RightStickMode.DPAD_MIRROR -> "R-STICK: D-PAD"
+                            RightStickMode.HOTKEYS -> "R-STICK: HOTKEYS"
+                            RightStickMode.AUTO, RightStickMode.OFF -> ""
+                        }
+                        if (pillText.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .stormTopSystemBarPadding()
+                                    .padding(top = 10.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xCC0A0D16))
+                                    .border(1.dp, Color(0x9900E5FF), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = pillText,
+                                    color = Color(0xFF00E5FF),
+                                    fontFamily = WatermelonMono,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                )
+                            }
+                        }
+                    }
 
                     AnimatedVisibility(
                         visible = currentSystem.isComputer && showKeyboard,
@@ -594,6 +730,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             raMeasuredMap = raMeasuredMapState.value,
                             nativeHandle = nativeHandle,
                             keyboardVisible = showKeyboard,
+                            slowMotionActive = slowMotionActiveState.value,
+                            slowMotionSpeed = slowMotionSpeedState.floatValue,
+                            rightStickMode = overlayModeToPauseInt(overlayProfile.rightStickMode, currentSystem),
+                            necMouseEnabled = necMouseEnabledState.value,
                             onResume = { setPaused(false) },
                             onQuickSave = { slot -> saveStateSlot(slot) },
                             onQuickLoad = { slot -> loadStateSlot(slot) },
@@ -601,6 +741,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             onLoadSlot = { slot -> loadStateSlot(slot) },
                             onRewindStep = { performRewindStep() },
                             onToggleFastForward = { toggleFastForward(showFeedback = false) },
+                            onSelectSlowMotionSpeed = { speed -> selectSlowMotionSpeed(speed) },
+                            onDisableSlowMotion = { disableSlowMotion() },
+                            onFrameAdvance = { performFrameAdvance() },
+                            onLoadPeriodicAutosave = { loadPeriodicAutosave() },
+                            onRightStickModeChanged = { modeInt -> applyPauseRightStickMode(currentSystem, modeInt) },
+                            onToggleNecMouse = { enabled -> toggleNecMouseMode(enabled) },
                             onToggleHardcoreMode = { targetHc -> requestRaModeSwitch(targetHc) },
                             onHardcoreBlocked = { msg -> showToast(msg) },
                             onOpenSkinPicker = { showSkinPickerState.value = true },
@@ -632,11 +778,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 setPaused(false)
                                 toggleNecKeyboard()
                             },
-                            onSwapMedia = {
-                                setPaused(false)
-                                showSwapMediaDialogState.value = true
-                            },
-                            onTakeScreenshot = { captureScreenshot() },
+                            onSwapMedia = { openSwapMediaDialogFromPause() },
+                            onTakeScreenshot = { captureAndSaveScreenshot() },
                             onOpenSettings = {
                                 startActivity(
                                     Intent(this@EmulatorActivity, SettingsActivity::class.java).apply {
@@ -674,7 +817,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             onEject = { slot ->
                                 ejectMediaSlot(slot)
                             },
-                            onDismiss = { showSwapMediaDialogState.value = false },
+                            onDismiss = { dismissSwapMediaDialog() },
                         )
                     }
 
@@ -801,6 +944,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private fun updateActiveSystem(system: ConsoleSystem) {
         activeSystem = system
         activeSystemState.value = system
+        necMouseEnabledState.value = system.isComputer
         val (defaultW, defaultH) = when (system) {
             ConsoleSystem.PC6001, ConsoleSystem.PC6601 -> 256 to 192
             ConsoleSystem.PC8001, ConsoleSystem.PC8801 -> 640 to 200
@@ -1152,6 +1296,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val shaderPreset = GrafxPrefs.getOverlayProfile(activeSystem).retroArchShaderPath.ifBlank { null }
                     NativeCore.nativeSetRetroArchShader(shaderPreset)
 
+                    val initMouse = activeSystem.isComputer
+                    necMouseEnabledState.value = initMouse
+                    nativeMouseCurrentlyEnabled = initMouse
+                    NativeCore.setMouseEnabled(h, initMouse)
+
                     NativeCore.nativeAudioStart(h)
                     if (cfg.audioMuted) {
                         NativeCore.nativeAudioPause(true)
@@ -1177,6 +1326,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             sessionStartMs = System.currentTimeMillis()
             syncPostProcessConfig()
             startEmulationLoop()
+            startPeriodicAutoSaveLoop()
 
             lastRaLoggedInState = RetroAchievementsClient.isLoggedIn()
             if (lastRaLoggedInState) {
@@ -1362,6 +1512,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val ff = fastForward.get()
                 val cfg = GrafxPrefs.coreConfigState.value
                 val mult = if (ff) cfg.fastForwardMultiplier.roundToInt().coerceIn(2, 8) else 1
+                val slowMoSpeed = slowMotionSpeedFactor.coerceIn(0.10f, 1.0f)
+                val slowMo = !ff && slowMotionActiveFlag && !raHardcoreActive.get() && slowMoSpeed < 0.99f
+                val effectiveFrameNs = if (slowMo) {
+                    (FRAME_DURATION_NS.toDouble() / slowMoSpeed.toDouble()).toLong()
+                } else {
+                    FRAME_DURATION_NS
+                }
+
+                processRightStickFrame()
 
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
@@ -1375,7 +1534,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val thermalThrottle = isThermalThrottled.get()
                 val shouldRender = skip == 0 || (frameCounter % (skip + 1)) == 0
                 val canHalfFrameGen = !useVulkanState.value || displayRefreshHz >= 85f
-                val frameGenActive = cfg.frameGenerationEnabled && canHalfFrameGen && !ff && !thermalThrottle && skip == 0
+                val frameGenActive = cfg.frameGenerationEnabled && canHalfFrameGen && !ff && !slowMo && !thermalThrottle && skip == 0
 
                 if (shouldRender) {
                     pendingVkRender.set(false)
@@ -1394,13 +1553,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 if (!ff) {
-                    nextTickNs += FRAME_DURATION_NS
+                    nextTickNs += effectiveFrameNs
                     val remainingBefore = nextTickNs - System.nanoTime()
-                    if (remainingBefore < -FRAME_DURATION_NS * 4) {
+                    if (remainingBefore < -effectiveFrameNs * 4) {
                         nextTickNs = System.nanoTime()
                     } else if (remainingBefore > 0L) {
                         if (frameGenActive) {
-                            val midTickNs = nextTickNs - (FRAME_DURATION_NS / 2L)
+                            val midTickNs = nextTickNs - (effectiveFrameNs / 2L)
                             sleepUntilNs(midTickNs, thermalThrottle)
                             if (isRunning.get() && !isPaused.get() && !fastForward.get()) {
                                 NativeCore.nativeSetFrameGenAlpha(0.5f)
@@ -1526,7 +1685,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
-    private fun saveStateSlot(slot: Int) {
+    private fun saveStateSlot(slot: Int, silent: Boolean = false) {
         val rom = romEntry ?: return
         val file = RomRepository.getStateFile(this, rom, slot)
         val thumbFile = RomRepository.getStateThumbFile(this, rom, slot)
@@ -1549,12 +1708,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     }
                     bmp.recycle()
                 }
-                showToast(if (slot == 0) getString(R.string.toast_quicksave_ok) else getString(R.string.toast_slot_saved_fmt, slot))
+                if (!silent) {
+                    showToast(if (slot == 0) getString(R.string.toast_quicksave_ok) else getString(R.string.toast_slot_saved_fmt, slot))
+                }
             }
         }
     }
 
-    private fun captureScreenshot() {
+    private fun captureAndSaveScreenshot() {
         val rom = romEntry ?: return
         coreLock.withLock {
             if (nativeHandle == 0L) return
@@ -1757,6 +1918,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
+    private fun openSwapMediaDialogFromPause() {
+        reopenPauseAfterMediaSwap = true
+        setPaused(true)
+        showPauseMenuState.value = false
+        showSwapMediaDialogState.value = true
+    }
+
+    private fun dismissSwapMediaDialog() {
+        showSwapMediaDialogState.value = false
+        if (reopenPauseAfterMediaSwap) {
+            reopenPauseAfterMediaSwap = false
+            setPaused(true)
+        }
+    }
+
     private fun togglePauseMenu() {
         setPaused(!showPauseMenuState.value)
     }
@@ -1766,6 +1942,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         showPauseMenuState.value = paused
         NativeCore.nativeAudioPause(paused || GrafxPrefs.coreConfigState.value.audioMuted)
         if (paused) {
+            clearRightStickDigitalState()
             coreLock.withLock {
                 if (nativeHandle != 0L) {
                     rewindFramesState.intValue = NativeCore.nativeRewindAvailableFrames(nativeHandle)
@@ -1776,9 +1953,375 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun pushCombinedKeys() {
-        val combined = touchKeyMask.get() or physicalKeyMask.get()
+        val combined = touchKeyMask.get() or physicalKeyMask.get() or rightStickKeyMask.get()
         if (nativeHandle != 0L) {
             NativeCore.nativeSetKeys(nativeHandle, combined)
+        }
+    }
+
+    private fun startPeriodicAutoSaveLoop() {
+        periodicAutoSaveJob?.cancel()
+        lastPeriodicAutoSaveMs = System.currentTimeMillis()
+        periodicAutoSaveJob = activityScope.launch(Dispatchers.IO) {
+            while (isActive && isRunning.get()) {
+                delay(15_000L)
+                val intervalMin = GrafxPrefs.coreConfigState.value.periodicAutoSaveMin
+                if (intervalMin <= 0 || isPaused.get() || raHardcoreActive.get() || nativeHandle == 0L) {
+                    continue
+                }
+                val now = System.currentTimeMillis()
+                if (now - lastPeriodicAutoSaveMs >= intervalMin * 60_000L) {
+                    lastPeriodicAutoSaveMs = now
+                    withContext(Dispatchers.Main) {
+                        saveStateSlot(PERIODIC_AUTOSAVE_SLOT, silent = true)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun loadPeriodicAutosave() {
+        if (raHardcoreActive.get()) {
+            showToast(getString(R.string.ra_hardcore_blocked_load_state))
+            return
+        }
+        val rom = romEntry ?: return
+        val file = RomRepository.getStateFile(this, rom, PERIODIC_AUTOSAVE_SLOT)
+        if (!file.exists()) {
+            showToast("${getString(R.string.save_periodic_title)}: ${getString(R.string.empty_slot)}")
+            return
+        }
+        loadStateSlot(PERIODIC_AUTOSAVE_SLOT)
+    }
+
+    private fun selectSlowMotionSpeed(speed: Float) {
+        if (raHardcoreActive.get()) {
+            disableSlowMotion()
+            return
+        }
+        val clamped = speed.coerceIn(0.10f, 1.0f)
+        if (clamped >= 0.99f) {
+            disableSlowMotion()
+            return
+        }
+        if (fastForward.get()) {
+            toggleFastForward(showFeedback = false)
+        }
+        slowMotionSpeedFactor = clamped
+        slowMotionSpeedState.floatValue = clamped
+        slowMotionActiveFlag = true
+        slowMotionActiveState.value = true
+    }
+
+    private fun disableSlowMotion() {
+        slowMotionActiveFlag = false
+        slowMotionActiveState.value = false
+        slowMotionSpeedFactor = 0.5f
+        slowMotionSpeedState.floatValue = 0.5f
+    }
+
+    private fun performFrameAdvance() {
+        if (raHardcoreActive.get()) {
+            showToast(getString(R.string.ra_hardcore_blocked_rewind))
+            return
+        }
+        if (!isPaused.get()) {
+            setPaused(true)
+        }
+        coreLock.withLock {
+            if (nativeHandle != 0L) {
+                NativeCore.nativeRunFrame(nativeHandle)
+                rewindFramesState.intValue = NativeCore.nativeRewindAvailableFrames(nativeHandle)
+            }
+        }
+        requestVideoRender()
+    }
+
+    private fun toggleSixButtonMode(system: ConsoleSystem) {
+        if (system == ConsoleSystem.PCFX) {
+            showToast("${getString(R.string.sys_six_button_pad)}: ${getString(R.string.enabled)}")
+            return
+        }
+        val prof = GrafxPrefs.getOverlayProfile(system)
+        val cfg = GrafxPrefs.coreConfigState.value
+        val curPreset = OverlayLayoutPreset.fromKey(prof.layoutPreset)
+        val currentlySix = prof.showSixButtons || cfg.sixButtonPad || curPreset == OverlayLayoutPreset.AVENUE_PAD_6
+        val nextSix = !currentlySix
+        GrafxPrefs.updateOverlayProfile(system) {
+            val nextPreset = if (!nextSix && curPreset == OverlayLayoutPreset.AVENUE_PAD_6) {
+                OverlayLayoutPreset.TURBOPAD.key
+            } else {
+                it.layoutPreset
+            }
+            it.copy(showSixButtons = nextSix, layoutPreset = nextPreset)
+        }
+        GrafxPrefs.updateCoreConfig { it.copy(sixButtonPad = nextSix) }
+        applyCoreConfig()
+        showToast("${getString(R.string.sys_six_button_pad)}: ${getString(if (nextSix) R.string.enabled else R.string.disabled)}")
+    }
+
+    private fun toggleNecMouseMode(explicit: Boolean? = null) {
+        val next = explicit ?: !necMouseEnabledState.value
+        necMouseEnabledState.value = next
+        nativeMouseCurrentlyEnabled = next
+        coreLock.withLock {
+            if (nativeHandle != 0L) {
+                NativeCore.setMouseEnabled(nativeHandle, next)
+            }
+        }
+        if (!next && mouseButtonsMask != 0) {
+            mouseButtonsMask = 0
+            sendMouseEvent(0, 0, 0)
+        }
+        if (next) {
+            lastCursorActivityMsState.longValue = System.currentTimeMillis()
+        }
+        showToast("NEC Mouse: ${getString(if (next) R.string.enabled else R.string.disabled)}")
+    }
+
+    private fun setMouseButton(buttonBit: Int, pressed: Boolean) {
+        val next = if (pressed) {
+            mouseButtonsMask or buttonBit
+        } else {
+            mouseButtonsMask and buttonBit.inv()
+        }
+        if (next != mouseButtonsMask) {
+            mouseButtonsMask = next
+            sendMouseEvent(0, 0, next)
+        } else if (pressed) {
+            sendMouseEvent(0, 0, next)
+        }
+        lastCursorActivityMsState.longValue = System.currentTimeMillis()
+    }
+
+    private fun overlayModeToPauseInt(mode: RightStickMode, system: ConsoleSystem): Int = when (mode) {
+        RightStickMode.OFF -> 0
+        RightStickMode.DPAD_MIRROR -> 1
+        RightStickMode.NEC_MOUSE -> 2
+        RightStickMode.FACE_BUTTONS -> 3
+        RightStickMode.HOTKEYS -> 3
+        RightStickMode.AUTO -> if (system.isComputer || system == ConsoleSystem.PCFX || necMouseEnabledState.value) 2 else 3
+    }
+
+    private fun applyPauseRightStickMode(system: ConsoleSystem, modeInt: Int) {
+        val mapped = when (modeInt) {
+            0 -> RightStickMode.OFF
+            1 -> RightStickMode.DPAD_MIRROR
+            2 -> RightStickMode.NEC_MOUSE
+            3 -> RightStickMode.FACE_BUTTONS
+            else -> RightStickMode.AUTO
+        }
+        GrafxPrefs.updateOverlayProfile(system) {
+            it.copy(
+                rightStickMode = mapped,
+                showRightStick = mapped != RightStickMode.OFF,
+            )
+        }
+        if (mapped == RightStickMode.OFF) {
+            clearRightStickDigitalState()
+        }
+    }
+
+    private fun resolveEffectiveRightStickMode(
+        profile: SystemOverlayProfile,
+        system: ConsoleSystem = activeSystem,
+    ): RightStickMode {
+        return when (profile.rightStickMode) {
+            RightStickMode.AUTO -> {
+                if (system.isComputer || system == ConsoleSystem.PCFX || necMouseEnabledState.value) {
+                    RightStickMode.NEC_MOUSE
+                } else {
+                    RightStickMode.FACE_BUTTONS
+                }
+            }
+            else -> profile.rightStickMode
+        }
+    }
+
+    private fun applyRadialDeadzone(x: Float, y: Float, deadzone: Float): Pair<Float, Float> {
+        val dz = deadzone.coerceIn(0.02f, 0.85f)
+        val mag = hypot(x, y)
+        if (mag <= dz || mag < 1e-5f) return 0f to 0f
+        val scaled = ((mag - dz) / (1f - dz)).coerceIn(0f, 1f)
+        val factor = scaled / mag
+        return (x * factor).coerceIn(-1f, 1f) to (y * factor).coerceIn(-1f, 1f)
+    }
+
+    private fun combinedRightStick(): Pair<Float, Float> {
+        val rx = (physRx + virtRx).coerceIn(-1f, 1f)
+        val ry = (physRy + virtRy).coerceIn(-1f, 1f)
+        return rx to ry
+    }
+
+    private fun updateRightStickDeflectedFlag() {
+        val (rx, ry) = combinedRightStick()
+        val deflected = hypot(rx, ry) > 0.1f
+        if (rightStickDeflectedState.value != deflected) {
+            rightStickDeflectedState.value = deflected
+        }
+    }
+
+    private fun pushRightStickAnalogImmediate() {
+        val h = nativeHandle
+        if (h == 0L) return
+        val (rx, ry) = combinedRightStick()
+        val lxShort = (physLx.coerceIn(-1f, 1f) * 32767f).roundToInt()
+        val lyShort = (physLy.coerceIn(-1f, 1f) * 32767f).roundToInt()
+        val rxShort = (rx * 32767f).roundToInt()
+        val ryShort = (ry * 32767f).roundToInt()
+        NativeCore.setAnalogInput(h, lxShort, lyShort, rxShort, ryShort)
+    }
+
+    private fun updateVirtualRightStick(rx: Float, ry: Float) {
+        val dz = GrafxPrefs.getOverlayProfile(activeSystem).rightStickDeadzonePercent / 100f
+        val (dzRx, dzRy) = applyRadialDeadzone(rx, ry, dz)
+        virtRx = dzRx
+        virtRy = dzRy
+        updateRightStickDeflectedFlag()
+        pushRightStickAnalogImmediate()
+    }
+
+    private fun setRightStickDigitalMask(mask: Int) {
+        if (rightStickKeyMask.getAndSet(mask) != mask) {
+            rightStickVisualKeyMaskState.intValue = mask
+            pushCombinedKeys()
+        } else if (rightStickVisualKeyMaskState.intValue != mask) {
+            rightStickVisualKeyMaskState.intValue = mask
+        }
+    }
+
+    private fun clearRightStickDigitalState() {
+        setRightStickDigitalMask(0)
+        mouseAccX = 0f
+        mouseAccY = 0f
+        rightStickHotkeyLatch = 0
+        if (rightStickDeflectedState.value) {
+            rightStickDeflectedState.value = false
+        }
+    }
+
+    private fun handleRightStickClick(pressed: Boolean, momentary: Boolean = false) {
+        val profile = GrafxPrefs.getOverlayProfile(activeSystem)
+        val mode = resolveEffectiveRightStickMode(profile, activeSystem)
+        when (mode) {
+            RightStickMode.NEC_MOUSE -> {
+                if (nativeHandle != 0L && !nativeMouseCurrentlyEnabled) {
+                    nativeMouseCurrentlyEnabled = true
+                    NativeCore.setMouseEnabled(nativeHandle, true)
+                }
+                if (momentary) {
+                    if (pressed) {
+                        lastCursorActivityMsState.longValue = System.currentTimeMillis()
+                        activityScope.launch { sendMouseClick(buttonBit = 1) }
+                    }
+                } else {
+                    setMouseButton(1, pressed)
+                }
+            }
+            RightStickMode.FACE_BUTTONS -> if (pressed) toggleFastForward()
+            RightStickMode.DPAD_MIRROR -> if (pressed) togglePauseMenu()
+            RightStickMode.HOTKEYS -> if (pressed) togglePauseMenu()
+            RightStickMode.AUTO, RightStickMode.OFF -> {}
+        }
+    }
+
+    private fun processRightStickFrame() {
+        val h = nativeHandle
+        if (h == 0L) return
+        val profile = GrafxPrefs.getOverlayProfile(activeSystem)
+        val (rx, ry) = combinedRightStick()
+        val lxShort = (physLx.coerceIn(-1f, 1f) * 32767f).roundToInt()
+        val lyShort = (physLy.coerceIn(-1f, 1f) * 32767f).roundToInt()
+        val rxShort = (rx * 32767f).roundToInt()
+        val ryShort = (ry * 32767f).roundToInt()
+        NativeCore.setAnalogInput(h, lxShort, lyShort, rxShort, ryShort)
+
+        val deflected = hypot(rx, ry) > 0.1f
+        if (rightStickDeflectedState.value != deflected) {
+            rightStickDeflectedState.value = deflected
+        }
+
+        when (resolveEffectiveRightStickMode(profile, activeSystem)) {
+            RightStickMode.NEC_MOUSE -> {
+                setRightStickDigitalMask(0)
+                rightStickHotkeyLatch = 0
+                val mag = hypot(rx, ry)
+                if (mag > 0.01f) {
+                    if (!nativeMouseCurrentlyEnabled) {
+                        nativeMouseCurrentlyEnabled = true
+                        NativeCore.setMouseEnabled(h, true)
+                    }
+                    val speed = 10.0f * profile.rightStickSensitivity.coerceIn(0.25f, 3.5f)
+                    mouseAccX += rx * speed
+                    mouseAccY += ry * speed
+                    val dx = mouseAccX.toInt()
+                    val dy = mouseAccY.toInt()
+                    mouseAccX -= dx
+                    mouseAccY -= dy
+                    if (dx != 0 || dy != 0) {
+                        sendMouseEvent(dx, dy, mouseButtonsMask)
+                        val refW = videoWidthState.intValue.coerceAtLeast(256).toFloat()
+                        val refH = videoHeightState.intValue.coerceAtLeast(200).toFloat()
+                        cursorNormXState.floatValue = (cursorNormXState.floatValue + dx / refW).coerceIn(0f, 1f)
+                        cursorNormYState.floatValue = (cursorNormYState.floatValue + dy / refH).coerceIn(0f, 1f)
+                    }
+                    lastCursorActivityMsState.longValue = System.currentTimeMillis()
+                } else {
+                    mouseAccX = 0f
+                    mouseAccY = 0f
+                }
+            }
+            RightStickMode.FACE_BUTTONS -> {
+                mouseAccX = 0f
+                mouseAccY = 0f
+                rightStickHotkeyLatch = 0
+                val isSixBtn = profile.showSixButtons ||
+                    activeSystem == ConsoleSystem.PCFX ||
+                    GrafxPrefs.coreConfigState.value.sixButtonPad ||
+                    OverlayLayoutPreset.fromKey(profile.layoutPreset).let {
+                        it == OverlayLayoutPreset.AVENUE_PAD_6 || it == OverlayLayoutPreset.FX_PAD
+                    }
+                var mask = 0
+                if (rx > 0.35f) mask = mask or NativeCore.KEY_I
+                if (ry > 0.35f) mask = mask or NativeCore.KEY_II
+                if (rx < -0.35f) mask = mask or (if (isSixBtn) NativeCore.KEY_III else NativeCore.KEY_II)
+                if (ry < -0.35f) mask = mask or (if (isSixBtn) NativeCore.KEY_IV else NativeCore.KEY_I)
+                setRightStickDigitalMask(mask)
+            }
+            RightStickMode.DPAD_MIRROR -> {
+                mouseAccX = 0f
+                mouseAccY = 0f
+                rightStickHotkeyLatch = 0
+                var mask = 0
+                if (rx > 0.35f) mask = mask or NativeCore.KEY_RIGHT
+                if (rx < -0.35f) mask = mask or NativeCore.KEY_LEFT
+                if (ry > 0.35f) mask = mask or NativeCore.KEY_DOWN
+                if (ry < -0.35f) mask = mask or NativeCore.KEY_UP
+                setRightStickDigitalMask(mask)
+            }
+            RightStickMode.HOTKEYS -> {
+                mouseAccX = 0f
+                mouseAccY = 0f
+                setRightStickDigitalMask(0)
+                var curLatch = 0
+                if (rx > 0.65f || (rx > 0.40f && (rightStickHotkeyLatch and 1) != 0)) curLatch = curLatch or 1
+                if (rx < -0.65f || (rx < -0.40f && (rightStickHotkeyLatch and 2) != 0)) curLatch = curLatch or 2
+                if (ry < -0.65f || (ry < -0.40f && (rightStickHotkeyLatch and 4) != 0)) curLatch = curLatch or 4
+                if (ry > 0.65f || (ry > 0.40f && (rightStickHotkeyLatch and 8) != 0)) curLatch = curLatch or 8
+                val triggered = curLatch and rightStickHotkeyLatch.inv()
+                rightStickHotkeyLatch = curLatch
+                if (triggered != 0) {
+                    runOnUiThread {
+                        if ((triggered and 1) != 0) toggleFastForward()
+                        if ((triggered and 2) != 0) performRewindStep()
+                        if ((triggered and 4) != 0) saveStateSlot(0)
+                        if ((triggered and 8) != 0) loadStateSlot(0)
+                    }
+                }
+            }
+            RightStickMode.AUTO, RightStickMode.OFF -> {
+                clearRightStickDigitalState()
+            }
         }
     }
 
@@ -1952,7 +2495,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             val preset = GrafxPrefs.getOverlayProfile(activeSystem).retroArchShaderPath.ifBlank { null }
             NativeCore.nativeSetRetroArchShader(preset)
         }
-        if (!showPauseMenuState.value && missingBiosInfoState.value == null) {
+        if (!showPauseMenuState.value &&
+            !showSwapMediaDialogState.value &&
+            !reopenPauseAfterMediaSwap &&
+            missingBiosInfoState.value == null
+        ) {
             isPaused.set(false)
             NativeCore.nativeAudioPause(GrafxPrefs.coreConfigState.value.audioMuted)
         }
@@ -1985,6 +2532,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     override fun onDestroy() {
+        periodicAutoSaveJob?.cancel()
         isRunning.set(false)
         isPaused.set(false)
         pendingVkRender.set(false)
@@ -2117,6 +2665,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             togglePauseMenu()
             return true
         }
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) {
+            if (event?.repeatCount == 0 && missingBiosInfoState.value == null) {
+                val mode = resolveEffectiveRightStickMode(GrafxPrefs.getOverlayProfile(activeSystem), activeSystem)
+                val allowWhilePaused = showPauseMenuState.value &&
+                    (mode == RightStickMode.DPAD_MIRROR || mode == RightStickMode.HOTKEYS)
+                if (!showPauseMenuState.value || allowWhilePaused) {
+                    handleRightStickClick(pressed = true, momentary = false)
+                }
+            }
+            return true
+        }
         val matched = PhysicalAction.entries.firstOrNull {
             val mapped = GrafxPrefs.getKeyCodeForAction(it)
             mapped != 0 && mapped == keyCode
@@ -2151,6 +2710,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_UNKNOWN) return super.onKeyUp(keyCode, event)
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) {
+            handleRightStickClick(pressed = false, momentary = false)
+            return true
+        }
         val matched = PhysicalAction.entries.firstOrNull {
             val mapped = GrafxPrefs.getKeyCodeForAction(it)
             mapped != 0 && mapped == keyCode
@@ -2195,6 +2758,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val stickY = event.getAxisValue(MotionEvent.AXIS_Y)
                 val ax = if (kotlin.math.abs(hatX) > 0.3f) hatX else stickX
                 val ay = if (kotlin.math.abs(hatY) > 0.3f) hatY else stickY
+
+                physLx = if (kotlin.math.abs(stickX) > 0.08f) stickX.coerceIn(-1f, 1f) else 0f
+                physLy = if (kotlin.math.abs(stickY) > 0.08f) stickY.coerceIn(-1f, 1f) else 0f
+
+                val rawZ = event.getAxisValue(MotionEvent.AXIS_Z)
+                val rawRz = event.getAxisValue(MotionEvent.AXIS_RZ)
+                val useFallbackRxRy = kotlin.math.abs(rawZ) < 0.05f && kotlin.math.abs(rawRz) < 0.05f
+                val rawRx = if (useFallbackRxRy) event.getAxisValue(MotionEvent.AXIS_RX) else rawZ
+                val rawRy = if (useFallbackRxRy) event.getAxisValue(MotionEvent.AXIS_RY) else rawRz
+                val rightDz = GrafxPrefs.getOverlayProfile(activeSystem).rightStickDeadzonePercent / 100f
+                val (dzRx, dzRy) = applyRadialDeadzone(rawRx, rawRy, rightDz)
+                physRx = dzRx
+                physRy = dzRy
+                updateRightStickDeflectedFlag()
+                pushRightStickAnalogImmediate()
 
                 var maskBits = 0
                 if (ax < -0.45f) maskBits = maskBits or NativeCore.KEY_LEFT
@@ -2501,6 +3079,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         GrafxPrefs.setRaRichPresence(true)
         raHardcoreActive.set(true)
         raHardcoreActiveState.value = true
+        disableSlowMotion()
         raPrimedMapState.value = emptyMap()
         raMeasuredMapState.value = emptyMap()
         raActiveLeaderboardState.value = null

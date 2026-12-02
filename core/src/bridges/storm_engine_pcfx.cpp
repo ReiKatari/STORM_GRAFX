@@ -149,6 +149,9 @@ static int pcfx_load_media(StormEngineInstance* h, int platform, const char* fil
     if (av.timing.sample_rate > 1000.0) inst->host.sample_rate = av.timing.sample_rate;
 
     inst->host.loaded = true;
+    if (inst->host.mouse_enabled) {
+        retro_set_controller_port_device(0, RETRO_DEVICE_MOUSE);
+    }
     storm_lr::active_host() = nullptr;
     return STORM_OK;
 }
@@ -198,6 +201,28 @@ static int pcfx_run_frame(StormEngineInstance* h) {
 static void pcfx_set_keys(StormEngineInstance* h, int port, uint32_t mask) {
     auto* inst = reinterpret_cast<BeetlePcfxInstance*>(h);
     if (inst && port >= 0 && port < 2) inst->host.joy_masks[port] = mask;
+}
+
+static void pcfx_set_analog(StormEngineInstance* h, int16_t lx, int16_t ly, int16_t rx, int16_t ry) {
+    auto* inst = reinterpret_cast<BeetlePcfxInstance*>(h);
+    if (!inst) return;
+    inst->host.analog_lx = lx;
+    inst->host.analog_ly = ly;
+    inst->host.analog_rx = rx;
+    inst->host.analog_ry = ry;
+}
+
+static void pcfx_set_mouse_enabled(StormEngineInstance* h, int enabled) {
+    auto* inst = reinterpret_cast<BeetlePcfxInstance*>(h);
+    if (!inst) return;
+    bool en = (enabled != 0);
+    if (inst->host.mouse_enabled == en) return;
+    inst->host.mouse_enabled = en;
+    if (inst->host.loaded) {
+        storm_lr::active_host() = &inst->host;
+        retro_set_controller_port_device(0, en ? RETRO_DEVICE_MOUSE : RETRO_DEVICE_JOYPAD);
+        storm_lr::active_host() = nullptr;
+    }
 }
 
 static void pcfx_send_key(StormEngineInstance*, int, int) {}
@@ -326,7 +351,7 @@ static const StormEngineVTable kBeetlePcfxVTable = {
     STORM_CORE_BEETLE_PCFX,
     "STORM CORE",
     pcfx_create, pcfx_destroy, pcfx_configure, pcfx_load_media, pcfx_unload_media,
-    pcfx_reset, pcfx_run_frame, pcfx_set_keys, pcfx_send_key, pcfx_send_mouse,
+    pcfx_reset, pcfx_run_frame, pcfx_set_keys, pcfx_set_analog, pcfx_set_mouse_enabled, pcfx_send_key, pcfx_send_mouse,
     pcfx_swap_media, pcfx_serialize_size, pcfx_serialize, pcfx_unserialize,
     pcfx_read_memory, pcfx_write_memory, pcfx_get_sram, pcfx_set_sram,
     pcfx_clear_cheats, pcfx_add_cheat, pcfx_get_compiler_stats,

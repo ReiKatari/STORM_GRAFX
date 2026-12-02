@@ -89,6 +89,7 @@ enum class GrafxSkinId(
         }
 
         fun fromKey(key: String?, system: ConsoleSystem): GrafxSkinId {
+            if (key.isNullOrBlank() || key.equals(NONE.key, ignoreCase = true)) return NONE
             val found = entries.firstOrNull { it.key.equals(key, ignoreCase = true) }
             if (found != null) return found
             return when (system) {
@@ -316,7 +317,8 @@ fun computeGameViewportRect(
         return Rect(left, top, left + targetW, top + targetH)
     }
 
-    val preset = customScreen?.screenPreset ?: 0
+    val rawPreset = customScreen?.screenPreset ?: 1
+    val preset = if (skinId == GrafxSkinId.NONE && rawPreset == 0) 1 else rawPreset
     val effAspect = customScreen?.aspectMode ?: aspectMode
 
     // 2. Fullscreen Edge-to-Edge 100% Stretch
@@ -361,7 +363,7 @@ fun computeGameViewportRect(
 
     // 5. Default (0): Inside 3D NEC Hardware Shell Bezel
     val availW = cw * (if (isLandscape) 0.58f else 0.78f)
-    val availH = ch * (if (isLandscape) 0.74f else 0.41f)
+    val availH = ch * (if (isLandscape) 0.74f else 0.37f)
     var targetW: Float
     var targetH: Float
     if (availW / availH > srcAspect) {
@@ -377,7 +379,7 @@ fun computeGameViewportRect(
         targetH = srcH * intScale
     }
     val left = (cw - targetW) / 2f
-    val top = if (isLandscape) (ch - targetH) / 2f else (ch * 0.125f).coerceAtLeast(28f)
+    val top = if (isLandscape) (ch - targetH) / 2f else (ch * 0.105f).coerceAtLeast(24f)
     return Rect(left, top, left + targetW, top + targetH)
 }
 

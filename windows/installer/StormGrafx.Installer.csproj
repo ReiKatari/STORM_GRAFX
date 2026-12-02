@@ -13,9 +13,9 @@
     <RootNamespace>StormGrafx.Installer</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.2.0</Version>
-    <AssemblyVersion>1.2.0.0</AssemblyVersion>
-    <FileVersion>1.2.0.0</FileVersion>
+    <Version>1.3.0</Version>
+    <AssemblyVersion>1.3.0.0</AssemblyVersion>
+    <FileVersion>1.3.0.0</FileVersion>
     <Product>STORM GRAFX</Product>
     <Company>STORM TEAM</Company>
     <Copyright>Copyright (c) 2026 STORM TEAM. All rights reserved.</Copyright>
@@ -24,9 +24,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="..\..\Files\STORM_GRAFX_$(Version)_Windows.zip" Link="Payload.zip" Condition="Exists('..\..\Files\STORM_GRAFX_$(Version)_Windows.zip')" />
-    <EmbeddedResource Include="..\..\releases\STORM_GRAFX_$(Version)_Windows.zip" Link="Payload.zip" Condition="!Exists('..\..\Files\STORM_GRAFX_$(Version)_Windows.zip') and Exists('..\..\releases\STORM_GRAFX_$(Version)_Windows.zip')" />
-    <EmbeddedResource Include="Payload\Payload.zip" Link="Payload.zip" Condition="!Exists('..\..\Files\STORM_GRAFX_$(Version)_Windows.zip') and !Exists('..\..\releases\STORM_GRAFX_$(Version)_Windows.zip') and Exists('Payload\Payload.zip')" />
+    <EmbeddedResource Include="$(STORM_PAYLOAD_ZIP)" Link="Payload.zip" Condition="'$(STORM_PAYLOAD_ZIP)' != '' and Exists('$(STORM_PAYLOAD_ZIP)')" />
+    <EmbeddedResource Include="..\..\dist\$(Version)\STORM_GRAFX_$(Version)_Windows.zip" Link="Payload.zip" Condition="('$(STORM_PAYLOAD_ZIP)' == '' or !Exists('$(STORM_PAYLOAD_ZIP)')) and Exists('..\..\dist\$(Version)\STORM_GRAFX_$(Version)_Windows.zip')" />
+    <EmbeddedResource Include="..\..\Files\STORM_GRAFX_$(Version)_Windows.zip" Link="Payload.zip" Condition="('$(STORM_PAYLOAD_ZIP)' == '' or !Exists('$(STORM_PAYLOAD_ZIP)')) and !Exists('..\..\dist\$(Version)\STORM_GRAFX_$(Version)_Windows.zip') and Exists('..\..\Files\STORM_GRAFX_$(Version)_Windows.zip')" />
+    <EmbeddedResource Include="..\..\releases\STORM_GRAFX_$(Version)_Windows.zip" Link="Payload.zip" Condition="('$(STORM_PAYLOAD_ZIP)' == '' or !Exists('$(STORM_PAYLOAD_ZIP)')) and !Exists('..\..\dist\$(Version)\STORM_GRAFX_$(Version)_Windows.zip') and !Exists('..\..\Files\STORM_GRAFX_$(Version)_Windows.zip') and Exists('..\..\releases\STORM_GRAFX_$(Version)_Windows.zip')" />
+    <EmbeddedResource Include="Payload\Payload.zip" Link="Payload.zip" Condition="('$(STORM_PAYLOAD_ZIP)' == '' or !Exists('$(STORM_PAYLOAD_ZIP)')) and !Exists('..\..\dist\$(Version)\STORM_GRAFX_$(Version)_Windows.zip') and !Exists('..\..\Files\STORM_GRAFX_$(Version)_Windows.zip') and !Exists('..\..\releases\STORM_GRAFX_$(Version)_Windows.zip') and Exists('Payload\Payload.zip')" />
     <EmbeddedResource Include="..\..\assets\AppIcon.ico" Link="app.ico" />
     <EmbeddedResource Include="$(STORM_CERT_PATH)" Link="STORM_CERTIFICATE.cer" Condition="'$(STORM_CERT_PATH)' != '' and Exists('$(STORM_CERT_PATH)')" />
     <EmbeddedResource Include="STORM_Certificate.cer" Link="STORM_CERTIFICATE.cer" Condition="('$(STORM_CERT_PATH)' == '' or !Exists('$(STORM_CERT_PATH)')) and Exists('STORM_Certificate.cer')" />

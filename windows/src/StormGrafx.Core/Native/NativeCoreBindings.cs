@@ -370,7 +370,7 @@ public unsafe struct StormGrafxRaEvent
 public static unsafe class NativeCoreBindings
 {
     public const string DllName = "storm_grafx_core";
-    public const string CoreVersionString = "1.2.0";
+    public const string CoreVersionString = "1.3.0";
 
     public const int StormOk = 0;
     public const int StormErrInvalidArg = -1;
@@ -554,6 +554,12 @@ public static unsafe class NativeCoreBindings
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void storm_grafx_set_keys_port(nint ctx, int port, uint mask);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_grafx_set_analog(nint ctx, short lx, short ly, short rx, short ry);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_grafx_set_mouse_enabled(nint ctx, int enabled);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void storm_grafx_send_key(nint ctx, int nec_scancode, int pressed);

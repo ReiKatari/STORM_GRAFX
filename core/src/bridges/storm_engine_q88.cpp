@@ -174,6 +174,20 @@ static void q88_set_keys(StormEngineInstance* h, int port, uint32_t mask) {
     if (inst && port >= 0 && port < 2) inst->host.joy_masks[port] = mask;
 }
 
+static void q88_set_analog(StormEngineInstance* h, int16_t lx, int16_t ly, int16_t rx, int16_t ry) {
+    auto* inst = reinterpret_cast<Quasi88Instance*>(h);
+    if (!inst) return;
+    inst->host.analog_lx = lx;
+    inst->host.analog_ly = ly;
+    inst->host.analog_rx = rx;
+    inst->host.analog_ry = ry;
+}
+
+static void q88_set_mouse_enabled(StormEngineInstance* h, int enabled) {
+    auto* inst = reinterpret_cast<Quasi88Instance*>(h);
+    if (inst) inst->host.mouse_enabled = (enabled != 0);
+}
+
 static void q88_send_key(StormEngineInstance* h, int nec_scancode, int pressed) {
     auto* inst = reinterpret_cast<Quasi88Instance*>(h);
     if (!inst) return;
@@ -271,7 +285,7 @@ static const StormEngineVTable kQuasi88VTable = {
     STORM_CORE_QUASI88,
     "STORM CORE",
     q88_create, q88_destroy, q88_configure, q88_load_media, q88_unload_media,
-    q88_reset, q88_run_frame, q88_set_keys, q88_send_key, q88_send_mouse,
+    q88_reset, q88_run_frame, q88_set_keys, q88_set_analog, q88_set_mouse_enabled, q88_send_key, q88_send_mouse,
     q88_swap_media, q88_serialize_size, q88_serialize, q88_unserialize,
     q88_read_memory, q88_write_memory, q88_get_sram, q88_set_sram,
     q88_clear_cheats, q88_add_cheat, q88_get_compiler_stats,

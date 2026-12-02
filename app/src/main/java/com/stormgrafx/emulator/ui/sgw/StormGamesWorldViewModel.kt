@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import com.stormgrafx.emulator.sgw.SgwPlatform
 
 enum class SgwStoreTab(val platform: SgwPlatform? = null) {
+    ALL(null),
     TG16(SgwPlatform.TG16),
     TGCD(SgwPlatform.TGCD),
     SGFX(SgwPlatform.SGFX),
@@ -51,7 +52,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     val snapshot: StateFlow<SgwCatalogSnapshot> = SgwCatalogRepository.snapshot
     val isLoading: StateFlow<Boolean> = SgwCatalogRepository.isLoading
 
-    private val _selectedTab = MutableStateFlow(SgwStoreTab.TG16)
+    private val _selectedTab = MutableStateFlow(SgwStoreTab.ALL)
     val selectedTab: StateFlow<SgwStoreTab> = _selectedTab.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")

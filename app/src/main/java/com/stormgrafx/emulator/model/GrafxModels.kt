@@ -104,6 +104,16 @@ enum class OverlayLayoutPreset(val key: String) {
 }
 
 @Serializable
+enum class RightStickMode(val label: String) {
+    AUTO("Auto"),
+    NEC_MOUSE("NEC Mouse"),
+    FACE_BUTTONS("Face Buttons"),
+    DPAD_MIRROR("D-Pad Mirror"),
+    HOTKEYS("Hotkeys"),
+    OFF("Off"),
+}
+
+@Serializable
 data class CustomControlPos(
     val xFraction: Float,
     val yFraction: Float,
@@ -125,19 +135,26 @@ data class OrientationControlsLayout(
     val fastForwardBtnPos: CustomControlPos,
     val quickSaveBtnPos: CustomControlPos,
     val quickLoadBtnPos: CustomControlPos,
-    val keyboardBtnPos: CustomControlPos = CustomControlPos(0.50f, 0.56f, 1.0f),
+    val keyboardBtnPos: CustomControlPos = CustomControlPos(0.525f, 0.552f, 1.0f),
+    val mediaBtnPos: CustomControlPos = CustomControlPos(0.240f, 0.605f, 1.0f),
+    val turboIPos: CustomControlPos = CustomControlPos(0.865f, 0.932f, 1.0f),
+    val turboIIPos: CustomControlPos = CustomControlPos(0.135f, 0.932f, 1.0f),
+    val rightStickPos: CustomControlPos = CustomControlPos(0.835f, 0.565f, 1.0f),
+    val screenshotBtnPos: CustomControlPos = CustomControlPos(0.430f, 0.605f, 1.0f),
+    val sixBtnTogglePos: CustomControlPos = CustomControlPos(0.145f, 0.552f, 1.0f),
+    val mouseTogglePos: CustomControlPos = CustomControlPos(0.335f, 0.552f, 1.0f),
 ) {
     companion object {
         @Suppress("UNUSED_PARAMETER")
         fun defaultPortrait(hasShoulders: Boolean = true): OrientationControlsLayout {
-            val qy = 0.052f
+            val qy = 0.050f
             return OrientationControlsLayout(
-                dpadPos = CustomControlPos(0.185f, 0.745f, 1.0f),
-                abPos = CustomControlPos(0.815f, 0.745f, 1.0f),
-                btnAPos = CustomControlPos(0.910f, 0.688f, 1.0f),
-                btnBPos = CustomControlPos(0.705f, 0.802f, 1.0f),
-                selectPos = CustomControlPos(0.335f, 0.922f, 1.0f),
-                startPos = CustomControlPos(0.665f, 0.922f, 1.0f),
+                dpadPos = CustomControlPos(0.195f, 0.765f, 1.0f),
+                abPos = CustomControlPos(0.805f, 0.765f, 1.0f),
+                btnAPos = CustomControlPos(0.905f, 0.708f, 1.0f),
+                btnBPos = CustomControlPos(0.700f, 0.820f, 1.0f),
+                selectPos = CustomControlPos(0.365f, 0.932f, 1.0f),
+                startPos = CustomControlPos(0.635f, 0.932f, 1.0f),
                 lPos = CustomControlPos(0.185f, 0.595f, 1.0f),
                 rPos = CustomControlPos(0.815f, 0.595f, 1.0f),
                 rewindBtnPos = CustomControlPos(0.120f, qy, 1.0f),
@@ -145,7 +162,14 @@ data class OrientationControlsLayout(
                 menuBtnPos = CustomControlPos(0.500f, qy, 1.0f),
                 quickSaveBtnPos = CustomControlPos(0.690f, qy, 1.0f),
                 quickLoadBtnPos = CustomControlPos(0.880f, qy, 1.0f),
-                keyboardBtnPos = CustomControlPos(0.500f, 0.595f, 1.0f),
+                keyboardBtnPos = CustomControlPos(0.525f, 0.552f, 1.0f),
+                mediaBtnPos = CustomControlPos(0.240f, 0.605f, 1.0f),
+                turboIPos = CustomControlPos(0.865f, 0.932f, 1.0f),
+                turboIIPos = CustomControlPos(0.135f, 0.932f, 1.0f),
+                rightStickPos = CustomControlPos(0.835f, 0.565f, 1.0f),
+                screenshotBtnPos = CustomControlPos(0.430f, 0.605f, 1.0f),
+                sixBtnTogglePos = CustomControlPos(0.145f, 0.552f, 1.0f),
+                mouseTogglePos = CustomControlPos(0.335f, 0.552f, 1.0f),
             )
         }
 
@@ -163,7 +187,14 @@ data class OrientationControlsLayout(
             fastForwardBtnPos = CustomControlPos(0.176f, 0.115f, 1.0f),
             quickSaveBtnPos = CustomControlPos(0.858f, 0.115f, 1.0f),
             quickLoadBtnPos = CustomControlPos(0.942f, 0.115f, 1.0f),
-            keyboardBtnPos = CustomControlPos(0.500f, 0.905f, 1.0f),
+            keyboardBtnPos = CustomControlPos(0.340f, 0.905f, 1.0f),
+            mediaBtnPos = CustomControlPos(0.450f, 0.905f, 1.0f),
+            turboIPos = CustomControlPos(0.785f, 0.905f, 1.0f),
+            turboIIPos = CustomControlPos(0.215f, 0.905f, 1.0f),
+            rightStickPos = CustomControlPos(0.865f, 0.335f, 1.0f),
+            screenshotBtnPos = CustomControlPos(0.774f, 0.115f, 1.0f),
+            sixBtnTogglePos = CustomControlPos(0.555f, 0.905f, 1.0f),
+            mouseTogglePos = CustomControlPos(0.665f, 0.905f, 1.0f),
         )
     }
 }
@@ -171,7 +202,7 @@ data class OrientationControlsLayout(
 @Serializable
 data class ScreenRectConfig(
     val useCustom: Boolean = false,
-    val screenPreset: Int = 0,
+    val screenPreset: Int = 1,
     val hideSkinInFullscreen: Boolean = true,
     val centerX: Float = 0.50f,
     val centerY: Float = 0.30f,
@@ -183,11 +214,12 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 6,
+    val layoutVersion: Int = 7,
     val layoutPreset: String = OverlayLayoutPreset.TURBOPAD.key,
     val buttonStyle: String = "tg16_charcoal",
     val uiThemeKey: String = "",
-    val skinId: String = "",
+    val skinId: String = "none",
+    val enable3dShell: Boolean = false,
     val shaderOverlay: Int = NativeCore.FILTER_CRT_SHADOW,
     val retroArchShaderPath: String = "",
     val opacityPercent: Int = 80,
@@ -202,14 +234,23 @@ data class SystemOverlayProfile(
     val showQuickSaveBtn: Boolean = true,
     val showQuickLoadBtn: Boolean = true,
     val showKeyboardBtn: Boolean = true,
+    val showMediaBtn: Boolean = true,
+    val showScreenshotBtn: Boolean = true,
+    val showSixBtnToggle: Boolean = true,
+    val showMouseToggle: Boolean = true,
+    val showRightStick: Boolean = true,
+    val rightStickMode: RightStickMode = RightStickMode.AUTO,
+    val rightStickDeadzonePercent: Int = 20,
+    val rightStickSensitivity: Float = 1.2f,
+    val useCustomPositionsForAux: Boolean = false,
     val separateFaceButtons: Boolean = false,
     val buttonSpacingPercent: Int = 150,
     val useAnalogStick: Boolean = false,
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(
-        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.32f, widthFraction = 0.94f, heightFraction = 0.46f, aspectMode = 0, rotationDeg = 0,
+        useCustom = false, screenPreset = 1, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.32f, widthFraction = 0.94f, heightFraction = 0.46f, aspectMode = 0, rotationDeg = 0,
     ),
     val landscapeScreen: ScreenRectConfig = ScreenRectConfig(
-        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 0.64f, heightFraction = 0.88f, aspectMode = 0, rotationDeg = 0,
+        useCustom = false, screenPreset = 1, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 0.64f, heightFraction = 0.88f, aspectMode = 0, rotationDeg = 0,
     ),
     val portraitControls: OrientationControlsLayout = OrientationControlsLayout.defaultPortrait(true),
     val landscapeControls: OrientationControlsLayout = OrientationControlsLayout.defaultLandscape(),

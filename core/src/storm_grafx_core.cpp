@@ -377,6 +377,11 @@ struct StormGrafxContext {
     std::string ra_hash;
 
     uint32_t pad_masks[2] = {0, 0};
+    int16_t analog_lx = 0;
+    int16_t analog_ly = 0;
+    int16_t analog_rx = 0;
+    int16_t analog_ry = 0;
+    bool mouse_enabled = false;
     float ff_mult = 1.0f;
     int upscale_scale = 1;
     int upscale_mode = STORM_UPSCALE_NONE;
@@ -641,6 +646,12 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
     ctx->rewind.reset();
     ctx->audio_dsp.reset();
     ctx->video_pp.reset();
+    if (ctx->active_mod.vtable->set_analog) {
+        ctx->active_mod.vtable->set_analog(ctx->engine_inst, ctx->analog_lx, ctx->analog_ly, ctx->analog_rx, ctx->analog_ry);
+    }
+    if (ctx->active_mod.vtable->set_mouse_enabled) {
+        ctx->active_mod.vtable->set_mouse_enabled(ctx->engine_inst, ctx->mouse_enabled ? 1 : 0);
+    }
     return STORM_OK;
 }
 
@@ -752,6 +763,26 @@ STORM_GRAFX_API void storm_grafx_set_keys_port(StormGrafxContext* ctx, int port,
     ctx->pad_masks[port] = mask;
     if (ctx->loaded && ctx->active_mod.vtable && ctx->engine_inst) {
         ctx->active_mod.vtable->set_keys(ctx->engine_inst, port, mask);
+    }
+}
+
+STORM_GRAFX_API void storm_grafx_set_analog(StormGrafxContext* ctx, int16_t lx, int16_t ly, int16_t rx, int16_t ry) {
+    if (!ctx) return;
+    ctx->analog_lx = lx;
+    ctx->analog_ly = ly;
+    ctx->analog_rx = rx;
+    ctx->analog_ry = ry;
+    if (ctx->loaded && ctx->active_mod.vtable && ctx->active_mod.vtable->set_analog && ctx->engine_inst) {
+        ctx->active_mod.vtable->set_analog(ctx->engine_inst, lx, ly, rx, ry);
+    }
+}
+
+STORM_GRAFX_API void storm_grafx_set_mouse_enabled(StormGrafxContext* ctx, int enabled) {
+    if (!ctx) return;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    ctx->mouse_enabled = (enabled != 0);
+    if (ctx->loaded && ctx->active_mod.vtable && ctx->active_mod.vtable->set_mouse_enabled && ctx->engine_inst) {
+        ctx->active_mod.vtable->set_mouse_enabled(ctx->engine_inst, ctx->mouse_enabled ? 1 : 0);
     }
 }
 

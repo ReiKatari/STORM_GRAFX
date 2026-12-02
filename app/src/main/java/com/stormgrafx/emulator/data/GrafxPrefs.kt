@@ -22,6 +22,7 @@ import com.stormgrafx.emulator.model.RomSortMode
 import com.stormgrafx.emulator.model.RomViewMode
 import com.stormgrafx.emulator.model.SystemOverlayProfile
 import com.stormgrafx.emulator.sgw.SgwInstalledMeta
+import com.stormgrafx.emulator.ui.emulator.skin.GrafxSkinId
 import com.stormgrafx.emulator.vulkandriver.InstalledVulkanDriver
 import kotlinx.serialization.json.Json
 import ru.stormgames.grafx.NativeCore
@@ -54,7 +55,7 @@ object GrafxPrefs {
     var isLowEndDevice: Boolean = false
         private set
 
-    fun defaultSkinFor(system: ConsoleSystem): String = when (system) {
+    fun recommendedSkinFor(system: ConsoleSystem): String = when (system) {
         ConsoleSystem.TG16 -> "tg16_charcoal"
         ConsoleSystem.TGCD -> "turboduo_pro"
         ConsoleSystem.SGFX -> "supergrafx_cyber"
@@ -68,64 +69,96 @@ object GrafxPrefs {
         ConsoleSystem.PC9821 -> "pc9821_ra"
     }
 
+    fun defaultSkinFor(@Suppress("UNUSED_PARAMETER") system: ConsoleSystem): String = GrafxSkinId.NONE.key
+
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when {
         system == ConsoleSystem.PCFX -> SystemOverlayProfile(
-            layoutVersion = 6,
+            layoutVersion = 7,
             layoutPreset = OverlayLayoutPreset.FX_PAD.key,
             buttonStyle = "pcfx_ceramic",
-            skinId = defaultSkinFor(system),
+            skinId = GrafxSkinId.NONE.key,
+            enable3dShell = false,
             shaderOverlay = NativeCore.FILTER_CRT_SHADOW,
             showSixButtons = true,
             showTurboSwitches = true,
             showKeyboardBtn = false,
+            showMediaBtn = true,
+            showScreenshotBtn = true,
+            showSixBtnToggle = false,
+            showMouseToggle = true,
+            showRightStick = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = true),
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         system == ConsoleSystem.TURBOEXPRESS -> SystemOverlayProfile(
-            layoutVersion = 6,
+            layoutVersion = 7,
             layoutPreset = OverlayLayoutPreset.TURBOEXPRESS_HANDHELD.key,
             buttonStyle = "tg16_charcoal",
-            skinId = defaultSkinFor(system),
+            skinId = GrafxSkinId.NONE.key,
+            enable3dShell = false,
             shaderOverlay = NativeCore.FILTER_SHARP_LCD,
             showSixButtons = false,
             showTurboSwitches = true,
             showKeyboardBtn = false,
+            showMediaBtn = false,
+            showScreenshotBtn = true,
+            showSixBtnToggle = true,
+            showMouseToggle = false,
+            showRightStick = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = false),
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         system.isComputer -> SystemOverlayProfile(
-            layoutVersion = 6,
+            layoutVersion = 7,
             layoutPreset = OverlayLayoutPreset.NEC_COMPUTER_HYBRID.key,
             buttonStyle = if (system == ConsoleSystem.PC9801 || system == ConsoleSystem.PC9821) "pc98_ivory" else "amber_crt",
-            skinId = defaultSkinFor(system),
+            skinId = GrafxSkinId.NONE.key,
+            enable3dShell = false,
             shaderOverlay = NativeCore.FILTER_CRT_SHADOW,
             showSixButtons = false,
             showTurboSwitches = false,
             showKeyboardBtn = true,
+            showMediaBtn = true,
+            showScreenshotBtn = true,
+            showSixBtnToggle = false,
+            showMouseToggle = true,
+            showRightStick = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = false),
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         system == ConsoleSystem.SGFX -> SystemOverlayProfile(
-            layoutVersion = 6,
+            layoutVersion = 7,
             layoutPreset = OverlayLayoutPreset.AVENUE_PAD_6.key,
             buttonStyle = "supergrafx_neon",
-            skinId = defaultSkinFor(system),
+            skinId = GrafxSkinId.NONE.key,
+            enable3dShell = false,
             shaderOverlay = NativeCore.FILTER_CRT_SHADOW,
             showSixButtons = true,
             showTurboSwitches = true,
             showKeyboardBtn = false,
+            showMediaBtn = false,
+            showScreenshotBtn = true,
+            showSixBtnToggle = true,
+            showMouseToggle = false,
+            showRightStick = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = true),
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         else -> SystemOverlayProfile(
-            layoutVersion = 6,
+            layoutVersion = 7,
             layoutPreset = OverlayLayoutPreset.TURBOPAD.key,
             buttonStyle = "pce_crimson",
-            skinId = defaultSkinFor(system),
+            skinId = GrafxSkinId.NONE.key,
+            enable3dShell = false,
             shaderOverlay = NativeCore.FILTER_CRT_SHADOW,
             showSixButtons = false,
             showTurboSwitches = true,
             showKeyboardBtn = false,
+            showMediaBtn = (system == ConsoleSystem.TGCD),
+            showScreenshotBtn = true,
+            showSixBtnToggle = true,
+            showMouseToggle = (system == ConsoleSystem.TGCD),
+            showRightStick = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = false),
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
@@ -159,9 +192,11 @@ object GrafxPrefs {
         applyAppLanguage(loaded.appLanguage)
 
         for (sys in ConsoleSystem.entries) {
-            skinStates[sys]?.value = prefs.getString("skin_${sys.name}", defaultSkinFor(sys)) ?: defaultSkinFor(sys)
+            val loadedProfile = loadOverlayProfile(sys)
+            overlayStates[sys]?.value = loadedProfile
+            skinStates[sys]?.value = prefs.getString("skin_${sys.name}", defaultSkinFor(sys))
+                ?.takeIf { it.isNotBlank() } ?: defaultSkinFor(sys)
             skinDimmingStates[sys]?.intValue = prefs.getInt("skin_dim_${sys.name}", 100).coerceIn(30, 100)
-            overlayStates[sys]?.value = loadOverlayProfile(sys)
         }
         romFoldersState.value = loadRomFolders()
         raHardcoreState.value = prefs.getBoolean("ra_hardcore", false)
@@ -240,8 +275,87 @@ object GrafxPrefs {
         skinStates[system]?.value ?: defaultSkinFor(system)
 
     fun setSkinKey(system: ConsoleSystem, key: String) {
-        skinStates[system]?.value = key
-        prefs.edit().putString("skin_${system.name}", key).apply()
+        val isNone = key.isBlank() || key.equals(GrafxSkinId.NONE.key, ignoreCase = true)
+        val normalizedKey = if (isNone) GrafxSkinId.NONE.key else key
+        skinStates[system]?.value = normalizedKey
+        if (::prefs.isInitialized) {
+            prefs.edit().putString("skin_${system.name}", normalizedKey).apply()
+        }
+        updateOverlayProfile(system) { p ->
+            val nextPortrait = if (isNone && !p.portraitScreen.useCustom && p.portraitScreen.screenPreset == 0) {
+                p.portraitScreen.copy(screenPreset = 1)
+            } else if (!isNone && !p.portraitScreen.useCustom && p.portraitScreen.screenPreset == 1) {
+                p.portraitScreen.copy(screenPreset = 0)
+            } else {
+                p.portraitScreen
+            }
+            val nextLandscape = if (isNone && !p.landscapeScreen.useCustom && p.landscapeScreen.screenPreset == 0) {
+                p.landscapeScreen.copy(screenPreset = 1)
+            } else if (!isNone && !p.landscapeScreen.useCustom && p.landscapeScreen.screenPreset == 1) {
+                p.landscapeScreen.copy(screenPreset = 0)
+            } else {
+                p.landscapeScreen
+            }
+            p.copy(
+                enable3dShell = !isNone,
+                skinId = normalizedKey,
+                portraitScreen = nextPortrait,
+                landscapeScreen = nextLandscape,
+            )
+        }
+    }
+
+    fun set3dShellEnabled(system: ConsoleSystem, enabled: Boolean) {
+        val currentSkin = getSkinKey(system)
+        val nextSkin = if (enabled) {
+            if (currentSkin.isBlank() || currentSkin.equals(GrafxSkinId.NONE.key, ignoreCase = true)) {
+                recommendedSkinFor(system)
+            } else {
+                currentSkin
+            }
+        } else {
+            currentSkin
+        }
+        if (enabled && nextSkin != currentSkin) {
+            skinStates[system]?.value = nextSkin
+            if (::prefs.isInitialized) {
+                prefs.edit().putString("skin_${system.name}", nextSkin).apply()
+            }
+        }
+        updateOverlayProfile(system) { p ->
+            val nextPortrait = if (enabled) {
+                if (!p.portraitScreen.useCustom && p.portraitScreen.screenPreset == 1) {
+                    p.portraitScreen.copy(screenPreset = 0)
+                } else {
+                    p.portraitScreen
+                }
+            } else {
+                if (!p.portraitScreen.useCustom && p.portraitScreen.screenPreset == 0) {
+                    p.portraitScreen.copy(screenPreset = 1)
+                } else {
+                    p.portraitScreen
+                }
+            }
+            val nextLandscape = if (enabled) {
+                if (!p.landscapeScreen.useCustom && p.landscapeScreen.screenPreset == 1) {
+                    p.landscapeScreen.copy(screenPreset = 0)
+                } else {
+                    p.landscapeScreen
+                }
+            } else {
+                if (!p.landscapeScreen.useCustom && p.landscapeScreen.screenPreset == 0) {
+                    p.landscapeScreen.copy(screenPreset = 1)
+                } else {
+                    p.landscapeScreen
+                }
+            }
+            p.copy(
+                enable3dShell = enabled,
+                skinId = if (enabled) nextSkin else p.skinId,
+                portraitScreen = nextPortrait,
+                landscapeScreen = nextLandscape,
+            )
+        }
     }
 
     fun getSkinDimming(system: ConsoleSystem): Int =
@@ -258,7 +372,34 @@ object GrafxPrefs {
     private fun loadOverlayProfile(system: ConsoleSystem): SystemOverlayProfile {
         val raw = prefs.getString(overlayPrefKey(system), null)
         if (!raw.isNullOrBlank()) {
-            runCatching { return json.decodeFromString<SystemOverlayProfile>(raw) }
+            val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
+            if (decoded != null) {
+                if (decoded.layoutVersion < 7) {
+                    val migratedPortrait = if (decoded.portraitScreen.screenPreset == 0) {
+                        decoded.portraitScreen.copy(screenPreset = 1)
+                    } else {
+                        decoded.portraitScreen
+                    }
+                    val migratedLandscape = if (decoded.landscapeScreen.screenPreset == 0) {
+                        decoded.landscapeScreen.copy(screenPreset = 1)
+                    } else {
+                        decoded.landscapeScreen
+                    }
+                    val migrated = decoded.copy(
+                        layoutVersion = 7,
+                        enable3dShell = false,
+                        skinId = GrafxSkinId.NONE.key,
+                        portraitScreen = migratedPortrait,
+                        landscapeScreen = migratedLandscape,
+                    )
+                    prefs.edit()
+                        .putString(overlayPrefKey(system), json.encodeToString(migrated))
+                        .putString("skin_${system.name}", GrafxSkinId.NONE.key)
+                        .apply()
+                    return migrated
+                }
+                return decoded
+            }
         }
         return defaultOverlayFor(system)
     }

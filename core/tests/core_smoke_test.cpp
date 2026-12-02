@@ -141,6 +141,58 @@ static bool test_bios_missing_guard(int platform, const std::string& media_path)
     return true;
 }
 
+static bool test_mouse_and_analog_routing(const char* label,
+                                          int platform_hint,
+                                          const std::string& media_path,
+                                          const std::string& bios_dir) {
+    StormGrafxContext* ctx = storm_grafx_create();
+    if (!ctx) {
+        std::printf("[FAIL] %s (mouse/analog): storm_grafx_create failed\n", label);
+        return false;
+    }
+    StormGrafxConfig cfg{};
+    storm_grafx_get_default_config(&cfg);
+    cfg.preferred_platform_hint = platform_hint;
+    cfg.preferred_core_pce = STORM_CORE_UNIFIED;
+    std::snprintf(cfg.bios_dir, sizeof(cfg.bios_dir), "%s", bios_dir.c_str());
+    storm_grafx_set_config(ctx, &cfg);
+
+    int rc = storm_grafx_load_rom_file(ctx, media_path.c_str());
+    if (rc != STORM_OK) {
+        std::printf("[FAIL] %s (mouse/analog): load failed rc=%d\n", label, rc);
+        storm_grafx_destroy(ctx);
+        return false;
+    }
+
+    storm_grafx_set_mouse_enabled(ctx, 1);
+    for (int f = 0; f < 10; ++f) {
+        storm_grafx_set_analog(ctx, 12000, -8000, 16384, -12000);
+        storm_grafx_send_mouse(ctx, 3, -2, 1u);
+        storm_grafx_send_mouse(ctx, 2, 1, 1u);
+        if (storm_grafx_run_frame(ctx) != STORM_OK) {
+            std::printf("[FAIL] %s (mouse/analog): run_frame failed while mouse enabled at %d\n", label, f);
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+    }
+
+    storm_grafx_set_mouse_enabled(ctx, 0);
+    storm_grafx_set_analog(ctx, 0, 0, 0, 0);
+    storm_grafx_send_mouse(ctx, 0, 0, 0u);
+    storm_grafx_set_keys(ctx, STORM_KEY_I | STORM_KEY_RUN);
+    for (int f = 0; f < 5; ++f) {
+        if (storm_grafx_run_frame(ctx) != STORM_OK) {
+            std::printf("[FAIL] %s (mouse/analog): run_frame failed after restoring joypad at %d\n", label, f);
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+    }
+    storm_grafx_set_keys(ctx, 0);
+    storm_grafx_destroy(ctx);
+    std::printf("[PASS] Mouse & Analog routing: %s\n", label);
+    return true;
+}
+
 int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     fs::path exe_dir = (argc > 0 && argv[0]) ? fs::path(argv[0]).parent_path() : fs::current_path();
@@ -151,6 +203,13 @@ int main(int argc, char** argv) {
     std::printf("=== STORM GRAFX %s | Unified STORM CORE + STORM COMPILER Verification ===\n", storm_grafx_version());
 
     int fails = 0;
+
+    if (std::strcmp(storm_grafx_version(), "1.3.0") != 0) {
+        std::printf("[FAIL] Expected version '1.3.0', got '%s'\n", storm_grafx_version());
+        ++fails;
+    } else {
+        std::printf("[PASS] Core version == %s\n", storm_grafx_version());
+    }
 
     /* 1. BIOS Missing Guards */
     if (!test_bios_missing_guard(STORM_PLATFORM_TGCD, (roms_dir / "test_tgcd.cue").string())) ++fails;
@@ -237,6 +296,15 @@ int main(int argc, char** argv) {
 
     std::printf("[BENCH] TG-16: %.3f ms/f | PC-FX: %.3f ms/f | PC-9821: %.3f ms/f\n",
                 ms_tg16, ms_pcfx, ms_pc98);
+
+    /* 6. Mouse & Right-Stick Analog Routing Verification (TG-16, PC-FX, PC-9821) */
+    if (!test_mouse_and_analog_routing("TG-16", STORM_PLATFORM_TG16,
+                                       (roms_dir / "test_tg16.pce").string(), bios_dir.string())) ++fails;
+    if (!test_mouse_and_analog_routing("PC-FX", STORM_PLATFORM_PCFX,
+                                       (roms_dir / "test_pcfx.cue").string(), bios_dir.string())) ++fails;
+    if (!test_mouse_and_analog_routing("PC-9821", STORM_PLATFORM_PC9821,
+                                       (roms_dir / "test_pc9821.fdi").string(), bios_dir.string())) ++fails;
+
     std::printf("=== Summary: %d failures ===\n", fails);
     return fails == 0 ? 0 : 1;
 }

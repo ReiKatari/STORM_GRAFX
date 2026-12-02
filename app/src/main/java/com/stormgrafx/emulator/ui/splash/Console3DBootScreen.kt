@@ -1,5 +1,7 @@
 package com.stormgrafx.emulator.ui.splash
 
+import com.stormgrafx.emulator.BuildConfig
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -217,7 +219,7 @@ fun Console3DBootScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "1.0.0",
+                    text = BuildConfig.VERSION_NAME,
                     color = Color(0xFF94A3B8),
                     fontFamily = WatermelonMono,
                     fontSize = 10.sp,

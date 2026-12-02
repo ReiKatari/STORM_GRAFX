@@ -1,8 +1,15 @@
 package com.stormgrafx.emulator.ui
 
+import com.stormgrafx.emulator.data.GrafxPrefs
 import com.stormgrafx.emulator.model.ConsoleSystem
+import com.stormgrafx.emulator.model.RightStickMode
 import com.stormgrafx.emulator.sgw.SgwApiClient
 import com.stormgrafx.emulator.sgw.SgwPlatform
+import com.stormgrafx.emulator.ui.emulator.GrafxPauseMenuOption
+import com.stormgrafx.emulator.ui.emulator.PauseMenuCustomizationStore
+import com.stormgrafx.emulator.ui.emulator.PauseOptionId
+import com.stormgrafx.emulator.ui.emulator.skin.GrafxSkinId
+import com.stormgrafx.emulator.ui.sgw.SgwStoreTab
 import com.stormgrafx.emulator.update.UpdateDownloadSource
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -115,6 +122,66 @@ class StormDsParityAndUpdaterTest {
         forbiddenDashes.forEach { ch ->
             assertFalse("RELEASE_NOTES.md contains forbidden dash", notes.indexOf(ch) >= 0)
         }
-        assertFalse("RELEASE_NOTES.md must not prefix version with v", notes.contains("v1.1.0", ignoreCase = true))
+        assertFalse("RELEASE_NOTES.md must not prefix version with v1.3.0", notes.contains("v1.3.0", ignoreCase = true))
+        assertFalse("RELEASE_NOTES.md must not prefix version with v1.2.0", notes.contains("v1.2.0", ignoreCase = true))
+        assertFalse("RELEASE_NOTES.md must not prefix version with v1.1.0", notes.contains("v1.1.0", ignoreCase = true))
+        assertTrue("RELEASE_NOTES.md must document 1.3.0", notes.contains("1.3.0"))
+    }
+
+    @Test
+    fun sgwStoreTabsIncludeAllAndEveryNecPlatform() {
+        assertEquals(SgwStoreTab.ALL, SgwStoreTab.entries.first())
+        assertTrue(SgwStoreTab.ALL.platform == null)
+        val tabPlatforms = SgwStoreTab.entries.mapNotNull { it.platform }.toSet()
+        assertEquals(SgwPlatform.entries.toSet(), tabPlatforms)
+        assertTrue(SgwStoreTab.TRANSLATIONS in SgwStoreTab.entries)
+        assertTrue(SgwStoreTab.UPDATES in SgwStoreTab.entries)
+    }
+
+    @Test
+    fun rightStickModeHasExpectedEntries() {
+        assertEquals(
+            listOf(
+                RightStickMode.AUTO,
+                RightStickMode.NEC_MOUSE,
+                RightStickMode.FACE_BUTTONS,
+                RightStickMode.DPAD_MIRROR,
+                RightStickMode.HOTKEYS,
+                RightStickMode.OFF,
+            ),
+            RightStickMode.entries,
+        )
+    }
+
+    @Test
+    fun pauseOptionIdAndCustomizationStoreDefaultsAreValid() {
+        val options: List<PauseOptionId> = GrafxPauseMenuOption.entries
+        assertTrue(options.isNotEmpty())
+        assertEquals(options.size, options.map { it.key }.toSet().size)
+        assertTrue(GrafxPauseMenuOption.SETTINGS in options)
+        assertFalse(
+            "SETTINGS must never be in DEFAULT_EXTENDED_OPTIONS",
+            GrafxPauseMenuOption.SETTINGS in PauseMenuCustomizationStore.DEFAULT_EXTENDED_OPTIONS,
+        )
+        assertTrue(
+            "All DEFAULT_EXTENDED_OPTIONS must belong to GrafxPauseMenuOption",
+            PauseMenuCustomizationStore.DEFAULT_EXTENDED_OPTIONS.all { it in options },
+        )
+        assertTrue(GrafxPauseMenuOption.NEC_HARDWARE in PauseMenuCustomizationStore.DEFAULT_EXTENDED_OPTIONS)
+        assertTrue(GrafxPauseMenuOption.QUICK_SLOT_CAROUSEL in PauseMenuCustomizationStore.DEFAULT_EXTENDED_OPTIONS)
+    }
+
+    @Test
+    fun defaultOverlayDisables3dShellAndEmptySkinKeyResolvesToNone() {
+        ConsoleSystem.entries.forEach { sys ->
+            val def = GrafxPrefs.defaultOverlayFor(sys)
+            assertFalse("Expected enable3dShell == false for $sys", def.enable3dShell)
+            assertEquals("none", def.skinId)
+            assertEquals(1, def.portraitScreen.screenPreset)
+            assertEquals(1, def.landscapeScreen.screenPreset)
+            assertEquals(GrafxSkinId.NONE, GrafxSkinId.fromKey("", sys))
+            assertEquals(GrafxSkinId.NONE, GrafxSkinId.fromKey("none", sys))
+            assertEquals(GrafxSkinId.NONE, GrafxSkinId.fromKey(null, sys))
+        }
     }
 }
