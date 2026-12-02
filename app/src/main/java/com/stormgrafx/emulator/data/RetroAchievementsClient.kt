@@ -134,15 +134,8 @@ object RetroAchievementsClient {
      */
     fun buildUserAgent(activeCoreName: String? = currentCoreName): String {
         val cleanVersion = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")
-        val lower = activeCoreName?.lowercase() ?: ""
-        val coreSegment = when {
-            "beetle pce" in lower || "beetle_pce" in lower -> "beetle_pce/1.32.0"
-            "pcfx" in lower || "pc-fx" in lower -> "beetle_pcfx/1.32.0"
-            "pc6001" in lower -> "pc6001vx/4.0"
-            "quasi88" in lower -> "quasi88/0.6.4"
-            "np2" in lower -> "np2kai/0.86"
-            else -> "geargrafx/1.0.0"
-        }
+        @Suppress("UNUSED_PARAMETER") val unused = activeCoreName
+        val coreSegment = "storm_core/$cleanVersion"
         return "STORM-GRAFX/$cleanVersion (Android ${Build.VERSION.RELEASE}) $coreSegment"
     }
 

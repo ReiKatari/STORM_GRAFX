@@ -30,7 +30,7 @@ using StormGrafx.UI.Views.Emulation;
 namespace StormGrafx.UI.Views.Settings;
 
 /// <summary>
-/// Full Settings View covering 11 NEC Systems, STORM Compiler, Interactive BIOS Manager,
+/// Full Settings View covering 11 NEC Systems, STORM COMPILER, Interactive BIOS Manager,
 /// Video (7 NEC color modes + Filters + AMD FSR 1/3 + FrameGen + 3D Depth),
 /// Audio (48kHz + High-Pass + Hermite + DRC), 24 NEC 3D Skins, Input (6-BTN + NEC Keyboard/Mouse + XInput),
 /// RetroAchievements, and 9 STORM Themes / 13 Accents / 10 Fonts / 11 Languages / Dual-Mirror Updater.
@@ -77,7 +77,7 @@ public class SettingsView : Grid
 
         RowDefinitions = new RowDefinitions("Auto,*");
 
-        ColumnDefinitions = new ColumnDefinitions("200,*");
+        ColumnDefinitions = new ColumnDefinitions("268,*");
 
 
 
@@ -118,8 +118,6 @@ public class SettingsView : Grid
             HotkeyHint = "Ctrl+F",
 
             Height = 36,
-
-            MaxWidth = 360,
 
             HorizontalAlignment = HorizontalAlignment.Stretch,
 
@@ -290,7 +288,7 @@ public class SettingsView : Grid
 
 
 
-        KeyDown += OnKeyCaptureKeyDown;
+        AddHandler(KeyDownEvent, OnKeyCaptureKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
 
         SizeChanged += (_, e) => UpdateResponsiveLayout(e.NewSize.Width);
 
@@ -315,6 +313,8 @@ public class SettingsView : Grid
     }
 
 
+
+    public void FocusSearchBox() => _searchBox?.Focus();
 
     private static IBrush GetSuccessTextBrush()
 
@@ -392,7 +392,7 @@ public class SettingsView : Grid
 
                 RowDefinitions = new RowDefinitions("Auto,*");
 
-                ColumnDefinitions = new ColumnDefinitions("200,*");
+                ColumnDefinitions = new ColumnDefinitions("268,*");
 
                 _tabsRail.Orientation = Orientation.Vertical;
 
@@ -566,11 +566,11 @@ public class SettingsView : Grid
 
         {
 
-            Height = 42,
+            Height = 44,
 
             CornerRadius = new CornerRadius(10),
 
-            Padding = new Thickness(10, 0),
+            Padding = new Thickness(12, 0),
 
             Background = Brushes.Transparent,
 
@@ -582,7 +582,7 @@ public class SettingsView : Grid
 
         row.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 18, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
 
-        var tb = new TextBlock { Text = GrafxLoc.T(title), FontSize = 12, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        var tb = new TextBlock { Text = GrafxLoc.T(title), FontSize = 12.5, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
 
         row.Children.Add(tb);
 
@@ -837,19 +837,21 @@ public class SettingsView : Grid
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("RomFoldersTitle")));
         p.Children.Add(BuildRomFoldersCard(s));
 
-        // STORM Compiler Card
+        // STORM COMPILER Card
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("CompilerTitle")));
         p.Children.Add(BuildStormCompilerCard(s));
 
         // NEC Emulation Cores & Hardware Settings
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("SetSecCoreBios")));
-        StormCoreBackend[] pceBackends = [StormCoreBackend.Auto, StormCoreBackend.Geargrafx, StormCoreBackend.BeetlePce];
-        int pceCoreIdx = Math.Max(0, Array.IndexOf(pceBackends, s.PreferredCorePce));
-        p.Children.Add(CreateCombo(
-            GrafxLoc.T("SetPceCoreLabel"),
-            [GrafxLoc.T("SetCoreAutoNec"), GrafxLoc.T("SetCoreGeargrafx"), GrafxLoc.T("SetCoreBeetlePce")],
-            pceCoreIdx,
-            i => s.PreferredCorePce = pceBackends[Math.Clamp(i, 0, pceBackends.Length - 1)]));
+        p.Children.Add(new TextBlock
+        {
+            Text = GrafxLoc.T("StatusCoresReady"),
+            FontSize = 11.5,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = GetSuccessTextBrush(),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 2, 0, 4)
+        });
 
         var hintPlatforms = new List<StormPlatform> { StormPlatform.None };
         hintPlatforms.AddRange(GrafxAppSettings.AllNecPlatforms);
@@ -2543,6 +2545,19 @@ public class SettingsView : Grid
         summaryCard.Child = sumStack;
         p.Children.Add(summaryCard);
 
+        double[] uiScales = [0.0, 0.75, 0.85, 1.0, 1.15, 1.25, 1.5, 1.75];
+        int scaleIdx = Array.FindIndex(uiScales, v => Math.Abs(v - s.UiScaleFactor) < 0.03);
+        if (scaleIdx < 0) scaleIdx = 0;
+        p.Children.Add(CreateCombo(
+            GrafxLoc.T("UiScaleLabel"),
+            [GrafxLoc.T("SetHwAuto"), "75%", "85%", "100%", "115%", "125%", "150%", "175%"],
+            scaleIdx,
+            i =>
+            {
+                s.UiScaleFactor = uiScales[Math.Clamp(i, 0, uiScales.Length - 1)];
+                StormGrafxUiState.Instance.NotifyUiScaleChanged();
+            }));
+
         var openStudioBtn = new AuroraVolumetricButton { IsHero = true, Height = 38, Padding = new Thickness(18, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
         openStudioBtn.Content = new TextBlock { Text = GrafxLoc.T("SetOpenStudioBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         openStudioBtn.Click += (_, _) => StormGrafxUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays);
@@ -2619,6 +2634,18 @@ public class SettingsView : Grid
             grid.Children.Add(row);
         }
         p.Children.Add(grid);
+
+        var resetKeysBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(14, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 4) };
+        resetKeysBtn.Content = new TextBlock { Text = GrafxLoc.T("ResetDefaultKeys"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        resetKeysBtn.Click += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            _listeningActionKey = null;
+            s.KeyBindings = GrafxAppSettings.CreateDefaultKeyBindings();
+            CommitSave();
+            ReloadActiveTabPreservingScroll();
+        };
+        p.Children.Add(resetKeysBtn);
 
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("SetSecXinput")));
         p.Children.Add(new TextBlock
@@ -3253,9 +3280,9 @@ public class SettingsView : Grid
 
                 s.Theme = t.Title;
 
-                CommitSave();
-
                 AuroraThemeManager.Instance.ApplyTheme(t.Id);
+
+                CommitSave();
 
             };
 
@@ -3315,9 +3342,9 @@ public class SettingsView : Grid
 
                 s.AccentName = kind.ToString();
 
-                CommitSave();
-
                 AuroraThemeManager.Instance.ApplyTheme(AuroraThemeManager.Instance.CurrentTheme.Id, kind);
+
+                CommitSave();
 
             };
 
@@ -3371,9 +3398,9 @@ public class SettingsView : Grid
 
                 s.TypographyName = preset.ToString();
 
-                CommitSave();
-
                 AuroraThemeManager.Instance.ApplyTheme(AuroraThemeManager.Instance.CurrentTheme.Id, null, preset);
+
+                CommitSave();
 
             };
 
@@ -3438,6 +3465,7 @@ public class SettingsView : Grid
             Foreground = StormThemeBrushes.BodyText,
             TextWrapping = TextWrapping.Wrap
         });
+        uStack.Children.Add(CreateCheck(GrafxLoc.T("MinimizeToTray"), s.MinimizeToTrayOnClose, v => s.MinimizeToTrayOnClose = v));
         uStack.Children.Add(CreateCheck(GrafxLoc.T("SetAutoCheckUpdatesChk"), s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
         uStack.Children.Add(CreateCombo(
             GrafxLoc.T("DefaultUpdateSourceSetting"),

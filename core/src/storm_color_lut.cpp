@@ -1,96 +1,28 @@
 #include "storm_internal.hpp"
 #include <algorithm>
-#include <cmath>
 #include <cstring>
 
 namespace storm {
 
 namespace {
 
-inline uint8_t clamp_u8(float v) {
-    if (v <= 0.0f) return 0;
-    if (v >= 255.0f) return 255;
-    return static_cast<uint8_t>(v + 0.5f);
+inline uint8_t clamp_i32_u8(int32_t v) {
+    if (v <= 0) return 0;
+    if (v >= 255) return 255;
+    return static_cast<uint8_t>(v);
 }
 
-inline uint32_t pack_px(uint8_t r, uint8_t g, uint8_t b, int pixel_format) {
+inline uint32_t pack_rgb_fmt(uint8_t r, uint8_t g, uint8_t b, int pixel_format) {
     if (pixel_format == STORM_PIXEL_FORMAT_BGRA8888) {
-        return (0xFFu << 24) | (static_cast<uint32_t>(r) << 16) |
+        return 0xFF000000u | (static_cast<uint32_t>(r) << 16) |
                (static_cast<uint32_t>(g) << 8) | static_cast<uint32_t>(b);
     }
-    return (0xFFu << 24) | (static_cast<uint32_t>(b) << 16) |
+    return 0xFF000000u | (static_cast<uint32_t>(b) << 16) |
            (static_cast<uint32_t>(g) << 8) | static_cast<uint32_t>(r);
 }
 
-inline void unpack_rgba(uint32_t px, uint8_t& r, uint8_t& g, uint8_t& b) {
-    r = static_cast<uint8_t>(px & 0xFFu);
-    g = static_cast<uint8_t>((px >> 8) & 0xFFu);
-    b = static_cast<uint8_t>((px >> 16) & 0xFFu);
-}
-
-void apply_nec_color_profile(uint8_t& r, uint8_t& g, uint8_t& b, int mode, int platform) {
-    if (mode == STORM_COLOR_CORRECTION_DISABLED) return;
-
-    float fr = static_cast<float>(r);
-    float fg = static_cast<float>(g);
-    float fb = static_cast<float>(b);
-
-    switch (mode) {
-        case STORM_COLOR_CORRECTION_PCE_RGB: {
-            /* Rich HuC6260 RGB monitor curve */
-            fr = std::min(255.0f, fr * 1.03f);
-            fg = std::min(255.0f, fg * 1.02f);
-            fb = std::min(255.0f, fb * 1.01f);
-            break;
-        }
-        case STORM_COLOR_CORRECTION_TG16_COMPOSITE: {
-            /* Warm NTSC composite phosphor matrix */
-            float nr = 1.04f * fr + 0.02f * fg - 0.01f * fb;
-            float ng = 0.01f * fr + 0.99f * fg + 0.01f * fb;
-            float nb = -0.02f * fr + 0.03f * fg + 0.96f * fb;
-            fr = nr; fg = ng; fb = nb;
-            break;
-        }
-        case STORM_COLOR_CORRECTION_TURBOEXPRESS_LCD: {
-            /* TurboExpress / PC Engine GT passive TFT LCD response */
-            float nr = 0.88f * fr + 0.08f * fg + 0.04f * fb;
-            float ng = 0.06f * fr + 0.86f * fg + 0.06f * fb;
-            float nb = 0.04f * fr + 0.10f * fg + 0.84f * fb;
-            fr = nr + 6.0f; fg = ng + 6.0f; fb = nb + 4.0f;
-            break;
-        }
-        case STORM_COLOR_CORRECTION_PC98_CRT: {
-            /* NEC PC-KD854 / PC-98 CRT phosphor warmth & crisp contrast */
-            fr = (fr - 128.0f) * 1.06f + 128.0f;
-            fg = (fg - 128.0f) * 1.06f + 129.0f;
-            fb = (fb - 128.0f) * 1.04f + 127.0f;
-            break;
-        }
-        case STORM_COLOR_CORRECTION_PC6001_GREEN: {
-            /* Classic NEC PC-6001 green monochrome CRT simulation */
-            float luma = 0.299f * fr + 0.587f * fg + 0.114f * fb;
-            fr = luma * 0.18f;
-            fg = std::min(255.0f, luma * 1.05f + 4.0f);
-            fb = luma * 0.24f;
-            break;
-        }
-        case STORM_COLOR_CORRECTION_MODERN_BOOST:
-        default: {
-            float boost = (platform == STORM_PLATFORM_TURBOEXPRESS) ? 1.08f : 1.05f;
-            fr = (fr - 128.0f) * boost + 128.0f;
-            fg = (fg - 128.0f) * boost + 128.0f;
-            fb = (fb - 128.0f) * boost + 128.0f;
-            break;
-        }
-    }
-
-    r = clamp_u8(fr);
-    g = clamp_u8(fg);
-    b = clamp_u8(fb);
-}
-
-inline uint8_t blend_u8(uint8_t a, uint8_t b, float w) {
-    return clamp_u8(static_cast<float>(a) * (1.0f - w) + static_cast<float>(b) * w);
+inline uint32_t swap_rb_opaque(uint32_t rgba) {
+    return 0xFF000000u | ((rgba & 0x00FF0000u) >> 16) | (rgba & 0x0000FF00u) | ((rgba & 0x000000FFu) << 16);
 }
 
 } // namespace
@@ -100,6 +32,61 @@ void VideoPostProcessor::reset() {
     work_frame.clear();
     prev_w = 0;
     prev_h = 0;
+    cached_cc_mode = -1;
+    cached_platform = -1;
+}
+
+void VideoPostProcessor::update_color_cache(int mode, int platform) {
+    if (cached_cc_mode == mode && cached_platform == platform) return;
+    cached_cc_mode = mode;
+    cached_platform = platform;
+
+    if (mode == STORM_COLOR_CORRECTION_DISABLED) {
+        color_identity = true;
+        return;
+    }
+    color_identity = false;
+    std::memset(mat, 0, sizeof(mat));
+    std::memset(bias, 0, sizeof(bias));
+
+    /* Integer Q8 fixed-point 3x3 matrix + Q8 bias */
+    switch (mode) {
+        case STORM_COLOR_CORRECTION_PCE_RGB:
+            mat[0][0] = 264; mat[1][1] = 261; mat[2][2] = 259;
+            break;
+        case STORM_COLOR_CORRECTION_TG16_COMPOSITE:
+            mat[0][0] = 266; mat[0][1] = 5;   mat[0][2] = -3;
+            mat[1][0] = 3;   mat[1][1] = 253; mat[1][2] = 3;
+            mat[2][0] = -5;  mat[2][1] = 8;   mat[2][2] = 246;
+            break;
+        case STORM_COLOR_CORRECTION_TURBOEXPRESS_LCD:
+            mat[0][0] = 225; mat[0][1] = 20;  mat[0][2] = 10;
+            mat[1][0] = 15;  mat[1][1] = 220; mat[1][2] = 15;
+            mat[2][0] = 10;  mat[2][1] = 26;  mat[2][2] = 215;
+            bias[0] = 6 * 256; bias[1] = 6 * 256; bias[2] = 4 * 256;
+            break;
+        case STORM_COLOR_CORRECTION_PC98_CRT:
+            mat[0][0] = 271; mat[1][1] = 271; mat[2][2] = 266;
+            bias[0] = (128 * 256) - (128 * 271);
+            bias[1] = (129 * 256) - (128 * 271);
+            bias[2] = (127 * 256) - (128 * 266);
+            break;
+        case STORM_COLOR_CORRECTION_PC6001_GREEN:
+            /* luma = (77*r + 150*g + 29*b) >> 8 -> scaled per phosphor channel */
+            mat[0][0] = 14;  mat[0][1] = 27;  mat[0][2] = 5;
+            mat[1][0] = 81;  mat[1][1] = 158; mat[1][2] = 30;
+            mat[2][0] = 18;  mat[2][1] = 36;  mat[2][2] = 7;
+            bias[1] = 4 * 256;
+            break;
+        case STORM_COLOR_CORRECTION_MODERN_BOOST:
+        default: {
+            const int32_t b = (platform == STORM_PLATFORM_TURBOEXPRESS) ? 276 : 269;
+            mat[0][0] = b; mat[1][1] = b; mat[2][2] = b;
+            const int32_t off = (128 * 256) - (128 * b);
+            bias[0] = off; bias[1] = off; bias[2] = off;
+            break;
+        }
+    }
 }
 
 void VideoPostProcessor::process_frame(const uint32_t* src_rgba, int w, int h,
@@ -110,49 +97,102 @@ void VideoPostProcessor::process_frame(const uint32_t* src_rgba, int w, int h,
                                        uint32_t* dst, int dst_stride_px, int pixel_format) {
     if (!src_rgba || !dst || w <= 0 || h <= 0 || dst_stride_px < w) return;
 
-    const size_t total = static_cast<size_t>(w) * static_cast<size_t>(h);
-    work_frame.resize(total);
+    update_color_cache(color_correction_mode, platform);
+    const bool use_scanlines = (video_filter == STORM_VIDEO_FILTER_CRT_SCANLINES);
+    const bool use_lcd_grid = (video_filter == STORM_VIDEO_FILTER_LCD_GRID);
+    const bool want_ghost = (ghosting_pct > 0);
 
-    const bool do_ghost = (ghosting_pct > 0) && (prev_w == w && prev_h == h && prev_frame.size() == total);
-    const float ghost_w = do_ghost ? std::clamp(static_cast<float>(ghosting_pct) / 100.0f, 0.0f, 0.85f) : 0.0f;
-
-    for (size_t i = 0; i < total; ++i) {
-        uint8_t r, g, b;
-        unpack_rgba(src_rgba[i], r, g, b);
-        apply_nec_color_profile(r, g, b, color_correction_mode, platform);
-        if (do_ghost) {
-            uint8_t pr, pg, pb;
-            unpack_rgba(prev_frame[i], pr, pg, pb);
-            r = blend_u8(r, pr, ghost_w);
-            g = blend_u8(g, pg, ghost_w);
-            b = blend_u8(b, pb, ghost_w);
+    /* Fast path: no color correction, no ghosting, no scanlines/LCD grid */
+    if (color_identity && !want_ghost && !use_scanlines && !use_lcd_grid) {
+        if (pixel_format == STORM_PIXEL_FORMAT_RGBA8888) {
+            if (dst_stride_px == w) {
+                std::memcpy(dst, src_rgba, static_cast<size_t>(w) * static_cast<size_t>(h) * sizeof(uint32_t));
+            } else {
+                const size_t row_bytes = static_cast<size_t>(w) * sizeof(uint32_t);
+                for (int y = 0; y < h; ++y) {
+                    std::memcpy(dst + static_cast<size_t>(y) * dst_stride_px,
+                                src_rgba + static_cast<size_t>(y) * w,
+                                row_bytes);
+                }
+            }
+        } else {
+            for (int y = 0; y < h; ++y) {
+                const uint32_t* srow = src_rgba + static_cast<size_t>(y) * w;
+                uint32_t* drow = dst + static_cast<size_t>(y) * dst_stride_px;
+                for (int x = 0; x < w; ++x) {
+                    drow[x] = swap_rb_opaque(srow[x]);
+                }
+            }
         }
-        work_frame[i] = (0xFFu << 24) | (static_cast<uint32_t>(b) << 16) |
-                        (static_cast<uint32_t>(g) << 8) | static_cast<uint32_t>(r);
+        return;
     }
 
-    prev_frame = work_frame;
-    prev_w = w;
-    prev_h = h;
+    const size_t total = static_cast<size_t>(w) * static_cast<size_t>(h);
+    const bool do_ghost = want_ghost && (prev_w == w && prev_h == h && prev_frame.size() == total);
+    const int32_t gw_q8 = do_ghost ? std::clamp((ghosting_pct * 256) / 100, 0, 218) : 0;
+    const int32_t inv_gw_q8 = 256 - gw_q8;
 
+    if (want_ghost) {
+        work_frame.resize(total);
+    }
+
+    /* Single fused pass over rows: color matrix + LCD ghosting + scanline/LCD grid + pack */
     for (int y = 0; y < h; ++y) {
-        uint32_t* row = dst + static_cast<size_t>(y) * static_cast<size_t>(dst_stride_px);
-        const uint32_t* srow = work_frame.data() + static_cast<size_t>(y) * static_cast<size_t>(w);
-        const bool scan_dark = (video_filter == STORM_VIDEO_FILTER_CRT_SCANLINES) && ((y & 1) == 1);
+        const uint32_t* srow = src_rgba + static_cast<size_t>(y) * w;
+        const uint32_t* prow = do_ghost ? (prev_frame.data() + static_cast<size_t>(y) * w) : nullptr;
+        uint32_t* wrow = want_ghost ? (work_frame.data() + static_cast<size_t>(y) * w) : nullptr;
+        uint32_t* drow = dst + static_cast<size_t>(y) * dst_stride_px;
+        const bool scan_dark = use_scanlines && ((y & 1) == 1);
+        const bool lcd_odd_row = use_lcd_grid && ((y & 1) == 1);
+
         for (int x = 0; x < w; ++x) {
-            uint8_t r, g, b;
-            unpack_rgba(srow[x], r, g, b);
-            if (scan_dark) {
-                r = static_cast<uint8_t>((r * 3) / 4);
-                g = static_cast<uint8_t>((g * 3) / 4);
-                b = static_cast<uint8_t>((b * 3) / 4);
-            } else if (video_filter == STORM_VIDEO_FILTER_LCD_GRID && ((x & 1) == 1 && (y & 1) == 1)) {
-                r = static_cast<uint8_t>((r * 4) / 5);
-                g = static_cast<uint8_t>((g * 4) / 5);
-                b = static_cast<uint8_t>((b * 4) / 5);
+            const uint32_t spx = srow[x];
+            int32_t r = static_cast<int32_t>(spx & 0xFFu);
+            int32_t g = static_cast<int32_t>((spx >> 8) & 0xFFu);
+            int32_t b = static_cast<int32_t>((spx >> 16) & 0xFFu);
+
+            if (!color_identity) {
+                int32_t nr = (mat[0][0] * r + mat[0][1] * g + mat[0][2] * b + bias[0]) >> 8;
+                int32_t ng = (mat[1][0] * r + mat[1][1] * g + mat[1][2] * b + bias[1]) >> 8;
+                int32_t nb = (mat[2][0] * r + mat[2][1] * g + mat[2][2] * b + bias[2]) >> 8;
+                r = std::clamp(nr, 0, 255);
+                g = std::clamp(ng, 0, 255);
+                b = std::clamp(nb, 0, 255);
             }
-            row[x] = pack_px(r, g, b, pixel_format);
+
+            if (prow) {
+                const uint32_t ppx = prow[x];
+                r = (r * inv_gw_q8 + static_cast<int32_t>(ppx & 0xFFu) * gw_q8) >> 8;
+                g = (g * inv_gw_q8 + static_cast<int32_t>((ppx >> 8) & 0xFFu) * gw_q8) >> 8;
+                b = (b * inv_gw_q8 + static_cast<int32_t>((ppx >> 16) & 0xFFu) * gw_q8) >> 8;
+            }
+
+            if (wrow) {
+                wrow[x] = 0xFF000000u | (static_cast<uint32_t>(b) << 16) |
+                          (static_cast<uint32_t>(g) << 8) | static_cast<uint32_t>(r);
+            }
+
+            if (scan_dark) {
+                r = (r * 3) >> 2;
+                g = (g * 3) >> 2;
+                b = (b * 3) >> 2;
+            } else if (lcd_odd_row && ((x & 1) == 1)) {
+                r = (r * 4) / 5;
+                g = (g * 4) / 5;
+                b = (b * 4) / 5;
+            }
+
+            drow[x] = pack_rgb_fmt(static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b), pixel_format);
         }
+    }
+
+    if (want_ghost) {
+        std::swap(prev_frame, work_frame);
+        prev_w = w;
+        prev_h = h;
+    } else if (!prev_frame.empty()) {
+        prev_w = 0;
+        prev_h = 0;
     }
 }
 

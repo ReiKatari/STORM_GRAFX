@@ -209,8 +209,8 @@ class MainActivity : AppCompatActivity() {
                         .sortedByDescending { it.lastPlayedEpochMs }
                         .take(10)
                 }
-                val (availableModOptions, totalModRomsCount) = remember(romsState.value) {
-                    RomModTagExtractor.collectAvailableModOptions(romsState.value)
+                val (availableModOptions, totalModRomsCount) = remember(romsState.value, installedMetaByUriState.value) {
+                    RomModTagExtractor.collectAvailableModOptions(romsState.value, installedMetaByUriState.value)
                 }
                 val filteredRoms = remember(
                     romsState.value,
@@ -249,7 +249,7 @@ class MainActivity : AppCompatActivity() {
                                     installedMetaByUriState.value[rom.uriString]?.isRussian == true
                                 RomFilter.RETRO_ACHIEVEMENTS -> rom.md5.lowercase() in confirmedRaHashesState.value
                             }
-                            val matchesMod = RomModTagExtractor.matchesModFilter(rom, modFilterState.value)
+                            val matchesMod = RomModTagExtractor.matchesModFilter(rom, modFilterState.value, installedMetaByUriState.value[rom.uriString])
                             val matchesQuery = q.isEmpty() ||
                                 rom.displayTitle.lowercase().contains(q) ||
                                 rom.internalTitle.lowercase().contains(q) ||

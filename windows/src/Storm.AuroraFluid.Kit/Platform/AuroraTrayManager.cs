@@ -28,18 +28,22 @@ public sealed class AuroraTrayManager
     /// <summary>
     /// Attaches Close-to-Tray lifecycle interception to the main window and builds Law 1 compliant menu.
     /// </summary>
-    public void AttachToWindow(Window window, string appTitle, string appVersion, TrayIcon? trayIcon = null, Action? onShowRequested = null)
+    public void AttachToWindow(Window window, string appTitle, string appVersion, TrayIcon? trayIcon = null, Action? onShowRequested = null, Func<bool>? shouldHideToTray = null)
     {
         AttachedWindow = window;
         TrayIcon = trayIcon;
 
-        // Law 1 Interception: [X] and Alt+F4 hide to tray unless exit requested from tray
+        // Law 1 Interception: [X] and Alt+F4 hide to tray when MinimizeToTrayOnClose is active
         window.Closing += (sender, e) =>
         {
-            if (!IsExitRequestedFromTray)
+            if (!IsExitRequestedFromTray && (shouldHideToTray?.Invoke() ?? true))
             {
                 e.Cancel = true;
                 window.Hide();
+            }
+            else
+            {
+                IsExitRequestedFromTray = true;
             }
         };
 

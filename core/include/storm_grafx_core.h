@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GRAFX_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GRAFX_VERSION_STRING "1.0.1"
+#define STORM_GRAFX_VERSION_STRING "1.1.0"
 
 /* Structured error codes */
 #define STORM_OK                   0
@@ -66,23 +66,24 @@ enum {
     STORM_PLATFORM_PC9821       = 11, /* NEC PC-9821 */
 };
 
-/* Core backend engines inside the unified STORM GRAFX core */
+/* Unified STORM CORE architecture (internal backend modules are routed automatically) */
 enum {
     STORM_CORE_AUTO        = 0,
-    STORM_CORE_GEARGRAFX   = 1, /* Cycle-accurate HuC6280/HuC6270/HuC6202 (TG-16/CD/SGX/TE) */
-    STORM_CORE_BEETLE_PCE  = 2, /* Mednafen Beetle PCE (TG-16/CD/SGX/TE) */
-    STORM_CORE_BEETLE_PCFX = 3, /* Mednafen Beetle PC-FX (V810 + KING + RAINBOW) */
-    STORM_CORE_PC6001VX    = 4, /* PC6001VX (PC-6001 / PC-6601) */
-    STORM_CORE_QUASI88     = 5, /* QUASI88 (PC-8001 / PC-8801) */
-    STORM_CORE_NP2KAI      = 6, /* Neko Project II Kai (PC-9801 / PC-9821) */
+    STORM_CORE_UNIFIED     = 0,
+    STORM_CORE_GEARGRAFX   = 1, /* Internal HuC6280/HuC6270/HuC6202 pipeline (TG-16/SGX/TE/CD) */
+    STORM_CORE_BEETLE_PCE  = 2, /* Internal CD-ROM2 pipeline (TG-CD) */
+    STORM_CORE_BEETLE_PCFX = 3, /* Internal V810 + KING + RAINBOW pipeline (PC-FX) */
+    STORM_CORE_PC6001VX    = 4, /* Internal Z80 P6 pipeline (PC-6001 / PC-6601) */
+    STORM_CORE_QUASI88     = 5, /* Internal Z80 + OPNA pipeline (PC-8001 / PC-8801) */
+    STORM_CORE_NP2KAI      = 6, /* Internal IA32 + PEGC pipeline (PC-9801 / PC-9821) */
 };
 
-/* STORM Compiler optimization modes (aligned with STORM DS / STORM 3DS) */
+/* STORM COMPILER optimization modes (aligned with STORM DS / STORM 3DS) */
 enum {
     STORM_COMPILER_INTERPRETER = 0,
     STORM_COMPILER_BALANCED    = 1,
     STORM_COMPILER_TURBO       = 2,
-    STORM_COMPILER_MAX         = 3, /* Default: FastDispatch + SuperBlock/JIT + IdleSkip */
+    STORM_COMPILER_MAX         = 3, /* Default: 2-Way FastDispatch + SuperBlock/JIT + IdleSkip */
 };
 
 /* Pixel output formats for storm_grafx_copy_frame */

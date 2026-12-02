@@ -52,7 +52,7 @@ public class BentoHardwareCard : AuroraGlassCard
         _verLine = new TextBlock
         {
             Text = NativeCoreBindings.IsAvailable
-                ? $"storm_grafx_core {NativeCoreBindings.GetVersionString()}"
+                ? $"STORM CORE {NativeCoreBindings.GetVersionString()}"
                 : GrafxLoc.T("BentoCoreNotLoaded"),
             FontSize = 12.5,
             FontWeight = FontWeight.SemiBold,
@@ -63,7 +63,7 @@ public class BentoHardwareCard : AuroraGlassCard
 
         var grid = new UniformGrid { Columns = 2, Rows = 2 };
         grid.Children.Add(CreateStat(GrafxLoc.T("BentoCoresPrefix"), out _coreVal, "#10B981"));
-        grid.Children.Add(CreateStat("JIT:", out _compilerVal, "#38BDF8"));
+        grid.Children.Add(CreateStat("STORM COMPILER:", out _compilerVal, "#38BDF8"));
         grid.Children.Add(CreateStat("NEC TurboGrafx-16:", out _consoleSkinVal, "#FF5500"));
         grid.Children.Add(CreateStat("NEC PC-9801:", out _pcSkinVal, "#D97706"));
         stack.Children.Add(grid);
@@ -111,7 +111,7 @@ public class BentoHardwareCard : AuroraGlassCard
         }
         _headerTitle.Text = GrafxLoc.T("BentoHardwareHeader");
         _verLine.Text = NativeCoreBindings.IsAvailable
-            ? $"storm_grafx_core {NativeCoreBindings.GetVersionString()}"
+            ? $"STORM CORE {NativeCoreBindings.GetVersionString()}"
             : GrafxLoc.T("BentoCoreNotLoaded");
         if (_statLabels.Count > 0)
         {
@@ -125,7 +125,7 @@ public class BentoHardwareCard : AuroraGlassCard
     {
         var s = StormGrafxUiState.Instance.Settings;
         var selPlat = StormGrafxUiState.Instance.SelectedRom?.Platform ?? StormPlatform.Tg16;
-        _coreVal.Text = $"{s.PreferredCorePce} / 6 Cores";
+        _coreVal.Text = "STORM CORE (11 NEC)";
         _compilerVal.Text = s.EnableStormCompiler ? $"{(StormCompilerMode)Math.Clamp(s.StormCompilerMode, 0, 3)}" : "Interpreter";
 
         if (_statLabels.Count >= 3)

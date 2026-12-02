@@ -33,7 +33,7 @@ static StormEngineInstance* np2_create(const StormEngineCallbacks* cb, void* use
     inst->host.options["np2kai_cpu_feature"] = "Intel 80386";
     inst->host.options["np2kai_clk_mult"] = "8";
     inst->host.options["np2kai_ExMemory"] = "8";
-    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "NP2kai IA32 STORM Compiler");
+    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (IA32)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -71,8 +71,8 @@ static void np2_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, i
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
                              cfg->storm_compiler_cache_mb,
                              (platform == STORM_PLATFORM_PC9821)
-                                 ? "NP2kai IA32 + PEGC STORM Compiler"
-                                 : "NP2kai IA32 STORM Compiler");
+                                 ? "STORM COMPILER (IA32 PEGC)"
+                                 : "STORM COMPILER (IA32)");
 }
 
 static int np2_load_media(StormEngineInstance* h, int platform, const char* file_path,
@@ -288,7 +288,7 @@ static void np2_get_compiler_stats(StormEngineInstance* h, StormCompilerStats* o
 
 static const StormEngineVTable kNp2kaiVTable = {
     STORM_CORE_NP2KAI,
-    "Neko Project II Kai (PC-9801 / PC-9821)",
+    "STORM CORE",
     np2_create, np2_destroy, np2_configure, np2_load_media, np2_unload_media,
     np2_reset, np2_run_frame, np2_set_keys, np2_send_key, np2_send_mouse,
     np2_swap_media, np2_serialize_size, np2_serialize, np2_unserialize,

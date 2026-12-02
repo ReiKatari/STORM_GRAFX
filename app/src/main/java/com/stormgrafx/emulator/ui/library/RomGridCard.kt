@@ -118,6 +118,22 @@ private fun mapRegionToFlagAndCode(region: String): Pair<String, String> {
     }
 }
 
+@Composable
+fun localizedRegionLabel(code: String): String = when (code.trim().uppercase(Locale.ROOT)) {
+    "USA", "US" -> stringResource(R.string.region_usa)
+    "EUR", "EU" -> stringResource(R.string.region_europe)
+    "JPN", "JP" -> stringResource(R.string.region_japan)
+    "RUS", "RU" -> stringResource(R.string.region_russia)
+    "AUS", "AU" -> stringResource(R.string.region_australia)
+    "KOR", "KR" -> stringResource(R.string.region_korea)
+    "CHN", "CN" -> stringResource(R.string.region_china)
+    "GER", "DE" -> stringResource(R.string.region_germany)
+    "FRA", "FR" -> stringResource(R.string.region_france)
+    "ITA", "IT" -> stringResource(R.string.region_italy)
+    "SPA", "ES" -> stringResource(R.string.region_spain)
+    else -> stringResource(R.string.region_world)
+}
+
 fun fallbackGradient(title: String): Brush {
     val hash = title.hashCode()
     val h1 = (hash.absoluteValue % 360).toFloat()
@@ -496,7 +512,7 @@ fun RomGridCard(
                             )
                         }
                         if (cfg.showRegionBadge) {
-                            RegionBadge(flag = regFlag, code = regCode)
+                            RegionBadge(flag = regFlag, code = localizedRegionLabel(regCode))
                         }
                     }
                 }
@@ -879,7 +895,7 @@ fun RomListRow(
                     ) {
                         if (cfg.showRegionBadge) {
                             StormColorPill(
-                                text = "$regFlag $regCode",
+                                text = "$regFlag ${localizedRegionLabel(regCode)}",
                                 bg = pills.blueBg,
                                 textColor = pills.blueText,
                                 fontSize = 8.5.sp,

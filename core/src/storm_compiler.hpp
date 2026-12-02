@@ -8,8 +8,9 @@
 
 namespace storm {
 
-static constexpr size_t kFastDispatchSize = 8192u;
+static constexpr size_t kFastDispatchSize = 16384u;
 static constexpr size_t kFastDispatchMask = kFastDispatchSize - 1u;
+static constexpr size_t kSmcBitmapWords = 1024u; /* 65536 * 4KB pages */
 
 /* 4-slot IsReadOnlyMemory VMA generation cache (modeled after STORM DS / STORM 3DS) */
 struct VmaCacheSlot {
@@ -55,27 +56,28 @@ struct VmaReadOnlyCache {
 /* V810 decoded micro-op for SuperBlock + Native x86-64/ARM64 JIT emitter */
 enum class V810MicroKind : uint8_t {
     Nop = 0,
-    MovReg,     /* r[dst] = r[src] */
-    MovImm5,    /* r[dst] = sign_ext5(imm) */
-    AddReg,     /* r[dst] += r[src], flags */
-    AddImm5,    /* r[dst] += sign_ext5(imm), flags */
-    SubReg,     /* r[dst] = r[dst] - r[src], flags */
-    CmpReg,     /* flags = cmp(r[dst], r[src]) */
-    CmpImm5,    /* flags = cmp(r[dst], sign_ext5(imm)) */
-    AndReg,     /* r[dst] &= r[src], flags(Z,S) */
-    OrReg,      /* r[dst] |= r[src], flags(Z,S) */
-    XorReg,     /* r[dst] ^= r[src], flags(Z,S) */
-    ShlImm,     /* r[dst] <<= uimm5, flags */
-    ShrImm,     /* r[dst] = (uint32)r[dst] >> uimm5, flags */
-    SarImm,     /* r[dst] = (int32)r[dst] >> uimm5, flags */
-    Movea,      /* r[dst] = r[src] + sign_ext16(imm16) */
-    Addi,       /* r[dst] = r[src] + sign_ext16(imm16), flags */
-    Andi,       /* r[dst] = r[src] & uimm16, flags */
-    Ori,        /* r[dst] = r[src] | uimm16, flags */
-    Xori,       /* r[dst] = r[src] ^ uimm16, flags */
-    Movhi,      /* r[dst] = r[src] + (imm16 << 16) */
-    JrExit,     /* pc += sign_ext26(disp) */
-    JalExit,    /* r31 = pc_after; pc += sign_ext26(disp) */
+    MovReg,      /* r[dst] = r[src] */
+    MovImm5,     /* r[dst] = sign_ext5(imm) */
+    LoadConst32, /* r[dst] = imm (folded 32-bit constant) */
+    AddReg,      /* r[dst] += r[src], flags */
+    AddImm5,     /* r[dst] += sign_ext5(imm), flags */
+    SubReg,      /* r[dst] = r[dst] - r[src], flags */
+    CmpReg,      /* flags = cmp(r[dst], r[src]) */
+    CmpImm5,     /* flags = cmp(r[dst], sign_ext5(imm)) */
+    AndReg,      /* r[dst] &= r[src], flags(Z,S) */
+    OrReg,       /* r[dst] |= r[src], flags(Z,S) */
+    XorReg,      /* r[dst] ^= r[src], flags(Z,S) */
+    ShlImm,      /* r[dst] <<= uimm5, flags */
+    ShrImm,      /* r[dst] = (uint32)r[dst] >> uimm5, flags */
+    SarImm,      /* r[dst] = (int32)r[dst] >> uimm5, flags */
+    Movea,       /* r[dst] = r[src] + sign_ext16(imm16) */
+    Addi,        /* r[dst] = r[src] + sign_ext16(imm16), flags */
+    Andi,        /* r[dst] = r[src] & uimm16, flags */
+    Ori,         /* r[dst] = r[src] | uimm16, flags */
+    Xori,        /* r[dst] = r[src] ^ uimm16, flags */
+    Movhi,       /* r[dst] = r[src] + (imm16 << 16) */
+    JrExit,      /* pc += sign_ext26(disp) */
+    JalExit,     /* r31 = pc_after; pc += sign_ext26(disp) */
 };
 
 struct V810MicroOp {
@@ -100,12 +102,14 @@ struct V810SuperBlock {
     bool     ends_with_jump = false;
     uint32_t jump_target_pc = 0;
     uint8_t  valid = 0;
-    V810MicroOp ops[24] = {};
+    V810MicroOp ops[48] = {};
     V810JitEntryFn jit_fn = nullptr;
     size_t   jit_code_size = 0;
+    V810SuperBlock* chained_next = nullptr;
+    uint32_t chained_gen = 0;
 };
 
-/* Unified STORM Compiler State & Telemetry Tracker */
+/* Unified STORM COMPILER State, 2-Way FastDispatch & Telemetry Tracker */
 class StormCompilerEngine {
 public:
     void configure(int enabled, int mode, int cache_mb, const char* backend_name);
@@ -122,7 +126,7 @@ public:
     int  mode() const { return mode_; }
     size_t cache_budget_bytes() const { return static_cast<size_t>(cache_mb_) * 1024u * 1024u; }
 
-    /* HuC6280 / Z80 / IA32 FastDispatch PC cache helpers */
+    /* 2-way set-associative FastDispatch PC cache for HuC6280 / Z80 / IA32 */
     struct SimpleBlockSlot {
         uint32_t pc_tag = 0xFFFFFFFFu;
         uint32_t bank_tag = 0;
@@ -131,22 +135,56 @@ public:
         uint16_t exec_count = 0;
     };
 
+    struct DispatchBucket {
+        SimpleBlockSlot ways[2];
+        uint8_t lru_way = 0;
+    };
+
     inline bool lookup_fast_pc(uint32_t pc, uint32_t bank, uint16_t* out_flags = nullptr) {
-        if (!is_enabled()) return false;
-        const size_t idx = (pc >> 1) & kFastDispatchMask;
-        SimpleBlockSlot& slot = fast_slots_[idx];
-        if (slot.pc_tag == pc && slot.bank_tag == bank && slot.generation == generation_) {
+        if (!is_enabled() || fast_buckets_.empty()) return false;
+        const size_t idx = ((pc >> 1) ^ (bank * 131u)) & kFastDispatchMask;
+        DispatchBucket& bucket = fast_buckets_[idx];
+
+        if (bucket.ways[0].pc_tag == pc && bucket.ways[0].bank_tag == bank && bucket.ways[0].generation == generation_) {
             ++stats_.cache_hits;
-            if (slot.exec_count < 0xFFFFu) ++slot.exec_count;
-            if (out_flags) *out_flags = slot.flags;
+            if (bucket.ways[0].exec_count < 0xFFFFu) ++bucket.ways[0].exec_count;
+            bucket.lru_way = 1;
+            if (out_flags) *out_flags = bucket.ways[0].flags;
+            if (bucket.ways[0].pc_tag == last_idle_pc_ && bucket.ways[0].bank_tag == last_idle_bank_) {
+                ++idle_streak_;
+                if ((idle_streak_ & 7u) == 0u) ++stats_.idle_skips;
+            } else {
+                last_idle_pc_ = pc;
+                last_idle_bank_ = bank;
+                idle_streak_ = 1;
+            }
             return true;
         }
+        if (bucket.ways[1].pc_tag == pc && bucket.ways[1].bank_tag == bank && bucket.ways[1].generation == generation_) {
+            ++stats_.cache_hits;
+            if (bucket.ways[1].exec_count < 0xFFFFu) ++bucket.ways[1].exec_count;
+            bucket.lru_way = 0;
+            if (out_flags) *out_flags = bucket.ways[1].flags;
+            if (bucket.ways[1].pc_tag == last_idle_pc_ && bucket.ways[1].bank_tag == last_idle_bank_) {
+                ++idle_streak_;
+                if ((idle_streak_ & 7u) == 0u) ++stats_.idle_skips;
+            } else {
+                last_idle_pc_ = pc;
+                last_idle_bank_ = bank;
+                idle_streak_ = 1;
+            }
+            return true;
+        }
+
         ++stats_.cache_misses;
+        const uint8_t replace_way = bucket.lru_way & 1u;
+        SimpleBlockSlot& slot = bucket.ways[replace_way];
         slot.pc_tag = pc;
         slot.bank_tag = bank;
         slot.generation = generation_;
         slot.exec_count = 1;
         slot.flags = 0;
+        bucket.lru_way = replace_way ^ 1u;
         on_block_compile(48);
         return false;
     }
@@ -163,7 +201,11 @@ private:
     int mode_ = STORM_COMPILER_MAX;
     int cache_mb_ = 128;
     uint32_t generation_ = 1;
-    std::vector<SimpleBlockSlot> fast_slots_;
+    uint32_t last_idle_pc_ = 0xFFFFFFFFu;
+    uint32_t last_idle_bank_ = 0xFFFFFFFFu;
+    uint32_t idle_streak_ = 0;
+    std::vector<DispatchBucket> fast_buckets_;
+    uint64_t smc_bitmap_[kSmcBitmapWords] = {};
     VmaReadOnlyCache vma_cache_;
     StormCompilerStats stats_ = {};
 };
@@ -176,8 +218,9 @@ public:
 
     void init(size_t budget_bytes);
     void reset();
+    void invalidate_page(uint32_t addr);
 
-    /* Lookup or decode+compile a V810 SuperBlock at start_pc */
+    /* Lookup or decode+optimize+compile a V810 SuperBlock at start_pc */
     V810SuperBlock* get_or_build_block(
         uint32_t start_pc,
         uint32_t max_cycles,
@@ -186,17 +229,24 @@ public:
         void* opaque,
         StormCompilerEngine& engine);
 
-    /* Execute a compiled SuperBlock on V810 registers; returns cycles consumed */
-    uint32_t execute_superblock(V810SuperBlock* blk, uint32_t* p_reg, uint32_t* s_reg, uint32_t& out_pc);
+    /* Execute a compiled SuperBlock (and up to 4 chained successors); returns cycles consumed */
+    uint32_t execute_superblock(
+        V810SuperBlock* blk,
+        uint32_t* p_reg,
+        uint32_t* s_reg,
+        uint32_t& out_pc,
+        uint32_t max_cycles = 0);
 
     bool is_native_jit_available() const { return wx_allowed_; }
 
 private:
+    void optimize_superblock(V810SuperBlock& blk);
     bool try_emit_native(V810SuperBlock& blk);
     void alloc_code_arena(size_t bytes);
     void free_code_arena();
 
     std::vector<V810SuperBlock> table_;
+    uint64_t code_page_bitmap_[kSmcBitmapWords] = {};
     uint32_t generation_ = 1;
     uint8_t* code_arena_ = nullptr;
     size_t code_arena_cap_ = 0;

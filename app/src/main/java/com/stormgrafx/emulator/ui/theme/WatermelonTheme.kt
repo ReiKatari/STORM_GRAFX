@@ -49,7 +49,7 @@ object AppThemeManager {
 
     val themeState = mutableStateOf(Theme.STORM_NIGHT)
     val accentColorState = mutableStateOf(DEFAULT_ACCENT_KEY)
-    val cardStyleState = mutableStateOf("3d_boxart")
+    val cardStyleState = mutableStateOf("glassmorphism")
 
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
@@ -57,7 +57,7 @@ object AppThemeManager {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
         themeState.value = Theme.fromPreference(prefs.getString("theme", "storm_night"))
         accentColorState.value = prefs.getString("theme_accent_color", DEFAULT_ACCENT_KEY) ?: DEFAULT_ACCENT_KEY
-        cardStyleState.value = prefs.getString("rom_card_style", "3d_boxart") ?: "3d_boxart"
+        cardStyleState.value = prefs.getString("rom_card_style", "glassmorphism") ?: "glassmorphism"
         applyNightMode(themeState.value)
 
         if (listener == null) {
@@ -72,7 +72,7 @@ object AppThemeManager {
                         accentColorState.value = sp.getString("theme_accent_color", DEFAULT_ACCENT_KEY) ?: DEFAULT_ACCENT_KEY
                     }
                     "rom_card_style" -> {
-                        cardStyleState.value = sp.getString("rom_card_style", "3d_boxart") ?: "3d_boxart"
+                        cardStyleState.value = sp.getString("rom_card_style", "glassmorphism") ?: "glassmorphism"
                     }
                 }
             }
@@ -98,10 +98,12 @@ object AppThemeManager {
 
     fun updateTheme(context: Context, theme: Theme) {
         themeState.value = theme
+        accentColorState.value = DEFAULT_ACCENT_KEY
         applyNightMode(theme)
         PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
             .edit()
             .putString("theme", theme.preferenceValue)
+            .putString("theme_accent_color", DEFAULT_ACCENT_KEY)
             .apply()
     }
 

@@ -1,4 +1,5 @@
 #include "storm_grafx_core.h"
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -16,14 +17,14 @@ static bool check_non_black(const std::vector<uint32_t>& fb) {
 
 static bool test_system_boot(const char* label,
                              int platform_hint,
-                             int preferred_core_pce,
                              const std::string& media_path,
                              const std::string& bios_dir,
                              int frames_to_run,
                              bool require_non_black,
                              bool enable_compiler,
                              int compiler_mode,
-                             StormCompilerStats* out_stats = nullptr) {
+                             StormCompilerStats* out_stats = nullptr,
+                             double* out_ms_per_frame = nullptr) {
     StormGrafxContext* ctx = storm_grafx_create();
     if (!ctx) {
         std::printf("[FAIL] %s: storm_grafx_create failed\n", label);
@@ -32,7 +33,7 @@ static bool test_system_boot(const char* label,
     StormGrafxConfig cfg{};
     storm_grafx_get_default_config(&cfg);
     cfg.preferred_platform_hint = platform_hint;
-    cfg.preferred_core_pce = preferred_core_pce;
+    cfg.preferred_core_pce = STORM_CORE_UNIFIED;
     cfg.enable_storm_compiler = enable_compiler ? 1 : 0;
     cfg.storm_compiler_mode = compiler_mode;
     cfg.storm_compiler_cache_mb = 128;
@@ -48,6 +49,15 @@ static bool test_system_boot(const char* label,
         return false;
     }
 
+    StormGrafxRomInfo info{};
+    storm_grafx_get_rom_info(ctx, &info);
+    if (std::strcmp(info.active_core, "STORM CORE") != 0) {
+        std::printf("[FAIL] %s: expected active_core='STORM CORE', got '%s'\n", label, info.active_core);
+        storm_grafx_destroy(ctx);
+        return false;
+    }
+
+    auto t0 = std::chrono::steady_clock::now();
     for (int f = 0; f < frames_to_run; ++f) {
         if (f == 10) storm_grafx_set_keys(ctx, STORM_KEY_I | STORM_KEY_RUN);
         if (f == 15) storm_grafx_set_keys(ctx, 0);
@@ -58,6 +68,9 @@ static bool test_system_boot(const char* label,
             return false;
         }
     }
+    auto t1 = std::chrono::steady_clock::now();
+    double ms_frame = std::chrono::duration<double, std::milli>(t1 - t0).count() / std::max(1, frames_to_run);
+    if (out_ms_per_frame) *out_ms_per_frame = ms_frame;
 
     int w = 0, h = 0;
     float fps = 0.0f;
@@ -72,6 +85,12 @@ static bool test_system_boot(const char* label,
     storm_grafx_get_compiler_stats(ctx, &st);
     if (out_stats) *out_stats = st;
 
+    if (std::strstr(st.backend_name, "STORM COMPILER") == nullptr) {
+        std::printf("[FAIL] %s: compiler backend_name='%s' missing 'STORM COMPILER'\n", label, st.backend_name);
+        storm_grafx_destroy(ctx);
+        return false;
+    }
+
     bool non_black = check_non_black(fb);
     if (w <= 0 || h <= 0 || (require_non_black && !non_black)) {
         std::printf("[FAIL] %s: invalid/black video (%dx%d non_black=%d)\n", label, w, h, non_black ? 1 : 0);
@@ -79,7 +98,7 @@ static bool test_system_boot(const char* label,
         return false;
     }
 
-    /* Save state roundtrip + rewind test */
+    /* Save state roundtrip check */
     size_t cap = 4u * 1024u * 1024u;
     std::vector<uint8_t> sav(cap);
     size_t ssz = 0;
@@ -93,10 +112,10 @@ static bool test_system_boot(const char* label,
         }
     }
 
-    std::printf("[PASS] %-28s | %dx%d @ %.2f Hz | aud=%d | blocks=%llu hits=%llu hitRate=%.3f\n",
-                label, w, h, fps, aud_frames,
+    std::printf("[PASS] %-28s | %s | %dx%d @ %.2f Hz | %.3f ms/f | aud=%d | blk=%llu jit=%llu hit=%.3f\n",
+                label, info.active_core, w, h, fps, ms_frame, aud_frames,
                 static_cast<unsigned long long>(st.compiled_blocks),
-                static_cast<unsigned long long>(st.cache_hits),
+                static_cast<unsigned long long>(st.native_jit_blocks),
                 st.fast_dispatch_hit_rate);
     storm_grafx_destroy(ctx);
     return true;
@@ -129,7 +148,7 @@ int main(int argc, char** argv) {
     fs::path bios_dir = media_dir / "bios";
     fs::path roms_dir = media_dir / "roms";
 
-    std::printf("=== STORM GRAFX %s Multi-System & Compiler Verification ===\n", storm_grafx_version());
+    std::printf("=== STORM GRAFX %s | Unified STORM CORE + STORM COMPILER Verification ===\n", storm_grafx_version());
 
     int fails = 0;
 
@@ -139,52 +158,51 @@ int main(int argc, char** argv) {
     if (!test_bios_missing_guard(STORM_PLATFORM_PC8001, (roms_dir / "test_pc8001.cmt").string())) ++fails;
     if (!test_bios_missing_guard(STORM_PLATFORM_PC8801, (roms_dir / "test_pc8801.cmt").string())) ++fails;
 
-    /* 2. All 11 NEC Systems Boot Tests (120+ frames) */
-    if (!test_system_boot("TG-16 (Geargrafx)", STORM_PLATFORM_TG16, STORM_CORE_GEARGRAFX,
-                          (roms_dir / "test_tg16.pce").string(), bios_dir.string(), 120, true, true, 3)) ++fails;
-    if (!test_system_boot("TG-16 (Beetle PCE)", STORM_PLATFORM_TG16, STORM_CORE_BEETLE_PCE,
-                          (roms_dir / "test_tg16.pce").string(), bios_dir.string(), 120, true, true, 3)) ++fails;
-    if (!test_system_boot("TurboExpress (Geargrafx)", STORM_PLATFORM_TURBOEXPRESS, STORM_CORE_GEARGRAFX,
+    /* 2. All 11 NEC Systems Boot Tests (Unified STORM CORE, 120-240 frames) */
+    double ms_tg16 = 0.0, ms_pcfx = 0.0, ms_pc98 = 0.0;
+    if (!test_system_boot("TG-16 (STORM CORE)", STORM_PLATFORM_TG16,
+                          (roms_dir / "test_tg16.pce").string(), bios_dir.string(), 240, true, true, 3, nullptr, &ms_tg16)) ++fails;
+    if (!test_system_boot("TurboExpress (STORM CORE)", STORM_PLATFORM_TURBOEXPRESS,
                           (roms_dir / "test_turboexpress.pce").string(), bios_dir.string(), 120, true, true, 3)) ++fails;
-    if (!test_system_boot("SuperGrafx (Geargrafx)", STORM_PLATFORM_SGX, STORM_CORE_GEARGRAFX,
+    if (!test_system_boot("SuperGrafx (STORM CORE)", STORM_PLATFORM_SGX,
                           (roms_dir / "test_supergrafx.sgx").string(), bios_dir.string(), 120, true, true, 3)) ++fails;
-    if (!test_system_boot("SuperGrafx (Beetle PCE)", STORM_PLATFORM_SGX, STORM_CORE_BEETLE_PCE,
-                          (roms_dir / "test_supergrafx.sgx").string(), bios_dir.string(), 120, true, true, 3)) ++fails;
-    if (!test_system_boot("TurboGrafx-CD (Beetle)", STORM_PLATFORM_TGCD, STORM_CORE_BEETLE_PCE,
+    if (!test_system_boot("TurboGrafx-CD (STORM CORE)", STORM_PLATFORM_TGCD,
                           (roms_dir / "test_tgcd.cue").string(), bios_dir.string(), 120, false, true, 3)) ++fails;
 
-    /* 3. PC-FX V810 STORM Compiler Equivalence & Hit-Rate Check (mode=0 vs mode=3) */
+    /* 3. PC-FX V810 STORM COMPILER Equivalence, Native JIT & Hit-Rate Check */
     StormCompilerStats v810_off{}, v810_max{};
-    if (!test_system_boot("PC-FX (Compiler OFF)", STORM_PLATFORM_PCFX, STORM_CORE_AUTO,
+    if (!test_system_boot("PC-FX (Interpreter)", STORM_PLATFORM_PCFX,
                           (roms_dir / "test_pcfx.cue").string(), bios_dir.string(), 120, false, false, 0, &v810_off)) ++fails;
-    if (!test_system_boot("PC-FX (STORM MAX)", STORM_PLATFORM_PCFX, STORM_CORE_AUTO,
-                          (roms_dir / "test_pcfx.cue").string(), bios_dir.string(), 120, false, true, 3, &v810_max)) ++fails;
-    if (v810_off.compiled_blocks != 0 || v810_max.compiled_blocks == 0 || v810_max.fast_dispatch_hit_rate < 0.85) {
-        std::printf("[FAIL] PC-FX V810 STORM Compiler check: off_blocks=%llu max_blocks=%llu hit_rate=%.3f\n",
+    if (!test_system_boot("PC-FX (STORM COMPILER MAX)", STORM_PLATFORM_PCFX,
+                          (roms_dir / "test_pcfx.cue").string(), bios_dir.string(), 240, false, true, 3, &v810_max, &ms_pcfx)) ++fails;
+    if (v810_off.compiled_blocks != 0 || v810_max.compiled_blocks == 0 ||
+        v810_max.native_jit_blocks == 0 || v810_max.fast_dispatch_hit_rate < 0.85) {
+        std::printf("[FAIL] PC-FX V810 STORM COMPILER check: off_blocks=%llu max_blocks=%llu native_jit=%llu hit_rate=%.3f\n",
                     static_cast<unsigned long long>(v810_off.compiled_blocks),
                     static_cast<unsigned long long>(v810_max.compiled_blocks),
+                    static_cast<unsigned long long>(v810_max.native_jit_blocks),
                     v810_max.fast_dispatch_hit_rate);
         ++fails;
     } else {
-        std::printf("[PASS] PC-FX V810 STORM Compiler: blocks=%llu native_jit=%llu hit_rate=%.4f\n",
+        std::printf("[PASS] PC-FX V810 STORM COMPILER: blocks=%llu native_jit=%llu hit_rate=%.4f\n",
                     static_cast<unsigned long long>(v810_max.compiled_blocks),
                     static_cast<unsigned long long>(v810_max.native_jit_blocks),
                     v810_max.fast_dispatch_hit_rate);
     }
 
     /* 4. NEC Computers: PC-6001, PC-6601, PC-8001, PC-8801, PC-9801, PC-9821 */
-    if (!test_system_boot("PC-6001 (Compat ROM)", STORM_PLATFORM_PC6001, STORM_CORE_AUTO,
+    if (!test_system_boot("PC-6001 (STORM CORE)", STORM_PLATFORM_PC6001,
                           (roms_dir / "test_pc6001.p6").string(), bios_dir.string(), 120, false, true, 3)) ++fails;
-    if (!test_system_boot("PC-6601 (Compat ROM)", STORM_PLATFORM_PC6601, STORM_CORE_AUTO,
+    if (!test_system_boot("PC-6601 (STORM CORE)", STORM_PLATFORM_PC6601,
                           (roms_dir / "test_pc6601.p6").string(), bios_dir.string(), 120, false, true, 3)) ++fails;
-    if (!test_system_boot("PC-8001 (QUASI88 N-BASIC)", STORM_PLATFORM_PC8001, STORM_CORE_AUTO,
+    if (!test_system_boot("PC-8001 (STORM CORE)", STORM_PLATFORM_PC8001,
                           (roms_dir / "test_pc8001.cmt").string(), bios_dir.string(), 120, false, true, 3)) ++fails;
-    if (!test_system_boot("PC-8801 (QUASI88 OPNA)", STORM_PLATFORM_PC8801, STORM_CORE_AUTO,
+    if (!test_system_boot("PC-8801 (STORM CORE)", STORM_PLATFORM_PC8801,
                           (roms_dir / "test_pc8801.cmt").string(), bios_dir.string(), 120, false, true, 3)) ++fails;
-    if (!test_system_boot("PC-9801 (NP2kai HLE)", STORM_PLATFORM_PC9801, STORM_CORE_AUTO,
+    if (!test_system_boot("PC-9801 (STORM CORE)", STORM_PLATFORM_PC9801,
                           (roms_dir / "test_pc9801.fdi").string(), bios_dir.string(), 120, true, true, 3)) ++fails;
-    if (!test_system_boot("PC-9821 (NP2kai IA32+PEGC)", STORM_PLATFORM_PC9821, STORM_CORE_AUTO,
-                          (roms_dir / "test_pc9821.fdi").string(), bios_dir.string(), 120, true, true, 3)) ++fails;
+    if (!test_system_boot("PC-9821 (STORM CORE)", STORM_PLATFORM_PC9821,
+                          (roms_dir / "test_pc9821.fdi").string(), bios_dir.string(), 240, true, true, 3, nullptr, &ms_pc98)) ++fails;
 
     /* 5. CHD (MComprHD) Inspection Test (.chd & .part staged download) */
     {
@@ -217,6 +235,8 @@ int main(int argc, char** argv) {
         }
     }
 
+    std::printf("[BENCH] TG-16: %.3f ms/f | PC-FX: %.3f ms/f | PC-9821: %.3f ms/f\n",
+                ms_tg16, ms_pcfx, ms_pc98);
     std::printf("=== Summary: %d failures ===\n", fails);
     return fails == 0 ? 0 : 1;
 }

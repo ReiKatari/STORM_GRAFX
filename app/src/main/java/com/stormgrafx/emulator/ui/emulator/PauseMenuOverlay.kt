@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -437,7 +438,7 @@ fun PauseMenuOverlay(
                 .stormHorizontalSafePadding()
                 .padding(
                     top = if (isLandscape) 4.dp else 8.dp,
-                    bottom = StormModalBackBarReservedHeight,
+                    bottom = if (isLandscape) 6.dp else StormModalBackBarReservedHeight,
                 ),
             contentAlignment = if (isLandscape) Alignment.Center else Alignment.BottomCenter,
         ) {
@@ -671,7 +672,6 @@ fun PauseMenuOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false)
-                    .heightIn(max = if (isLandscape) 260.dp else 430.dp)
                     .padding(horizontal = horizontalEdge, vertical = 4.dp),
             ) {
                 items(displayedTiles, key = { it.key }) { tile ->
@@ -688,6 +688,7 @@ fun PauseMenuOverlay(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (isLandscape) {
+                    UnifiedBackButton(onClick = onResume, size = 38.dp, iconSize = 18.dp)
                     Row(
                         modifier = Modifier
                             .height(38.dp)
@@ -762,15 +763,17 @@ fun PauseMenuOverlay(
             }
         }
 
-        // Fixed Bottom-Centered Circular Back Button (identical position everywhere)
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .stormHorizontalSafePadding()
-                .padding(bottom = StormBackButtonBottomPadding),
-            contentAlignment = Alignment.Center,
-        ) {
-            UnifiedBackButton(onClick = onResume)
+        // Portrait Bottom-Centered Circular Back Button (in Landscape it lives inline in controls row matching STORM DS)
+        if (!isLandscape) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .stormHorizontalSafePadding()
+                    .padding(bottom = StormBackButtonBottomPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                UnifiedBackButton(onClick = onResume)
+            }
         }
     }
 
@@ -900,12 +903,15 @@ private fun PauseTileCard(
     compactHeight: Boolean,
 ) {
     val colors = watermelon
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
     val iconTint = when {
         tile.lockedInHardcore -> colors.text2.copy(alpha = 0.45f)
         tile.destructive -> colors.red
         else -> colors.green
     }
     val borderCol = when {
+        isFocused -> colors.green
         tile.lockedInHardcore -> Color(0xFFFACC15).copy(alpha = 0.35f)
         tile.destructive -> colors.red.copy(alpha = 0.45f)
         else -> colors.line
@@ -917,8 +923,8 @@ private fun PauseTileCard(
             .height(if (compactHeight) 62.dp else 72.dp)
             .clip(RoundedCornerShape(13.dp))
             .background(if (tile.lockedInHardcore) colors.surface.copy(alpha = 0.55f) else colors.surface)
-            .border(1.dp, borderCol, RoundedCornerShape(13.dp))
-            .bouncingClickable(onClick = tile.onClick)
+            .border(if (isFocused) 1.5.dp else 1.dp, borderCol, RoundedCornerShape(13.dp))
+            .bouncingClickable(interactionSource = interactionSource, onClick = tile.onClick)
             .padding(horizontal = 6.dp, vertical = 6.dp),
     ) {
         if (!tile.badge.isNullOrBlank()) {
@@ -1791,49 +1797,15 @@ private fun CoreEngineDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
 
-                if (system.isHuCardConsole) {
-                    val activePce = if (cfg.preferredCorePce == NativeCore.CORE_BEETLE_PCE) {
-                        NativeCore.CORE_BEETLE_PCE
-                    } else {
-                        NativeCore.CORE_GEARGRAFX
-                    }
-                    listOf(
-                        NativeCore.CORE_GEARGRAFX to R.string.core_geargrafx_desc,
-                        NativeCore.CORE_BEETLE_PCE to R.string.core_beetle_pce_desc,
-                    ).forEach { (id, titleRes) ->
-                        val sel = activePce == id
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (sel) colors.greenDim else colors.surface2)
-                                .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(10.dp))
-                                .clickable {
-                                    GrafxPrefs.updateCoreConfig { it.copy(preferredCorePce = id) }
-                                    onConfigApplied()
-                                }
-                                .padding(12.dp),
-                        ) {
-                            Text(stringResource(titleRes), color = if (sel) colors.green else colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                } else {
-                    val dedicatedDescRes = when (system.defaultCore) {
-                        NativeCore.CORE_BEETLE_PCFX -> R.string.core_beetle_pcfx_desc
-                        NativeCore.CORE_PC6001VX -> R.string.core_pc6001vx_desc
-                        NativeCore.CORE_QUASI88 -> R.string.core_quasi88_desc
-                        else -> R.string.core_np2kai_desc
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.green, RoundedCornerShape(10.dp))
-                            .padding(12.dp),
-                    ) {
-                        Text(stringResource(dedicatedDescRes), color = colors.green, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                    }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.greenDim)
+                        .border(1.dp, colors.green, RoundedCornerShape(10.dp))
+                        .padding(12.dp),
+                ) {
+                    Text(stringResource(R.string.storm_core_desc), color = colors.green, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                 }
 
                 Row(

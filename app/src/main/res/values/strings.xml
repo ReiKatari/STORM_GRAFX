@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">STORM GRAFX</string>
     <string name="back">Back</string>
@@ -61,22 +61,22 @@
     <string name="cat_features_tools">Network and Achievements</string>
     <string name="cat_library_data">Library &amp; Data</string>
     <string name="cat_app_system">App &amp; System</string>
-    <string name="set_system_title">System &amp; Optimization</string>
-    <string name="set_system_summary">GearGrafx/Beetle/PC6001VX/QUASI88/NP2kai cores, STORM Compiler, BIOS Manager, rewind</string>
-    <string name="set_video_title">Video, Vulkan &amp; Shaders</string>
+    <string name="set_system_title">System</string>
+    <string name="set_system_summary">STORM CORE, STORM COMPILER, BIOS Manager &amp; performance</string>
+    <string name="set_video_title">Video</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, 120 FPS Frame Gen, shaders</string>
-    <string name="set_audio_title">Audio &amp; Mixer</string>
+    <string name="set_audio_title">Audio</string>
     <string name="set_audio_summary">High-pass filter, Hermite interpolation, DRC, 6-channel volumes</string>
-    <string name="set_controls_title">Controls, Screens &amp; 3D Skins</string>
+    <string name="set_controls_title">Input</string>
     <string name="set_controls_summary">Per-system NEC screen size, 3D console skins, overlays, gamepad &amp; keyboard</string>
     <string name="set_multiplayer_title">Multiplayer &amp; Net Link</string>
     <string name="set_multiplayer_summary">LAN/Wi-Fi Net Link (2P-5P), Wireless Link, Serial Link, Screen Capture</string>
     <string name="set_ra_title">RetroAchievements</string>
-    <string name="set_library_title">ROMs, Covers &amp; Badges</string>
+    <string name="set_library_title">ROMs</string>
     <string name="set_library_summary">Toggle Libretro &amp; RA covers, platform/region/hardware badges (off by default)</string>
-    <string name="set_general_title">General, Themes &amp; Language</string>
+    <string name="set_general_title">General</string>
     <string name="set_general_summary">9 English themes, 12 accents, interface language, backups</string>
-    <string name="set_about_title">About &amp; Updates</string>
+    <string name="set_about_title">About and credits</string>
     <string name="set_about_summary">Version, device diagnostics, dual-mirror updater</string>
     <string name="sec_covers">Cover Art Sources (Off by Default)</string>
     <string name="sec_badges">Card Badges (Off by Default)</string>
@@ -218,7 +218,7 @@
     <string name="pause_multiplayer">Link / Net</string>
     <string name="pause_patch">Soft Patch</string>
     <string name="pause_sensors">Sensors</string>
-    <string name="pause_core">Core</string>
+    <string name="pause_core">STORM CORE</string>
     <string name="pause_achievements">Trophies</string>
     <string name="pause_reset">Reset</string>
     <string name="pause_exit">Exit</string>
@@ -1040,9 +1040,9 @@
     <string name="compiler_mode_native_jit">Native JIT</string>
     <string name="compiler_mode_off">Off</string>
     <string name="compiler_mode_superblock">Superblock</string>
-    <string name="compiler_title">STORM Compiler</string>
+    <string name="compiler_title">STORM COMPILER</string>
     <string name="compiler_toggle_sub">Dynamic ARM64 block caching &amp; fast-dispatch execution</string>
-    <string name="compiler_toggle_title">Enable STORM Compiler</string>
+    <string name="compiler_toggle_title">Enable STORM COMPILER</string>
     <string name="core_beetle_pce_desc">Beetle PCE (Mednafen Accurate PCE / SGX / CD)</string>
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (NEC PC-FX 32-bit CD-ROM)</string>
     <string name="core_geargrafx_desc">Geargrafx (Fast Cycle-Accurate PCE / TG-16 / SGX)</string>
@@ -1124,9 +1124,9 @@
     <string name="sys_pc98_cpu_clock">NEC PC-98 CPU Clock</string>
     <string name="sys_six_button_pad">Enable 6-Button Pad (Avenue Pad 6)</string>
     <string name="sys_storm_compiler_cache">Code Cache Size</string>
-    <string name="sys_storm_compiler_enable">Enable STORM Compiler</string>
+    <string name="sys_storm_compiler_enable">Enable STORM COMPILER</string>
     <string name="sys_storm_compiler_mode">Execution Mode</string>
-    <string name="sys_storm_compiler_section">STORM Compiler (ARM64 Dynamic Recompiler)</string>
+    <string name="sys_storm_compiler_section">STORM COMPILER</string>
     <string name="toast_media_ejected_fmt">Ejected media from slot %1$d</string>
     <string name="toast_media_swap_fail">Failed to swap or eject media</string>
     <string name="toast_media_swapped_fmt">Slot %1$d loaded: %2$s</string>
@@ -1148,9 +1148,7 @@
     <string name="vid_mali_panvk_active_warn">PanVK / MaliX2 driver active: experimental Vulkan pipeline enabled. Switch to OpenGL ES 3.2 if artifacts appear.</string>
     <string name="vid_mali_unsupported_panvk_warn">Legacy Arm Mali GPU detected: PanVK custom drivers are unsupported on this architecture; using vendor driver or OpenGL ES.</string>
     <string name="vid_vk_limits_fmt">Shader descriptors: %1$d sampled / %2$d storage</string>
-
-    <!-- STORM DS Parity + Full Region Localization -->
-    <string name="about_app_desc">Flagship NEC TurboGrafx / PC-FX / PC-88 / PC-98 / Pokemon Mini / Pocket / GB Studio emulator</string>
+    <string name="about_app_desc">Flagship 11-system NEC emulator powered by STORM CORE &amp; STORM COMPILER</string>
     <string name="about_cat_credits">Credits and acknowledgements</string>
     <string name="about_copy_diagnostics">Copy device and renderer summary</string>
     <string name="about_copy_diagnostics_sub">Copy app, device, GPU and renderer diagnostics to clipboard</string>
@@ -1170,7 +1168,7 @@
     <string name="aud_latency_ms_fmt">%d ms</string>
     <string name="aud_latency_title">Audio latency</string>
     <string name="aud_mute_ff">Mute on fast forward</string>
-    <string name="bios_min_label">BIOS Pokemon Mini</string>
+    <string name="bios_min_label">NEC BIOS</string>
     <string name="bios_min_optional">Optional (built-in FreeBIOS is used automatically if not selected)</string>
     <string name="cat_interface_info">Interface and Info</string>
     <string name="cat_library_saves">Library and Saves</string>
@@ -1259,7 +1257,7 @@
     <string name="settings_sub_multiplayer">LAN/Wi-Fi Netplay, NEC 5-Player Multitap &amp; Room Lobby</string>
     <string name="settings_sub_ra">Account, Hardcore mode &amp; offline sync</string>
     <string name="settings_sub_save_files">Auto-save, auto-load &amp; SRAM battery storage</string>
-    <string name="settings_sub_system">Cores, BIOS, Pokemon Mini &amp; performance</string>
+    <string name="settings_sub_system">STORM CORE, STORM COMPILER, BIOS &amp; performance</string>
     <string name="settings_sub_video">Vulkan, shaders, AMD FSR &amp; 3D depth</string>
     <string name="sgw_sort_installed_first">Installed first</string>
     <string name="sgw_sort_size_asc">Size (smallest)</string>
@@ -1303,4 +1301,15 @@
     <string name="region_asia">Asia</string>
     <string name="region_taiwan">Taiwan</string>
     <string name="region_hong_kong">Hong Kong</string>
+    <string name="storm_core_desc">STORM CORE (Unified Engine for all 11 NEC Systems + STORM COMPILER)</string>
+    <string name="sys_cat_system_lang">System &amp; language</string>
+    <string name="sys_cat_core_compiler">STORM CORE &amp; STORM COMPILER</string>
+    <string name="sys_cat_nec_hardware">NEC Hardware</string>
+    <string name="ctrl_cat_touch_skins">Layouts, overlay &amp; 3D skins</string>
+    <string name="aud_cat_dsp">DSP &amp; Resampling</string>
+    <string name="gen_cat_speed">Emulation speed &amp; rewind</string>
+    <string name="gen_fast_forward_speed">Fast-forward max speed</string>
+    <string name="gen_rewind_buffer">Rewind buffer size</string>
+    <string name="vid_lcd_ghosting">LCD ghosting (TurboExpress)</string>
+    <string name="rom_filter_retro_achievements">Achievements</string>
 </resources>

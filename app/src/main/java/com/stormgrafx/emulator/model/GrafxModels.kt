@@ -290,10 +290,10 @@ data class RomEntry(
 
 @Serializable
 data class GrafxCoreConfig(
-    val preferredCorePce: Int = NativeCore.CORE_GEARGRAFX,
+    val preferredCorePce: Int = NativeCore.CORE_AUTO,
     val enableStormCompiler: Boolean = true,
     val stormCompilerMode: Int = NativeCore.COMPILER_NATIVE_JIT,
-    val stormCompilerCacheMb: Int = 32,
+    val stormCompilerCacheMb: Int = 64,
     val sixButtonPad: Boolean = false,
     val arcadeCardEnabled: Boolean = true,
     val pc88Model: Int = 0,

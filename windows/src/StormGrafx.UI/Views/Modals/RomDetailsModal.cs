@@ -93,8 +93,8 @@ public class RomDetailsModal : AuroraGlassCard
             {
                 _tabLabels[0].Text = GrafxLoc.T("RomDetailsTabInfo");
                 _tabLabels[1].Text = GrafxLoc.T("InspectorBtnCheats");
-                _tabLabels[2].Text = GrafxLoc.T("RomDetailsTabSaves");
-                _tabLabels[3].Text = GrafxLoc.T("NavAchievements");
+                _tabLabels[2].Text = GrafxLoc.T("RomDetailsTabAchievements");
+                _tabLabels[3].Text = GrafxLoc.T("RomDetailsTabSaves");
             }
             LoadTab(_selectedTab);
         });
@@ -202,10 +202,8 @@ public class RomDetailsModal : AuroraGlassCard
         if (string.IsNullOrWhiteSpace(ext)) ext = "-";
 
         var settings = StormGrafxUiState.Instance.Settings;
-        StormCoreBackend coreBackend = ResolveCoreBackend(_rom.Platform, settings.PreferredCorePce);
-        string coreText = !string.IsNullOrWhiteSpace(_rom.ActiveCoreHint)
-            ? _rom.ActiveCoreHint
-            : coreBackend.ToString();
+        _ = ResolveCoreBackend(_rom.Platform, settings.PreferredCorePce);
+        string coreText = "STORM CORE";
         var biosReport = BiosInspection.InspectSystem(_rom.Platform, settings.BiosDirectoryPath);
 
         stack.Children.Add(CreateMetaRow(GrafxLoc.T("RomFieldTitle"), _rom.GetCleanTitleBeforeYear()));
@@ -497,7 +495,7 @@ public class RomDetailsModal : AuroraGlassCard
         stack.Children.Add(CreateMetaRow("RA Game ID:", _rom.RaGameId > 0 ? _rom.RaGameId.ToString() : "-"));
         stack.Children.Add(CreateMetaRow(GrafxLoc.T("SetSecRaAccount"), ra.IsLoggedIn ? GrafxLoc.Format("RaUiConnectedFmt", ra.Username) : GrafxLoc.T("RaUiNotConnected")));
         stack.Children.Add(CreateMetaRow(
-            "Mode:",
+            GrafxLoc.T("RaModeLabel"),
             ra.IsHardcoreMode ? GrafxLoc.T("RaUiModeHardcoreLong") : GrafxLoc.T("RaUiModeCasualLong")));
 
         var openRaBtn = new AuroraVolumetricButton

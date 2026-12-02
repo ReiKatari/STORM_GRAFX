@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">STORM GRAFX</string>
     <string name="back">뒤로</string>
@@ -62,7 +62,7 @@
     <string name="cat_library_data">라이브러리 및 데이터</string>
     <string name="cat_app_system">앱 및 시스템</string>
     <string name="set_system_title">시스템 및 최적화</string>
-    <string name="set_system_summary">GearGrafx/Beetle/PC6001VX/QUASI88/NP2kai 코어, STORM Compiler, BIOS 관리자, 되감기</string>
+    <string name="set_system_summary">STORM CORE, STORM COMPILER, BIOS 관리자 및 성능</string>
     <string name="set_video_title">비디오, Vulkan 및 셰이더</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, 120 FPS 프레임 생성, 셰이더</string>
     <string name="set_audio_title">오디오 및 믹서</string>
@@ -218,7 +218,7 @@
     <string name="pause_multiplayer">링크 / 멀티</string>
     <string name="pause_patch">패치</string>
     <string name="pause_sensors">센서</string>
-    <string name="pause_core">코어</string>
+    <string name="pause_core">STORM CORE</string>
     <string name="pause_achievements">도전과제</string>
     <string name="pause_reset">재시작</string>
     <string name="pause_exit">종료</string>
@@ -1040,9 +1040,9 @@
     <string name="compiler_mode_native_jit">네이티브 JIT</string>
     <string name="compiler_mode_off">끔</string>
     <string name="compiler_mode_superblock">슈퍼블록</string>
-    <string name="compiler_title">STORM Compiler</string>
+    <string name="compiler_title">STORM COMPILER</string>
     <string name="compiler_toggle_sub">동적 ARM64 블록 캐싱 및 고속 디스패치 실행</string>
-    <string name="compiler_toggle_title">STORM Compiler 활성화</string>
+    <string name="compiler_toggle_title">STORM COMPILER 활성화</string>
     <string name="core_beetle_pce_desc">Beetle PCE (정밀 Mednafen PCE / SGX / CD)</string>
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (NEC PC-FX 32비트 CD-ROM)</string>
     <string name="core_geargrafx_desc">Geargrafx (고속 정밀 PCE / TG-16 / SGX)</string>
@@ -1124,9 +1124,9 @@
     <string name="sys_pc98_cpu_clock">NEC PC-98 CPU 클럭</string>
     <string name="sys_six_button_pad">6버튼 패드 활성화 (애비뉴 패드 6)</string>
     <string name="sys_storm_compiler_cache">코드 캐시 크기</string>
-    <string name="sys_storm_compiler_enable">STORM Compiler 활성화</string>
+    <string name="sys_storm_compiler_enable">STORM COMPILER 활성화</string>
     <string name="sys_storm_compiler_mode">실행 모드</string>
-    <string name="sys_storm_compiler_section">STORM Compiler (ARM64 동적 리컴파일러)</string>
+    <string name="sys_storm_compiler_section">STORM COMPILER</string>
     <string name="toast_media_ejected_fmt">슬롯 %1$d에서 미디어를 꺼냈습니다</string>
     <string name="toast_media_swap_fail">미디어 교체 또는 꺼내기에 실패했습니다</string>
     <string name="toast_media_swapped_fmt">슬롯 %1$d 로드됨: %2$s</string>
@@ -1148,9 +1148,7 @@
     <string name="vid_mali_panvk_active_warn">PanVK / MaliX2 드라이버 활성: 실험적 Vulkan 파이프라인이 켜져 있습니다. 화면 깨짐 시 OpenGL ES 3.2로 전환하세요.</string>
     <string name="vid_mali_unsupported_panvk_warn">구형 Arm Mali GPU 감지됨: 이 아키텍처는 PanVK를 지원하지 않아 기본 드라이버 또는 OpenGL ES를 사용합니다.</string>
     <string name="vid_vk_limits_fmt">셰이더 디스크립터 한도: 샘플 %1$d / 스토리지 %2$d</string>
-
-    <!-- STORM DS Parity + Full Region Localization -->
-    <string name="about_app_desc">플래그십 NEC TurboGrafx / PC-FX / PC-88 / PC-98 / Pokemon Mini / Pocket / GB Studio 에뮬레이터</string>
+    <string name="about_app_desc">STORM CORE 및 STORM COMPILER 기반 NEC 11기종 플래그십 에뮬레이터</string>
     <string name="about_cat_credits">크레딧 및 감사의 글</string>
     <string name="about_copy_diagnostics">기기 및 렌더러 요약 복사</string>
     <string name="about_copy_diagnostics_sub">앱, 기기, GPU 및 렌더러 진단 정보를 클립보드에 복사</string>
@@ -1170,7 +1168,7 @@
     <string name="aud_latency_ms_fmt">%d ms</string>
     <string name="aud_latency_title">오디오 지연 시간</string>
     <string name="aud_mute_ff">빨리 감기 시 음소거</string>
-    <string name="bios_min_label">BIOS Pokemon Mini</string>
+    <string name="bios_min_label">NEC BIOS</string>
     <string name="bios_min_optional">선택 사항 (지정하지 않으면 내장 FreeBIOS가 자동 사용됩니다)</string>
     <string name="cat_interface_info">인터페이스 및 정보</string>
     <string name="cat_library_saves">라이브러리 및 저장 데이터</string>
@@ -1259,7 +1257,7 @@
     <string name="settings_sub_multiplayer">LAN/Wi-Fi 넷플레이, NEC 5인 멀티탭 및 룸</string>
     <string name="settings_sub_ra">계정, 하드코어 모드 및 오프라인 동기화</string>
     <string name="settings_sub_save_files">자동 저장, 자동 불러오기 및 SRAM 배터리 저장소</string>
-    <string name="settings_sub_system">코어, BIOS, Pokemon Mini 및 성능</string>
+    <string name="settings_sub_system">STORM CORE, STORM COMPILER, BIOS 및 성능</string>
     <string name="settings_sub_video">Vulkan, 셰이더, AMD FSR 및 3D 깊이</string>
     <string name="sgw_sort_installed_first">설치됨 우선</string>
     <string name="sgw_sort_size_asc">크기 (작은 순)</string>
@@ -1303,4 +1301,15 @@
     <string name="region_asia">아시아</string>
     <string name="region_taiwan">대만</string>
     <string name="region_hong_kong">홍콩</string>
+    <string name="storm_core_desc">STORM CORE (NEC 11기종 통합 코어 + STORM COMPILER)</string>
+    <string name="sys_cat_system_lang">시스템 및 언어</string>
+    <string name="sys_cat_core_compiler">STORM CORE 및 STORM COMPILER</string>
+    <string name="sys_cat_nec_hardware">NEC 하드웨어</string>
+    <string name="ctrl_cat_touch_skins">레이아웃, 오버레이 및 3D 스킨</string>
+    <string name="aud_cat_dsp">DSP 및 리샘플링</string>
+    <string name="gen_cat_speed">에뮬레이션 속도 및 되감기</string>
+    <string name="gen_fast_forward_speed">빨리 감기 최대 배속</string>
+    <string name="gen_rewind_buffer">되감기 버퍼 크기</string>
+    <string name="vid_lcd_ghosting">LCD 잔상 (TurboExpress)</string>
+    <string name="rom_filter_retro_achievements">업적</string>
 </resources>

@@ -1,3 +1,4 @@
+using Avalonia.Platform.Storage;
 // Copyright (c) 2026 STORM TEAM. All rights reserved.
 // Licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
 
@@ -127,9 +128,25 @@ public class BentoHeroCard : AuroraGlassCard
         _launchBtnText = new TextBlock { Text = GrafxLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         btnContent.Children.Add(_launchBtnText);
         launchBtn.Content = btnContent;
-        launchBtn.Click += (_, _) =>
+        launchBtn.Click += async (_, _) =>
         {
-            if (_currentRom != null) StormGrafxUiState.Instance.StartEmulation(_currentRom);
+            if (_currentRom != null)
+            {
+                StormGrafxUiState.Instance.StartEmulation(_currentRom);
+                return;
+            }
+            var top = TopLevel.GetTopLevel(this);
+            if (top?.StorageProvider == null) return;
+            var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = GrafxLoc.T("MenuOpenRom"),
+                AllowMultiple = false
+            });
+            string? path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
+            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+            {
+                StormGrafxUiState.Instance.StartRomFromPath(path);
+            }
         };
         actionStack.Children.Add(launchBtn);
 

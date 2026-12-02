@@ -296,7 +296,6 @@ fun RomBrowserScreen(
             WatermelonLibraryHeader(
                 searchOpen = searchOpen,
                 searchQuery = searchQuery,
-                viewMode = viewMode,
                 sgwUpdateCount = gameUpdatesMap.size,
                 hasAppUpdate = hasUpdateAvailable,
                 hasNearbyRooms = hasNearbyRooms,
@@ -305,7 +304,6 @@ fun RomBrowserScreen(
                     if (!open) onSearchQueryChange("")
                 },
                 onSearchQueryChange = onSearchQueryChange,
-                onToggleViewMode = onToggleViewMode,
                 onOpenSingleRom = onOpenSingleFile,
                 onAddFolder = onAddFolder,
                 onRefresh = onRefresh,
@@ -887,13 +885,11 @@ private fun Pulse() {
 private fun WatermelonLibraryHeader(
     searchOpen: Boolean,
     searchQuery: String,
-    viewMode: RomViewMode,
     sgwUpdateCount: Int,
     @Suppress("UNUSED_PARAMETER") hasAppUpdate: Boolean,
     hasNearbyRooms: Boolean = false,
     onSearchOpenChange: (Boolean) -> Unit,
     onSearchQueryChange: (String) -> Unit,
-    onToggleViewMode: () -> Unit,
     onOpenSingleRom: () -> Unit,
     onAddFolder: () -> Unit,
     onRefresh: () -> Unit,
@@ -966,14 +962,6 @@ private fun WatermelonLibraryHeader(
                     modifier = Modifier.size(36.dp),
                 ) {
                     Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = colors.text2, modifier = Modifier.size(18.dp))
-                }
-                IconButton(onClick = onToggleViewMode, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        imageVector = if (viewMode == RomViewMode.GRID) Icons.Filled.ViewList else Icons.Filled.GridView,
-                        contentDescription = stringResource(R.string.rom_view_toggle),
-                        tint = colors.text2,
-                        modifier = Modifier.size(19.dp),
-                    )
                 }
             } else {
                 Row(
@@ -1061,17 +1049,7 @@ private fun WatermelonLibraryHeader(
                     Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.hint_search_roms), tint = colors.text2, modifier = Modifier.size(19.dp))
                 }
 
-                // 4. View Mode Toggle (DS Order #4)
-                IconButton(onClick = onToggleViewMode, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        imageVector = if (viewMode == RomViewMode.GRID) Icons.Filled.ViewList else Icons.Filled.GridView,
-                        contentDescription = stringResource(R.string.rom_view_toggle),
-                        tint = colors.text2,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
-
-                // 5. Overflow (DS Order #5)
+                // 4. Overflow (top duplicate view-mode toggle removed - view toggle stays in LibrarySectionHeader)
                 Box {
                     IconButton(onClick = { overflowOpen = true }, modifier = Modifier.size(36.dp)) {
                         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options), tint = colors.text2, modifier = Modifier.size(19.dp))
@@ -1199,7 +1177,6 @@ private fun FilterChipsRow(
             RomFilter.PC8801,
             RomFilter.PC9801,
             RomFilter.PC9821,
-            RomFilter.RUS_TRANSLATIONS,
             RomFilter.RETRO_ACHIEVEMENTS,
         )
     }
@@ -1228,7 +1205,7 @@ private fun FilterChipsRow(
                 RomFilter.PC9801 -> "💾 ${ConsoleSystem.PC9801.label}"
                 RomFilter.PC9821 -> "💾 ${ConsoleSystem.PC9821.label}"
                 RomFilter.RUS_TRANSLATIONS -> "🇷🇺 ${stringResource(R.string.library_filter_rus)}"
-                RomFilter.RETRO_ACHIEVEMENTS -> "🏆 ${stringResource(R.string.library_filter_ra)}"
+                RomFilter.RETRO_ACHIEVEMENTS -> stringResource(R.string.rom_filter_retro_achievements)
             }
             val isSelected = if (filter == RomFilter.ALL) {
                 selected == RomFilter.ALL && !hasActiveModFilter
@@ -1314,7 +1291,7 @@ private fun LibrarySectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -1728,7 +1705,7 @@ private fun ContinuePlayingCard(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))))
-                    .padding(start = 8.dp, end = 28.dp, top = 9.dp, bottom = 7.dp),
+                    .padding(start = 8.dp, end = 8.dp, top = 9.dp, bottom = 7.dp),
             ) {
                 Text(
                     text = title,
@@ -1921,11 +1898,10 @@ private fun ContinuePlayingLandscapeColumn(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.greenLine, CircleShape),
+                            .background(colors.red.copy(alpha = 0.88f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -1981,30 +1957,21 @@ private fun CompactLandscapeSidebar(
             fontSize = 11.sp,
         )
         Spacer(Modifier.height(12.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .background(if (favSelected) colors.green else colors.surface2)
-                .border(1.dp, if (favSelected) colors.green else colors.line, RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (favSelected) colors.red else Color.White.copy(alpha = 0.08f))
                 .clickable {
                     onFilterSelected(if (favSelected) RomFilter.ALL else RomFilter.FAVORITES)
                 }
                 .padding(horizontal = 14.dp, vertical = 7.dp),
         ) {
-            Icon(
-                imageVector = Icons.Filled.Star,
-                contentDescription = null,
-                tint = if (favSelected) Color(0xFF05060A) else WatermelonColors.favoriteStar,
-                modifier = Modifier.size(14.dp),
-            )
             Text(
                 text = stringResource(R.string.filter_favorites),
-                color = if (favSelected) Color(0xFF05060A) else colors.text,
+                color = if (favSelected) Color.White else colors.text2,
                 fontFamily = SpaceGrotesk,
                 fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = if (favSelected) FontWeight.Bold else FontWeight.Medium,
             )
         }
     }

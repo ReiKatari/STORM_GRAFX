@@ -25,7 +25,7 @@ namespace StormGrafx.UI.Views.Emulation;
 /// Full-featured In-Game Quick Pause & Tuning Overlay for all 11 NEC systems:
 /// 10 Savestate Slots with Screenshot Thumbnails, Rewind, Fast-Forward 1x..8x,
 /// 24 NEC 3D Skins & Overlays, Video/Color Correction/FSR1/FSR3, Audio DSP,
-/// Media Swap (CD/Floppy/Tape) + NEC Keyboard/Mouse, STORM Compiler Telemetry & PCE Core Choice,
+/// Media Swap (CD/Floppy/Tape) + NEC Keyboard/Mouse, STORM COMPILER Telemetry & PCE Core Choice,
 /// RAM Finder, and RetroAchievements.
 /// </summary>
 public class EmulationPauseOverlay : Border
@@ -115,7 +115,7 @@ public class EmulationPauseOverlay : Border
         AddTab(2, GrafxLoc.T("PauseTabVideo"));
         AddTab(3, GrafxLoc.T("PauseTabAudio"));
         AddTab(4, GrafxLoc.T("MediaSwapTitle"));
-        AddTab(5, "STORM Compiler");
+        AddTab(5, "STORM COMPILER");
         AddTab(6, GrafxLoc.T("PauseTabRam"));
         AddTab(7, "RetroAchievements");
         root.Children.Add(_tabBar);
@@ -191,7 +191,7 @@ public class EmulationPauseOverlay : Border
             _tabLabels[2].Text = GrafxLoc.T("PauseTabVideo");
             _tabLabels[3].Text = GrafxLoc.T("PauseTabAudio");
             _tabLabels[4].Text = GrafxLoc.T("MediaSwapTitle");
-            _tabLabels[5].Text = "STORM Compiler";
+            _tabLabels[5].Text = "STORM COMPILER";
             _tabLabels[6].Text = GrafxLoc.T("PauseTabRam");
         }
         _bottomRewindLabel.Text = GrafxLoc.T("PauseBtnRewind");
@@ -1065,27 +1065,15 @@ public class EmulationPauseOverlay : Border
             StormGrafxUiState.Instance.SaveSettings();
         }, v => Math.Clamp(Math.Round(v / 32.0) * 32.0, 32, 512)));
 
-        int pceIdx = s.PreferredCorePce switch
+        _bodyPanel.Children.Add(new TextBlock
         {
-            StormCoreBackend.Auto => 0,
-            StormCoreBackend.BeetlePce => 2,
-            _ => 1,
-        };
-        _bodyPanel.Children.Add(CreateCombo(GrafxLoc.T("SetPceCoreLabel"),
-        [
-            GrafxLoc.T("SetCoreAutoNec"),
-            GrafxLoc.T("SetCoreGeargrafx"),
-            GrafxLoc.T("SetCoreBeetlePce")
-        ], pceIdx, idx =>
-        {
-            s.PreferredCorePce = idx switch
-            {
-                0 => StormCoreBackend.Auto,
-                2 => StormCoreBackend.BeetlePce,
-                _ => StormCoreBackend.Geargrafx,
-            };
-            StormGrafxUiState.Instance.SaveSettings();
-        }));
+            Text = GrafxLoc.T("StatusCoresReady"),
+            FontSize = 11.5,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.Accent,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 4, 0, 4)
+        });
 
         _bodyPanel.Children.Add(CreateCombo(GrafxLoc.T("SetPc88ModelLabel"),
             ["V2 (8 MHz)", "V1H", "V1S", "N-BASIC"],

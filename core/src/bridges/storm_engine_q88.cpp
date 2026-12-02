@@ -29,7 +29,7 @@ static StormEngineInstance* q88_create(const StormEngineCallbacks* cb, void* use
     inst->host.options["q88_sound_board"] = "OPNA";
     inst->host.options["q88_pcg-8100"] = "enabled";
     inst->host.options["q88_screen_size"] = "full";
-    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "QUASI88 Z80 STORM Compiler");
+    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (Z80 OPNA)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -61,7 +61,7 @@ static void q88_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, i
     }
     inst->host.options_dirty = true;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
-                             cfg->storm_compiler_cache_mb, "QUASI88 Z80 STORM Compiler");
+                             cfg->storm_compiler_cache_mb, "STORM COMPILER (Z80 OPNA)");
 }
 
 static int q88_load_media(StormEngineInstance* h, int platform, const char* file_path,
@@ -269,7 +269,7 @@ static void q88_get_compiler_stats(StormEngineInstance* h, StormCompilerStats* o
 
 static const StormEngineVTable kQuasi88VTable = {
     STORM_CORE_QUASI88,
-    "QUASI88 (NEC PC-8001 / PC-8801)",
+    "STORM CORE",
     q88_create, q88_destroy, q88_configure, q88_load_media, q88_unload_media,
     q88_reset, q88_run_frame, q88_set_keys, q88_send_key, q88_send_mouse,
     q88_swap_media, q88_serialize_size, q88_serialize, q88_unserialize,

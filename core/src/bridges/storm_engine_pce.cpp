@@ -44,7 +44,7 @@ static StormEngineInstance* bpce_create(const StormEngineCallbacks* cb, void* us
     inst->host.options["pce_cddavolume"] = "100";
     inst->host.options["pce_adpcmvolume"] = "100";
     inst->host.options["pce_cdpsgvolume"] = "100";
-    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "Beetle PCE HuC6280 STORM Compiler");
+    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (HuC6280-CD)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -68,7 +68,7 @@ static void bpce_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, 
     inst->host.options["pce_default_joypad_type_p2"] = cfg->six_button_pad ? "6 Buttons" : "2 Buttons";
     inst->host.options_dirty = true;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
-                             cfg->storm_compiler_cache_mb, "Beetle PCE HuC6280 STORM Compiler");
+                             cfg->storm_compiler_cache_mb, "STORM COMPILER (HuC6280-CD)");
 }
 
 static int bpce_load_media(StormEngineInstance* h, int platform, const char* file_path,
@@ -313,7 +313,7 @@ static void bpce_get_compiler_stats(StormEngineInstance* h, StormCompilerStats* 
 
 static const StormEngineVTable kBeetlePceVTable = {
     STORM_CORE_BEETLE_PCE,
-    "Beetle PCE (HuC6280 + CD-ROM2)",
+    "STORM CORE",
     bpce_create, bpce_destroy, bpce_configure, bpce_load_media, bpce_unload_media,
     bpce_reset, bpce_run_frame, bpce_set_keys, bpce_send_key, bpce_send_mouse,
     bpce_swap_media, bpce_serialize_size, bpce_serialize, bpce_unserialize,

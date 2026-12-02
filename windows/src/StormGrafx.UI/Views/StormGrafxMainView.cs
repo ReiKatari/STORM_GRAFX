@@ -508,6 +508,7 @@ public class StormGrafxMainView : Grid
         if (_catalogView.IsVisible) _ = _catalogView.EnsureLoadedAsync();
         if (_skinsView.IsVisible) _skinsView.RefreshBody();
         if (_achievementsView.IsVisible) _achievementsView.RefreshData();
+        UpdateResponsiveChrome();
     }
 
     private void SwitchToEmulation(bool active)
@@ -543,7 +544,8 @@ public class StormGrafxMainView : Grid
         bool isDesktop = w >= 840;
         _navRail.IsVisible = !emulating && isDesktop;
         _navDock.IsVisible = !emulating && !isDesktop;
-        _inspectorPane.IsVisible = !emulating && w >= 1240;
+        bool isLibrarySection = StormGrafxUiState.Instance.ActiveNavSection is NavSectionKind.Library or NavSectionKind.Favorites or NavSectionKind.Recent;
+        _inspectorPane.IsVisible = !emulating && w >= 1120 && isLibrarySection;
         _centerGrid.Margin = _navDock.IsVisible ? new Thickness(0, 0, 0, 76) : new Thickness(0);
     }
 
@@ -569,6 +571,19 @@ public class StormGrafxMainView : Grid
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.F && (e.KeyModifiers & KeyModifiers.Control) != 0)
+        {
+            if (StormGrafxUiState.Instance.ActiveNavSection == NavSectionKind.Settings)
+            {
+                _settingsView.FocusSearchBox();
+            }
+            else
+            {
+                _searchBox?.Focus();
+            }
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Escape && TryDismissOpenModal())
         {
             e.Handled = true;
@@ -587,7 +602,13 @@ public class StormGrafxMainView : Grid
             if (string.IsNullOrWhiteSpace(path)) continue;
             if (Directory.Exists(path))
             {
-                _ = StormGrafxUiState.Instance.Library.ScanDirectoriesAsync([path]);
+                var dirs = StormGrafxUiState.Instance.Settings.RomDirectories;
+                if (!dirs.Any(d => string.Equals(d, path, StringComparison.OrdinalIgnoreCase)))
+                {
+                    dirs.Add(path);
+                    StormGrafxUiState.Instance.SaveSettings();
+                }
+                _ = StormGrafxUiState.Instance.Library.ScanDirectoriesAsync(dirs);
             }
             else if (File.Exists(path) && GrafxRomLibrary.IsSupportedRomExtension(path))
             {

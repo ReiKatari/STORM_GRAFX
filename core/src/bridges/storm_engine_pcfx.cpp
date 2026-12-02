@@ -45,7 +45,7 @@ extern "C" uint32_t storm_v810_try_step(uint32_t pc, uint32_t max_cycles,
     if (!blk) return 0;
 
     uint32_t next_pc = pc;
-    uint32_t cyc = g_v810_jit->execute_superblock(blk, p_reg, s_reg, next_pc);
+    uint32_t cyc = g_v810_jit->execute_superblock(blk, p_reg, s_reg, next_pc, max_cycles);
     if (out_next_pc) *out_next_pc = next_pc;
     return cyc;
 }
@@ -66,7 +66,7 @@ static StormEngineInstance* pcfx_create(const StormEngineCallbacks* cb, void* us
     inst->host.cfg = {};
     inst->host.options["pcfx_nospritelimit"] = "enabled";
     inst->host.options["pcfx_rainbow_chromaip"] = "enabled";
-    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "NEC V810 STORM Compiler + JIT");
+    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (V810 Native JIT)");
     inst->jit.init(inst->compiler.cache_budget_bytes());
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
@@ -91,7 +91,7 @@ static void pcfx_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, 
     inst->host.cfg = *cfg;
     inst->host.platform = platform;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
-                             cfg->storm_compiler_cache_mb, "NEC V810 STORM Compiler + JIT");
+                             cfg->storm_compiler_cache_mb, "STORM COMPILER (V810 Native JIT)");
     inst->jit.init(inst->compiler.cache_budget_bytes());
 }
 
@@ -324,7 +324,7 @@ static void pcfx_get_compiler_stats(StormEngineInstance* h, StormCompilerStats* 
 
 static const StormEngineVTable kBeetlePcfxVTable = {
     STORM_CORE_BEETLE_PCFX,
-    "Beetle PC-FX (V810 STORM Compiler + JIT)",
+    "STORM CORE",
     pcfx_create, pcfx_destroy, pcfx_configure, pcfx_load_media, pcfx_unload_media,
     pcfx_reset, pcfx_run_frame, pcfx_set_keys, pcfx_send_key, pcfx_send_mouse,
     pcfx_swap_media, pcfx_serialize_size, pcfx_serialize, pcfx_unserialize,

@@ -233,13 +233,14 @@ static uint32_t platform_hw_flags(int platform) {
 }
 
 static int resolve_engine_id(int platform, const StormGrafxConfig& cfg) {
+    (void)cfg;
     switch (platform) {
         case STORM_PLATFORM_TG16:
         case STORM_PLATFORM_SGX:
         case STORM_PLATFORM_TURBOEXPRESS:
-            return (cfg.preferred_core_pce == STORM_CORE_BEETLE_PCE) ? STORM_CORE_BEETLE_PCE : STORM_CORE_GEARGRAFX;
+            return STORM_CORE_GEARGRAFX;
         case STORM_PLATFORM_TGCD:
-            return (cfg.preferred_core_pce == STORM_CORE_GEARGRAFX) ? STORM_CORE_GEARGRAFX : STORM_CORE_BEETLE_PCE;
+            return STORM_CORE_BEETLE_PCE;
         case STORM_PLATFORM_PCFX:
             return STORM_CORE_BEETLE_PCFX;
         case STORM_PLATFORM_PC6001:
@@ -355,6 +356,7 @@ static uint32_t map_ra_console_id(int platform) {
 
 struct StormGrafxContext {
     std::recursive_mutex mutex;
+    mutable std::mutex audio_mtx;
     StormGrafxConfig cfg{};
     StormGrafxAudioConfig audio_cfg{};
     StormGrafxRomInfo rom_info{};
@@ -368,6 +370,8 @@ struct StormGrafxContext {
     float fps = 59.94f;
     bool loaded = false;
     bool sram_dirty = false;
+    bool suppress_video_this_frame = false;
+    bool suppress_audio_this_frame = false;
     std::string temp_extracted_path;
     std::string last_error;
     std::string ra_hash;
@@ -377,6 +381,7 @@ struct StormGrafxContext {
     int upscale_scale = 1;
     int upscale_mode = STORM_UPSCALE_NONE;
     int frame_skip = 0;
+    int frame_skip_counter = 0;
     int frame_counter = 0;
     int hardcore_mode = 0;
 
@@ -388,6 +393,7 @@ struct StormGrafxContext {
     std::vector<uint32_t> upscaled_buf;
     std::vector<uint8_t> sram_shadow;
     std::vector<uint8_t> state_scratch;
+    std::vector<uint8_t> run_ahead_state_buf;
 };
 
 namespace storm {
@@ -413,12 +419,16 @@ static void on_engine_video(void* user, const uint32_t* rgba, int w, int h, floa
     ctx->raw_w = w;
     ctx->raw_h = h;
     if (fps > 1.0f) ctx->fps = fps;
-    ctx->raw_frame_rgba.assign(rgba, rgba + static_cast<size_t>(w) * h);
+    if (ctx->suppress_video_this_frame) return;
+    const size_t px_count = static_cast<size_t>(w) * static_cast<size_t>(h);
+    ctx->raw_frame_rgba.resize(px_count);
+    std::memcpy(ctx->raw_frame_rgba.data(), rgba, px_count * sizeof(uint32_t));
 }
 
 static void on_engine_audio(void* user, const int16_t* stereo_pcm, int frames, double sample_rate) {
     auto* ctx = static_cast<StormGrafxContext*>(user);
-    if (!ctx || !stereo_pcm || frames <= 0) return;
+    if (!ctx || !stereo_pcm || frames <= 0 || ctx->suppress_audio_this_frame) return;
+    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
     ctx->audio_dsp.push_source_frames(stereo_pcm, frames, sample_rate, ctx->audio_cfg);
 }
 
@@ -463,7 +473,8 @@ STORM_GRAFX_API StormGrafxContext* storm_grafx_create(void) {
     ctx->audio_cfg.target_sample_rate = 48000;
     ctx->rewind.configure(ctx->cfg.rewind_enabled != 0, ctx->cfg.rewind_buffer_mb, ctx->cfg.rewind_interval);
     ctx->ra_state = storm::ra_create();
-    ctx->raw_frame_rgba.resize(256 * 224, 0xFF000000u);
+    ctx->raw_frame_rgba.reserve(1024u * 512u);
+    ctx->raw_frame_rgba.resize(256u * 224u, 0xFF000000u);
     return ctx;
 }
 
@@ -603,7 +614,7 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
     ctx->rom_info.hw_flags = platform_hw_flags(platform);
     std::string fname = fs::u8path(effective_name).stem().u8string();
     std::snprintf(ctx->rom_info.title, sizeof(ctx->rom_info.title), "%s", fname.empty() ? "NEC Software" : fname.c_str());
-    std::snprintf(ctx->rom_info.active_core, sizeof(ctx->rom_info.active_core), "%s", ctx->active_mod.vtable->name);
+    std::snprintf(ctx->rom_info.active_core, sizeof(ctx->rom_info.active_core), "STORM CORE");
     if (!loaded_buf.empty()) {
         ctx->rom_info.rom_size = loaded_buf.size();
         ctx->rom_info.crc32 = storm::calc_crc32(loaded_buf.data(), loaded_buf.size());
@@ -758,14 +769,42 @@ STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
     if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
 
-    int steps = (ctx->ff_mult >= 1.5f) ? std::clamp(static_cast<int>(ctx->ff_mult), 1, 8) : 1;
+    ++ctx->frame_counter;
+    const int steps = (ctx->ff_mult >= 1.5f) ? std::clamp(static_cast<int>(ctx->ff_mult), 1, 8) : 1;
+    const bool skip_video = (ctx->frame_skip > 0) && ((++ctx->frame_skip_counter % (ctx->frame_skip + 1)) != 0);
+
     int rc = STORM_OK;
     for (int s = 0; s < steps; ++s) {
+        /* Only present the final frame when fast-forwarding and not frameskipped */
+        ctx->suppress_video_this_frame = skip_video || (s + 1 < steps);
         rc = ctx->active_mod.vtable->run_frame(ctx->engine_inst);
         if (rc != STORM_OK) break;
     }
+    ctx->suppress_video_this_frame = false;
 
-    if (rc == STORM_OK && ctx->rewind.should_capture_frame()) {
+    /* Run-Ahead input latency reduction (only at 1x speed outside Hardcore and outside skip_video) */
+    const int ra_frames = (!ctx->hardcore_mode && steps == 1 && !skip_video)
+        ? std::clamp(ctx->cfg.run_ahead_frames, 0, 2)
+        : 0;
+    if (rc == STORM_OK && ra_frames > 0) {
+        const size_t ssz = ctx->active_mod.vtable->serialize_size(ctx->engine_inst);
+        if (ssz > 0 && ssz <= 2u * 1024u * 1024u) {
+            ctx->run_ahead_state_buf.resize(ssz);
+            size_t got = 0;
+            if (ctx->active_mod.vtable->serialize(ctx->engine_inst, ctx->run_ahead_state_buf.data(), ssz, &got) == STORM_OK && got > 0) {
+                ctx->suppress_audio_this_frame = true;
+                for (int r = 0; r < ra_frames; ++r) {
+                    ctx->suppress_video_this_frame = (r + 1 < ra_frames);
+                    ctx->active_mod.vtable->run_frame(ctx->engine_inst);
+                }
+                ctx->suppress_video_this_frame = false;
+                ctx->suppress_audio_this_frame = false;
+                ctx->active_mod.vtable->unserialize(ctx->engine_inst, ctx->run_ahead_state_buf.data(), got);
+            }
+        }
+    }
+
+    if (rc == STORM_OK && !skip_video && ctx->rewind.should_capture_frame()) {
         size_t ssz = ctx->active_mod.vtable->serialize_size(ctx->engine_inst);
         if (ssz > 0 && ssz <= 16u * 1024u * 1024u) {
             ctx->state_scratch.resize(ssz);
@@ -780,12 +819,14 @@ STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
         storm::ra_do_frame(ctx->ra_state, ctx);
     }
 
-    const uint8_t* sram_p = nullptr;
-    size_t sram_sz = 0;
-    if (ctx->active_mod.vtable->get_sram(ctx->engine_inst, &sram_p, &sram_sz) == STORM_OK && sram_p && sram_sz > 0) {
-        if (ctx->sram_shadow.size() != sram_sz || std::memcmp(ctx->sram_shadow.data(), sram_p, sram_sz) != 0) {
-            ctx->sram_shadow.assign(sram_p, sram_p + sram_sz);
-            ctx->sram_dirty = true;
+    if (!ctx->sram_dirty && ((ctx->frame_counter % 30) == 0)) {
+        const uint8_t* sram_p = nullptr;
+        size_t sram_sz = 0;
+        if (ctx->active_mod.vtable->get_sram(ctx->engine_inst, &sram_p, &sram_sz) == STORM_OK && sram_p && sram_sz > 0) {
+            if (ctx->sram_shadow.size() != sram_sz || std::memcmp(ctx->sram_shadow.data(), sram_p, sram_sz) != 0) {
+                ctx->sram_shadow.assign(sram_p, sram_p + sram_sz);
+                ctx->sram_dirty = true;
+            }
         }
     }
     return rc;
@@ -803,7 +844,7 @@ STORM_GRAFX_API int storm_grafx_get_compiler_stats(const StormGrafxContext* ctx,
         return STORM_OK;
     }
     out_stats->active_mode = ctx->cfg.enable_storm_compiler ? ctx->cfg.storm_compiler_mode : 0;
-    std::snprintf(out_stats->backend_name, sizeof(out_stats->backend_name), "STORM Compiler Ready");
+    std::snprintf(out_stats->backend_name, sizeof(out_stats->backend_name), "STORM COMPILER");
     return STORM_OK;
 }
 
@@ -835,12 +876,14 @@ STORM_GRAFX_API int storm_grafx_get_raw_frame_rgba(const StormGrafxContext* ctx,
 
 STORM_GRAFX_API int storm_grafx_read_audio(StormGrafxContext* ctx, int16_t* dst_interleaved, int max_frames) {
     if (!ctx || !dst_interleaved || max_frames <= 0) return 0;
-    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
     return ctx->audio_dsp.read_frames(dst_interleaved, max_frames);
 }
 
 STORM_GRAFX_API void storm_grafx_set_audio_buffer_level(StormGrafxContext* ctx, float fill_ratio) {
-    if (ctx) ctx->audio_dsp.buffer_fill_ratio = std::clamp(fill_ratio, 0.0f, 1.0f);
+    if (!ctx) return;
+    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
+    ctx->audio_dsp.buffer_fill_ratio = std::clamp(fill_ratio, 0.0f, 1.0f);
 }
 
 STORM_GRAFX_API int storm_grafx_save_state_file(StormGrafxContext* ctx, const char* path) {
@@ -903,7 +946,21 @@ STORM_GRAFX_API int storm_grafx_load_sram_file(StormGrafxContext* ctx, const cha
 }
 
 STORM_GRAFX_API int storm_grafx_is_sram_dirty(const StormGrafxContext* ctx) {
-    return (ctx && ctx->sram_dirty) ? 1 : 0;
+    if (!ctx) return 0;
+    if (ctx->sram_dirty) return 1;
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return 0;
+    auto* mut_ctx = const_cast<StormGrafxContext*>(ctx);
+    std::lock_guard<std::recursive_mutex> lk(mut_ctx->mutex);
+    const uint8_t* sram_p = nullptr;
+    size_t sram_sz = 0;
+    if (mut_ctx->active_mod.vtable->get_sram(mut_ctx->engine_inst, &sram_p, &sram_sz) == STORM_OK && sram_p && sram_sz > 0) {
+        if (mut_ctx->sram_shadow.size() != sram_sz || std::memcmp(mut_ctx->sram_shadow.data(), sram_p, sram_sz) != 0) {
+            mut_ctx->sram_shadow.assign(sram_p, sram_p + sram_sz);
+            mut_ctx->sram_dirty = true;
+            return 1;
+        }
+    }
+    return 0;
 }
 
 STORM_GRAFX_API int storm_grafx_rewind_step(StormGrafxContext* ctx) {

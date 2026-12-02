@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -265,7 +266,7 @@ fun stormTopSystemBarInsets(): WindowInsets =
         .union(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
 
 @Composable
-fun stormBottomSystemBarInsets(): WindowInsets = WindowInsets(0, 0, 0, 0)
+fun stormBottomSystemBarInsets(): WindowInsets = WindowInsets.navigationBars
 
 @Composable
 fun stormHorizontalSafeInsets(): WindowInsets =
@@ -863,7 +864,7 @@ fun StormDsPreferenceCard(
                     text = title,
                     color = colors.text,
                     fontFamily = SpaceGrotesk,
-                    fontSize = 14.5.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (!summary.isNullOrBlank()) {
@@ -872,7 +873,7 @@ fun StormDsPreferenceCard(
                         text = summary,
                         color = colors.text2,
                         fontFamily = Manrope,
-                        fontSize = 13.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                     )
                 }
@@ -947,14 +948,13 @@ fun StormDsSeekBarPreferenceCard(
                 .clip(shape)
                 .background(colors.surface2)
                 .border(1.dp, colors.line, shape)
-                .padding(start = 15.dp, end = 12.dp, top = 11.dp, bottom = 9.dp)
+                .clickable(enabled = enabled) { showDialog = true }
+                .padding(start = 15.dp, end = 12.dp, top = 10.dp, bottom = 8.dp)
                 .alpha(contentAlpha),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = enabled) { showDialog = true },
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 if (icon != null) {
                     Icon(
@@ -970,7 +970,7 @@ fun StormDsSeekBarPreferenceCard(
                         text = title,
                         color = colors.text,
                         fontFamily = SpaceGrotesk,
-                        fontSize = 14.5.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                     if (!summary.isNullOrBlank()) {
@@ -979,7 +979,7 @@ fun StormDsSeekBarPreferenceCard(
                             text = summary,
                             color = colors.text2,
                             fontFamily = Manrope,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Medium,
                         )
                     }
@@ -1006,7 +1006,7 @@ fun StormDsSeekBarPreferenceCard(
                         activeTrackColor = colors.green,
                         inactiveTrackColor = colors.switchOff,
                     ),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(28.dp),
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(

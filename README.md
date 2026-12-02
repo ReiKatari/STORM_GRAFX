@@ -5,7 +5,7 @@
 <h1 align="center">STORM GRAFX</h1>
 
 <p align="center">
-  <strong>Флагманский кроссплатформенный эмулятор консолей и компьютеров NEC (11 систем + 6 нативных движков + STORM Compiler + Vulkan 1.1 / librashader + 24 аутентичных 3D-скина + интерактивная клавиатура/мышь/смена дисков NEC + ARM Mali PanVK Driver Hub + интерфейс STORM Watermelon / AuroraFluid)</strong><br />
+  <strong>Флагманский кроссплатформенный эмулятор консолей и компьютеров NEC (11 систем + единое ядро STORM CORE + STORM COMPILER + Vulkan 1.1 / librashader + 24 аутентичных 3D-скина + интерактивная клавиатура/мышь/смена дисков NEC + ARM Mali PanVK Driver Hub + интерфейс STORM Watermelon / AuroraFluid)</strong><br />
   Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
 </p>
 
@@ -23,7 +23,7 @@
 
 **STORM GRAFX** - это 100% бесплатный эмулятор с открытым исходным кодом (MPL-2.0, без рекламы, без платных подписок и без телеметрии) для полной линейки консолей и компьютеров **NEC** на **Android 8.0+ (API 26+)** и **Windows 10/11 (x64)**.
 
-Проект выполнен в фирменной дизайн-системе экосистемы **STORM** (**Watermelon** на Android и **AuroraFluid** на Windows), открывается в истинно полноэкранном режиме, полностью локализован на **11 языков** (`ru`, `en`, `de`, `es`, `fr`, `it`, `pt`, `ja`, `zh`, `ko`, `hi`) и объединяет **6 нативных движков эмуляции**, **STORM Compiler**, **Vulkan 1.1 / OpenGL ES 3.2 / SkiaSharp SkSL**, **шейдеры RetroArch (`.slangp` через `librashader`)**, **24 процедурных 3D-скина NEC**, **RetroAchievements (`rcheevos`)** и **единый 11-платформенный каталог STORM GAMES WORLD**.
+Проект выполнен в фирменной дизайн-системе экосистемы **STORM** (**Watermelon** на Android и **AuroraFluid** на Windows), открывается в истинно полноэкранном режиме, полностью локализован на **11 языков** (`ru`, `en`, `de`, `es`, `fr`, `it`, `pt`, `ja`, `zh`, `ko`, `hi`) и объединяет **единое ядро STORM CORE для всех 11 систем NEC**, **STORM COMPILER**, **Vulkan 1.1 / OpenGL ES 3.2 / SkiaSharp SkSL**, **шейдеры RetroArch (`.slangp` через `librashader`)**, **24 процедурных 3D-скина NEC**, **RetroAchievements (`rcheevos`)** и **единый 11-платформенный каталог STORM GAMES WORLD**.
 
 ---
 
@@ -31,17 +31,17 @@
 
 | Система NEC | Движок по умолчанию | Статус BIOS | Ожидаемые файлы BIOS (и алиасы) | Поддерживаемые носители |
 | --- | --- | --- | --- | --- |
-| **NEC TurboGrafx-16** (PC Engine) | `Geargrafx` / `Beetle PCE` | Не требуется | - | `.pce`, `.hes`, `.zip`, `.7z` |
-| **NEC SuperGrafx** | `Geargrafx` / `Beetle PCE` | Не требуется | - | `.sgx`, `.pce`, `.zip`, `.7z` |
-| **NEC TurboExpress** (PC Engine GT) | `Geargrafx` / `Beetle PCE` | Не требуется | - | `.pce`, `.zip`, `.7z` |
-| **NEC TurboGrafx-CD** (PC Engine CD-ROM2) | `Geargrafx` / `Beetle PCE` | **Обязателен реальный BIOS** | `syscard3.pce` (`syscard3u.pce`, `syscard3j.pce`, `syscard2.pce`, `syscard1.pce`, `gexpress.pce`) | `.chd`, `.cue`, `.ccd`, `.iso`, `.toc`, `.m3u` |
-| **NEC PC-FX** | `Beetle PC-FX` + `V810 JIT` | **Обязателен реальный BIOS** | `pcfx.rom` (`pcfxbios.bin`, `pcfxv101.bin`); опционально `fx-scsi.rom` | `.chd`, `.cue`, `.ccd`, `.toc`, `.pcfx`, `.m3u` |
-| **NEC PC-6001** (mkII / mkIISR) | `PC6001VX` | Встроенный совместимый (реальный опционально) | `BASICROM.60` (`BASICROM.62`, `BASICROM.61`), `CGROM60.60` (`CGROM60.62`, `CGROM60m.62`) | `.p6`, `.p6t`, `.cas`, `.wav`, `.d88`, `.zip`, `.7z` |
-| **NEC PC-6601** (6601SR) | `PC6001VX` | Встроенный совместимый (реальный опционально) | `BASICROM.66` (`SYSTEMROM1.64`, `SYSTEMROM1.68`, `BASICROM.68`), `VOICEROM.66` (`VOICEROM.62`) | `.p6`, `.p6t`, `.d88`, `.cas`, `.wav`, `.zip`, `.7z` |
-| **NEC PC-8001** (mkII) | `QUASI88` | **Обязателен реальный BIOS** | `n88n.rom` или `n80.rom` (`pc8001.rom`); опционально `disk.rom` | `.n80`, `.d88`, `.t88`, `.cmt`, `.zip`, `.7z` |
-| **NEC PC-8801** (mkIISR / VA) | `QUASI88` | **Обязателен реальный BIOS** | `n88.rom`, `n88_0.rom`, `n88_1.rom`, `n88_2.rom`, `n88_3.rom`, `disk.rom` | `.d88`, `.88d`, `.t88`, `.n88`, `.cmt`, `.zip`, `.7z` |
-| **NEC PC-9801** | `Neko Project II kai` | Встроенный HLE BIOS (реальный опционально) | `bios.rom`, `font.bmp` (`font.rom`), `sound.rom` | `.fdi`, `.hdm`, `.xdf`, `.2hd`, `.nfd`, `.d88`, `.hdi`, `.nhd`, `.vhd`, `.d98`, `.thd`, `.fdd`, `.nfdi`, `.iso`, `.cue`, `.ccd` |
-| **NEC PC-9821** | `Neko Project II kai` | Встроенный HLE BIOS (реальный опционально) | `bios9821.rom` (`bios.rom`), `font.bmp` (`font.rom`), `sound.rom` | `.fdi`, `.hdm`, `.xdf`, `.2hd`, `.nfd`, `.d88`, `.hdi`, `.nhd`, `.vhd`, `.iso`, `.cue`, `.ccd` |
+| **NEC TurboGrafx-16** (PC Engine) | `STORM CORE` | Не требуется | - | `.pce`, `.hes`, `.zip`, `.7z` |
+| **NEC SuperGrafx** | `STORM CORE` | Не требуется | - | `.sgx`, `.pce`, `.zip`, `.7z` |
+| **NEC TurboExpress** (PC Engine GT) | `STORM CORE` | Не требуется | - | `.pce`, `.zip`, `.7z` |
+| **NEC TurboGrafx-CD** (PC Engine CD-ROM2) | `STORM CORE` | **Обязателен реальный BIOS** | `syscard3.pce` (`syscard3u.pce`, `syscard3j.pce`, `syscard2.pce`, `syscard1.pce`, `gexpress.pce`) | `.chd`, `.cue`, `.ccd`, `.iso`, `.toc`, `.m3u` |
+| **NEC PC-FX** | `STORM CORE` + `V810 JIT` | **Обязателен реальный BIOS** | `pcfx.rom` (`pcfxbios.bin`, `pcfxv101.bin`); опционально `fx-scsi.rom` | `.chd`, `.cue`, `.ccd`, `.toc`, `.pcfx`, `.m3u` |
+| **NEC PC-6001** (mkII / mkIISR) | `STORM CORE` | Встроенный совместимый (реальный опционально) | `BASICROM.60` (`BASICROM.62`, `BASICROM.61`), `CGROM60.60` (`CGROM60.62`, `CGROM60m.62`) | `.p6`, `.p6t`, `.cas`, `.wav`, `.d88`, `.zip`, `.7z` |
+| **NEC PC-6601** (6601SR) | `STORM CORE` | Встроенный совместимый (реальный опционально) | `BASICROM.66` (`SYSTEMROM1.64`, `SYSTEMROM1.68`, `BASICROM.68`), `VOICEROM.66` (`VOICEROM.62`) | `.p6`, `.p6t`, `.d88`, `.cas`, `.wav`, `.zip`, `.7z` |
+| **NEC PC-8001** (mkII) | `STORM CORE` | **Обязателен реальный BIOS** | `n88n.rom` или `n80.rom` (`pc8001.rom`); опционально `disk.rom` | `.n80`, `.d88`, `.t88`, `.cmt`, `.zip`, `.7z` |
+| **NEC PC-8801** (mkIISR / VA) | `STORM CORE` | **Обязателен реальный BIOS** | `n88.rom`, `n88_0.rom`, `n88_1.rom`, `n88_2.rom`, `n88_3.rom`, `disk.rom` | `.d88`, `.88d`, `.t88`, `.n88`, `.cmt`, `.zip`, `.7z` |
+| **NEC PC-9801** | `STORM CORE` | Встроенный HLE BIOS (реальный опционально) | `bios.rom`, `font.bmp` (`font.rom`), `sound.rom` | `.fdi`, `.hdm`, `.xdf`, `.2hd`, `.nfd`, `.d88`, `.hdi`, `.nhd`, `.vhd`, `.d98`, `.thd`, `.fdd`, `.nfdi`, `.iso`, `.cue`, `.ccd` |
+| **NEC PC-9821** | `STORM CORE` | Встроенный HLE BIOS (реальный опционально) | `bios9821.rom` (`bios.rom`), `font.bmp` (`font.rom`), `sound.rom` | `.fdi`, `.hdm`, `.xdf`, `.2hd`, `.nfd`, `.d88`, `.hdi`, `.nhd`, `.vhd`, `.iso`, `.cue`, `.ccd` |
 
 Встроенный **BIOS Manager** выполняет предзапусковую проверку с вычислением MD5 и точным отчётом по каждой платформе, не допуская тихого падения при отсутствии обязательных дампов для `TurboGrafx-CD`, `PC-FX`, `PC-8001` или `PC-8801`.
 
@@ -49,14 +49,14 @@
 
 ## Ключевые особенности и архитектура
 
-### 1. Унифицированная архитектура из 6 нативных движков и STORM Compiler
+### 1. Унифицированная архитектура из единое ядро STORM CORE и STORM COMPILER
 - **Geargrafx (`storm_grafx_core`):** высокоточная эмуляция HuC6280 / HuC6270 / HuC6202 для `TurboGrafx-16`, `TurboGrafx-CD`, `SuperGrafx` и `TurboExpress` с поддержкой Arcade Card, CHD, Zstandard и LZMA.
-- **Beetle PCE (`storm_engine_pce`):** изолированный движок на базе Mednafen для `TurboGrafx-16/CD`, `SuperGrafx` и `TurboExpress` с независимым выбором ядра в настройках.
+- **Beetle PCE (`storm_engine_pce`):** изолированный движок на базе Mednafen для `TurboGrafx-16/CD`, `SuperGrafx` и `TurboExpress` в составе единого ядра STORM CORE с авто-маршрутизацией.
 - **Beetle PC-FX (`storm_engine_pcfx`):** 32-битная эмуляция `NEC PC-FX` (V810, HuC6273, KING, RAINBOW, 7up) с поддержкой CD/CHD и деинтерлейсингом.
 - **PC6001VX (`storm_grafx_core`):** эмуляция домашних компьютеров `NEC PC-6001` и `PC-6601` со встроенным совместимым ROM.
 - **QUASI88 (`storm_engine_q88`):** изолированный движок для `NEC PC-8001` и `NEC PC-8801` с FM-синтезом YM2203/YM2608 (`fmgen`).
 - **Neko Project II kai (`storm_engine_np2`):** изолированный движок для `NEC PC-9801` и `NEC PC-9821` с поддержкой HLE BIOS, FDD/HDD, SASI/IDE, FPU, MMX/SSE и звуковых плат PC-9801-86 / Sound Blaster 16.
-- **STORM Compiler (суперблочный JIT и FastDispatch):** режимы `Interpreter`, `Balanced`, `Turbo` и `Max`, хеш-таблица `FastDispatch`, нативный x86-64 V810 JIT для `PC-FX`, пропуск циклов ожидания (`IdleSkip`), инвалидация при самомодифицирующемся коде (`SMC`) и телеметрия кэша в реальном времени.
+- **STORM COMPILER (суперблочный JIT и FastDispatch):** режимы `Interpreter`, `Balanced`, `Turbo` и `Max`, хеш-таблица `FastDispatch`, нативный x86-64 и ARM64 V810 SuperBlock JIT для `PC-FX`, O(1) negative-cache и прямой SuperBlock chaining, пропуск циклов ожидания (`IdleSkip`), инвалидация при самомодифицирующемся коде (`SMC`) и телеметрия кэша в реальном времени.
 - **Графика, звук и функции удобства:**
   - **Vulkan 1.1 + OpenGL ES 3.2 + RetroArch `librashader`** на Android и **SkiaSharp SkSL** на Windows (`CRT Scanlines`, `LCD Grid`, `RGB Subpixel`, `Sharp Bilinear`, `xBRZ`, **AMD FidelityFX FSR 1** и **FSR 3**).
   - **Цветокоррекция NEC:** профили `PCE RGB`, `TG-16 Composite`, `TurboExpress LCD`, `PC-98 CRT`, `PC-6001 Green` и `Modern Boost`.
@@ -82,7 +82,7 @@
 
 | Артефакт | Платформа | Назначение |
 | --- | --- | --- |
-| **Android APK** | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Подписанная универсальная сборка с 6 нативными движками, `Google Oboe`, `librashader`, 24 3D-скинами, хабом драйверов Vulkan / PanVK и каталогом STORM GAMES WORLD |
+| **Android APK** | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Подписанная универсальная сборка с единым ядром STORM CORE, `Google Oboe`, `librashader`, 24 3D-скинами, хабом драйверов Vulkan / PanVK и каталогом STORM GAMES WORLD |
 | **Windows Portable ZIP** | Windows 10/11 (x64) | Автономный `STORM GRAFX.exe` + нативные библиотеки (`storm_grafx_core.dll`, `storm_engine_pce.dll`, `storm_engine_pcfx.dll`, `storm_engine_q88.dll`, `storm_engine_np2.dll`), режим портативного хранения через `portable.txt` |
 | **Windows Setup EXE** | Windows 10/11 (x64) | Фирменный установщик `STORM INSTALLER` (11 языков, темы AuroraFluid, режимы Standard / Portable, установка в `Program Files` и регистрация в Windows) |
 

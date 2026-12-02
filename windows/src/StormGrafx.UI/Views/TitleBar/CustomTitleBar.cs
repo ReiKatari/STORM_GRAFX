@@ -97,7 +97,7 @@ public class CustomTitleBar : Grid
 
         _coreText = new TextBlock
         {
-            Text = "NEC 11-Sys | STORM Compiler",
+            Text = "STORM CORE | STORM COMPILER",
             FontSize = 10.5,
             FontWeight = FontWeight.Medium,
             VerticalAlignment = VerticalAlignment.Center
@@ -369,12 +369,13 @@ public class CustomTitleBar : Grid
         var emu = StormGrafxUiState.Instance.Emulator;
         var s = StormGrafxUiState.Instance.Settings;
         string plat = emu.ActivePlatform != StormPlatform.None ? GrafxRomRecord.GetPlatformFullName(emu.ActivePlatform) : "NEC System";
-        string comp = metrics.CompilerStats.native_jit_active != 0 ? "JIT" : (s.EnableStormCompiler ? $"C{metrics.CompilerStats.active_mode}" : "INT");
+        string coreLabel = "STORM CORE";
+        string comp = metrics.CompilerStats.native_jit_active != 0 ? "STORM COMPILER JIT" : (s.EnableStormCompiler ? $"STORM COMPILER C{metrics.CompilerStats.active_mode}" : "INT");
         string kb = emu.ActivePlatform is StormPlatform.Pc6001 or StormPlatform.Pc6601 or StormPlatform.Pc8001
             or StormPlatform.Pc8801 or StormPlatform.Pc9801 or StormPlatform.Pc9821
             ? (s.NecKeyboardPassThrough ? " | KB" : "")
             : "";
-        return $"{plat} | {metrics.ActiveCore} | {metrics.Width}x{metrics.Height} | {comp}{kb}";
+        return $"{plat} | {coreLabel} | {metrics.Width}x{metrics.Height} | {comp}{kb}";
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -437,9 +438,9 @@ public class CustomTitleBar : Grid
         var icon = new AuroraVectorIcon { Kind = iconKind, Size = 12 };
         var btn = new Button
         {
-            Width = 46,
-            Height = 42,
-            VerticalAlignment = VerticalAlignment.Stretch,
+            Width = 42,
+            Height = 32,
+            VerticalAlignment = VerticalAlignment.Top,
             Padding = new Thickness(0),
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),

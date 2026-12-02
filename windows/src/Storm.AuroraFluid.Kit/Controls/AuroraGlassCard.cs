@@ -27,6 +27,7 @@ public class AuroraGlassCard : ContentControl
 
     private bool _isPointerOver;
     private Point _pointerPos;
+    private readonly Action<AuroraThemeDefinition> _themeChangedHandler;
 
     static AuroraGlassCard()
     {
@@ -35,8 +36,23 @@ public class AuroraGlassCard : ContentControl
 
     public AuroraGlassCard()
     {
+        _themeChangedHandler = _ => InvalidateVisual();
         CornerRadius = new CornerRadius(10);
         Padding = new Thickness(16);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        AuroraThemeManager.Instance.ThemeChanged -= _themeChangedHandler;
+        AuroraThemeManager.Instance.ThemeChanged += _themeChangedHandler;
+        InvalidateVisual();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        AuroraThemeManager.Instance.ThemeChanged -= _themeChangedHandler;
+        base.OnDetachedFromVisualTree(e);
     }
 
     protected override void OnPointerEntered(PointerEventArgs e)

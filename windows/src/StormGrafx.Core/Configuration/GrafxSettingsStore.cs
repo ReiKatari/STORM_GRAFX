@@ -152,8 +152,8 @@ public sealed class GrafxAppSettings
     // Hardware Optimization Profile
     public StormOptimizationProfile OptimizationProfile { get; set; } = StormOptimizationProfile.Balanced;
 
-    // NEC Emulation Cores & STORM Compiler
-    public StormCoreBackend PreferredCorePce { get; set; } = StormCoreBackend.Geargrafx;
+    // NEC Emulation Cores & STORM COMPILER
+    public StormCoreBackend PreferredCorePce { get; set; } = StormCoreBackend.Auto;
     public StormPlatform PreferredPlatformHint { get; set; } = StormPlatform.None;
     public bool EnableStormCompiler { get; set; } = true;
     public int StormCompilerMode { get; set; } = (int)Native.StormCompilerMode.Max;
@@ -206,8 +206,10 @@ public sealed class GrafxAppSettings
     public bool NecKeyboardPassThrough { get; set; } = true;
     public bool MouseCaptureEnabled { get; set; } = true;
 
-    // Keyboard Mappings (Avalonia Key enum string names)
-    public Dictionary<string, string> KeyBindings { get; set; } = new()
+    // Window & Tray Behavior
+    public bool MinimizeToTrayOnClose { get; set; } = true;
+
+    public static Dictionary<string, string> CreateDefaultKeyBindings() => new()
     {
         ["Up"] = "Up",
         ["Down"] = "Down",
@@ -228,6 +230,9 @@ public sealed class GrafxAppSettings
         ["SwapMedia"] = "F9",
         ["ToggleKeyboard"] = "F12",
     };
+
+    // Keyboard Mappings (Avalonia Key enum string names)
+    public Dictionary<string, string> KeyBindings { get; set; } = CreateDefaultKeyBindings();
 
     // RetroAchievements
     public string RetroAchievementsUsername { get; set; } = string.Empty;
@@ -624,7 +629,7 @@ public static class GrafxSettingsStore
 
         if (s.PreferredCorePce is not (StormCoreBackend.Auto or StormCoreBackend.Geargrafx or StormCoreBackend.BeetlePce))
         {
-            s.PreferredCorePce = StormCoreBackend.Geargrafx;
+            s.PreferredCorePce = StormCoreBackend.Auto;
         }
 
         s.StormCompilerMode = Math.Clamp(s.StormCompilerMode, 0, 3);

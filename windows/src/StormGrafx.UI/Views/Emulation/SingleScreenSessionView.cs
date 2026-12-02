@@ -24,7 +24,7 @@ namespace StormGrafx.UI.Views.Emulation;
 /// <summary>
 /// Single-screen NEC emulation viewport for all 11 NEC systems with SkiaSharp GPU shaders,
 /// 24 NEC 3D console/computer skins, 6-button Avenue Pad 6 / FX-PAD overlay,
-/// NEC keyboard pass-through, NEC mouse forwarding, media swap, live STORM Compiler telemetry,
+/// NEC keyboard pass-through, NEC mouse forwarding, media swap, live STORM COMPILER telemetry,
 /// pre-launch BIOS missing prompt, 3D boot splash, and quick-action HUD bar.
 /// </summary>
 public class SingleScreenSessionView : Grid
@@ -906,14 +906,12 @@ public class SingleScreenSessionView : Grid
         _ => (256, 224),
     };
 
-    private static string GetCoreLabelForPlatform(StormPlatform plat, GrafxAppSettings s) => plat switch
+    private static string GetCoreLabelForPlatform(StormPlatform plat, GrafxAppSettings s)
     {
-        StormPlatform.Pcfx => "Beetle PC-FX",
-        StormPlatform.Pc6001 or StormPlatform.Pc6601 => "PC6001VX",
-        StormPlatform.Pc8001 or StormPlatform.Pc8801 => "QUASI88",
-        StormPlatform.Pc9801 or StormPlatform.Pc9821 => "Neko Project II kai",
-        _ => s.PreferredCorePce == StormCoreBackend.BeetlePce ? "Beetle PCE" : "Geargrafx",
-    };
+        _ = plat;
+        _ = s;
+        return "STORM CORE";
+    }
 
     private void InvalidateStageVisuals(bool force)
     {

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">STORM GRAFX</string>
     <string name="back">返回</string>
@@ -62,7 +62,7 @@
     <string name="cat_library_data">游戏库与数据</string>
     <string name="cat_app_system">应用与系统</string>
     <string name="set_system_title">系统与优化</string>
-    <string name="set_system_summary">GearGrafx/Beetle/PC6001VX/QUASI88/NP2kai 核心、STORM Compiler、BIOS 管理器与倒带</string>
+    <string name="set_system_summary">STORM CORE、STORM COMPILER、BIOS 管理器与性能</string>
     <string name="set_video_title">视频、Vulkan 与着色器</string>
     <string name="set_video_summary">OpenGL ES / Vulkan、AMD FSR 1/3、120 FPS 帧生成、着色器</string>
     <string name="set_audio_title">音频与混音器</string>
@@ -218,7 +218,7 @@
     <string name="pause_multiplayer">联机 / Link</string>
     <string name="pause_patch">软补丁</string>
     <string name="pause_sensors">传感器</string>
-    <string name="pause_core">核心</string>
+    <string name="pause_core">STORM CORE</string>
     <string name="pause_achievements">成就</string>
     <string name="pause_reset">重启</string>
     <string name="pause_exit">退出</string>
@@ -1040,9 +1040,9 @@
     <string name="compiler_mode_native_jit">原生 JIT</string>
     <string name="compiler_mode_off">关闭</string>
     <string name="compiler_mode_superblock">超级块</string>
-    <string name="compiler_title">STORM Compiler</string>
+    <string name="compiler_title">STORM COMPILER</string>
     <string name="compiler_toggle_sub">动态 ARM64 代码块缓存与快速分派执行</string>
-    <string name="compiler_toggle_title">启用 STORM Compiler</string>
+    <string name="compiler_toggle_title">启用 STORM COMPILER</string>
     <string name="core_beetle_pce_desc">Beetle PCE (高精度 Mednafen PCE / SGX / CD)</string>
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (NEC PC-FX 32 位光盘主机)</string>
     <string name="core_geargrafx_desc">Geargrafx (高速周期精确 PCE / TG-16 / SGX)</string>
@@ -1124,9 +1124,9 @@
     <string name="sys_pc98_cpu_clock">NEC PC-98 CPU 时钟频率</string>
     <string name="sys_six_button_pad">启用 6 键手柄 (Avenue Pad 6)</string>
     <string name="sys_storm_compiler_cache">代码缓存大小</string>
-    <string name="sys_storm_compiler_enable">启用 STORM Compiler</string>
+    <string name="sys_storm_compiler_enable">启用 STORM COMPILER</string>
     <string name="sys_storm_compiler_mode">执行模式</string>
-    <string name="sys_storm_compiler_section">STORM Compiler (ARM64 动态重编译器)</string>
+    <string name="sys_storm_compiler_section">STORM COMPILER</string>
     <string name="toast_media_ejected_fmt">已从槽位 %1$d 弹出媒体</string>
     <string name="toast_media_swap_fail">更换或弹出媒体失败</string>
     <string name="toast_media_swapped_fmt">槽位 %1$d 已加载: %2$s</string>
@@ -1148,9 +1148,7 @@
     <string name="vid_mali_panvk_active_warn">PanVK / MaliX2 驱动已启用：正在运行实验性 Vulkan 管线，如遇花屏请切换回 OpenGL ES 3.2。</string>
     <string name="vid_mali_unsupported_panvk_warn">检测到旧款 Arm Mali GPU：此架构不支持 PanVK 驱动，将使用厂商驱动或 OpenGL ES。</string>
     <string name="vid_vk_limits_fmt">着色器描述符上限: %1$d 采样 / %2$d 存储</string>
-
-    <!-- STORM DS Parity + Full Region Localization -->
-    <string name="about_app_desc">旗舰级 NEC TurboGrafx / PC-FX / PC-88 / PC-98 / Pokemon Mini / Pocket / GB Studio 模拟器</string>
+    <string name="about_app_desc">基于 STORM CORE 与 STORM COMPILER 的 NEC 全11平台旗舰模拟器</string>
     <string name="about_cat_credits">致谢与鸣谢</string>
     <string name="about_copy_diagnostics">复制设备与渲染器诊断摘要</string>
     <string name="about_copy_diagnostics_sub">将应用、设备、GPU 与渲染器诊断信息复制到剪贴板</string>
@@ -1170,7 +1168,7 @@
     <string name="aud_latency_ms_fmt">%d ms</string>
     <string name="aud_latency_title">音频延迟</string>
     <string name="aud_mute_ff">快进时静音</string>
-    <string name="bios_min_label">BIOS Pokemon Mini</string>
+    <string name="bios_min_label">NEC BIOS</string>
     <string name="bios_min_optional">可选（未选择时将自动使用内置 FreeBIOS）</string>
     <string name="cat_interface_info">界面与信息</string>
     <string name="cat_library_saves">游戏库与存档</string>
@@ -1259,7 +1257,7 @@
     <string name="settings_sub_multiplayer">LAN/Wi-Fi 联机、NEC 5人多人分线器与房间</string>
     <string name="settings_sub_ra">账号、Hardcore 模式与离线同步</string>
     <string name="settings_sub_save_files">自动保存、自动加载与 SRAM 电池存储</string>
-    <string name="settings_sub_system">核心、BIOS、Pokemon Mini 与性能</string>
+    <string name="settings_sub_system">STORM CORE、STORM COMPILER、BIOS 与性能</string>
     <string name="settings_sub_video">Vulkan、着色器、AMD FSR 与 3D 景深</string>
     <string name="sgw_sort_installed_first">已安装优先</string>
     <string name="sgw_sort_size_asc">大小（最小优先）</string>
@@ -1303,4 +1301,15 @@
     <string name="region_asia">亚洲</string>
     <string name="region_taiwan">台湾</string>
     <string name="region_hong_kong">香港</string>
+    <string name="storm_core_desc">STORM CORE (NEC 全11平台统一核心 + STORM COMPILER)</string>
+    <string name="sys_cat_system_lang">系统与语言</string>
+    <string name="sys_cat_core_compiler">STORM CORE 与 STORM COMPILER</string>
+    <string name="sys_cat_nec_hardware">NEC 硬件</string>
+    <string name="ctrl_cat_touch_skins">布局、按键叠加与 3D 外壳</string>
+    <string name="aud_cat_dsp">DSP 与重采样</string>
+    <string name="gen_cat_speed">模拟速度与倒带</string>
+    <string name="gen_fast_forward_speed">快进最大倍速</string>
+    <string name="gen_rewind_buffer">倒带缓冲区大小</string>
+    <string name="vid_lcd_ghosting">LCD 残影效果 (TurboExpress)</string>
+    <string name="rom_filter_retro_achievements">成就</string>
 </resources>

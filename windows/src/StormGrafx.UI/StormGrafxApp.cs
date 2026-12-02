@@ -152,11 +152,12 @@ public class StormGrafxApp : Application
                 {
                     StormGrafxUiState.Instance.SetHiddenToTray(false);
                     mainWindow.Activate();
-                });
+                },
+                shouldHideToTray: () => StormGrafxUiState.Instance.Settings.MinimizeToTrayOnClose);
 
             mainWindow.Closing += (_, _) =>
             {
-                if (!AuroraTrayManager.Instance.IsExitRequestedFromTray)
+                if (!AuroraTrayManager.Instance.IsExitRequestedFromTray && StormGrafxUiState.Instance.Settings.MinimizeToTrayOnClose)
                 {
                     StormGrafxUiState.Instance.SetHiddenToTray(true);
                 }

@@ -243,7 +243,7 @@ static StormEngineInstance* p6_create(const StormEngineCallbacks* cb, void* user
     if (cb) inst->cb = *cb;
     inst->user = user;
     storm_grafx_get_default_config(&inst->cfg);
-    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "PC6001VX Z80 STORM Compiler");
+    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (Z80 P6)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -257,7 +257,7 @@ static void p6_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, in
     inst->cfg = *cfg;
     inst->platform = platform;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
-                             cfg->storm_compiler_cache_mb, "PC6001VX Z80 STORM Compiler");
+                             cfg->storm_compiler_cache_mb, "STORM COMPILER (Z80 P6)");
 }
 
 static int p6_load_media(StormEngineInstance* h, int platform, const char* file_path,
@@ -455,7 +455,7 @@ static void p6_get_compiler_stats(StormEngineInstance* h, StormCompilerStats* ou
 
 static const StormEngineVTable kPc6001VTable = {
     STORM_CORE_PC6001VX,
-    "PC6001VX (NEC PC-6001 / PC-6601)",
+    "STORM CORE",
     p6_create,
     p6_destroy,
     p6_configure,

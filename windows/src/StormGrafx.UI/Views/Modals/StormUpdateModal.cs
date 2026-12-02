@@ -121,6 +121,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
         _rootStack.Children.Add(_bodyHost);
         Content = _rootStack;
 
+        DetachedFromVisualTree += (_, _) => { if (_isDownloading) _downloadCts?.Cancel(); };
         RenderState(mode, result);
     }
 
@@ -955,16 +956,21 @@ public sealed class StormUpdateModal : AuroraGlassCard
 
     private static Border CreateSecondaryButton(string text, AuroraThemeDefinition theme, Action onClick)
     {
+        var baseBg = new SolidColorBrush(theme.HeaderColor);
+        var hoverBg = new SolidColorBrush(theme.CardColor);
         var btn = new Border
         {
             Height = 36,
             CornerRadius = new CornerRadius(10),
-            Background = new SolidColorBrush(theme.HeaderColor),
+            Background = baseBg,
             BorderBrush = theme.BorderBrush,
             BorderThickness = new Thickness(1),
             Cursor = new Cursor(StandardCursorType.Hand),
-            Child = new TextBlock { Text = text, FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = theme.TextPrimaryBrush, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+            Padding = new Thickness(10, 0),
+            Child = new TextBlock { Text = text, FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = theme.TextPrimaryBrush, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }
         };
+        btn.PointerEntered += (_, _) => btn.Background = hoverBg;
+        btn.PointerExited += (_, _) => btn.Background = baseBg;
         btn.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();

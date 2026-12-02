@@ -41,6 +41,7 @@ public class BentoWorkspaceView : Grid
     private readonly TextBlock _biosMissingBannerText;
     private readonly TextBlock _biosImportLabel;
     private StormPlatform _lastMissingBiosPlatform = StormPlatform.None;
+    private string _lastRenderKey = string.Empty;
     private readonly Border _quickJumpRail;
     private readonly StackPanel _quickJumpStack;
     private readonly Border _quickJumpBubble;
@@ -79,6 +80,7 @@ public class BentoWorkspaceView : Grid
             AddChip(filterVal, icon, GrafxRomRecord.GetPlatformFullName(plat), StormGrafxUiState.GetPlatformBadgeColor(plat));
         }
         AddChip(GrafxPlatformFilter.Favorites, AuroraIconKind.StarFavorite, GrafxLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
+        AddChip(GrafxPlatformFilter.WithAchievements, AuroraIconKind.SpeedGauge, GrafxLoc.T("FilterWithAchievements"), Color.Parse("#06B6D4"));
         controlsBar.Children.Add(_chipsPanel);
 
         var rightStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
@@ -385,6 +387,7 @@ public class BentoWorkspaceView : Grid
         {
             if (item.Filter == GrafxPlatformFilter.All) item.Label.Text = GrafxLoc.T("FilterAll");
             else if (item.Filter == GrafxPlatformFilter.Favorites) item.Label.Text = GrafxLoc.T("FilterFavorites");
+            else if (item.Filter == GrafxPlatformFilter.WithAchievements) item.Label.Text = GrafxLoc.T("FilterWithAchievements");
         }
         _scanLabel.Text = GrafxLoc.T("BtnAddFolder");
         bool isTable = StormGrafxUiState.Instance.ActiveViewMode == GrafxViewMode.CollectorTable;
@@ -659,9 +662,14 @@ public class BentoWorkspaceView : Grid
 
         if (!isTable)
         {
+            var filtered = StormGrafxUiState.Instance.GetFilteredRoms();
+            var state = StormGrafxUiState.Instance;
+            string renderKey = $"{state.ActiveNavSection}|{state.ActiveFilter}|{state.ActiveModFilter}|{state.ActiveSort}|{state.SearchQuery}|{AuroraThemeManager.Instance.CurrentTheme.Id}|{AuroraThemeManager.Instance.CurrentAccentOverride}|{GrafxLoc.CurrentLanguage}|{filtered.Count}|{string.Join(";", filtered.Select(r => $"{r.FilePath}:{r.IsFavorite}:{r.CoverLocalPath}"))}";
+            if (renderKey == _lastRenderKey) return;
+            _lastRenderKey = renderKey;
             _romsWrapPanel.Children.Clear();
             var cards = new List<BentoRomCard>();
-            foreach (var rom in StormGrafxUiState.Instance.GetFilteredRoms())
+            foreach (var rom in filtered)
             {
                 var card = new BentoRomCard(rom);
                 cards.Add(card);

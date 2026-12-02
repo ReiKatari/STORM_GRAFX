@@ -31,6 +31,7 @@ public enum GrafxPlatformFilter
     Favorites = 100,
     RecentlyPlayed = 101,
     RusTranslations = 102,
+    WithAchievements = 103,
 }
 
 public enum GrafxSortMode
@@ -898,6 +899,7 @@ public sealed partial class GrafxRomLibrary
             GrafxPlatformFilter.Favorites => q.Where(r => r.IsFavorite),
             GrafxPlatformFilter.RecentlyPlayed => q.Where(r => r.LastPlayedUtc.HasValue).OrderByDescending(r => r.LastPlayedUtc),
             GrafxPlatformFilter.RusTranslations => q.Where(r => SgwCatalogService.HasRussianTranslationMarker(r)),
+            GrafxPlatformFilter.WithAchievements => q.Where(r => r.RaGameId > 0 || !string.IsNullOrWhiteSpace(r.RaHash) || !string.IsNullOrWhiteSpace(r.Md5)),
             _ => q,
         };
 

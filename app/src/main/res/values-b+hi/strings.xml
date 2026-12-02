@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">STORM GRAFX</string>
     <string name="back">वापस</string>
@@ -62,7 +62,7 @@
     <string name="cat_library_data">लाइब्रेरी और डेटा</string>
     <string name="cat_app_system">ऐप और सिस्टम</string>
     <string name="set_system_title">सिस्टम और ऑप्टिमाइज़ेशन</string>
-    <string name="set_system_summary">GearGrafx/Beetle/PC6001VX/QUASI88/NP2kai कोर, STORM Compiler, BIOS प्रबंधक, रिवाइंड</string>
+    <string name="set_system_summary">STORM CORE, STORM COMPILER, BIOS प्रबंधक और प्रदर्शन</string>
     <string name="set_video_title">वीडियो, Vulkan और शेडर्स</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, 120 FPS फ़्रेम जनरेशन, शेडर्स</string>
     <string name="set_audio_title">ऑडियो और मिक्सर</string>
@@ -218,7 +218,7 @@
     <string name="pause_multiplayer">लिंक / नेट</string>
     <string name="pause_patch">सॉफ़्ट पैच</string>
     <string name="pause_sensors">सेंसर</string>
-    <string name="pause_core">कोर</string>
+    <string name="pause_core">STORM CORE</string>
     <string name="pause_achievements">ट्रॉफ़ियाँ</string>
     <string name="pause_reset">रीसेट</string>
     <string name="pause_exit">बाहर निकलें</string>
@@ -1040,9 +1040,9 @@
     <string name="compiler_mode_native_jit">नेटिव JIT</string>
     <string name="compiler_mode_off">बंद</string>
     <string name="compiler_mode_superblock">सुपरब्लॉक</string>
-    <string name="compiler_title">STORM Compiler</string>
+    <string name="compiler_title">STORM COMPILER</string>
     <string name="compiler_toggle_sub">डायनामिक ARM64 ब्लॉक कैशिंग और फ़ास्ट-डिस्पैच निष्पादन</string>
-    <string name="compiler_toggle_title">STORM Compiler सक्षम करें</string>
+    <string name="compiler_toggle_title">STORM COMPILER सक्षम करें</string>
     <string name="core_beetle_pce_desc">Beetle PCE (सटीक Mednafen PCE / SGX / CD)</string>
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (NEC PC-FX 32-बिट CD-ROM)</string>
     <string name="core_geargrafx_desc">Geargrafx (तेज़ और सटीक PCE / TG-16 / SGX)</string>
@@ -1124,9 +1124,9 @@
     <string name="sys_pc98_cpu_clock">NEC PC-98 CPU क्लॉक</string>
     <string name="sys_six_button_pad">6-बटन पैड सक्षम करें (Avenue Pad 6)</string>
     <string name="sys_storm_compiler_cache">कोड कैश आकार</string>
-    <string name="sys_storm_compiler_enable">STORM Compiler सक्षम करें</string>
+    <string name="sys_storm_compiler_enable">STORM COMPILER सक्षम करें</string>
     <string name="sys_storm_compiler_mode">निष्पादन मोड</string>
-    <string name="sys_storm_compiler_section">STORM Compiler (ARM64 डायनामिक रीकंपाइलर)</string>
+    <string name="sys_storm_compiler_section">STORM COMPILER</string>
     <string name="toast_media_ejected_fmt">स्लॉट %1$d से मीडिया निकाला गया</string>
     <string name="toast_media_swap_fail">मीडिया बदलने या निकालने में विफल</string>
     <string name="toast_media_swapped_fmt">स्लॉट %1$d लोड हुआ: %2$s</string>
@@ -1148,9 +1148,7 @@
     <string name="vid_mali_panvk_active_warn">PanVK / MaliX2 ड्राइवर सक्रिय है: प्रयोगात्मक Vulkan पाइपलाइन चालू है। समस्या होने पर OpenGL ES 3.2 चुनें।</string>
     <string name="vid_mali_unsupported_panvk_warn">पुराना Arm Mali GPU मिला: इस आर्किटेक्चर पर PanVK समर्थित नहीं है; सिस्टम ड्राइवर या OpenGL ES उपयोग होगा।</string>
     <string name="vid_vk_limits_fmt">शेडर डिस्क्रिप्टर सीमा: %1$d सैंपल्ड / %2$d स्टोरेज</string>
-
-    <!-- STORM DS Parity + Full Region Localization -->
-    <string name="about_app_desc">फ्लैगशिप NEC TurboGrafx / PC-FX / PC-88 / PC-98 / Pokemon Mini / Pocket / GB Studio एमुलेटर</string>
+    <string name="about_app_desc">STORM CORE और STORM COMPILER पर आधारित प्रमुख 11 NEC सिस्टम एमुलेटर</string>
     <string name="about_cat_credits">श्रेय और आभार</string>
     <string name="about_copy_diagnostics">डिवाइस और रेंडरर सारांश कॉपी करें</string>
     <string name="about_copy_diagnostics_sub">ऐप, डिवाइस, GPU और रेंडरर डायग्नोस्टिक्स क्लिपबोर्ड पर कॉपी करें</string>
@@ -1170,7 +1168,7 @@
     <string name="aud_latency_ms_fmt">%d ms</string>
     <string name="aud_latency_title">ऑडियो विलंबता</string>
     <string name="aud_mute_ff">तेज फॉरवर्ड पर म्यूट करें</string>
-    <string name="bios_min_label">BIOS Pokemon Mini</string>
+    <string name="bios_min_label">NEC BIOS</string>
     <string name="bios_min_optional">वैकल्पिक (न चुनने पर अंतर्निहित FreeBIOS स्वतः उपयोग होता है)</string>
     <string name="cat_interface_info">इंटरफेस और जानकारी</string>
     <string name="cat_library_saves">लाइब्रेरी और सेव फाइलें</string>
@@ -1259,7 +1257,7 @@
     <string name="settings_sub_multiplayer">LAN/Wi-Fi नेटप्ले, NEC 5-प्लेयर मल्टीटैप और रूम</string>
     <string name="settings_sub_ra">खाता, हार्डकोर मोड और ऑफ़लाइन सिंक</string>
     <string name="settings_sub_save_files">ऑटो-सेव, ऑटो-लोड और SRAM बैटरी स्टोरेज</string>
-    <string name="settings_sub_system">कोर, BIOS, Pokemon Mini और प्रदर्शन</string>
+    <string name="settings_sub_system">STORM CORE, STORM COMPILER, BIOS और प्रदर्शन</string>
     <string name="settings_sub_video">Vulkan, शेडर, AMD FSR और 3D डेप्थ</string>
     <string name="sgw_sort_installed_first">इंस्टॉल किए गए पहले</string>
     <string name="sgw_sort_size_asc">आकार (सबसे छोटा पहले)</string>
@@ -1303,4 +1301,15 @@
     <string name="region_asia">एशिया</string>
     <string name="region_taiwan">ताइवान</string>
     <string name="region_hong_kong">हांगकांग</string>
+    <string name="storm_core_desc">STORM CORE (सभी 11 NEC सिस्टम के लिए एकीकृत कोर + STORM COMPILER)</string>
+    <string name="sys_cat_system_lang">सिस्टम और भाषा</string>
+    <string name="sys_cat_core_compiler">STORM CORE और STORM COMPILER</string>
+    <string name="sys_cat_nec_hardware">NEC हार्डवेयर</string>
+    <string name="ctrl_cat_touch_skins">लेआउट, ओवरले और 3D स्किन</string>
+    <string name="aud_cat_dsp">DSP और रीसैंपलिंग</string>
+    <string name="gen_cat_speed">एमुलेशन गति और रिवाइंड</string>
+    <string name="gen_fast_forward_speed">फास्ट-फॉरवर्ड अधिकतम गति</string>
+    <string name="gen_rewind_buffer">रिवाइंड बफर आकार</string>
+    <string name="vid_lcd_ghosting">LCD घोस्टिंग (TurboExpress)</string>
+    <string name="rom_filter_retro_achievements">उपलब्धियां</string>
 </resources>

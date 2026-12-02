@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Visibility
@@ -98,7 +99,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgrafx.emulator.R
@@ -113,7 +121,13 @@ import com.stormgrafx.emulator.data.RetroAchievementsClient
 import com.stormgrafx.emulator.ui.common.GamepadHint
 import com.stormgrafx.emulator.ui.common.GamepadHintsFooter
 import com.stormgrafx.emulator.ui.common.StormChoiceOption
+import com.stormgrafx.emulator.ui.common.StormDialogImmersiveEffect
 import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
+import com.stormgrafx.emulator.ui.common.StormBackButtonBottomPadding
+import com.stormgrafx.emulator.ui.common.StormModalBackBarReservedHeight
+import com.stormgrafx.emulator.ui.common.UnifiedBackButton
+import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgrafx.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgrafx.emulator.ui.common.StormDsPreferenceCard
 import com.stormgrafx.emulator.ui.common.StormDsPreferenceCategory
 import com.stormgrafx.emulator.ui.common.StormDsSwitchPreferenceCard
@@ -220,7 +234,6 @@ fun RetroAchievementsSettingsContent(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (profile.connected) {
             RetroAchievementsProfileCard(
@@ -235,14 +248,11 @@ fun RetroAchievementsSettingsContent(
             StormDsPreferenceCard(
                 title = stringResource(R.string.ra_sign_out),
                 summary = stringResource(R.string.ra_connected_as, profile.username),
-                icon = Icons.Filled.Person,
-                iconTint = WatermelonColors.gold,
                 onClick = { showLogoutConfirm = true },
             )
             StormDsPreferenceCard(
                 title = stringResource(R.string.ra_refresh_profile),
                 summary = if (busy) stringResource(R.string.ra_loading) else profile.motto.ifBlank { profile.username },
-                icon = Icons.Filled.Refresh,
                 enabled = !busy,
                 onClick = {
                     scope.launch {
@@ -262,8 +272,6 @@ fun RetroAchievementsSettingsContent(
             StormDsPreferenceCard(
                 title = stringResource(R.string.ra_login_title),
                 summary = stringResource(R.string.ra_not_connected),
-                icon = Icons.Filled.Person,
-                iconTint = colors.green,
                 onClick = { showLoginModal = true },
             )
         }
@@ -271,7 +279,6 @@ fun RetroAchievementsSettingsContent(
         StormDsPreferenceCard(
             title = stringResource(R.string.ra_test_connection),
             summary = stringResource(R.string.ra_test_connection_sub),
-            icon = Icons.Filled.Wifi,
             onClick = {
                 showTestConnModal = true
                 runConnectionTest()
@@ -286,7 +293,6 @@ fun RetroAchievementsSettingsContent(
                 raEnabled = it
                 GrafxPrefs.setRaEnabled(it)
             },
-            icon = Icons.Filled.EmojiEvents,
         )
 
         StormDsSwitchPreferenceCard(
@@ -306,7 +312,6 @@ fun RetroAchievementsSettingsContent(
                     onHardcoreChanged?.invoke(wantsHardcore)
                 }
             },
-            icon = Icons.Filled.Shield,
             enabled = raEnabled,
         )
 
@@ -432,7 +437,6 @@ fun RetroAchievementsSettingsContent(
             } else {
                 stringResource(R.string.ra_pending_count_fmt, pendingCount)
             },
-            icon = Icons.Filled.CloudSync,
             onClick = {
                 scope.launch {
                     val synced = RetroAchievementsClient.syncPendingSubmissions()
@@ -747,8 +751,7 @@ private fun RetroAchievementsProfileCard(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(colors.surface3)
-                    .border(1.dp, WatermelonColors.gold.copy(alpha = 0.4f), CircleShape),
+                    .background(colors.surface3),
                 contentAlignment = Alignment.Center,
             ) {
                 AsyncImage(
@@ -785,7 +788,7 @@ private fun RetroAchievementsProfileCard(
                     color = colors.text,
                     fontFamily = SpaceGrotesk,
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
@@ -880,16 +883,60 @@ fun RetroAchievementsLoginModal(
     var busy by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
-    StormDsDialogScaffold(
-        onDismiss = onDismiss,
-        title = stringResource(R.string.ra_login_title),
-        subtitle = stringResource(R.string.ra_enable_sub),
-        icon = Icons.Filled.EmojiEvents,
-        iconTint = WatermelonColors.gold,
-        maxWidth = 760.dp,
-        maxHeightFraction = 0.85f,
-        showBottomBackButton = true,
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        StormDialogImmersiveEffect()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.72f else 0.54f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
+                )
+                .padding(20.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 460.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.line, RoundedCornerShape(20.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.EmojiEvents,
+                        contentDescription = null,
+                        tint = colors.green,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.ra_login_title),
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.5.sp,
+                        )
+                    }
+                }
+                Divider(color = colors.line)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1103,6 +1150,8 @@ fun RetroAchievementsLoginModal(
                         )
                     }
                 }
+            }
+            }
             }
         }
     }
@@ -1358,9 +1407,23 @@ fun WatermelonAchievementList(
 
         LazyColumn(
             modifier = Modifier
+                .widthIn(max = 760.dp)
+                .align(Alignment.CenterHorizontally)
                 .fillMaxWidth()
-                .weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 24.dp),
+                .weight(1f)
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0.0f to Color.Black,
+                            0.90f to Color.Black,
+                            1.0f to Color.Transparent,
+                        ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 32.dp),
         ) {
             if (selectedTypeFilter != RaTypeFilter.LEADERBOARDS) {
                 item(key = "state_filters") {
@@ -1532,7 +1595,7 @@ private fun AchievementsHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 6.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         ConsoleChipRow(
@@ -1595,22 +1658,6 @@ private fun AchievementsHeader(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(5.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(colors.surface3),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth((session.completionPercent / 100f).coerceIn(0f, 1f))
-                                .height(3.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(softcoreColor),
-                        )
-                    }
                 }
             }
 
@@ -1662,22 +1709,6 @@ private fun AchievementsHeader(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(5.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(colors.surface3),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth((session.hardcorePercent / 100f).coerceIn(0f, 1f))
-                                .height(3.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(hardcoreColor),
-                        )
-                    }
                 }
             }
         }
@@ -2070,9 +2101,7 @@ fun AchievementDetailOverlay(
                     )
                 }
             }
-            Spacer(Modifier.height(18.dp))
-            UnifiedBackButton(onClick = onClose)
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
             GamepadHintsFooter(
                 hints = listOf(GamepadHint("B", stringResource(R.string.back))),
                 showTopBorder = false,
@@ -2108,156 +2137,254 @@ fun GameAchievementsDialog(
         }
     }
 
-    StormDsDialogScaffold(
-        onDismiss = handleBack,
-        title = session?.gameTitle ?: gameTitleFallback,
-        subtitle = if (richPresenceText.isNotBlank()) richPresenceText else "RetroAchievements",
-        icon = Icons.Filled.EmojiEvents,
-        iconTint = WatermelonColors.gold,
-        maxWidth = 840.dp,
-        maxHeightFraction = 0.85f,
-        showBottomBackButton = true,
-        headerAction = if (session != null) {
-            {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    BackHandler(onBack = handleBack)
+
+    Dialog(
+        onDismissRequest = handleBack,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        StormDialogImmersiveEffect()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.72f else 0.54f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = handleBack,
+                ),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .stormTopSystemBarPadding()
+                    .stormHorizontalSafePadding()
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = StormModalBackBarReservedHeight),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.85f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.surface)
+                        .border(1.dp, colors.line, RoundedCornerShape(20.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                        ),
                 ) {
-                    if (onToggleHardcoreMode != null) {
-                        val modeColor = if (raHardcoreActive) WatermelonColors.gold else Color(0xFF38BDF8)
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(modeColor.copy(alpha = 0.16f))
-                                .border(1.dp, modeColor.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
-                                .clickable { onToggleHardcoreMode(!raHardcoreActive) }
-                                .padding(horizontal = 9.dp, vertical = 5.dp),
-                        ) {
-                            Text(
-                                text = stringResource(if (raHardcoreActive) R.string.ra_mode_hardcore else R.string.ra_mode_casual),
-                                color = modeColor,
-                                fontFamily = WatermelonMono,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.5.sp,
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(session.webUrl)))
-                            }
-                        },
-                        modifier = Modifier.size(32.dp),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                            contentDescription = stringResource(R.string.ra_open_web),
+                            imageVector = Icons.Filled.EmojiEvents,
+                            contentDescription = null,
                             tint = colors.green,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(22.dp),
                         )
-                    }
-                }
-            }
-        } else null,
-    ) {
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                isLoading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(color = colors.green)
-                            Spacer(Modifier.height(10.dp))
-                            Text(stringResource(R.string.ra_loading), color = colors.text, fontSize = 13.sp)
-                        }
-                    }
-                }
-                !isLoggedIn -> {
-                    Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.ra_not_connected),
+                                text = session?.gameTitle ?: gameTitleFallback,
                                 color = colors.text,
                                 fontFamily = SpaceGrotesk,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
+                                fontSize = 15.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = stringResource(R.string.ra_enable_sub),
+                                text = if (richPresenceText.isNotBlank()) richPresenceText else "RetroAchievements",
                                 color = colors.text2,
-                                fontSize = 12.5.sp,
-                                textAlign = TextAlign.Center,
+                                fontFamily = WatermelonMono,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                            if (onOpenLogin != null) {
-                                val onAccent = if (colors.green.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(colors.green)
-                                        .clickable { onOpenLogin() }
-                                        .padding(horizontal = 18.dp, vertical = 10.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.ra_sign_in),
-                                        color = onAccent,
-                                        fontFamily = SpaceGrotesk,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                    )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        if (session != null && onToggleHardcoreMode != null) {
+                            val modeColor = if (raHardcoreActive) WatermelonColors.gold else Color(0xFF38BDF8)
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(modeColor.copy(alpha = 0.16f))
+                                    .border(1.dp, modeColor.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                                    .clickable { onToggleHardcoreMode(!raHardcoreActive) }
+                                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(if (raHardcoreActive) R.string.ra_mode_hardcore else R.string.ra_mode_casual),
+                                    color = modeColor,
+                                    fontFamily = WatermelonMono,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp,
+                                )
+                            }
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        if (session != null) {
+                            IconButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(session.webUrl)))
+                                    }
+                                },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                    contentDescription = stringResource(R.string.ra_open_web),
+                                    tint = colors.green,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(colors.surface2)
+                                .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(9.dp))
+                                .clickable(onClick = onDismiss)
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                tint = colors.green,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.pause_resume),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    Divider(color = colors.line)
+
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        when {
+                            isLoading -> {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        CircularProgressIndicator(color = colors.green)
+                                        Spacer(Modifier.height(10.dp))
+                                        Text(stringResource(R.string.ra_loading), color = colors.text, fontSize = 13.sp)
+                                    }
                                 }
                             }
-                        }
-                    }
-                }
-                session == null -> {
-                    Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.ra_not_found_title),
-                                color = colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                            )
-                            Text(
-                                text = stringResource(R.string.ra_not_found_desc),
-                                color = colors.text2,
-                                fontSize = 12.sp,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-                }
-                else -> {
-                    WatermelonAchievementList(
-                        session = session,
-                        modifier = Modifier.fillMaxSize(),
-                        raHardcoreActive = raHardcoreActive,
-                        primedIds = primedIds,
-                        measuredMap = measuredMap,
-                        onAchievementSelected = { detailAchievement = it },
-                        onOpenWeb = {
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(session.webUrl)))
+                            !isLoggedIn -> {
+                                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.ra_not_connected),
+                                            color = colors.text,
+                                            fontFamily = SpaceGrotesk,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp,
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.ra_enable_sub),
+                                            color = colors.text2,
+                                            fontSize = 12.5.sp,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        if (onOpenLogin != null) {
+                                            val onAccent = if (colors.green.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(colors.green)
+                                                    .clickable { onOpenLogin() }
+                                                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.ra_sign_in),
+                                                    color = onAccent,
+                                                    fontFamily = SpaceGrotesk,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 13.sp,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
-                        },
-                        onBackHandlingChanged = { closeSelectedLeaderboard = it },
-                    )
+                            session == null -> {
+                                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.ra_not_found_title),
+                                            color = colors.text,
+                                            fontFamily = SpaceGrotesk,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.ra_not_found_desc),
+                                            color = colors.text2,
+                                            fontSize = 12.sp,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                }
+                            }
+                            else -> {
+                                WatermelonAchievementList(
+                                    session = session,
+                                    modifier = Modifier.fillMaxSize(),
+                                    raHardcoreActive = raHardcoreActive,
+                                    primedIds = primedIds,
+                                    measuredMap = measuredMap,
+                                    onAchievementSelected = { detailAchievement = it },
+                                    onOpenWeb = {
+                                        runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(session.webUrl)))
+                                        }
+                                    },
+                                    onBackHandlingChanged = { closeSelectedLeaderboard = it },
+                                )
+                            }
+                        }
+
+                        detailAchievement?.let { ach ->
+                            AchievementDetailOverlay(
+                                achievement = ach,
+                                measured = measuredMap[ach.id],
+                                onClose = { detailAchievement = null },
+                            )
+                        }
+                    }
                 }
             }
 
-            detailAchievement?.let { ach ->
-                AchievementDetailOverlay(
-                    achievement = ach,
-                    measured = measuredMap[ach.id],
-                    onClose = { detailAchievement = null },
-                )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .stormHorizontalSafePadding()
+                    .padding(bottom = StormBackButtonBottomPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                UnifiedBackButton(onClick = handleBack)
             }
         }
     }

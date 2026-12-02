@@ -370,7 +370,7 @@ public unsafe struct StormGrafxRaEvent
 public static unsafe class NativeCoreBindings
 {
     public const string DllName = "storm_grafx_core";
-    public const string CoreVersionString = "1.0.1";
+    public const string CoreVersionString = "1.1.0";
 
     public const int StormOk = 0;
     public const int StormErrInvalidArg = -1;
@@ -567,7 +567,7 @@ public static unsafe class NativeCoreBindings
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void storm_grafx_set_fast_forward(nint ctx, float mult);
 
-    // STORM Compiler telemetry
+    // STORM COMPILER telemetry
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_grafx_get_compiler_stats(nint ctx, StormCompilerStats* out_stats);
 

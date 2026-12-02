@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">STORM GRAFX</string>
     <string name="back">Voltar</string>
@@ -62,7 +62,7 @@
     <string name="cat_library_data">Biblioteca e dados</string>
     <string name="cat_app_system">Aplicativo e sistema</string>
     <string name="set_system_title">Sistema e otimização</string>
-    <string name="set_system_summary">Núcleos GearGrafx/Beetle/PC6001VX/QUASI88/NP2kai, STORM Compiler, gerenciador de BIOS, retrocesso</string>
+    <string name="set_system_summary">STORM CORE, STORM COMPILER, gerenciador BIOS e desempenho</string>
     <string name="set_video_title">Vídeo, Vulkan e shaders</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, Frame Gen 120 FPS, shaders</string>
     <string name="set_audio_title">Áudio e mixer</string>
@@ -218,7 +218,7 @@
     <string name="pause_multiplayer">Link / Rede</string>
     <string name="pause_patch">Patch</string>
     <string name="pause_sensors">Sensores</string>
-    <string name="pause_core">Núcleo</string>
+    <string name="pause_core">STORM CORE</string>
     <string name="pause_achievements">Conquistas</string>
     <string name="pause_reset">Reiniciar</string>
     <string name="pause_exit">Sair</string>
@@ -1040,9 +1040,9 @@
     <string name="compiler_mode_native_jit">JIT nativo</string>
     <string name="compiler_mode_off">Desligado</string>
     <string name="compiler_mode_superblock">Superbloco</string>
-    <string name="compiler_title">STORM Compiler</string>
+    <string name="compiler_title">STORM COMPILER</string>
     <string name="compiler_toggle_sub">Cache dinâmico de blocos ARM64 e execução por despacho rápido</string>
-    <string name="compiler_toggle_title">Ativar STORM Compiler</string>
+    <string name="compiler_toggle_title">Ativar STORM COMPILER</string>
     <string name="core_beetle_pce_desc">Beetle PCE (Mednafen preciso PCE / SGX / CD)</string>
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (Console CD-ROM 32 bits NEC PC-FX)</string>
     <string name="core_geargrafx_desc">Geargrafx (Rápido e preciso por ciclo PCE / TG-16 / SGX)</string>
@@ -1124,9 +1124,9 @@
     <string name="sys_pc98_cpu_clock">Frequência da CPU NEC PC-98</string>
     <string name="sys_six_button_pad">Ativar controle de 6 botões (Avenue Pad 6)</string>
     <string name="sys_storm_compiler_cache">Tamanho do cache de código</string>
-    <string name="sys_storm_compiler_enable">Ativar STORM Compiler</string>
+    <string name="sys_storm_compiler_enable">Ativar STORM COMPILER</string>
     <string name="sys_storm_compiler_mode">Modo de execução</string>
-    <string name="sys_storm_compiler_section">STORM Compiler (Recompilador dinâmico ARM64)</string>
+    <string name="sys_storm_compiler_section">STORM COMPILER</string>
     <string name="toast_media_ejected_fmt">Mídia ejetada do slot %1$d</string>
     <string name="toast_media_swap_fail">Falha ao trocar ou ejetar a mídia</string>
     <string name="toast_media_swapped_fmt">Slot %1$d carregado: %2$s</string>
@@ -1148,9 +1148,7 @@
     <string name="vid_mali_panvk_active_warn">Driver PanVK / MaliX2 ativo: pipeline Vulkan experimental ativado. Mude para OpenGL ES 3.2 se houver artefatos.</string>
     <string name="vid_mali_unsupported_panvk_warn">GPU Arm Mali antiga detectada: PanVK não suportado; usando driver do sistema ou OpenGL ES.</string>
     <string name="vid_vk_limits_fmt">Descritores de shader: %1$d amostrados / %2$d armazenamento</string>
-
-    <!-- STORM DS Parity + Full Region Localization -->
-    <string name="about_app_desc">Emulador principal NEC TurboGrafx / PC-FX / PC-88 / PC-98 / Pokemon Mini / Pocket / GB Studio</string>
+    <string name="about_app_desc">Emulador principal de 11 sistemas NEC com STORM CORE e STORM COMPILER</string>
     <string name="about_cat_credits">Créditos e agradecimentos</string>
     <string name="about_copy_diagnostics">Copiar resumo do dispositivo e renderizador</string>
     <string name="about_copy_diagnostics_sub">Copiar dados do app, dispositivo, GPU e renderizador para a área de transferência</string>
@@ -1170,7 +1168,7 @@
     <string name="aud_latency_ms_fmt">%d ms</string>
     <string name="aud_latency_title">Latência do áudio</string>
     <string name="aud_mute_ff">Silenciar no avanço rápido</string>
-    <string name="bios_min_label">BIOS Pokemon Mini</string>
+    <string name="bios_min_label">NEC BIOS</string>
     <string name="bios_min_optional">Opcional (se não selecionado, o FreeBIOS integrado é usado automaticamente)</string>
     <string name="cat_interface_info">Interface e informações</string>
     <string name="cat_library_saves">Biblioteca e salvamentos</string>
@@ -1259,7 +1257,7 @@
     <string name="settings_sub_multiplayer">Jogo em rede LAN/Wi-Fi, NEC Multitap (5 jogadores) e salas</string>
     <string name="settings_sub_ra">Conta, modo Hardcore e sincronização offline</string>
     <string name="settings_sub_save_files">Salvamento auto, carregamento auto e memória SRAM</string>
-    <string name="settings_sub_system">Núcleos, BIOS, Pokemon Mini e desempenho</string>
+    <string name="settings_sub_system">STORM CORE, STORM COMPILER, BIOS e desempenho</string>
     <string name="settings_sub_video">Vulkan, shaders, AMD FSR e profundidade 3D</string>
     <string name="sgw_sort_installed_first">Instalados primeiro</string>
     <string name="sgw_sort_size_asc">Tamanho (menores primeiro)</string>
@@ -1303,4 +1301,15 @@
     <string name="region_asia">Ásia</string>
     <string name="region_taiwan">Taiwan</string>
     <string name="region_hong_kong">Hong Kong</string>
+    <string name="storm_core_desc">STORM CORE (Nucleo unificado para todos os 11 sistemas NEC + STORM COMPILER)</string>
+    <string name="sys_cat_system_lang">Sistema e idioma</string>
+    <string name="sys_cat_core_compiler">STORM CORE e STORM COMPILER</string>
+    <string name="sys_cat_nec_hardware">Hardware NEC</string>
+    <string name="ctrl_cat_touch_skins">Layouts, overlay e skins 3D</string>
+    <string name="aud_cat_dsp">DSP e reamostragem</string>
+    <string name="gen_cat_speed">Velocidade e retrocesso</string>
+    <string name="gen_fast_forward_speed">Velocidade maxima de avanco</string>
+    <string name="gen_rewind_buffer">Tamanho do buffer de retrocesso</string>
+    <string name="vid_lcd_ghosting">Ghosting LCD (TurboExpress)</string>
+    <string name="rom_filter_retro_achievements">Conquistas</string>
 </resources>

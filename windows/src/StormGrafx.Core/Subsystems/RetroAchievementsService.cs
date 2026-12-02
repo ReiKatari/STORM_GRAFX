@@ -63,7 +63,7 @@ public sealed class RetroAchievementsService
     private readonly HttpClient _httpClient;
     private readonly List<RetroAchievementsQueueItem> _offlineQueue = [];
     private readonly object _lock = new();
-    private static volatile string s_activeCoreSegment = "geargrafx/1.0.1";
+    private static volatile string s_activeCoreSegment = "storm_core/1.1.0";
 
     public string Username { get; set; } = string.Empty;
     public string Token { get; set; } = string.Empty;
@@ -96,18 +96,8 @@ public sealed class RetroAchievementsService
 
     public void SetActiveCore(string? coreName)
     {
-        string lower = (coreName ?? string.Empty).ToLowerInvariant();
-        string next = lower.Contains("beetle") && lower.Contains("fx")
-            ? "beetle_pcfx/1.32.0"
-            : lower.Contains("beetle")
-                ? "beetle_pce/1.32.0"
-                : lower.Contains("pc6001")
-                    ? "pc6001vx/4.0"
-                    : lower.Contains("quasi88")
-                        ? "quasi88/0.6.4"
-                        : lower.Contains("np2")
-                            ? "np2kai/0.86"
-                            : "geargrafx/1.0.1";
+        _ = coreName;
+        const string next = "storm_core/1.1.0";
         if (!string.Equals(s_activeCoreSegment, next, StringComparison.Ordinal))
         {
             s_activeCoreSegment = next;

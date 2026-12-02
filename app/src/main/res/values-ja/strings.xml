@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">STORM GRAFX</string>
     <string name="back">戻る</string>
@@ -62,7 +62,7 @@
     <string name="cat_library_data">ライブラリとデータ</string>
     <string name="cat_app_system">アプリとシステム</string>
     <string name="set_system_title">システムと最適化</string>
-    <string name="set_system_summary">GearGrafx/Beetle/PC6001VX/QUASI88/NP2kaiコア、STORM Compiler、BIOS管理、巻き戻し</string>
+    <string name="set_system_summary">STORM CORE・STORM COMPILER・BIOS管理・性能</string>
     <string name="set_video_title">映像・Vulkan・シェーダー</string>
     <string name="set_video_summary">OpenGL ES / Vulkan、AMD FSR 1/3、120 FPSフレーム生成、シェーダー</string>
     <string name="set_audio_title">オーディオ・ミキサー</string>
@@ -218,7 +218,7 @@
     <string name="pause_multiplayer">通信 / Link</string>
     <string name="pause_patch">パッチ</string>
     <string name="pause_sensors">センサー</string>
-    <string name="pause_core">コア</string>
+    <string name="pause_core">STORM CORE</string>
     <string name="pause_achievements">実績</string>
     <string name="pause_reset">リセット</string>
     <string name="pause_exit">終了</string>
@@ -1040,9 +1040,9 @@
     <string name="compiler_mode_native_jit">ネイティブ JIT</string>
     <string name="compiler_mode_off">オフ</string>
     <string name="compiler_mode_superblock">スーパーブロック</string>
-    <string name="compiler_title">STORM Compiler</string>
+    <string name="compiler_title">STORM COMPILER</string>
     <string name="compiler_toggle_sub">動的ARM64ブロックキャッシュと高速ディスパッチ実行</string>
-    <string name="compiler_toggle_title">STORM Compiler を有効化</string>
+    <string name="compiler_toggle_title">STORM COMPILER を有効化</string>
     <string name="core_beetle_pce_desc">Beetle PCE (高精度 Mednafen PCE / SGX / CD)</string>
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (NEC PC-FX 32ビット CD-ROM)</string>
     <string name="core_geargrafx_desc">Geargrafx (高速・高精度 PCE / TG-16 / SGX)</string>
@@ -1124,9 +1124,9 @@
     <string name="sys_pc98_cpu_clock">NEC PC-98 CPUクロック</string>
     <string name="sys_six_button_pad">6ボタンパッドを有効化 (アベニューパッド6)</string>
     <string name="sys_storm_compiler_cache">コードキャッシュサイズ</string>
-    <string name="sys_storm_compiler_enable">STORM Compiler を有効化</string>
+    <string name="sys_storm_compiler_enable">STORM COMPILER を有効化</string>
     <string name="sys_storm_compiler_mode">実行モード</string>
-    <string name="sys_storm_compiler_section">STORM Compiler (ARM64 動的リコンパイラ)</string>
+    <string name="sys_storm_compiler_section">STORM COMPILER</string>
     <string name="toast_media_ejected_fmt">スロット %1$d からメディアを取り出しました</string>
     <string name="toast_media_swap_fail">メディアの交換または取り出しに失敗しました</string>
     <string name="toast_media_swapped_fmt">スロット %1$d に挿入: %2$s</string>
@@ -1148,9 +1148,7 @@
     <string name="vid_mali_panvk_active_warn">PanVK / MaliX2 ドライバが有効: 実験的Vulkanパイプライン動作中。描画異常時はOpenGL ES 3.2へ切り替えてください。</string>
     <string name="vid_mali_unsupported_panvk_warn">旧世代Arm Mali GPUを検出: この世代はPanVK非対応のため、純正ドライバまたはOpenGL ESを使用します。</string>
     <string name="vid_vk_limits_fmt">シェーダー記述子上限: %1$d サンプル / %2$d ストレージ</string>
-
-    <!-- STORM DS Parity + Full Region Localization -->
-    <string name="about_app_desc">フラッグシップ NEC TurboGrafx / PC-FX / PC-88 / PC-98 / Pokemon Mini / Pocket / GB Studio エミュレーター</string>
+    <string name="about_app_desc">STORM CORE / STORM COMPILER 搭載 NEC 11機種対応エミュレータ</string>
     <string name="about_cat_credits">謝辞とクレジット</string>
     <string name="about_copy_diagnostics">端末およびレンダラー情報をコピー</string>
     <string name="about_copy_diagnostics_sub">アプリ・端末・GPU・レンダラーの診断情報をクリップボードにコピー</string>
@@ -1170,7 +1168,7 @@
     <string name="aud_latency_ms_fmt">%d ms</string>
     <string name="aud_latency_title">音声遅延</string>
     <string name="aud_mute_ff">早送り時にミュート</string>
-    <string name="bios_min_label">BIOS Pokemon Mini</string>
+    <string name="bios_min_label">NEC BIOS</string>
     <string name="bios_min_optional">任意（未選択時は内蔵 FreeBIOS が自動的に使用されます）</string>
     <string name="cat_interface_info">インターフェースと情報</string>
     <string name="cat_library_saves">ライブラリとセーブデータ</string>
@@ -1259,7 +1257,7 @@
     <string name="settings_sub_multiplayer">LAN/Wi-Fi 通信プレイ・NEC 5人用マルチタップ・ルーム</string>
     <string name="settings_sub_ra">アカウント・Hardcore モード・オフライン同期</string>
     <string name="settings_sub_save_files">自動セーブ・自動ロード・SRAM バッテリー保存</string>
-    <string name="settings_sub_system">コア・BIOS・Pokemon Mini・パフォーマンス</string>
+    <string name="settings_sub_system">STORM CORE・STORM COMPILER・BIOS・性能</string>
     <string name="settings_sub_video">Vulkan・シェーダー・AMD FSR・3D 深度</string>
     <string name="sgw_sort_installed_first">インストール済み優先</string>
     <string name="sgw_sort_size_asc">サイズ (小さい順)</string>
@@ -1303,4 +1301,15 @@
     <string name="region_asia">アジア</string>
     <string name="region_taiwan">台湾</string>
     <string name="region_hong_kong">香港</string>
+    <string name="storm_core_desc">STORM CORE (NEC 11機種統合コア + STORM COMPILER)</string>
+    <string name="sys_cat_system_lang">システムと言語</string>
+    <string name="sys_cat_core_compiler">STORM CORE と STORM COMPILER</string>
+    <string name="sys_cat_nec_hardware">NEC ハードウェア</string>
+    <string name="ctrl_cat_touch_skins">レイアウト・オーバーレイ・3Dスキン</string>
+    <string name="aud_cat_dsp">DSP・リサンプリング</string>
+    <string name="gen_cat_speed">エミュレーション速度と巻き戻し</string>
+    <string name="gen_fast_forward_speed">早送り最大速度</string>
+    <string name="gen_rewind_buffer">巻き戻しバッファサイズ</string>
+    <string name="vid_lcd_ghosting">LCD残像 (TurboExpress)</string>
+    <string name="rom_filter_retro_achievements">実績</string>
 </resources>

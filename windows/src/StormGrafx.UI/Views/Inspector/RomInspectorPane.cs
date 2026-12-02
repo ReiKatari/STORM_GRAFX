@@ -1,3 +1,4 @@
+using Avalonia.Platform.Storage;
 // Copyright (c) 2026 STORM TEAM. All rights reserved.
 // Licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
 
@@ -121,9 +122,25 @@ public class RomInspectorPane : Border
         _playBtnText = new TextBlock { Text = GrafxLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         playStack.Children.Add(_playBtnText);
         playBtn.Content = playStack;
-        playBtn.Click += (_, _) =>
+        playBtn.Click += async (_, _) =>
         {
-            if (_currentRom != null) StormGrafxUiState.Instance.StartEmulation(_currentRom);
+            if (_currentRom != null)
+            {
+                StormGrafxUiState.Instance.StartEmulation(_currentRom);
+                return;
+            }
+            var top = TopLevel.GetTopLevel(this);
+            if (top?.StorageProvider == null) return;
+            var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = GrafxLoc.T("MenuOpenRom"),
+                AllowMultiple = false
+            });
+            string? path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
+            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+            {
+                StormGrafxUiState.Instance.StartRomFromPath(path);
+            }
         };
         stack.Children.Add(playBtn);
 
@@ -320,14 +337,7 @@ public class RomInspectorPane : Border
         bool showCover = s.ShowLibretroCovers || s.ShowRaCovers;
         var plat = rom?.Platform ?? StormPlatform.Tg16;
 
-        _coreVal.Text = plat switch
-        {
-            StormPlatform.Pcfx => "Beetle PC-FX",
-            StormPlatform.Pc6001 or StormPlatform.Pc6601 => "PC6001VX",
-            StormPlatform.Pc8001 or StormPlatform.Pc8801 => "QUASI88",
-            StormPlatform.Pc9801 or StormPlatform.Pc9821 => "NP2kai",
-            _ => s.PreferredCorePce.ToString(),
-        };
+        _coreVal.Text = "STORM CORE";
         var skin = s.GetSkinForPlatform(plat);
         _skinVal.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(skin);
         string overlayRaw = s.GetOverlayProfileForPlatform(plat).ButtonStyle.ToString();
@@ -418,12 +428,36 @@ public class RomInspectorPane : Border
             CornerRadius = new CornerRadius(8),
             Background = StormThemeBrushes.RowSurface,
             BorderBrush = StormThemeBrushes.SubtleBorder,
-            BorderThickness = new Thickness(1)
+            BorderThickness = new Thickness(1),
+            Cursor = new Cursor(StandardCursorType.Hand)
         };
         var sp = new StackPanel { Spacing = 2 };
         sp.Children.Add(new TextBlock { Text = GrafxLoc.Format("SlotNumberFmt", slotIdx + 1), FontSize = 10.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
         sp.Children.Add(new TextBlock { Text = timeText, FontSize = 9.5, Foreground = StormThemeBrushes.SecondaryText });
         border.Child = sp;
+        border.PointerPressed += (_, ev) =>
+        {
+            if (_currentRom == null) return;
+            var st = StormGrafxUiState.Instance;
+            var pt = ev.GetCurrentPoint(border);
+            if (pt.Properties.IsRightButtonPressed)
+            {
+                if (st.IsEmulationActive)
+                {
+                    st.Emulator.SaveState(slotIdx);
+                    UpdatePane(_currentRom);
+                }
+                return;
+            }
+            if (st.IsEmulationActive)
+            {
+                st.Emulator.LoadState(slotIdx);
+            }
+            else
+            {
+                st.StartEmulation(_currentRom);
+            }
+        };
         return border;
     }
 

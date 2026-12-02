@@ -135,7 +135,7 @@ object NativeCore {
     const val INTERP_LINEAR = 1
     const val INTERP_HERMITE = 2
 
-    // STORM Compiler modes
+    // STORM COMPILER modes
     const val COMPILER_INTERPRETER = 0
     const val COMPILER_FAST_DISPATCH = 1
     const val COMPILER_SUPERBLOCK = 2

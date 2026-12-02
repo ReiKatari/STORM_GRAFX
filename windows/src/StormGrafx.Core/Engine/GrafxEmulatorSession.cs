@@ -67,7 +67,7 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
     private long _framePeriodTicks = (long)Math.Round(Stopwatch.Frequency / NominalNecFps);
     private double _measuredFps = NominalNecFps;
     private double _lastFrameMs = 16.68;
-    private string _activeCoreName = "Geargrafx";
+    private string _activeCoreName = "STORM CORE";
     private string _activeRomKey = string.Empty;
     private string _activeSramPath = string.Empty;
     private bool _sramLoaded;
@@ -133,7 +133,7 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         StormGrafxConfig cfg = default;
         NativeCoreBindings.storm_grafx_get_default_config(&cfg);
 
-        cfg.preferred_core_pce = (int)settings.PreferredCorePce;
+        cfg.preferred_core_pce = (int)StormCoreBackend.Auto;
         cfg.preferred_platform_hint = (int)settings.PreferredPlatformHint;
         cfg.enable_storm_compiler = settings.EnableStormCompiler ? 1 : 0;
         cfg.storm_compiler_mode = Math.Clamp(settings.StormCompilerMode, 0, 3);

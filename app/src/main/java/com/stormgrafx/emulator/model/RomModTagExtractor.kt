@@ -1,5 +1,7 @@
 package com.stormgrafx.emulator.model
 
+import com.stormgrafx.emulator.sgw.SgwInstalledMeta
+import com.stormgrafx.emulator.sgw.SgwVersionMatcher
 import java.util.Locale
 
 object RomModTagExtractor {
@@ -84,8 +86,14 @@ object RomModTagExtractor {
         }
     }
 
-    fun extractModTags(rom: RomEntry): List<String> {
-        return extractModTags(rom.fileName, rom.displayTitle, rom.internalTitle)
+    fun extractModTags(rom: RomEntry, installedMeta: SgwInstalledMeta? = null): List<String> {
+        val tags = extractModTags(rom.fileName, rom.displayTitle, rom.internalTitle).toMutableList()
+        if (installedMeta?.isRussian == true || SgwVersionMatcher.hasTranslationMarker(rom.fileName)) {
+            if (tags.none { isRussianModTag(it) }) {
+                tags.add(0, "MOD - RUS")
+            }
+        }
+        return tags
     }
 
     fun primaryModTag(rom: RomEntry): String? {
@@ -132,15 +140,18 @@ object RomModTagExtractor {
         }
     }
 
-    fun matchesModFilter(rom: RomEntry, modFilter: RomModFilter): Boolean {
-        return matchesModFilter(extractModTags(rom), modFilter)
+    fun matchesModFilter(rom: RomEntry, modFilter: RomModFilter, installedMeta: SgwInstalledMeta? = null): Boolean {
+        return matchesModFilter(extractModTags(rom, installedMeta), modFilter)
     }
 
-    fun collectAvailableModOptions(roms: Collection<RomEntry>): Pair<List<RomModFilterOption>, Int> {
+    fun collectAvailableModOptions(
+        roms: Collection<RomEntry>,
+        installedMetaByUri: Map<String, SgwInstalledMeta> = emptyMap(),
+    ): Pair<List<RomModFilterOption>, Int> {
         val modCounts = LinkedHashMap<String, Int>()
         var totalModRomsCount = 0
         for (rom in roms) {
-            val tags = extractModTags(rom)
+            val tags = extractModTags(rom, installedMetaByUri[rom.uriString])
             if (tags.isNotEmpty()) {
                 totalModRomsCount++
                 for (tag in tags) {

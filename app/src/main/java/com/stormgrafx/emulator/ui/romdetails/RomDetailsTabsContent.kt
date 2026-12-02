@@ -146,7 +146,6 @@ fun RomConfigTab(
     var selectedCategory by remember { mutableStateOf(RomConfigCategory.ALL) }
 
     var showRenameDialog by remember { mutableStateOf(false) }
-    var showCoreDialog by remember { mutableStateOf(false) }
     var showVideoFilterDialog by remember { mutableStateOf(false) }
     var showAspectDialog by remember { mutableStateOf(false) }
     var showResetStatsDialog by remember { mutableStateOf(false) }
@@ -154,25 +153,7 @@ fun RomConfigTab(
     var showSkinPicker by remember { mutableStateOf(false) }
     var showOverlayPicker by remember { mutableStateOf(false) }
 
-    val globalCoreId = when {
-        rom.consoleSystem.isHuCardConsole -> cfg.preferredCorePce
-        else -> rom.consoleSystem.defaultCore
-    }
-    fun coreNameForId(id: Int): String = when (id) {
-        NativeCore.CORE_GEARGRAFX -> "GearGrafx"
-        NativeCore.CORE_BEETLE_PCE -> "Beetle PCE"
-        NativeCore.CORE_BEETLE_PCFX -> "Beetle PC-FX"
-        NativeCore.CORE_PC6001VX -> "PC6001VX"
-        NativeCore.CORE_QUASI88 -> "QUASI88"
-        NativeCore.CORE_NP2KAI -> "NP2kai"
-        else -> "GearGrafx"
-    }
-    val globalCoreLabel = coreNameForId(globalCoreId)
-    val coreLabel = when {
-        !rom.consoleSystem.isHuCardConsole -> coreNameForId(rom.consoleSystem.defaultCore)
-        rom.coreOverride >= 0 -> coreNameForId(rom.coreOverride)
-        else -> stringResource(R.string.use_global_with_value_fmt, globalCoreLabel)
-    }
+    val coreLabel = "STORM CORE"
 
     val filterOptions = listOf(
         -1 to R.string.use_global_setting,
@@ -207,7 +188,6 @@ fun RomConfigTab(
     }
 
     val activeOverridesCount = listOf(
-        rom.coreOverride != -1,
         rom.customName.isNotBlank(),
         rom.softPatchUri.isNotBlank(),
         romFilterOverride != -1,
@@ -315,7 +295,6 @@ fun RomConfigTab(
             StormDsPreferenceCard(
                 title = stringResource(R.string.rom_config_custom_name),
                 summary = rom.customName.ifBlank { rom.displayTitle },
-                icon = Icons.Filled.Edit,
                 onClick = { showRenameDialog = true },
             )
             StormDsSwitchPreferenceCard(
@@ -323,38 +302,30 @@ fun RomConfigTab(
                 summary = stringResource(R.string.v870_ctx_sub_pin),
                 checked = rom.isFavorite,
                 onCheckedChange = { onToggleFavorite() },
-                icon = Icons.Filled.Star,
             )
             StormDsPreferenceCard(
                 title = stringResource(R.string.custom_cover_pick),
                 summary = stringResource(R.string.v870_ctx_sub_set_cover),
-                icon = Icons.Filled.Image,
                 onClick = onPickCustomCover,
             )
             StormDsPreferenceCard(
                 title = stringResource(R.string.ctx_refresh_cover),
                 summary = stringResource(R.string.ctx_sub_refresh_cover),
-                icon = Icons.Filled.Refresh,
                 onClick = onRefreshAutoCover,
             )
             if (hasCustomCover) {
                 StormDsPreferenceCard(
                     title = stringResource(R.string.custom_cover_reset),
                     summary = stringResource(R.string.v870_ctx_sub_reset_cover),
-                    icon = Icons.Filled.Delete,
-                    iconTint = colors.red,
                     onClick = onResetCustomCover,
                 )
             }
 
             StormDsPreferenceCategory(title = stringResource(R.string.rom_config_section_system))
-            val coreEditable = rom.consoleSystem.isHuCardConsole
             StormDsPreferenceCard(
                 title = stringResource(R.string.pause_core),
                 summary = coreLabel,
-                icon = Icons.Filled.Memory,
-                enabled = coreEditable,
-                onClick = { showCoreDialog = true },
+                enabled = false,
             )
             StormDsPreferenceCard(
                 title = stringResource(R.string.ctx_patch),
@@ -363,15 +334,12 @@ fun RomConfigTab(
                 } else {
                     stringResource(R.string.rom_config_patch_none)
                 },
-                icon = Icons.Filled.Tune,
                 onClick = onPickSoftPatch,
             )
             if (rom.softPatchUri.isNotBlank()) {
                 StormDsPreferenceCard(
                     title = stringResource(R.string.rom_config_clear_patch),
                     summary = ".ips / .ups / .bps",
-                    icon = Icons.Filled.Delete,
-                    iconTint = colors.red,
                     onClick = onClearSoftPatch,
                 )
             }
@@ -382,13 +350,11 @@ fun RomConfigTab(
             StormDsPreferenceCard(
                 title = stringResource(R.string.vid_builtin_filter),
                 summary = filterSummary,
-                icon = Icons.Filled.Palette,
                 onClick = { showVideoFilterDialog = true },
             )
             StormDsPreferenceCard(
                 title = stringResource(R.string.vid_aspect),
                 summary = aspectSummary,
-                icon = Icons.Filled.AspectRatio,
                 onClick = { showAspectDialog = true },
             )
         }
@@ -398,13 +364,11 @@ fun RomConfigTab(
             StormDsPreferenceCard(
                 title = stringResource(R.string.ctrl_skin_fmt, rom.consoleSystem.label),
                 summary = stringResource(R.string.skin_subtitle),
-                icon = Icons.Filled.Devices,
                 onClick = { showSkinPicker = true },
             )
             StormDsPreferenceCard(
                 title = stringResource(R.string.ctrl_overlay_fmt, rom.consoleSystem.label),
                 summary = stringResource(R.string.overlay_subtitle),
-                icon = Icons.Filled.Gamepad,
                 onClick = { showOverlayPicker = true },
             )
         }
@@ -414,20 +378,16 @@ fun RomConfigTab(
             StormDsPreferenceCard(
                 title = stringResource(R.string.rom_action_send_save_file),
                 summary = stringResource(if (hasSaveFile) R.string.v870_ctx_sub_backup_sav else R.string.rom_save_file_missing),
-                icon = Icons.Filled.Save,
                 onClick = onSendSaveFile,
             )
             StormDsPreferenceCard(
                 title = stringResource(R.string.rom_action_import_save_file),
                 summary = stringResource(R.string.v870_ctx_sub_restore_sav),
-                icon = Icons.Filled.Save,
                 onClick = onImportSaveFile,
             )
             StormDsPreferenceCard(
                 title = stringResource(R.string.rom_config_reset_stats),
                 summary = stringResource(R.string.rom_config_reset_stats_confirm),
-                icon = Icons.Filled.GraphicEq,
-                iconTint = colors.red,
                 onClick = { showResetStatsDialog = true },
             )
         }
@@ -437,8 +397,6 @@ fun RomConfigTab(
             StormDsPreferenceCard(
                 title = stringResource(R.string.rom_config_reset_all),
                 summary = stringResource(R.string.rom_config_reset_all_confirm),
-                icon = Icons.Filled.RestartAlt,
-                iconTint = colors.red,
                 enabled = activeOverridesCount > 0,
                 onClick = { showResetConfigDialog = true },
             )
@@ -553,24 +511,6 @@ fun RomConfigTab(
                 }
             }
         }
-    }
-
-    if (showCoreDialog) {
-        val coreChoices = listOf(
-            -1 to stringResource(R.string.use_global_with_value_fmt, globalCoreLabel),
-            NativeCore.CORE_GEARGRAFX to "GearGrafx",
-            NativeCore.CORE_BEETLE_PCE to "Beetle PCE",
-        )
-        StormSettingsChoiceDialog(
-            title = stringResource(R.string.pause_core),
-            icon = Icons.Filled.Memory,
-            options = coreChoices.map { StormChoiceOption(title = it.second) },
-            selectedIndex = coreChoices.indexOfFirst { it.first == rom.coreOverride }.coerceAtLeast(0),
-            onSelect = { idx ->
-                onSetCoreOverride(coreChoices.getOrElse(idx) { coreChoices.first() }.first)
-            },
-            onDismiss = { showCoreDialog = false },
-        )
     }
 
     if (showVideoFilterDialog) {
@@ -1516,6 +1456,68 @@ fun RomOfflineAchievementsTab(
                         color = colors.text3,
                     )
                 }
+            }
+        }
+
+        // STORM DS Quick Sync Row Card
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.rom_offline_queue_title),
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = if (queueCount == 0) {
+                        stringResource(R.string.rom_offline_queue_empty)
+                    } else {
+                        stringResource(R.string.rom_offline_queue_count, queueCount)
+                    },
+                    color = colors.text3,
+                    fontFamily = WatermelonMono,
+                    fontSize = 10.5.sp,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF0284C7), Color(0xFF0369A1))))
+                    .clickable(enabled = !syncing) {
+                        scope.launch {
+                            syncing = true
+                            val flushed = RetroAchievementsClient.syncPendingSubmissions()
+                            queueCount = GrafxPrefs.getRaPendingQueueCount()
+                            queueRaw = GrafxPrefs.getRaPendingQueueJson()
+                            syncing = false
+                            val msg = if (flushed > 0) {
+                                context.getString(R.string.rom_offline_sync_done, flushed)
+                            } else {
+                                context.getString(R.string.rom_offline_sync_none)
+                            }
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+            ) {
+                Text(
+                    text = if (syncing) "..." else stringResource(R.string.rom_offline_sync_now),
+                    color = Color.White,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                )
             }
         }
 

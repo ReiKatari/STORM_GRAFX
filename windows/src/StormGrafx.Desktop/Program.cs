@@ -107,7 +107,7 @@ internal static class Program
         using var emu = new GrafxEmulatorSession();
         byte[] frameBuf = [];
 
-        bool pceOk = TestSyntheticRom(emu, MakeSyntheticPceRom(), "smoke_tg16.pce", StormCoreBackend.Geargrafx, ref frameBuf, out int pceW, out int pceH);
+        bool pceOk = TestSyntheticRom(emu, MakeSyntheticPceRom(), "smoke_tg16.pce", StormCoreBackend.Auto, ref frameBuf, out int pceW, out int pceH);
         var stats = emu.GetCompilerStats();
         Console.WriteLine($"[OK] Synthetic PCE Frame Test: ({pceW}x{pceH})={pceOk} | CompilerBlocks={stats.compiled_blocks}");
 

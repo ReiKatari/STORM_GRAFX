@@ -7,10 +7,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 if(MSVC)
-    add_compile_options(/MP2 /wd4244 /wd4267 /wd4146 /wd4996 /wd4018 /wd4200 /wd4305 /wd4819)
+    add_compile_options(/MP2 /wd4244 /wd4267 /wd4146 /wd4996 /wd4018 /wd4200 /wd4305 /wd4819 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
 else()
-    add_compile_options(-Wno-unused-parameter -Wno-sign-compare)
+    add_compile_options(-Wno-unused-parameter -Wno-sign-compare $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 set(STORM_COMPAT_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/src/bridges/storm_msvc_compat.h")
@@ -807,7 +807,7 @@ target_compile_definitions(storm_engine_np2 PRIVATE
     SUPPORT_DEBUGSS
     __LIBRETRO__
     NST_NO_ZLIB
-    NP2KAI_GIT_TAG="1.0.0"
+    NP2KAI_GIT_TAG="1.1.0"
     NP2KAI_GIT_HASH="storm"
     BIOS_IO_EMULATION
     OSLANG_UTF8

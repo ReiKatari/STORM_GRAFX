@@ -62,6 +62,7 @@ public class AuroraModalHost : ContentControl
         Focusable = true;
         IsVisible = false;
         IsHitTestVisible = false;
+        ZIndex = 1000;
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

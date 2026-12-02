@@ -4,6 +4,7 @@ import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.sgw.SgwApiClient
 import com.stormgrafx.emulator.sgw.SgwPlatform
 import com.stormgrafx.emulator.update.UpdateDownloadSource
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -12,6 +13,15 @@ import org.junit.Test
 import ru.stormgames.grafx.NativeCore
 
 class StormDsParityAndUpdaterTest {
+    private fun findRepoRoot(): File {
+        var cur: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        while (cur != null) {
+            if (File(cur, "app/src/main/res/values/strings.xml").isFile) return cur
+            cur = cur.parentFile
+        }
+        error("Could not locate repo root")
+    }
+
     @Test
     fun parseHumanSizeToBytes_handlesRussianAndEnglishUnits() {
         val chdBytes = SgwApiClient.parseHumanSizeToBytes("370,22 МБ")
@@ -24,7 +34,7 @@ class StormDsParityAndUpdaterTest {
 
     @Test
     fun parseRomInfo_parsesTenColumnTsvRecordCleanly() {
-        val raw = "2\tDragon Slayer - The Legend of Heroes\tTGXCD1029\tNEC\tUSA\t123456\tabcdef0123456789\t388206529\t1\tGearGrafx"
+        val raw = "2\tDragon Slayer - The Legend of Heroes\tTGXCD1029\tNEC\tUSA\t123456\tabcdef0123456789\t388206529\t1\tSTORM CORE"
         val parsed = NativeCore.parseRomInfo(raw)
         assertNotNull(parsed)
         parsed!!
@@ -33,7 +43,7 @@ class StormDsParityAndUpdaterTest {
         assertEquals("TGXCD1029", parsed.gameCode)
         assertEquals("USA", parsed.region)
         assertEquals(388206529L, parsed.romSize)
-        assertEquals("GearGrafx", parsed.activeCore)
+        assertEquals("STORM CORE", parsed.activeCore)
     }
 
     @Test
@@ -52,5 +62,59 @@ class StormDsParityAndUpdaterTest {
         assertEquals(UpdateDownloadSource.ASK, UpdateDownloadSource.fromPreference("ask"))
         assertEquals(UpdateDownloadSource.GITHUB, UpdateDownloadSource.fromPreference("github"))
         assertEquals(UpdateDownloadSource.STORM_GAMES_WORLD, UpdateDownloadSource.fromPreference("storm"))
+    }
+
+    @Test
+    fun headerHasNoDuplicateViewToggleAndSettingsUsesUnifiedStormCore() {
+        val root = findRepoRoot()
+        val browserText = File(root, "app/src/main/java/com/stormgrafx/emulator/ui/library/RomBrowserScreen.kt").readText()
+        val headerStart = browserText.indexOf("private fun WatermelonLibraryHeader(")
+        val headerEnd = browserText.indexOf("private fun FilterChipsRow(", headerStart)
+        assertTrue(headerStart >= 0 && headerEnd > headerStart)
+        val headerBlock = browserText.substring(headerStart, headerEnd)
+        assertFalse("Header must not contain duplicate view-mode toggle", headerBlock.contains("onToggleViewMode"))
+        assertFalse("Header must not contain duplicate ViewList/GridModule icon", headerBlock.contains("Icons.Filled.GridView") || headerBlock.contains("Icons.Filled.ViewList"))
+
+        val settingsText = File(root, "app/src/main/java/com/stormgrafx/emulator/ui/settings/SettingsActivity.kt").readText()
+        assertFalse("SettingsActivity must not expose showPceCoreChoice", settingsText.contains("showPceCoreChoice"))
+        assertFalse("SettingsActivity must not expose sys_core_pce", settingsText.contains("sys_core_pce"))
+        val raBranch = settingsText.substringAfter("SettingsPage.RETROACHIEVEMENTS ->").substringBefore("SettingsPage.LIBRARY ->")
+        assertFalse("SettingsActivity must not double-pad RetroAchievementsSettingsContent", raBranch.contains("padding(horizontal = 16.dp"))
+    }
+
+    @Test
+    fun allElevenStringsXmlFilesHaveParityAndZeroBrandLeaksOrForbiddenDashes() {
+        val root = findRepoRoot()
+        val resDir = File(root, "app/src/main/res")
+        val valueDirs = resDir.listFiles { f -> f.isDirectory && f.name.startsWith("values") }?.sortedBy { it.name } ?: emptyList()
+        assertEquals("Expected 11 strings.xml locales", 11, valueDirs.count { File(it, "strings.xml").isFile })
+        val nameRegex = Regex("<string name=\"([^\"]+)\"")
+        val stringValRegex = Regex("<string name=\"[^\"]+\">(.*?)</string>")
+        val unescapedQuoteRegex = Regex("(?<!\\\\)'")
+        val leakTerms = listOf("Pokemon Mini", "STORM GBCA", "Nintendo DS", "STORM Compiler")
+        val forbiddenDashes = charArrayOf('\u2014', '\u2013', '\u2012', '\u2015')
+        var baseKeys: Set<String>? = null
+        valueDirs.forEach { dir ->
+            val xml = File(dir, "strings.xml")
+            if (!xml.isFile) return@forEach
+            val content = xml.readText()
+            leakTerms.forEach { term ->
+                assertFalse("${dir.name}/strings.xml contains forbidden term: $term", content.contains(term))
+            }
+            forbiddenDashes.forEach { ch ->
+                assertFalse("${dir.name}/strings.xml contains forbidden dash U+${ch.code.toString(16)}", content.indexOf(ch) >= 0)
+            }
+            stringValRegex.findAll(content).forEach { match ->
+                val rawVal = match.groupValues[1]
+                assertFalse("${dir.name}/strings.xml has unescaped apostrophe in: $rawVal", unescapedQuoteRegex.containsMatchIn(rawVal))
+            }
+            val keys = nameRegex.findAll(content).map { it.groupValues[1] }.toSet()
+            if (baseKeys == null) baseKeys = keys else assertEquals("${dir.name}/strings.xml key parity mismatch", baseKeys, keys)
+        }
+        val notes = File(root, "RELEASE_NOTES.md").readText()
+        forbiddenDashes.forEach { ch ->
+            assertFalse("RELEASE_NOTES.md contains forbidden dash", notes.indexOf(ch) >= 0)
+        }
+        assertFalse("RELEASE_NOTES.md must not prefix version with v", notes.contains("v1.1.0", ignoreCase = true))
     }
 }

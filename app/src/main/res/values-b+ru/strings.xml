@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">STORM GRAFX</string>
     <string name="back">Назад</string>
@@ -20,7 +20,7 @@
     <string name="filter_gb">PCE</string>
     <string name="filter_gbc">TG-CD</string>
     <string name="filter_gba">PC-FX</string>
-    <string name="filter_favorites">Избранное</string>
+    <string name="filter_favorites">Избранные</string>
     <string name="sort_title">По названию</string>
     <string name="sort_recent">Недавние</string>
     <string name="sort_platform">По платформе</string>
@@ -61,22 +61,22 @@
     <string name="cat_features_tools">Сеть и достижения</string>
     <string name="cat_library_data">Библиотека и данные</string>
     <string name="cat_app_system">Приложение и система</string>
-    <string name="set_system_title">Система и оптимизация</string>
-    <string name="set_system_summary">Ядра GearGrafx/Beetle/PC6001VX/QUASI88/NP2kai, STORM Compiler, BIOS и перемотка</string>
-    <string name="set_video_title">Видео, Vulkan и шейдеры</string>
+    <string name="set_system_title">Система и BIOS</string>
+    <string name="set_system_summary">STORM CORE, STORM COMPILER, менеджер BIOS и производительность</string>
+    <string name="set_video_title">Видео и графика</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, генерация кадров 120 FPS, шейдеры</string>
-    <string name="set_audio_title">Аудио и микшер</string>
+    <string name="set_audio_title">Звуковые настройки</string>
     <string name="set_audio_summary">Фильтр ВЧ, интерполяция Эрмита, DRC, громкость 6 каналов</string>
-    <string name="set_controls_title">Управление, экраны и 3D-скины</string>
+    <string name="set_controls_title">Управление и геймпады</string>
     <string name="set_controls_summary">Размер экранов NEC, 3D-скины консолей, оверлеи, геймпад и клавиатура</string>
     <string name="set_multiplayer_title">Мультиплеер и сетевой линк</string>
     <string name="set_multiplayer_summary">LAN/Wi-Fi линк (2P-5P), беспроводная связь, серийный порт, захват PNG</string>
     <string name="set_ra_title">RetroAchievements</string>
-    <string name="set_library_title">Библиотека, обложки и бейджи</string>
+    <string name="set_library_title">Папки и список игр</string>
     <string name="set_library_summary">Раздельное включение обложек Libretro/RA и бейджей (выкл. по умолчанию)</string>
-    <string name="set_general_title">Общие, темы и язык</string>
+    <string name="set_general_title">Основные</string>
     <string name="set_general_summary">9 тем на английском, 12 акцентов, язык интерфейса, резервные копии</string>
-    <string name="set_about_title">О приложении и обновления</string>
+    <string name="set_about_title">О программе и благодарности</string>
     <string name="set_about_summary">Версия, диагностика устройства, автопроверка обновлений</string>
     <string name="sec_covers">Источники обложек (выкл. по умолчанию)</string>
     <string name="sec_badges">Бейджи на карточках (выкл. по умолчанию)</string>
@@ -218,7 +218,7 @@
     <string name="pause_multiplayer">Сеть / Link</string>
     <string name="pause_patch">Патч</string>
     <string name="pause_sensors">Датчики</string>
-    <string name="pause_core">Ядро</string>
+    <string name="pause_core">STORM CORE</string>
     <string name="pause_achievements">Достижения</string>
     <string name="pause_reset">Перезапуск</string>
     <string name="pause_exit">Выход</string>
@@ -583,8 +583,8 @@
     <string name="sgw_tab_gbc">SuperGrafx / CD</string>
     <string name="sgw_tab_gba">PC-FX / PC-98</string>
     <string name="library_filter_rus">Переводы</string>
-    <string name="library_filter_recent">Недавние</string>
-    <string name="library_filter_unplayed">Непройденные</string>
+    <string name="library_filter_recent">Недавно играли</string>
+    <string name="library_filter_unplayed">Не запускались</string>
     <string name="library_filter_has_saves">С сохранениями</string>
     <string name="library_filter_ra">RA</string>
     <string name="library_continue_playing">Продолжить игру</string>
@@ -1040,9 +1040,9 @@
     <string name="compiler_mode_native_jit">Нативный JIT</string>
     <string name="compiler_mode_off">Выкл</string>
     <string name="compiler_mode_superblock">Суперблоки</string>
-    <string name="compiler_title">STORM Compiler</string>
+    <string name="compiler_title">STORM COMPILER</string>
     <string name="compiler_toggle_sub">Динамическое кеширование блоков ARM64 и быстрое исполнение</string>
-    <string name="compiler_toggle_title">Включить STORM Compiler</string>
+    <string name="compiler_toggle_title">Включить STORM COMPILER</string>
     <string name="core_beetle_pce_desc">Beetle PCE (Точный Mednafen PCE / SGX / CD)</string>
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (32-бит CD-ROM консоль NEC PC-FX)</string>
     <string name="core_geargrafx_desc">Geargrafx (Быстрое и точное ядро PCE / TG-16 / SGX)</string>
@@ -1124,9 +1124,9 @@
     <string name="sys_pc98_cpu_clock">Частота CPU NEC PC-98</string>
     <string name="sys_six_button_pad">6-кнопочный геймпад (Avenue Pad 6)</string>
     <string name="sys_storm_compiler_cache">Размер кеша кода</string>
-    <string name="sys_storm_compiler_enable">Включить STORM Compiler</string>
+    <string name="sys_storm_compiler_enable">Включить STORM COMPILER</string>
     <string name="sys_storm_compiler_mode">Режим исполнения</string>
-    <string name="sys_storm_compiler_section">STORM Compiler (Динамический рекомпилятор ARM64)</string>
+    <string name="sys_storm_compiler_section">STORM COMPILER</string>
     <string name="toast_media_ejected_fmt">Носитель извлечён из слота %1$d</string>
     <string name="toast_media_swap_fail">Не удалось сменить или извлечь носитель</string>
     <string name="toast_media_swapped_fmt">Слот %1$d загружен: %2$s</string>
@@ -1148,9 +1148,7 @@
     <string name="vid_mali_panvk_active_warn">Активен драйвер PanVK / MaliX2: включён экспериментальный конвейер Vulkan. При артефактах выберите OpenGL ES 3.2.</string>
     <string name="vid_mali_unsupported_panvk_warn">Устаревший GPU Arm Mali: кастомные драйверы PanVK не поддерживаются; используется системный драйвер или OpenGL ES.</string>
     <string name="vid_vk_limits_fmt">Лимиты дескрипторов: %1$d sampled / %2$d storage</string>
-
-    <!-- STORM DS Parity + Full Region Localization -->
-    <string name="about_app_desc">Флагманский эмулятор NEC TurboGrafx / PC-FX / PC-88 / PC-98 / Pokemon Mini / Pocket / GB Studio</string>
+    <string name="about_app_desc">Флагманский эмулятор 11 систем NEC на базе STORM CORE и STORM COMPILER</string>
     <string name="about_cat_credits">Благодарности авторам</string>
     <string name="about_copy_diagnostics">Скопировать сводку об устройстве и рендерере</string>
     <string name="about_copy_diagnostics_sub">Скопировать сведения о версии, устройстве, GPU и рендерере в буфер обмена</string>
@@ -1170,7 +1168,7 @@
     <string name="aud_latency_ms_fmt">%d мс</string>
     <string name="aud_latency_title">Задержка звука</string>
     <string name="aud_mute_ff">Глушение звука при перемотке</string>
-    <string name="bios_min_label">BIOS Pokemon Mini</string>
+    <string name="bios_min_label">NEC BIOS</string>
     <string name="bios_min_optional">Необязательно (при отсутствии автоматически используется встроенный FreeBIOS)</string>
     <string name="cat_interface_info">Интерфейс и сведения</string>
     <string name="cat_library_saves">Библиотека и сохранения</string>
@@ -1259,7 +1257,7 @@
     <string name="settings_sub_multiplayer">Сетевая игра LAN/Wi-Fi, NEC Multitap (5 игроков) и комнаты</string>
     <string name="settings_sub_ra">Аккаунт, режим Hardcore и офлайн-синхронизация</string>
     <string name="settings_sub_save_files">Автосохранение, автозагрузка и память картриджа SRAM</string>
-    <string name="settings_sub_system">Ядра, BIOS, Pokemon Mini и производительность</string>
+    <string name="settings_sub_system">STORM CORE, STORM COMPILER, BIOS и производительность</string>
     <string name="settings_sub_video">Vulkan, шейдеры, AMD FSR и 3D-глубина</string>
     <string name="sgw_sort_installed_first">Сначала установленные</string>
     <string name="sgw_sort_size_asc">Размер (сначала маленькие)</string>
@@ -1303,4 +1301,15 @@
     <string name="region_asia">Азия</string>
     <string name="region_taiwan">Тайвань</string>
     <string name="region_hong_kong">Гонконг</string>
+    <string name="storm_core_desc">STORM CORE (Единое ядро для всех 11 систем NEC + STORM COMPILER)</string>
+    <string name="sys_cat_system_lang">Система и язык</string>
+    <string name="sys_cat_core_compiler">STORM CORE и STORM COMPILER</string>
+    <string name="sys_cat_nec_hardware">Оборудование NEC</string>
+    <string name="ctrl_cat_touch_skins">Раскладки, оверлей и 3D-скины</string>
+    <string name="aud_cat_dsp">DSP и обработка звука</string>
+    <string name="gen_cat_speed">Скорость эмуляции и перемотка</string>
+    <string name="gen_fast_forward_speed">Макс. скорость перемотки вперед</string>
+    <string name="gen_rewind_buffer">Размер буфера перемотки</string>
+    <string name="vid_lcd_ghosting">Шлейф ЖК-экрана (TurboExpress)</string>
+    <string name="rom_filter_retro_achievements">Достижения</string>
 </resources>

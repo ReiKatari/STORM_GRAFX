@@ -16,7 +16,15 @@ struct VideoPostProcessor {
     int prev_w = 0;
     int prev_h = 0;
 
+    /* Cached integer Q8 color transform matrix (3x3 + bias per channel) */
+    int cached_cc_mode = -1;
+    int cached_platform = -1;
+    bool color_identity = true;
+    int32_t mat[3][3] = {};
+    int32_t bias[3] = {};
+
     void reset();
+    void update_color_cache(int mode, int platform);
     void process_frame(const uint32_t* src_rgba, int w, int h,
                        int color_correction_mode,
                        int ghosting_pct,
@@ -26,6 +34,9 @@ struct VideoPostProcessor {
 };
 
 struct AudioDsp {
+    static constexpr size_t kRingCapFrames = 65536u; /* Power of 2 for O(1) bitmask wrap */
+    static constexpr size_t kRingMask = kRingCapFrames - 1u;
+
     float hp_prev_in_l = 0.0f;
     float hp_prev_in_r = 0.0f;
     float hp_prev_out_l = 0.0f;
@@ -44,7 +55,7 @@ struct AudioDsp {
     size_t ring_count = 0;
 
     void reset();
-    void ensure_capacity(size_t max_frames);
+    void ensure_capacity();
     void push_source_frames(const int16_t* src_interleaved, int src_frames,
                             double src_rate, const StormGrafxAudioConfig& cfg);
     int read_frames(int16_t* dst_interleaved, int max_frames);
@@ -121,7 +132,7 @@ private:
 
 struct NormalizedCheatLine {
     std::string code;
-    int format = 0; /* 0=auto, 1=Raw, 2=Beetle/PCE */
+    int format = 0; /* 0=auto, 1=Raw, 2=PCE */
     uint32_t addr = 0;
     uint32_t val = 0;
     uint8_t cmp = 0;

@@ -228,7 +228,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val mediaSlotLabelsState = androidx.compose.runtime.mutableStateOf<Map<Int, String>>(emptyMap())
     private var pendingSwapSlot: Int = 0
 
-    private val activeCoreLabelState = androidx.compose.runtime.mutableStateOf("Geargrafx")
+    private val activeCoreLabelState = androidx.compose.runtime.mutableStateOf("STORM CORE")
     private val activeBackendLabelState = androidx.compose.runtime.mutableStateOf("GLES")
     private val rewindFramesState = androidx.compose.runtime.mutableIntStateOf(0)
     private val statusToastState = androidx.compose.runtime.mutableStateOf<String?>(null)
@@ -285,7 +285,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         ShaderRepository.ensureBuiltInShaders(this)
 
         val initOverlay = GrafxPrefs.getOverlayProfile(activeSystem)
-        activeCoreLabelState.value = defaultCoreNameFor(activeSystem, GrafxPrefs.coreConfigState.value.preferredCorePce)
+        activeCoreLabelState.value = "STORM CORE"
 
         refreshDisplayHz()
         val initCfg = GrafxPrefs.coreConfigState.value
@@ -638,7 +638,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             },
                             onTakeScreenshot = { captureScreenshot() },
                             onOpenSettings = {
-                                startActivity(Intent(this@EmulatorActivity, SettingsActivity::class.java))
+                                startActivity(
+                                    Intent(this@EmulatorActivity, SettingsActivity::class.java).apply {
+                                        putExtra("in_game", true)
+                                    },
+                                )
                             },
                             onReset = {
                                 coreLock.withLock {
@@ -807,13 +811,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         videoHeightState.intValue = defaultH
     }
 
-    private fun defaultCoreNameFor(system: ConsoleSystem, preferredCorePce: Int): String = when {
-        system.isHuCardConsole -> if (preferredCorePce == NativeCore.CORE_BEETLE_PCE) "Beetle PCE" else "Geargrafx"
-        system == ConsoleSystem.PCFX -> "Beetle PC-FX"
-        system == ConsoleSystem.PC6001 || system == ConsoleSystem.PC6601 -> "PC6001VX"
-        system == ConsoleSystem.PC8001 || system == ConsoleSystem.PC8801 -> "QUASI88"
-        system == ConsoleSystem.PC9801 || system == ConsoleSystem.PC9821 -> "Neko Project II Kai"
-        else -> system.label
+    private fun defaultCoreNameFor(system: ConsoleSystem, preferredCorePce: Int): String {
+        @Suppress("UNUSED_PARAMETER")
+        val unusedSys = system
+        @Suppress("UNUSED_PARAMETER")
+        val unusedCore = preferredCorePce
+        return "STORM CORE"
     }
 
     private fun configureMaliVulkanEnvIfNeeded(driverPath: String) {
@@ -1104,11 +1107,6 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             raHardcoreActiveState.value = raActiveHardcore
 
             val cfg = GrafxPrefs.coreConfigState.value
-            val preferredCore = when {
-                rom.coreOverride >= 0 -> rom.coreOverride
-                activeSystem.isHuCardConsole -> cfg.preferredCorePce
-                else -> activeSystem.defaultCore
-            }
 
             var loadErrorCode = 0
             coreLock.withLock {
@@ -1139,7 +1137,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val infoMeta = parseRomMetadata(NativeCore.nativeGetRomInfo(h))
                     val coreName = infoMeta.activeCore
                         .ifBlank { inspectedMeta.activeCore }
-                        .ifBlank { defaultCoreNameFor(activeSystem, cfg.preferredCorePce) }
+                        .ifBlank { defaultCoreNameFor(activeSystem, NativeCore.CORE_AUTO) }
                     activeCoreLabelState.value = coreName
                     RetroAchievementsClient.currentCoreName = coreName
 
@@ -1433,7 +1431,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val overlayProf = GrafxPrefs.getOverlayProfile(activeSystem)
         val effFilter = overlayProf.shaderOverlay
         val hc = raHardcoreActive.get()
-        val preferredCorePce = if (rom.coreOverride >= 0) rom.coreOverride else cfg.preferredCorePce
+        val preferredCorePce = NativeCore.CORE_AUTO
         val thermalThrottle = isThermalThrottled.get()
         val effLcdGhosting = if (thermalThrottle) 0 else cfg.lcdGhosting
         val effRunAhead = if (thermalThrottle) 0 else cfg.runAheadFrames
@@ -1482,7 +1480,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         NativeCore.nativeSetOptimizationProfile(h, GrafxPrefs.getEffectiveOptimizationProfile())
 
         val infoMeta = parseRomMetadata(NativeCore.nativeGetRomInfo(h))
-        val coreName = infoMeta.activeCore.ifBlank { defaultCoreNameFor(activeSystem, preferredCorePce) }
+        val coreName = infoMeta.activeCore.ifBlank { defaultCoreNameFor(activeSystem, NativeCore.CORE_AUTO) }
         activeCoreLabelState.value = coreName
         RetroAchievementsClient.currentCoreName = coreName
     }
@@ -1607,8 +1605,6 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             cachePatch.delete()
 
             if (patchRc == 0 && patchedOut.isFile && patchedOut.length() > 0L) {
-                val cfg = GrafxPrefs.coreConfigState.value
-                val preferredCore = if (rom.coreOverride >= 0) rom.coreOverride else if (activeSystem.isHuCardConsole) cfg.preferredCorePce else activeSystem.defaultCore
                 val loadRc = coreLock.withLock {
                     if (nativeHandle == 0L) -1 else {
                         val rc = NativeCore.nativeLoadRomFile(nativeHandle, patchedOut.absolutePath)
