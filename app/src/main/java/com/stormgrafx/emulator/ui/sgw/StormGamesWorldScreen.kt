@@ -125,16 +125,14 @@ private enum class SgwRegionFilter(val code: String?) {
     US("US"),
     EU("EU"),
     JP("JP"),
-    RU("RU"),
     WW("WW"),
 }
 
 private enum class SgwSortMode(val labelRes: Int) {
     NAME_ASC(R.string.sgw_sort_name_asc),
     NAME_DESC(R.string.sgw_sort_name_desc),
-    INSTALLED_FIRST(R.string.sgw_sort_installed_first),
-    UPDATES_FIRST(R.string.sgw_sort_updates_first),
     TRANSLATIONS_FIRST(R.string.sgw_sort_translations_first),
+    INSTALLED_FIRST(R.string.sgw_sort_installed_first),
     SIZE_DESC(R.string.sgw_sort_size_desc),
     SIZE_ASC(R.string.sgw_sort_size_asc),
 }
@@ -260,11 +258,6 @@ fun StormGamesWorldScreen(
         when (sortMode) {
             SgwSortMode.NAME_ASC -> filtered.sortedBy { it.entry.title.lowercase(Locale.ROOT) }
             SgwSortMode.NAME_DESC -> filtered.sortedByDescending { it.entry.title.lowercase(Locale.ROOT) }
-            SgwSortMode.UPDATES_FIRST -> filtered.sortedWith(
-                compareByDescending<SgwDisplayItem> { it.installStatus == SgwEntryStatus.UPDATE_AVAILABLE }
-                    .thenByDescending { it.installStatus == SgwEntryStatus.INSTALLED }
-                    .thenBy { it.entry.title.lowercase(Locale.ROOT) }
-            )
             SgwSortMode.TRANSLATIONS_FIRST -> filtered.sortedWith(
                 compareByDescending<SgwDisplayItem> { it.entry.isStormTeam }
                     .thenByDescending { it.entry.hasTranslation }
@@ -476,22 +469,9 @@ fun StormGamesWorldScreen(
             ) {
                 tabs.forEach { (tab, label) ->
                     val selected = selectedTab == tab
-                    val isPurpleTab = tab == SgwStoreTab.PCFX || tab == SgwStoreTab.SGFX || tab == SgwStoreTab.TGCD
-                    val activeBorder = when {
-                        selected && isPurpleTab -> pills.purpleText
-                        selected -> colors.green
-                        else -> colors.line
-                    }
-                    val activeBg = when {
-                        selected && isPurpleTab -> pills.purpleBg
-                        selected -> colors.red
-                        else -> colors.surface
-                    }
-                    val activeTextColor = when {
-                        selected && isPurpleTab -> pills.purpleText
-                        selected -> Color.White
-                        else -> colors.text2
-                    }
+                    val activeBorder = if (selected) colors.green else colors.line
+                    val activeBg = if (selected) colors.red else colors.surface
+                    val activeTextColor = if (selected) Color.White else colors.text2
                     Box(
                         modifier = Modifier
                             .height(34.dp)
@@ -518,11 +498,11 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Status Filter Chips Row
+            // Unified Single-Row Filter & Region Chips Strip (1:1 STORM DS parity)
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp, bottom = 3.dp),
+                    .padding(vertical = 6.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -538,25 +518,24 @@ fun StormGamesWorldScreen(
                         onClick = { statusFilter = flt },
                     )
                 }
-            }
 
-            // Region Filter Chips Row (full unclipped region names)
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp, bottom = 6.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 2.dp)
+                            .width(1.dp)
+                            .height(20.dp)
+                            .background(colors.line),
+                    )
+                }
+
                 items(SgwRegionFilter.entries) { reg ->
                     val label = when (reg) {
                         SgwRegionFilter.ALL -> stringResource(R.string.sgw_filter_region_all)
-                        SgwRegionFilter.US -> stringResource(R.string.region_usa)
-                        SgwRegionFilter.EU -> stringResource(R.string.region_europe)
-                        SgwRegionFilter.JP -> stringResource(R.string.region_japan)
-                        SgwRegionFilter.RU -> stringResource(R.string.region_russia)
-                        SgwRegionFilter.WW -> stringResource(R.string.region_world)
+                        SgwRegionFilter.US -> "USA"
+                        SgwRegionFilter.EU -> "EUR"
+                        SgwRegionFilter.JP -> "JPN"
+                        SgwRegionFilter.WW -> "WW"
                     }
                     SgwFilterChip(
                         label = label,
@@ -968,7 +947,11 @@ private fun SgwGameCard(
     val context = LocalContext.current
 
     val cleanVersion = (entry.gameVersion ?: entry.version).let(SgwVersionMatcher::stripVersionPrefix).ifBlank { "1.0" }
-    val cleanTransVer = entry.translationVersion?.let(SgwVersionMatcher::stripVersionPrefix).orEmpty()
+    val isTranslatedEntry = SgwVersionMatcher.isTranslatedCatalogEntry(entry)
+    val cleanTransVer = entry.translationVersion
+        ?.let(SgwVersionMatcher::stripVersionPrefix)
+        ?.takeIf { it.isNotBlank() }
+        ?: if (isTranslatedEntry) "1.0" else ""
     val localVerClean = updateCandidate?.localVersion?.let(SgwVersionMatcher::stripVersionPrefix)?.ifBlank { null }
     val remoteVerClean = SgwVersionMatcher.effectiveVersion(entry).ifBlank { "1.0" }
 
@@ -1005,7 +988,13 @@ private fun SgwGameCard(
                 isUpdate = installStatus == SgwEntryStatus.UPDATE_AVAILABLE,
                 modifier = Modifier.fillMaxSize(),
             )
-
+            StormCoverPlatformPill(
+                text = platShort,
+                accent = platAccent,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(3.dp),
+            )
         }
 
         Spacer(Modifier.width(11.dp))
@@ -1106,7 +1095,7 @@ private fun SgwGameCard(
                     }
                     val typePart = entry.translationType?.takeIf { it.isNotBlank() }?.let { formatTranslationType(it) }
                     val progPart = entry.translationProgress?.let { "$it%" }
-                    val typeProgText = listOfNotNull(typePart, progPart).joinToString(" · ")
+                    val typeProgText = listOfNotNull(typePart, progPart).joinToString(" ")
                     if (typeProgText.isNotBlank()) {
                         StormColorPill(
                             text = typeProgText,
@@ -1270,8 +1259,12 @@ private fun SgwSelectedDetailsCard(
         }
     }
 
-    val cleanVersion = SgwVersionMatcher.stripVersionPrefix(entry.version).ifBlank { "1.0" }
-    val cleanTransVer = entry.translationVersion?.let(SgwVersionMatcher::stripVersionPrefix).orEmpty()
+    val cleanVersion = (entry.gameVersion ?: entry.version).let(SgwVersionMatcher::stripVersionPrefix).ifBlank { "1.0" }
+    val isTranslatedEntry = SgwVersionMatcher.isTranslatedCatalogEntry(entry)
+    val cleanTransVer = entry.translationVersion
+        ?.let(SgwVersionMatcher::stripVersionPrefix)
+        ?.takeIf { it.isNotBlank() }
+        ?: if (isTranslatedEntry) "1.0" else ""
     val copyTarget = entry.serialId?.takeIf { it.isNotBlank() }
         ?: entry.codeName?.takeIf { it.isNotBlank() }
     val (platShort, platAccent) = platformShortBadge(entry.platform, pills)
@@ -1303,7 +1296,13 @@ private fun SgwSelectedDetailsCard(
                     isUpdate = item.installStatus == SgwEntryStatus.UPDATE_AVAILABLE,
                     modifier = Modifier.fillMaxSize(),
                 )
-
+                StormCoverPlatformPill(
+                    text = platShort,
+                    accent = platAccent,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(3.dp),
+                )
             }
 
             Spacer(Modifier.width(12.dp))
@@ -1381,7 +1380,7 @@ private fun SgwSelectedDetailsCard(
                         )
                     }
                     if (!entry.translatorTeam.isNullOrBlank()) {
-                        val trProgress = entry.translationProgress?.let { " · $it%" }.orEmpty()
+                        val trProgress = entry.translationProgress?.let { " $it%" }.orEmpty()
                         StormColorPill(
                             text = "${entry.translatorTeam}$trProgress",
                             bg = pills.emeraldBg,
@@ -1394,7 +1393,7 @@ private fun SgwSelectedDetailsCard(
                         val label = listOfNotNull(
                             cleanTransVer.takeIf { it.isNotBlank() }?.let { stringResource(R.string.sgw_translation_ver_short, it) },
                             typeStr,
-                        ).joinToString(" · ")
+                        ).joinToString(" ")
                         if (label.isNotBlank()) {
                             StormColorPill(
                                 text = label,

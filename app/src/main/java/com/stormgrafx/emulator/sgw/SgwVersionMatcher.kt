@@ -73,7 +73,10 @@ object SgwVersionMatcher {
     }
 
     fun normalizeTitle(rawTitle: String): String {
-        val withoutExt = rawTitle.replace(Regex("""(?i)\.(gb|gbc|gba|sgb|zip|7z|rar)$"""), "")
+        val withoutExt = rawTitle.replace(
+            Regex("""(?i)\.(pce|sgx|cue|chd|ccd|iso|cso|bin|img|d88|d77|88d|t88|fdi|hdi|nhd|fdd|cas|cmt|rom|zip|7z|rar)$"""),
+            "",
+        )
         val strippedMeta = PAREN_OR_BRACKET.replace(withoutExt, " ")
         val withoutVer = EXPLICIT_VERSION_REGEX.replace(strippedMeta, " ")
         val withoutApostrophes = APOSTROPHE_REGEX.replace(withoutVer, "")

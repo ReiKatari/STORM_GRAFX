@@ -89,6 +89,7 @@ public class StormGrafxMainView : Grid
         _centerGrid = new Grid();
         _bentoWorkspace = new BentoWorkspaceView();
         _catalogView = new CatalogView { IsVisible = false };
+        _catalogView.BackRequested += () => StormGrafxUiState.Instance.SetNavSection(NavSectionKind.Library);
         _skinsView = new GrafxSkinAndOverlayViews { IsVisible = false };
         _achievementsView = new AchievementsView { IsVisible = false };
         _settingsView = new SettingsView { IsVisible = false };

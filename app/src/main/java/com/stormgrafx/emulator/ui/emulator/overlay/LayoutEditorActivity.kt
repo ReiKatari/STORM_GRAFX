@@ -342,7 +342,12 @@ private fun LayoutEditorScreen(
             onMove = { next -> updateControls { it.copy(dpadPos = next) } },
         )
 
-        if (profile.separateFaceButtons) {
+        val showSix = profile.showSixButtons ||
+            activeSystem == ConsoleSystem.PCFX ||
+            profile.layoutPreset.equals("avenue_pad_6", ignoreCase = true) ||
+            profile.layoutPreset.equals("fx_pad", ignoreCase = true)
+
+        if (profile.separateFaceButtons && !showSix) {
             DraggableNode(
                 label = "I",
                 pos = currentControls.btnAPos,
@@ -363,17 +368,17 @@ private fun LayoutEditorScreen(
             )
         } else {
             DraggableNode(
-                label = "B / A",
+                label = if (showSix) "I..VI" else "II / I",
                 pos = currentControls.abPos,
                 containerW = w,
                 containerH = h,
-                sizeDp = 98,
+                sizeDp = if (showSix) 114 else 98,
                 accent = colors.red,
                 onMove = { next -> updateControls { it.copy(abPos = next) } },
             )
         }
 
-        // Separate draggable SELECT and START nodes!
+        // Separate draggable SELECT and RUN nodes
         DraggableNode(
             label = "SELECT",
             pos = currentControls.selectPos,
@@ -392,27 +397,6 @@ private fun LayoutEditorScreen(
             accent = colors.green,
             onMove = { next -> updateControls { it.copy(startPos = next) } },
         )
-
-        if (profile.showSixButtons || activeSystem == ConsoleSystem.PCFX) {
-            DraggableNode(
-                label = "III",
-                pos = currentControls.lPos,
-                containerW = w,
-                containerH = h,
-                sizeDp = 78,
-                accent = colors.green,
-                onMove = { next -> updateControls { it.copy(lPos = next) } },
-            )
-            DraggableNode(
-                label = "IV",
-                pos = currentControls.rPos,
-                containerW = w,
-                containerH = h,
-                sizeDp = 78,
-                accent = colors.green,
-                onMove = { next -> updateControls { it.copy(rPos = next) } },
-            )
-        }
 
         // 5 SEPARATELY DRAGGABLE QUICK ACTION BUTTONS (STORM DS Parity!)
         if (profile.showQuickStrip && profile.showRewindBtn) {

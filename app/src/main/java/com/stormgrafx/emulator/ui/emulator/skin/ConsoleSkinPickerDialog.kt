@@ -235,15 +235,36 @@ private fun SkinMiniPreview(
         }
 
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFF0F2B46), Color(0xFF1D4E89), Color(0xFF38BDF8)),
-                    startY = rect.top,
-                    endY = rect.bottom,
-                ),
-                topLeft = Offset(rect.left, rect.top),
-                size = Size(rect.width, rect.height),
-            )
+            if (skinId == GrafxSkinId.NONE) {
+                drawRoundRect(
+                    color = Color(0xFF334155),
+                    topLeft = Offset(10f, 10f),
+                    size = Size((size.width - 20f).coerceAtLeast(8f), (size.height - 20f).coerceAtLeast(8f)),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(10f, 10f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f),
+                )
+            } else {
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color(0xFF0F2B46), Color(0xFF1D4E89), Color(0xFF38BDF8)),
+                        startY = rect.top,
+                        endY = rect.bottom,
+                    ),
+                    topLeft = Offset(rect.left, rect.top),
+                    size = Size(rect.width, rect.height),
+                )
+            }
+        }
+        if (skinId == GrafxSkinId.NONE) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = "FULLSCREEN",
+                    color = Color(0xFF94A3B8),
+                    fontFamily = WatermelonMono,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
         ConsoleSkinOverlayView(
             skinId = skinId,

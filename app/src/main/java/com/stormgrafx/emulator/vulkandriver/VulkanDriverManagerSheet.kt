@@ -311,66 +311,44 @@ fun VulkanDriverManagerSheet(
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        StormDialogImmersiveEffect()
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = colors.bg,
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Header (1:1 STORM DS TopAppBar style)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(colors.surface)
-                        .stormTopSystemBarPadding(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .stormHorizontalSafePadding()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.vk_mgr_title),
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.vk_mgr_title),
+        subtitle = gpuProfile.telemetry.gpuName.ifBlank { gpuProfile.gpuDescription },
+        icon = Icons.Filled.Memory,
+        iconTint = colors.green,
+        maxWidth = 820.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
+        headerAction = {
+            if (gpuProfile.supportsCustomDrivers) {
+                val busy = downloadState is DriverDownloadState.Downloading || isImportingLocal
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(enabled = !busy, onClick = { launchZipPicker() }, modifier = Modifier.size(34.dp)) {
+                        Icon(
+                            Icons.Filled.FileOpen,
+                            contentDescription = stringResource(R.string.vk_mgr_import_zip),
+                            tint = colors.text,
+                            modifier = Modifier.size(19.dp),
                         )
-                        if (gpuProfile.supportsCustomDrivers) {
-                            val busy = downloadState is DriverDownloadState.Downloading || isImportingLocal
-                            IconButton(enabled = !busy, onClick = { launchZipPicker() }) {
-                                Icon(
-                                    Icons.Filled.FileOpen,
-                                    contentDescription = stringResource(R.string.vk_mgr_import_zip),
-                                    tint = colors.text,
-                                )
-                            }
-                            IconButton(onClick = { syncRepos(force = true) }) {
-                                Icon(
-                                    Icons.Filled.Refresh,
-                                    contentDescription = stringResource(R.string.vk_mgr_refresh),
-                                    tint = colors.text,
-                                )
-                            }
-                        }
+                    }
+                    IconButton(onClick = { syncRepos(force = true) }, modifier = Modifier.size(34.dp)) {
+                        Icon(
+                            Icons.Filled.Refresh,
+                            contentDescription = stringResource(R.string.vk_mgr_refresh),
+                            tint = colors.text,
+                            modifier = Modifier.size(19.dp),
+                        )
                     }
                 }
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .stormHorizontalSafePadding(),
-                ) {
+            }
+        },
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
                     GpuTelemetryHeader(
                         profile = gpuProfile,
                         installedDrivers = installedDrivers,
@@ -522,16 +500,6 @@ fun VulkanDriverManagerSheet(
                             }
                         }
                     }
-                }
-
-                // Fixed bottom-centered STORM DS Back Button (16.dp)
-                StormBottomBackBar(
-                    onBack = onDismiss,
-                    backgroundColor = Color.Transparent,
-                    showDivider = false,
-                    applyNavigationBarPadding = true,
-                )
-            }
         }
     }
 

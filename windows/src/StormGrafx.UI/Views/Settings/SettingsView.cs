@@ -63,6 +63,8 @@ public class SettingsView : Grid
     private bool _pendingHardcoreConfirm;
     private bool _fsr3BlockedNotice;
     private TextBlock? _videoRendererTitle;
+    private TextBlock? _gpuDetailedInfoText;
+    private TextBlock? _aboutDiagnosticsText;
     private ScrollViewer? _activeTabScroll;
 
 
@@ -305,6 +307,22 @@ public class SettingsView : Grid
             {
 
                 _videoRendererTitle.Text = $"{GrafxLoc.T("GpuRendererLabel")} {info}";
+
+            }
+
+            if (_gpuDetailedInfoText != null)
+
+            {
+
+                _gpuDetailedInfoText.Text = SkiaLcdViewportControl.DetailedGpuApiSummary;
+
+            }
+
+            if (_aboutDiagnosticsText != null)
+
+            {
+
+                _aboutDiagnosticsText.Text = $"{GrafxLoc.T("DiagnosticsLabel")} {info} | {SkiaLcdViewportControl.DetailedGpuApiSummary}";
 
             }
 
@@ -783,7 +801,22 @@ public class SettingsView : Grid
     private void BuildCoreTab(StackPanel p)
     {
         var s = StormGrafxUiState.Instance.Settings;
+        p.Children.Add(CreateSectionTitle(GrafxLoc.T("StormCoreSectionTitle")));
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("OptProfileTitle")));
+        var optDescBlock = new TextBlock
+        {
+            Text = s.OptimizationProfile switch
+            {
+                StormOptimizationProfile.Lite => GrafxLoc.T("OptLiteDesc"),
+                StormOptimizationProfile.Performance => GrafxLoc.T("OptPerformanceDesc"),
+                StormOptimizationProfile.HighAccuracy => GrafxLoc.T("OptAccuracyDesc"),
+                _ => GrafxLoc.T("OptBalancedDesc"),
+            },
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(4, 0, 0, 4)
+        };
         p.Children.Add(CreateCombo(GrafxLoc.T("OptProfileTitle") + ":",
         [
             GrafxLoc.T("OptLite"),
@@ -793,6 +826,13 @@ public class SettingsView : Grid
         ], (int)s.OptimizationProfile, i =>
         {
             s.OptimizationProfile = (StormOptimizationProfile)i;
+            optDescBlock.Text = s.OptimizationProfile switch
+            {
+                StormOptimizationProfile.Lite => GrafxLoc.T("OptLiteDesc"),
+                StormOptimizationProfile.Performance => GrafxLoc.T("OptPerformanceDesc"),
+                StormOptimizationProfile.HighAccuracy => GrafxLoc.T("OptAccuracyDesc"),
+                _ => GrafxLoc.T("OptBalancedDesc"),
+            };
             if (s.OptimizationProfile != StormOptimizationProfile.Lite) _fsr3BlockedNotice = false;
             if (s.OptimizationProfile == StormOptimizationProfile.Lite)
             {
@@ -824,6 +864,7 @@ public class SettingsView : Grid
                 s.RewindBufferMb = Math.Max(s.RewindBufferMb, 24);
             }
         }, reloadAfter: true));
+        p.Children.Add(optDescBlock);
 
         p.Children.Add(new TextBlock
         {
@@ -912,11 +953,24 @@ public class SettingsView : Grid
         };
         var col = new StackPanel { Spacing = 8 };
         col.Children.Add(CreateCheck(GrafxLoc.T("CompilerEnableLabel"), s.EnableStormCompiler, v => s.EnableStormCompiler = v));
+        var compilerDescBlock = new TextBlock
+        {
+            Text = GrafxLoc.T($"CompilerMode{Math.Clamp(s.StormCompilerMode, 0, 3)}Desc"),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(4, 0, 0, 4)
+        };
         col.Children.Add(CreateCombo(
             GrafxLoc.T("CompilerModeLabel"),
             [GrafxLoc.T("CompilerMode0"), GrafxLoc.T("CompilerMode1"), GrafxLoc.T("CompilerMode2"), GrafxLoc.T("CompilerMode3")],
             Math.Clamp(s.StormCompilerMode, 0, 3),
-            i => s.StormCompilerMode = Math.Clamp(i, 0, 3)));
+            i =>
+            {
+                s.StormCompilerMode = Math.Clamp(i, 0, 3);
+                compilerDescBlock.Text = GrafxLoc.T($"CompilerMode{s.StormCompilerMode}Desc");
+            }));
+        col.Children.Add(compilerDescBlock);
         col.Children.Add(CreateSlider(
             GrafxLoc.T("SetCompilerCacheLabel"),
             32,
@@ -1430,7 +1484,18 @@ public class SettingsView : Grid
 
         };
 
-        var gpuRow = new StackPanel { Spacing = 3 };
+        var gpuRow = new StackPanel { Spacing = 6 };
+
+        gpuRow.Children.Add(CreateCombo(
+            GrafxLoc.T("GpuRendererLabel"),
+            ["OpenGL", "Vulkan"],
+            Math.Clamp(s.GraphicsBackend, 0, 1),
+            i =>
+            {
+                s.GraphicsBackend = Math.Clamp(i, 0, 1);
+                StormGrafxUiState.Instance.SaveSettings();
+                StormGrafxUiState.Instance.NotifyStatus(GrafxLoc.T("GpuRendererRestartHint"));
+            }));
 
         var rendererTitle = new TextBlock
 
@@ -1450,17 +1515,35 @@ public class SettingsView : Grid
 
         _videoRendererTitle = rendererTitle;
 
+        var gpuDetailedInfo = new TextBlock
+
+        {
+
+            Text = SkiaLcdViewportControl.DetailedGpuApiSummary,
+
+            FontSize = 11,
+
+            Foreground = StormThemeBrushes.PrimaryText,
+
+            TextWrapping = TextWrapping.Wrap
+
+        };
+
+        _gpuDetailedInfoText = gpuDetailedInfo;
+
         var probe = new SkiaRendererProbeControl();
 
         gpuRow.Children.Add(rendererTitle);
+
+        gpuRow.Children.Add(gpuDetailedInfo);
 
         gpuRow.Children.Add(new TextBlock
 
         {
 
-            Text = $"{GrafxLoc.T("GpuMinReqLabel")} | SkiaSharp 3.119.4 GPU SkSL (AMD FSR 1 (EASU + RCAS) / AMD FSR 3 (Temporal + RCAS) / Frame Generation)",
+            Text = $"{GrafxLoc.T("GpuMinReqLabel")} | {GrafxLoc.T("GpuRendererRestartHint")}",
 
-            FontSize = 11,
+            FontSize = 10.5,
 
             Foreground = StormThemeBrushes.SecondaryText,
 
@@ -1478,7 +1561,9 @@ public class SettingsView : Grid
 
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("SetSecVidScale")));
 
-        p.Children.Add(CreateCombo(GrafxLoc.T("SetVidInternalScale"),
+        int[] resScales = [1, 2, 3, 4, 5, 6, 7, 8, 12, 16];
+
+        string[] resLabels =
 
         [
 
@@ -1488,13 +1573,31 @@ public class SettingsView : Grid
 
             "3x Full HD (720x480 / 480x432)",
 
-            "4x Ultra HD (960x640 / 640x576)"
+            "4x Ultra HD (960x640 / 640x576)",
 
-        ], Math.Clamp(s.ResolutionScale - 1, 0, 3), i =>
+            "5x",
+
+            "6x",
+
+            "7x",
+
+            "8x",
+
+            "12x",
+
+            "16x"
+
+        ];
+
+        int currentScaleIdx = Array.IndexOf(resScales, s.ResolutionScale);
+
+        if (currentScaleIdx < 0) currentScaleIdx = 0;
+
+        p.Children.Add(CreateCombo(GrafxLoc.T("SetVidInternalScale"), resLabels, currentScaleIdx, i =>
 
         {
 
-            s.ResolutionScale = i + 1;
+            s.ResolutionScale = resScales[Math.Clamp(i, 0, resScales.Length - 1)];
 
             if (s.ResolutionScale > 1 && s.UpscaleMode == StormUpscaleMode.None)
 
@@ -1673,6 +1776,22 @@ public class SettingsView : Grid
 
 
 
+        var fsrQualityDesc = new TextBlock
+
+        {
+
+            Text = GrafxLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 3)}Desc"),
+
+            FontSize = 10.5,
+
+            Foreground = StormThemeBrushes.SecondaryText,
+
+            TextWrapping = TextWrapping.Wrap,
+
+            Margin = new Thickness(4, 0, 0, 4)
+
+        };
+
         var fsrQualityRow = CreateCombo(GrafxLoc.T("FsrQualityLabel"),
 
         [
@@ -1691,6 +1810,8 @@ public class SettingsView : Grid
 
             s.FsrQualityMode = i;
 
+            fsrQualityDesc.Text = GrafxLoc.T($"FsrQuality{Math.Clamp(i, 0, 3)}Desc");
+
             if (canTuneFsr && interlockBannerText != null)
 
             {
@@ -1705,7 +1826,11 @@ public class SettingsView : Grid
 
         fsrQualityRow.Opacity = canTuneFsr ? 1.0 : 0.48;
 
+        fsrQualityDesc.Opacity = canTuneFsr ? 1.0 : 0.48;
+
         p.Children.Add(fsrQualityRow);
+
+        p.Children.Add(fsrQualityDesc);
 
 
 
@@ -3469,11 +3594,9 @@ public class SettingsView : Grid
         uStack.Children.Add(CreateCheck(GrafxLoc.T("SetAutoCheckUpdatesChk"), s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
         uStack.Children.Add(CreateCombo(
             GrafxLoc.T("DefaultUpdateSourceSetting"),
-            ["Ask", "GitHub", "STORM GAMES WORLD"],
-            string.Equals(s.UpdateDownloadSource, "ask", StringComparison.OrdinalIgnoreCase)
-                ? 0
-                : string.Equals(s.UpdateDownloadSource, "github", StringComparison.OrdinalIgnoreCase) ? 1 : 2,
-            idx => s.UpdateDownloadSource = idx == 0 ? "ask" : (idx == 1 ? "github" : "storm")));
+            ["GitHub", "STORM GAMES WORLD"],
+            string.Equals(s.UpdateDownloadSource, "github", StringComparison.OrdinalIgnoreCase) ? 0 : 1,
+            idx => s.UpdateDownloadSource = idx == 0 ? "github" : "storm"));
         uStack.Children.Add(CreateCheck(GrafxLoc.T("AutoCheckGameUpdatesSetting"), s.AutoCheckGameUpdates, v =>
         {
             s.AutoCheckGameUpdates = v;
@@ -3520,6 +3643,26 @@ public class SettingsView : Grid
             TextWrapping = TextWrapping.Wrap
 
         });
+
+        var aboutDiagnosticsText = new TextBlock
+
+        {
+
+            Text = $"{GrafxLoc.T("DiagnosticsLabel")} {SkiaLcdViewportControl.ActiveRendererInfo} | {SkiaLcdViewportControl.DetailedGpuApiSummary}",
+
+            FontSize = 11,
+
+            Foreground = StormThemeBrushes.SecondaryText,
+
+            TextWrapping = TextWrapping.Wrap
+
+        };
+
+        _aboutDiagnosticsText = aboutDiagnosticsText;
+
+        aboutCol.Children.Add(aboutDiagnosticsText);
+
+        aboutCol.Children.Add(new SkiaRendererProbeControl());
 
         var linksWrap = new WrapPanel { Orientation = Orientation.Horizontal };
 

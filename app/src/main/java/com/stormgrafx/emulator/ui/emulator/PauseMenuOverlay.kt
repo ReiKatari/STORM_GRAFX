@@ -1207,11 +1207,15 @@ private fun VideoSettingsDialog(
         NativeCore.UPSCALE_FSR3_SHARP to R.string.upscaler_fsr3,
     )
     val filterModes = listOf(
-        NativeCore.FILTER_NONE to R.string.filter_nearest,
+        NativeCore.FILTER_CRT_SHADOW to R.string.filter_crt_shadow,
         NativeCore.FILTER_SCANLINES to R.string.filter_crt_scanlines,
-        NativeCore.FILTER_CRT_SHADOW to R.string.filter_rgb_subpixel,
-        NativeCore.FILTER_SHARP_LCD to R.string.filter_lcd_grid,
-        NativeCore.FILTER_SMOOTH_BILINEAR to R.string.filter_sharp_bilinear,
+        NativeCore.FILTER_SHARP_LCD to R.string.filter_sharp_lcd,
+        NativeCore.FILTER_SHARP_BILINEAR to R.string.filter_sharp_bilinear,
+        NativeCore.FILTER_XBRZ_LITE to R.string.filter_xbrz_lite,
+        NativeCore.FILTER_SMOOTH_BILINEAR to R.string.filter_smooth_bilinear,
+        NativeCore.FILTER_NONE to R.string.filter_nearest,
+        NativeCore.FILTER_FSR1 to R.string.filter_fsr1,
+        NativeCore.FILTER_FSR3 to R.string.filter_fsr3,
     )
     val colorModes = listOf(
         NativeCore.CC_NONE to R.string.vid_cc_none,
@@ -1221,10 +1225,10 @@ private fun VideoSettingsDialog(
         NativeCore.CC_PC98_GREEN to R.string.vid_cc_pc98_green,
     )
     val fsrQualities = listOf(
-        0 to R.string.vid_fsr_q_quality,
-        1 to R.string.vid_fsr_q_balanced,
-        2 to R.string.vid_fsr_q_performance,
-        3 to R.string.vid_fsr_q_ultra,
+        Triple(0, R.string.vid_fsr_q_ultra, R.string.vid_fsr_q_ultra_desc),
+        Triple(1, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
+        Triple(2, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
+        Triple(3, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
     )
     var showFsrQualityChoice by remember { mutableStateOf(false) }
     var showColorModeChoice by remember { mutableStateOf(false) }
@@ -1261,26 +1265,30 @@ private fun VideoSettingsDialog(
                 )
 
                 Text(stringResource(R.string.vid_scale), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(1, 2, 3, 4).forEach { sc ->
-                        val sel = cfg.resolutionScale == sc
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(if (sel) colors.green else colors.surface2)
-                                .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                                .clickable {
-                                    GrafxPrefs.updateCoreConfig {
-                                        val nextMode = if (sc > 1 && it.upscaleMode == NativeCore.UPSCALE_NONE) NativeCore.UPSCALE_XBRZ_2X else it.upscaleMode
-                                        it.copy(resolutionScale = sc, upscaleMode = nextMode)
-                                    }
-                                    onConfigApplied()
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf(1, 2, 3, 4, 6, 8, 12, 16).chunked(4).forEach { rowScales ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            rowScales.forEach { sc ->
+                                val sel = cfg.resolutionScale == sc
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(if (sel) colors.green else colors.surface2)
+                                        .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                        .clickable {
+                                            GrafxPrefs.updateCoreConfig {
+                                                val nextMode = if (sc > 1 && it.upscaleMode == NativeCore.UPSCALE_NONE) NativeCore.UPSCALE_XBRZ_2X else it.upscaleMode
+                                                it.copy(resolutionScale = sc, upscaleMode = nextMode)
+                                            }
+                                            onConfigApplied()
+                                        }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text("${sc}x", color = if (sel) Color(0xFF05060A) else colors.text, fontFamily = WatermelonMono, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                 }
-                                .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("${sc}x", color = if (sel) Color(0xFF05060A) else colors.text, fontFamily = WatermelonMono, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
                         }
                     }
                 }
@@ -1509,7 +1517,9 @@ private fun VideoSettingsDialog(
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_fsr_quality),
             icon = Icons.Filled.GridView,
-            options = fsrQualities.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            options = fsrQualities.map { (_, resId, descRes) ->
+                StormChoiceOption(title = stringResource(resId), subtitle = stringResource(descRes))
+            },
             selectedIndex = cfg.fsrQualityMode.coerceIn(0, 3),
             onSelect = { idx ->
                 GrafxPrefs.updateCoreConfig { it.copy(fsrQualityMode = idx) }

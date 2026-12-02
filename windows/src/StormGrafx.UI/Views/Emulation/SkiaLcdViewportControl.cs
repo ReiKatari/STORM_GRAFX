@@ -1,6 +1,7 @@
 // Copyright (c) 2026 STORM TEAM. All rights reserved.
 // Licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
 
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -26,10 +27,31 @@ public sealed class SkiaLcdViewportControl : Control
 {
     private static bool s_rendererDetected;
     private static GRBackend? s_detectedBackend;
+    private static string s_detectedGlVersion = string.Empty;
+    private static readonly Lazy<string> s_vulkanLoaderVersion = new(ProbeVulkanLoaderVersion);
+
+    public static string VulkanLoaderApiVersion => s_vulkanLoaderVersion.Value;
+
+    public static string DetectedOpenGlApiVersion =>
+        !string.IsNullOrWhiteSpace(s_detectedGlVersion) ? s_detectedGlVersion : "3.0";
 
     public static string ActiveRendererInfo => s_rendererDetected
         ? DescribeBackend(s_detectedBackend)
         : GrafxLoc.T("GpuBackendAuto");
+
+    public static string DetailedGpuApiSummary
+    {
+        get
+        {
+            string vkCurrent = VulkanLoaderApiVersion;
+            string glCurrent = DetectedOpenGlApiVersion;
+            return s_detectedBackend == GRBackend.Vulkan
+                ? GrafxLoc.Format("GpuInfoDetailedFmt", $"Vulkan {vkCurrent}", "1.1", $"OpenGL ES {glCurrent}", "3.0")
+                : s_detectedBackend == GRBackend.OpenGL
+                    ? GrafxLoc.Format("GpuInfoDetailedFmt", $"OpenGL {glCurrent}", "3.0", $"Vulkan {vkCurrent}", "1.1")
+                    : GrafxLoc.Format("GpuInfoDetailedFmt", $"Vulkan {vkCurrent}", "1.1", $"OpenGL {glCurrent}", "3.0");
+        }
+    }
 
     public static event Action<string>? RendererInfoDetected;
 
@@ -93,8 +115,8 @@ public sealed class SkiaLcdViewportControl : Control
 
         string name = backend.Value switch
         {
-            GRBackend.Vulkan => "Vulkan",
-            GRBackend.OpenGL => "OpenGL / ANGLE",
+            GRBackend.Vulkan => $"Vulkan {VulkanLoaderApiVersion} ({GrafxLoc.Format("GpuMinShortFmt", "1.1")})",
+            GRBackend.OpenGL => $"OpenGL {DetectedOpenGlApiVersion} ({GrafxLoc.Format("GpuMinShortFmt", "3.0")})",
             GRBackend.Direct3D => "Direct3D",
             GRBackend.Dawn => "Dawn WebGPU",
             GRBackend.Metal => "Metal",
@@ -106,6 +128,14 @@ public sealed class SkiaLcdViewportControl : Control
     public static void UpdateRendererInfo(GRContext? grContext)
     {
         GRBackend? backend = grContext?.Backend;
+        if (backend == GRBackend.OpenGL && string.IsNullOrWhiteSpace(s_detectedGlVersion))
+        {
+            string probed = ProbeCurrentOpenGlVersion();
+            if (!string.IsNullOrWhiteSpace(probed))
+            {
+                s_detectedGlVersion = probed;
+            }
+        }
         bool changed = !s_rendererDetected || s_detectedBackend != backend;
         s_rendererDetected = true;
         s_detectedBackend = backend;
@@ -114,6 +144,67 @@ public sealed class SkiaLcdViewportControl : Control
             string info = ActiveRendererInfo;
             Dispatcher.UIThread.Post(() => RendererInfoDetected?.Invoke(info));
         }
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate int VkEnumerateInstanceVersionDelegate(out uint apiVersion);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate nint GlGetStringDelegate(uint name);
+
+    private static string ProbeVulkanLoaderVersion()
+    {
+        try
+        {
+            if (NativeLibrary.TryLoad("vulkan-1.dll", out nint vkLib))
+            {
+                if (NativeLibrary.TryGetExport(vkLib, "vkEnumerateInstanceVersion", out nint proc))
+                {
+                    var fn = Marshal.GetDelegateForFunctionPointer<VkEnumerateInstanceVersionDelegate>(proc);
+                    if (fn(out uint packed) == 0 && packed != 0)
+                    {
+                        uint major = (packed >> 22) & 0x7Fu;
+                        uint minor = (packed >> 12) & 0x3FFu;
+                        uint patch = packed & 0xFFFu;
+                        return $"{major}.{minor}.{patch}";
+                    }
+                }
+                return "1.0";
+            }
+        }
+        catch
+        {
+        }
+        return "1.1";
+    }
+
+    private static string ProbeCurrentOpenGlVersion()
+    {
+        const uint glVersionEnum = 0x1F02u;
+        foreach (string dll in new[] { "libGLESv2.dll", "opengl32.dll" })
+        {
+            try
+            {
+                if (!NativeLibrary.TryLoad(dll, out nint lib)) continue;
+                if (!NativeLibrary.TryGetExport(lib, "glGetString", out nint proc)) continue;
+                var glGetString = Marshal.GetDelegateForFunctionPointer<GlGetStringDelegate>(proc);
+                nint ptr = glGetString(glVersionEnum);
+                if (ptr == nint.Zero) continue;
+                string? raw = Marshal.PtrToStringAnsi(ptr);
+                if (string.IsNullOrWhiteSpace(raw)) continue;
+                foreach (string token in raw.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (char.IsDigit(token[0]) && token.Contains('.'))
+                    {
+                        return token.TrimEnd(',', ';');
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+        return string.Empty;
     }
 
     public void UpdateFromSession(

@@ -71,11 +71,15 @@ import kotlinx.coroutines.withContext
 import ru.stormgames.grafx.NativeCore
 
 private val SHADER_OPTIONS = listOf(
-    NativeCore.FILTER_NONE to R.string.filter_nearest,
+    NativeCore.FILTER_CRT_SHADOW to R.string.filter_crt_shadow,
     NativeCore.FILTER_SCANLINES to R.string.filter_crt_scanlines,
-    NativeCore.FILTER_CRT_SHADOW to R.string.filter_rgb_subpixel,
-    NativeCore.FILTER_SHARP_LCD to R.string.filter_lcd_grid,
-    NativeCore.FILTER_SMOOTH_BILINEAR to R.string.filter_sharp_bilinear,
+    NativeCore.FILTER_SHARP_LCD to R.string.filter_sharp_lcd,
+    NativeCore.FILTER_SHARP_BILINEAR to R.string.filter_sharp_bilinear,
+    NativeCore.FILTER_XBRZ_LITE to R.string.filter_xbrz_lite,
+    NativeCore.FILTER_SMOOTH_BILINEAR to R.string.filter_smooth_bilinear,
+    NativeCore.FILTER_NONE to R.string.filter_nearest,
+    NativeCore.FILTER_FSR1 to R.string.filter_fsr1,
+    NativeCore.FILTER_FSR3 to R.string.filter_fsr3,
 )
 
 private fun OverlayLayoutPreset.labelRes(): Int = when (this) {
@@ -517,6 +521,14 @@ fun OverlayPickerDialog(
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.overlay_turbo_switches), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        StormDsSwitch(
+                            checked = profile.showTurboSwitches,
+                            onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showTurboSwitches = c) } },
+                        )
+                    }
+
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.overlay_quick_strip), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         StormDsSwitch(
                             checked = profile.showQuickStrip,
@@ -550,7 +562,7 @@ fun OverlayPickerDialog(
                         }
                     }
 
-                    // Per-System UI Theme selector (GB / GBC / GBA each have their own optional theme!)
+                    // Per-System UI Theme selector across all 11 NEC systems
                     Text(stringResource(R.string.overlay_system_theme_fmt, activeTab.label), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     val themeChoices = listOf("" to stringResource(R.string.theme_follow_app)) + Theme.entries.map { it.preferenceValue to it.displayName }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Platform;
 using Storm.AuroraFluid.Kit.Themes;
+using StormGrafx.Core.Configuration;
 using StormGrafx.Core.Engine;
 using StormGrafx.Core.Library;
 using StormGrafx.Core.Localization;
@@ -55,17 +56,25 @@ internal static class Program
 
     public static AppBuilder BuildAvaloniaApp()
     {
+        int backend = 1;
+        try
+        {
+            backend = GrafxSettingsStore.Load().GraphicsBackend;
+        }
+        catch
+        {
+            backend = 1;
+        }
+
+        IReadOnlyList<Win32RenderingMode> renderingModes = backend == 0
+            ? [Win32RenderingMode.AngleEgl, Win32RenderingMode.Wgl, Win32RenderingMode.Software]
+            : [Win32RenderingMode.Vulkan, Win32RenderingMode.AngleEgl, Win32RenderingMode.Wgl, Win32RenderingMode.Software];
+
         var builder = AppBuilder.Configure<StormGrafxApp>()
             .UsePlatformDetect()
             .With(new Win32PlatformOptions
             {
-                RenderingMode =
-                [
-                    Win32RenderingMode.Vulkan,
-                    Win32RenderingMode.AngleEgl,
-                    Win32RenderingMode.Wgl,
-                    Win32RenderingMode.Software
-                ],
+                RenderingMode = renderingModes,
                 CompositionMode =
                 [
                     Win32CompositionMode.WinUIComposition,

@@ -109,15 +109,16 @@ enum class GrafxSkinId(
 }
 
 private enum class HardwareShellForm {
-    DMG,
-    POCKET,
-    LIGHT,
-    SGB,
-    GBC,
-    AGB,
-    GBA_SP,
-    GB_MICRO,
-    AURORA,
+    TURBOGRAFX_16,
+    PC_ENGINE,
+    COREGRAFX,
+    TURBODUO,
+    SUPERGRAFX,
+    TURBOEXPRESS,
+    PCFX,
+    NEC_DESKTOP_CRT,
+    TRINITRON_CRT,
+    STORM_AURORA,
 }
 
 private data class SkinColors(
@@ -134,34 +135,136 @@ private data class SkinColors(
     val metallic: Boolean = false,
     val title: String,
     val isDark: Boolean = true,
-)
+) {
+    val hasDualActivityLed: Boolean
+        get() = form == HardwareShellForm.TURBODUO ||
+            form == HardwareShellForm.PCFX ||
+            form == HardwareShellForm.NEC_DESKTOP_CRT
+}
 
 private fun resolvePalette(id: GrafxSkinId): SkinColors = when (id) {
-    GrafxSkinId.TG16_CHARCOAL -> SkinColors(Color(0xFF2B2D35), Color(0xFF14151B), Color(0xFF3F424E), Color(0xFF1A1C24), Color(0xFFFF6B35), Color(0xFFEA580C), Color(0xFFF8FAFC), Color(0xFFFF4500), HardwareShellForm.SGB, false, false, "TURBOGRAFX-16", true)
-    GrafxSkinId.PCE_WHITE -> SkinColors(Color(0xFFF3F4F6), Color(0xFFD1D5DB), Color(0xFF9CA3AF), Color(0xFF374151), Color(0xFFDC2626), Color(0xFFB91C1C), Color(0xFFF9FAFB), Color(0xFFEF4444), HardwareShellForm.POCKET, false, false, "PC ENGINE", false)
-    GrafxSkinId.COREGRAFX_BLUE -> SkinColors(Color(0xFF3B4252), Color(0xFF1F2430), Color(0xFF4C566A), Color(0xFF181C24), Color(0xFF00B4D8), Color(0xFF0077B6), Color(0xFFE0F2FE), Color(0xFF38BDF8), HardwareShellForm.SGB, false, false, "COREGRAFX", true)
-    GrafxSkinId.COREGRAFX2_ORANGE -> SkinColors(Color(0xFF434C5E), Color(0xFF242933), Color(0xFF525D73), Color(0xFF1C2028), Color(0xFFFB923C), Color(0xFFC2410C), Color(0xFFFFEDD5), Color(0xFFFB923C), HardwareShellForm.SGB, false, false, "COREGRAFX II", true)
-    GrafxSkinId.TURBODUO_PRO -> SkinColors(Color(0xFF1E2230), Color(0xFF0D0F17), Color(0xFF334155), Color(0xFF111827), Color(0xFF06B6D4), Color(0xFF3B82F6), Color(0xFFECFEFF), Color(0xFF22C55E), HardwareShellForm.GBC, false, false, "TURBODUO CD-ROM2", true)
-    GrafxSkinId.PCE_DUO_RX -> SkinColors(Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFF64748B), Color(0xFF1E293B), Color(0xFF2563EB), Color(0xFF1D4ED8), Color(0xFFF8FAFC), Color(0xFF38BDF8), HardwareShellForm.GBC, false, true, "PC ENGINE DUO-RX", false)
-    GrafxSkinId.SUPERGRAFX_CYBER -> SkinColors(Color(0xFF1B1D2C), Color(0xFF0B0C14), Color(0xFF3E3B63), Color(0xFF141226), Color(0xFFA855F7), Color(0xFF22D3EE), Color(0xFFF3E8FF), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "NEC SUPERGRAFX", true)
-    GrafxSkinId.TURBOEXPRESS_HANDHELD -> SkinColors(Color(0xFF272932), Color(0xFF121318), Color(0xFF3F4352), Color(0xFF16181F), Color(0xFFFF6B35), Color(0xFF14B8A6), Color(0xFFF1F5F9), Color(0xFF22C55E), HardwareShellForm.AGB, false, false, "TURBOEXPRESS", true)
-    GrafxSkinId.PCE_GT_CARBON -> SkinColors(Color(0xFF181A20), Color(0xFF090A0D), Color(0xFF2E323D), Color(0xFF0E1015), Color(0xFF2DD4BF), Color(0xFF0F766E), Color(0xFFCCFBF1), Color(0xFF2DD4BF), HardwareShellForm.AGB, false, true, "PC ENGINE GT", true)
-    GrafxSkinId.NEC_STORM_AURORA -> SkinColors(Color(0xFF0E1526), Color(0xFF050810), Color(0xFF00E5FF), Color(0xFF070A12), Color(0xFF8B5CF6), Color(0xFF22C55E), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM GRAFX AURORA", true)
-    GrafxSkinId.PCFX_TOWER_WHITE -> SkinColors(Color(0xFFF1F5F9), Color(0xFFCBD5E1), Color(0xFF94A3B8), Color(0xFF1E293B), Color(0xFF6366F1), Color(0xFF10B981), Color(0xFFF8FAFC), Color(0xFF6366F1), HardwareShellForm.SGB, false, false, "NEC PC-FX", false)
-    GrafxSkinId.PCFX_DARK_EDITION -> SkinColors(Color(0xFF191D2E), Color(0xFF0A0C16), Color(0xFF374151), Color(0xFF111827), Color(0xFF818CF8), Color(0xFF34D399), Color(0xFFE0E7FF), Color(0xFF818CF8), HardwareShellForm.AURORA, false, false, "NEC PC-FX PRO", true)
-    GrafxSkinId.PC6001_CLASSIC -> SkinColors(Color(0xFFE2DDD1), Color(0xFFB5AE9C), Color(0xFF6D6557), Color(0xFF3A352D), Color(0xFFD97706), Color(0xFF78350F), Color(0xFFFEF3C7), Color(0xFF22C55E), HardwareShellForm.DMG, false, false, "NEC PC-6001", false)
-    GrafxSkinId.PC6001_MK2 -> SkinColors(Color(0xFF4B5563), Color(0xFF1F2937), Color(0xFF6B7280), Color(0xFF111827), Color(0xFFF59E0B), Color(0xFFB45309), Color(0xFFFEF3C7), Color(0xFFF59E0B), HardwareShellForm.DMG, false, false, "NEC PC-6001mkII", true)
-    GrafxSkinId.PC6601_SR -> SkinColors(Color(0xFF373B47), Color(0xFF171921), Color(0xFF4B5161), Color(0xFF13151B), Color(0xFFEC4899), Color(0xFF06B6D4), Color(0xFFFDF2F8), Color(0xFFEC4899), HardwareShellForm.SGB, false, false, "NEC PC-6601SR", true)
-    GrafxSkinId.PC8001_BEIGE -> SkinColors(Color(0xFFDCD6C8), Color(0xFFAFA896), Color(0xFF645E52), Color(0xFF302C26), Color(0xFF16A34A), Color(0xFF166534), Color(0xFFF0FDF4), Color(0xFF22C55E), HardwareShellForm.DMG, false, false, "NEC PC-8001", false)
-    GrafxSkinId.PC8001_MK2 -> SkinColors(Color(0xFF52525B), Color(0xFF27272A), Color(0xFF71717A), Color(0xFF18181B), Color(0xFF4ADE80), Color(0xFF15803D), Color(0xFFDCFCE7), Color(0xFF4ADE80), HardwareShellForm.DMG, false, false, "NEC PC-8001mkII", true)
-    GrafxSkinId.PC8801_MKIISR -> SkinColors(Color(0xFFE7E2D5), Color(0xFFB9B2A2), Color(0xFF57534E), Color(0xFF1C1917), Color(0xFF10B981), Color(0xFF047857), Color(0xFFECFDF5), Color(0xFF10B981), HardwareShellForm.SGB, false, false, "NEC PC-8801mkIISR", false)
-    GrafxSkinId.PC8801_MA2 -> SkinColors(Color(0xFF2C2D36), Color(0xFF14151A), Color(0xFF444756), Color(0xFF14161D), Color(0xFF34D399), Color(0xFF059669), Color(0xFFD1FAE5), Color(0xFF34D399), HardwareShellForm.SGB, false, false, "NEC PC-8801MA2", true)
-    GrafxSkinId.PC9801_VM -> SkinColors(Color(0xFFECE7DA), Color(0xFFC2BBA9), Color(0xFF686359), Color(0xFF292620), Color(0xFF2563EB), Color(0xFF1E40AF), Color(0xFFDBEAFE), Color(0xFF22C55E), HardwareShellForm.POCKET, false, false, "NEC PC-9801VM", false)
-    GrafxSkinId.PC9801_AMBER_CRT -> SkinColors(Color(0xFF292524), Color(0xFF141110), Color(0xFF44403C), Color(0xFF1C1917), Color(0xFFF59E0B), Color(0xFFB45309), Color(0xFFFEF3C7), Color(0xFFF59E0B), HardwareShellForm.LIGHT, false, false, "PC-98 AMBER CRT", true)
-    GrafxSkinId.PC9801_GREEN_CRT -> SkinColors(Color(0xFF1C241E), Color(0xFF0C120E), Color(0xFF2D3A30), Color(0xFF0F1711), Color(0xFF22C55E), Color(0xFF15803D), Color(0xFFDCFCE7), Color(0xFF22C55E), HardwareShellForm.LIGHT, false, false, "PC-98 GREEN CRT", true)
-    GrafxSkinId.PC9821_RA -> SkinColors(Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFF0F172A), Color(0xFF3B82F6), Color(0xFF1D4ED8), Color(0xFFE0F2FE), Color(0xFF3B82F6), HardwareShellForm.AURORA, false, true, "NEC PC-9821Ra", false)
-    GrafxSkinId.TRINITRON_CRT, GrafxSkinId.NONE -> SkinColors(Color(0xFF1F2229), Color(0xFF0D0F13), Color(0xFF333742), Color(0xFF12141A), Color(0xFF00E5FF), Color(0xFF6366F1), Color(0xFFF1F5F9), Color(0xFF22C55E), HardwareShellForm.SGB, false, false, "NEC MULTISYNC CRT", true)
+    GrafxSkinId.TG16_CHARCOAL -> SkinColors(
+        Color(0xFF23262E), Color(0xFF111318), Color(0xFF3D4250), Color(0xFF151820),
+        Color(0xFFFF5500), Color(0xFF94A3B8), Color(0xFFF8FAFC), Color(0xFFFF5500),
+        HardwareShellForm.TURBOGRAFX_16, translucent = false, metallic = false, title = "NEC TURBOGRAFX-16", isDark = true,
+    )
+    GrafxSkinId.PCE_WHITE -> SkinColors(
+        Color(0xFFF2F0E8), Color(0xFFC9C5B9), Color(0xFF94A3B8), Color(0xFF1E222B),
+        Color(0xFFE11D48), Color(0xFF2563EB), Color(0xFFF8FAFC), Color(0xFFEF4444),
+        HardwareShellForm.PC_ENGINE, translucent = false, metallic = false, title = "NEC PC ENGINE", isDark = false,
+    )
+    GrafxSkinId.COREGRAFX_BLUE -> SkinColors(
+        Color(0xFF2C323E), Color(0xFF161A22), Color(0xFF0EA5E9), Color(0xFF141821),
+        Color(0xFF00B4D8), Color(0xFF475569), Color(0xFFE0F2FE), Color(0xFF00E5FF),
+        HardwareShellForm.COREGRAFX, translucent = false, metallic = false, title = "COREGRAFX", isDark = true,
+    )
+    GrafxSkinId.COREGRAFX2_ORANGE -> SkinColors(
+        Color(0xFF383B44), Color(0xFF1C1E24), Color(0xFFF97316), Color(0xFF181920),
+        Color(0xFFFB923C), Color(0xFF64748B), Color(0xFFFFF7ED), Color(0xFFF97316),
+        HardwareShellForm.COREGRAFX, translucent = false, metallic = false, title = "COREGRAFX II", isDark = true,
+    )
+    GrafxSkinId.TURBODUO_PRO -> SkinColors(
+        Color(0xFF1F232C), Color(0xFF0D1016), Color(0xFF0284C7), Color(0xFF10141E),
+        Color(0xFF38BDF8), Color(0xFF0F766E), Color(0xFFE0F2FE), Color(0xFF22D3EE),
+        HardwareShellForm.TURBODUO, translucent = false, metallic = true, title = "NEC TURBODUO", isDark = true,
+    )
+    GrafxSkinId.PCE_DUO_RX -> SkinColors(
+        Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFF1A1F2B),
+        Color(0xFF10B981), Color(0xFF2563EB), Color(0xFFF8FAFC), Color(0xFF10B981),
+        HardwareShellForm.TURBODUO, translucent = false, metallic = true, title = "PC ENGINE DUO-RX", isDark = false,
+    )
+    GrafxSkinId.SUPERGRAFX_CYBER -> SkinColors(
+        Color(0xFF221E33), Color(0xFF100E1B), Color(0xFF7C3AED), Color(0xFF141221),
+        Color(0xFFA855F7), Color(0xFF38BDF8), Color(0xFFF3E8FF), Color(0xFFA855F7),
+        HardwareShellForm.SUPERGRAFX, translucent = false, metallic = true, title = "NEC SUPERGRAFX", isDark = true,
+    )
+    GrafxSkinId.TURBOEXPRESS_HANDHELD -> SkinColors(
+        Color(0xFF272932), Color(0xFF121318), Color(0xFF4B5563), Color(0xFF14161D),
+        Color(0xFFF59E0B), Color(0xFFEF4444), Color(0xFFFEF3C7), Color(0xFFEF4444),
+        HardwareShellForm.TURBOEXPRESS, translucent = false, metallic = false, title = "NEC TURBOEXPRESS", isDark = true,
+    )
+    GrafxSkinId.PCE_GT_CARBON -> SkinColors(
+        Color(0xFF1E222A), Color(0xFF0B0D12), Color(0xFF64748B), Color(0xFF0F1117),
+        Color(0xFFEF4444), Color(0xFF38BDF8), Color(0xFFF1F5F9), Color(0xFFEF4444),
+        HardwareShellForm.TURBOEXPRESS, translucent = true, metallic = true, title = "PC ENGINE GT", isDark = true,
+    )
+    GrafxSkinId.NEC_STORM_AURORA -> SkinColors(
+        Color(0xFF0D1528), Color(0xFF050812), Color(0xFF00E5FF), Color(0xFF070B16),
+        Color(0xFF00E5FF), Color(0xFFFF5500), Color(0xFFE0F2FE), Color(0xFF00E5FF),
+        HardwareShellForm.STORM_AURORA, translucent = false, metallic = false, title = "STORM GRAFX AURORA", isDark = true,
+    )
+    GrafxSkinId.PCFX_TOWER_WHITE -> SkinColors(
+        Color(0xFFE8E6DE), Color(0xFFB8B4A8), Color(0xFF4F46E5), Color(0xFF1A1C26),
+        Color(0xFF6366F1), Color(0xFFE11D48), Color(0xFFF8FAFC), Color(0xFF22C55E),
+        HardwareShellForm.PCFX, translucent = false, metallic = false, title = "NEC PC-FX", isDark = false,
+    )
+    GrafxSkinId.PCFX_DARK_EDITION -> SkinColors(
+        Color(0xFF212333), Color(0xFF0E1019), Color(0xFF6366F1), Color(0xFF11131E),
+        Color(0xFF818CF8), Color(0xFFEC4899), Color(0xFFE0E7FF), Color(0xFF38BDF8),
+        HardwareShellForm.PCFX, translucent = false, metallic = true, title = "NEC PC-FX GA", isDark = true,
+    )
+    GrafxSkinId.PC6001_CLASSIC -> SkinColors(
+        Color(0xFFD8D0C0), Color(0xFFA49A86), Color(0xFF57534E), Color(0xFF17191C),
+        Color(0xFF10B981), Color(0xFF78716C), Color(0xFFECFDF5), Color(0xFF22C55E),
+        HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = false, title = "NEC PC-6001", isDark = false,
+    )
+    GrafxSkinId.PC6001_MK2 -> SkinColors(
+        Color(0xFFC9C4BA), Color(0xFF8C877E), Color(0xFF44403C), Color(0xFF16181D),
+        Color(0xFF34D399), Color(0xFFE11D48), Color(0xFFECFDF5), Color(0xFF10B981),
+        HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = false, title = "NEC PC-6001MKII", isDark = false,
+    )
+    GrafxSkinId.PC6601_SR -> SkinColors(
+        Color(0xFF2B2F3A), Color(0xFF14171E), Color(0xFF14B8A6), Color(0xFF11151B),
+        Color(0xFF2DD4BF), Color(0xFF64748B), Color(0xFFCCFBF1), Color(0xFF14B8A6),
+        HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = true, title = "NEC MR.PC PC-6601SR", isDark = true,
+    )
+    GrafxSkinId.PC8001_BEIGE -> SkinColors(
+        Color(0xFFDDD5C5), Color(0xFFADA492), Color(0xFF52525B), Color(0xFF18181B),
+        Color(0xFFEC4899), Color(0xFF71717A), Color(0xFFFDF2F8), Color(0xFF22C55E),
+        HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = false, title = "NEC PC-8001", isDark = false,
+    )
+    GrafxSkinId.PC8001_MK2 -> SkinColors(
+        Color(0xFFD4CDC0), Color(0xFF9E9689), Color(0xFF3F3F46), Color(0xFF15161B),
+        Color(0xFFF472B6), Color(0xFF2563EB), Color(0xFFF8FAFC), Color(0xFF22C55E),
+        HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = false, title = "NEC PC-8001MKII", isDark = false,
+    )
+    GrafxSkinId.PC8801_MKIISR -> SkinColors(
+        Color(0xFF2E2C2A), Color(0xFF171615), Color(0xFFE11D48), Color(0xFF141316),
+        Color(0xFFFB7185), Color(0xFF64748B), Color(0xFFFFF1F2), Color(0xFFEF4444),
+        HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = false, title = "NEC PC-8801MKIISR", isDark = true,
+    )
+    GrafxSkinId.PC8801_MA2 -> SkinColors(
+        Color(0xFFDCD8CE), Color(0xFFA7A297), Color(0xFF9F1239), Color(0xFF171519),
+        Color(0xFFE11D48), Color(0xFF334155), Color(0xFFF8FAFC), Color(0xFF22C55E),
+        HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = false, title = "NEC PC-8801MA2", isDark = false,
+    )
+    GrafxSkinId.PC9801_VM -> SkinColors(
+        Color(0xFFDFDDD4), Color(0xFFAAA79C), Color(0xFF475569), Color(0xFF181A20),
+        Color(0xFFD97706), Color(0xFF2563EB), Color(0xFFF8FAFC), Color(0xFF22C55E),
+        HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = false, title = "NEC PC-9801VM", isDark = false,
+    )
+    GrafxSkinId.PC9801_AMBER_CRT -> SkinColors(
+        Color(0xFF33291E), Color(0xFF18120B), Color(0xFFF59E0B), Color(0xFF140E07),
+        Color(0xFFFBBF24), Color(0xFF92400E), Color(0xFFFEF3C7), Color(0xFFF59E0B),
+        HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = false, title = "NEC PC-9801 AMBER", isDark = true,
+    )
+    GrafxSkinId.PC9801_GREEN_CRT -> SkinColors(
+        Color(0xFF1F2B23), Color(0xFF0D1510), Color(0xFF22C55E), Color(0xFF0A120D),
+        Color(0xFF4ADE80), Color(0xFF166534), Color(0xFFDCFCE7), Color(0xFF22C55E),
+        HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = false, title = "NEC PC-9801 GREEN", isDark = true,
+    )
+    GrafxSkinId.PC9821_RA -> SkinColors(
+        Color(0xFFE5E7EB), Color(0xFF9CA3AF), Color(0xFF2563EB), Color(0xFF151924),
+        Color(0xFF3B82F6), Color(0xFF1D4ED8), Color(0xFFEFF6FF), Color(0xFF38BDF8),
+        HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = true, title = "NEC PC-9821RA", isDark = false,
+    )
+    GrafxSkinId.TRINITRON_CRT, GrafxSkinId.NONE -> SkinColors(
+        Color(0xFF27292F), Color(0xFF121419), Color(0xFF525866), Color(0xFF0E1015),
+        Color(0xFF38BDF8), Color(0xFF94A3B8), Color(0xFFF8FAFC), Color(0xFF22C55E),
+        HardwareShellForm.TRINITRON_CRT, translucent = false, metallic = true, title = "MULTI-SYNC TRINITRON", isDark = true,
+    )
 }
+
 fun computeGameViewportRect(
     containerW: Int,
     containerH: Int,
@@ -221,7 +324,7 @@ fun computeGameViewportRect(
         return Rect(0f, 0f, cw, ch)
     }
 
-    // 3. Max Aspect Fit (fills full width/height edge-to-edge preserving original ratio!)
+    // 3. Max Aspect Fit
     if (preset == 1 || skinId == GrafxSkinId.NONE) {
         var targetW: Float
         var targetH: Float
@@ -256,7 +359,7 @@ fun computeGameViewportRect(
         return Rect(left, top, left + targetW, top + targetH)
     }
 
-    // 5. Default (0): Inside 3D Console Shell Bezel
+    // 5. Default (0): Inside 3D NEC Hardware Shell Bezel
     val availW = cw * (if (isLandscape) 0.58f else 0.78f)
     val availH = ch * (if (isLandscape) 0.74f else 0.41f)
     var targetW: Float
@@ -313,15 +416,15 @@ fun ConsoleSkinOverlayView(
                         RoundRect(
                             rect = screenRect,
                             cornerRadius = CornerRadius(6f, 6f),
-                        )
+                        ),
                     )
                 }
 
                 clipPath(holePath, clipOp = ClipOp.Difference) {
-                    drawAuthenticHardwareChassis(w, h, screenRect, skinId, palette, dimFactor)
+                    drawAuthenticNecHardwareChassis(w, h, screenRect, palette, dimFactor)
                 }
 
-                // Crisp recessed inner LCD glass rim & inner shadow
+                // Crisp recessed inner viewport rim & ambient shadow
                 drawRoundRect(
                     color = Color.Black.copy(alpha = 0.85f),
                     topLeft = Offset(screenRect.left - 2.5f, screenRect.top - 2.5f),
@@ -347,28 +450,39 @@ fun ConsoleSkinOverlayView(
     }
 }
 
-private fun DrawScope.drawAuthenticHardwareChassis(
+private fun DrawScope.drawAuthenticNecHardwareChassis(
     w: Float,
     h: Float,
     screenRect: Rect,
-    skinId: GrafxSkinId,
     p: SkinColors,
     dim: Float,
 ) {
-    val isLandscape = w > h
+    val isPreview = w < 420f
     val topCol = p.bodyTop.scaleRgb(dim)
     val botCol = p.bodyBottom.scaleRgb(dim)
 
-    // 1. Base 3D Molded Shell Surface (curved specular plastic or brushed anodized aluminum)
-    drawRect(
-        brush = Brush.verticalGradient(listOf(topCol, botCol)),
-        size = Size(w, h),
-    )
-    // Specular 3D studio top-left reflection + deep lower ambient occlusion
+    // 1. Molded NEC 3D Chassis Body
+    if (p.metallic) {
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(topCol, topCol.mix(Color.White, 0.20f), botCol),
+                start = Offset(0f, 0f),
+                end = Offset(w, h),
+            ),
+            size = Size(w, h),
+        )
+    } else {
+        drawRect(
+            brush = Brush.verticalGradient(listOf(topCol, botCol)),
+            size = Size(w, h),
+        )
+    }
+
+    // 3D studio top-left reflection + lower ambient occlusion
     drawRect(
         brush = Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = (if (p.metallic) 0.28f else 0.14f) * dim),
+                Color.White.copy(alpha = (if (p.metallic) 0.26f else 0.13f) * dim),
                 Color.Transparent,
                 Color.Black.copy(alpha = 0.24f),
             ),
@@ -378,76 +492,75 @@ private fun DrawScope.drawAuthenticHardwareChassis(
         size = Size(w, h),
     )
 
-    // Brushed metallic horizontal micro-sheen for Pocket Silver / Light Gold / GBA SP / GB Micro
     if (p.metallic) {
-        val bandCount = 26
+        val bandCount = if (isPreview) 14 else 26
         for (i in 0 until bandCount) {
             val y = (h / bandCount) * i
-            val alpha = if (i % 3 == 0) 0.055f else 0.025f
+            val alpha = if (i % 3 == 0) 0.055f else 0.024f
             drawLine(
                 color = Color.White.copy(alpha = alpha * dim),
                 start = Offset(0f, y),
                 end = Offset(w, y),
-                strokeWidth = 1.4f,
+                strokeWidth = 1.3f,
             )
         }
     }
 
-    // 2. Authentic Translucent Shell Internal Electronics (PCB, CPU, RAM, Traces, Capacitors!)
+    // 2. Translucent HuC6280 / PCB internals (e.g. PC Engine GT Carbon)
     if (p.translucent) {
-        drawTranslucentPcbInternals(w, h, screenRect, p, dim)
+        drawTranslucentNecPcbInternals(w, h, screenRect, p, dim, isPreview)
     }
 
-    // 3. Outer 3D Molded Edge Chamfer & Contour Grooves
-    val edgeInset = (minOf(w, h) * 0.018f).coerceIn(4f, 12f)
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.32f * dim), Color.Black.copy(alpha = 0.36f)),
-        ),
-        topLeft = Offset(edgeInset, edgeInset),
-        size = Size(w - edgeInset * 2f, h - edgeInset * 2f),
-        cornerRadius = CornerRadius(24f, 24f),
-        style = Stroke(width = 2.4f),
-    )
+    // 3. Outer 3D Bevel Rim (Neon cyan for STORM AURORA, studio rim for classic NEC)
+    val edgeInset = (minOf(w, h) * 0.018f).coerceIn(3f, 11f)
+    if (p.form == HardwareShellForm.STORM_AURORA) {
+        drawRoundRect(
+            brush = Brush.horizontalGradient(listOf(p.accent.copy(alpha = 0.90f * dim), p.secondaryTrim.copy(alpha = 0.90f * dim))),
+            topLeft = Offset(edgeInset, edgeInset),
+            size = Size(w - edgeInset * 2f, h - edgeInset * 2f),
+            cornerRadius = CornerRadius(20f, 20f),
+            style = Stroke(width = if (isPreview) 1.8f else 2.6f),
+        )
+    } else {
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.30f * dim), Color.Black.copy(alpha = 0.35f)),
+            ),
+            topLeft = Offset(edgeInset, edgeInset),
+            size = Size(w - edgeInset * 2f, h - edgeInset * 2f),
+            cornerRadius = CornerRadius(20f, 20f),
+            style = Stroke(width = if (isPreview) 1.5f else 2.2f),
+        )
+    }
 
-    // 4. Recessed Screen Lens Frame Coordinates
-    val padX = (screenRect.width * 0.095f).coerceIn(14f, 44f)
-    val padTop = (screenRect.height * 0.11f).coerceIn(14f, 36f)
-    val padBot = (screenRect.height * 0.16f).coerceIn(18f, 50f)
+    // 4. Recessed Bezel Coordinates around active viewport
+    val padX = (screenRect.width * 0.090f).coerceIn(if (isPreview) 8f else 16f, 44f)
+    val padTop = (screenRect.height * 0.095f).coerceIn(if (isPreview) 7f else 14f, 34f)
+    val padBot = (screenRect.height * 0.145f).coerceIn(if (isPreview) 11f else 22f, 46f)
     val bezelRect = Rect(
-        left = (screenRect.left - padX).coerceAtLeast(6f),
-        top = (screenRect.top - padTop).coerceAtLeast(6f),
-        right = (screenRect.right + padX).coerceAtMost(w - 6f),
-        bottom = (screenRect.bottom + padBot).coerceAtMost(h - 6f),
+        left = (screenRect.left - padX).coerceAtLeast(4f),
+        top = (screenRect.top - padTop).coerceAtLeast(4f),
+        right = (screenRect.right + padX).coerceAtMost(w - 4f),
+        bottom = (screenRect.bottom + padBot).coerceAtMost(h - 4f),
     )
 
-    // 5. Hardware-Specific Sculpted Body Details BEFORE Lens
-    when (p.form) {
-        HardwareShellForm.DMG -> drawDmgBodySculpting(w, h, bezelRect, p, dim)
-        HardwareShellForm.POCKET, HardwareShellForm.LIGHT -> drawPocketBodySculpting(w, h, bezelRect, p, dim)
-        HardwareShellForm.SGB -> drawSuperGameBoyFrame(w, h, bezelRect, p, dim)
-        HardwareShellForm.GBC -> drawGbcBodySculpting(w, h, bezelRect, p, dim)
-        HardwareShellForm.AGB -> drawAgbBodySculpting(w, h, bezelRect, isLandscape, p, dim)
-        HardwareShellForm.GBA_SP -> drawGbaSpBodySculpting(w, h, bezelRect, isLandscape, p, dim)
-        HardwareShellForm.GB_MICRO -> drawGbMicroFaceplate(w, h, bezelRect, p, dim)
-        HardwareShellForm.AURORA -> drawAuroraPlasmaAccents(w, h, bezelRect, p, dim)
-    }
+    // 5. Authentic NEC Hardware Chassis Details
+    drawNecHardwareAccents(w, h, bezelRect, p, dim, isPreview)
 
-    // 6. Recessed Dark Glass Lens Plate (with realistic diagonal glass reflection)
+    // 6. Recessed Screen Lens Plate
     val lensRadius = when (p.form) {
-        HardwareShellForm.DMG -> 14f
-        HardwareShellForm.AGB -> 24f
-        HardwareShellForm.GB_MICRO -> 18f
-        else -> 16f
+        HardwareShellForm.TURBODUO -> 18f
+        HardwareShellForm.SUPERGRAFX -> 10f
+        HardwareShellForm.TURBOEXPRESS -> 20f
+        HardwareShellForm.NEC_DESKTOP_CRT, HardwareShellForm.TRINITRON_CRT -> 12f
+        else -> 14f
     }
-    // Outer lens shadow
     drawRoundRect(
         color = Color.Black.copy(alpha = 0.45f),
         topLeft = Offset(bezelRect.left - 2f, bezelRect.top - 1f),
         size = Size(bezelRect.width + 4f, bezelRect.height + 5f),
         cornerRadius = CornerRadius(lensRadius + 2f, lensRadius + 2f),
     )
-    // Lens fill
     drawRoundRect(
         brush = Brush.verticalGradient(
             listOf(p.bezelInner.scaleRgb(dim * 1.15f), p.bezelInner.scaleRgb(dim * 0.85f)),
@@ -458,413 +571,471 @@ private fun DrawScope.drawAuthenticHardwareChassis(
         size = Size(bezelRect.width, bezelRect.height),
         cornerRadius = CornerRadius(lensRadius, lensRadius),
     )
-    // Glossy diagonal glass glint across lens corner
+
+    // Glossy diagonal glass glint across top-left of bezel
     val glintPath = Path().apply {
         moveTo(bezelRect.left + lensRadius, bezelRect.top)
-        lineTo(bezelRect.left + bezelRect.width * 0.45f, bezelRect.top)
-        lineTo(bezelRect.left + bezelRect.width * 0.16f, bezelRect.bottom)
+        lineTo(bezelRect.left + bezelRect.width * 0.44f, bezelRect.top)
+        lineTo(bezelRect.left + bezelRect.width * 0.15f, bezelRect.bottom)
         lineTo(bezelRect.left, bezelRect.bottom - lensRadius)
         close()
     }
     drawPath(glintPath, color = Color.White.copy(alpha = 0.045f * dim))
 
-    // Lens border trim (Mirror chrome on Pocket Silver, Neon gradient on Aurora, Gold on Light/Micro)
-    when (p.form) {
-        HardwareShellForm.AURORA -> drawRoundRect(
-            brush = Brush.horizontalGradient(listOf(p.accent.copy(alpha = 0.9f * dim), p.secondaryTrim.copy(alpha = 0.9f * dim))),
+    // Bezel rim highlight
+    val rimStroke = if (p.form == HardwareShellForm.STORM_AURORA ||
+        p.form == HardwareShellForm.NEC_DESKTOP_CRT ||
+        p.form == HardwareShellForm.TRINITRON_CRT
+    ) {
+        if (isPreview) 1.6f else 2.2f
+    } else {
+        if (isPreview) 1.2f else 1.8f
+    }
+    if (p.form == HardwareShellForm.STORM_AURORA) {
+        drawRoundRect(
+            brush = Brush.horizontalGradient(listOf(p.accent.copy(alpha = 0.90f * dim), p.secondaryTrim.copy(alpha = 0.90f * dim))),
             topLeft = Offset(bezelRect.left, bezelRect.top),
             size = Size(bezelRect.width, bezelRect.height),
             cornerRadius = CornerRadius(lensRadius, lensRadius),
-            style = Stroke(width = 3f),
+            style = Stroke(width = rimStroke),
         )
-        HardwareShellForm.POCKET -> drawRoundRect(
-            brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.7f * dim), Color(0xFF64748B), Color.White.copy(alpha = 0.5f * dim))),
+    } else {
+        drawRoundRect(
+            color = p.bezelOuter.copy(alpha = 0.72f * dim),
             topLeft = Offset(bezelRect.left, bezelRect.top),
             size = Size(bezelRect.width, bezelRect.height),
             cornerRadius = CornerRadius(lensRadius, lensRadius),
-            style = Stroke(width = 2.6f),
-        )
-        HardwareShellForm.LIGHT -> drawRoundRect(
-            color = Color(0xFF2DD4BF).copy(alpha = 0.75f * dim),
-            topLeft = Offset(bezelRect.left, bezelRect.top),
-            size = Size(bezelRect.width, bezelRect.height),
-            cornerRadius = CornerRadius(lensRadius, lensRadius),
-            style = Stroke(width = 2.6f),
-        )
-        else -> drawRoundRect(
-            color = p.bezelOuter.copy(alpha = 0.65f * dim),
-            topLeft = Offset(bezelRect.left, bezelRect.top),
-            size = Size(bezelRect.width, bezelRect.height),
-            cornerRadius = CornerRadius(lensRadius, lensRadius),
-            style = Stroke(width = 2f),
+            style = Stroke(width = rimStroke),
         )
     }
 
-    // 7. Lens Details: DMG Twin Stripes, GBA SP 4 Rubber Bumpers, Power/Battery LED, Branding
-    drawLensAuthenticDetails(bezelRect, screenRect, padX, padTop, padBot, skinId, p, dim)
+    // 7. LED Indicators & NEC Model Branding inside Bottom Bezel
+    drawNecBezelIndicatorsAndBranding(bezelRect, screenRect, padX, padBot, p, dim, isPreview)
 }
 
-private fun DrawScope.drawTranslucentPcbInternals(
-    w: Float,
-    h: Float,
-    screenRect: Rect,
-    p: SkinColors,
-    dim: Float,
-) {
-    val traceCol = Color(0xFFD4AF37).copy(alpha = 0.16f * dim)
-    val pcbDark = Color(0xFF0A241A).copy(alpha = 0.22f * dim)
-    val chipCol = Color(0xFF090B10).copy(alpha = 0.30f * dim)
-
-    // Internal motherboard silhouette below screen
-    val pcbTop = (screenRect.bottom + 24f).coerceAtMost(h * 0.70f)
-    drawRoundRect(
-        color = pcbDark,
-        topLeft = Offset(w * 0.06f, pcbTop),
-        size = Size(w * 0.88f, (h - pcbTop - 16f).coerceAtLeast(24f)),
-        cornerRadius = CornerRadius(14f, 14f),
-    )
-
-    // Main CPU QFP IC package + gold pins
-    val chipSize = minOf(w, h) * 0.13f
-    val chipX = w * 0.44f
-    val chipY = (pcbTop + 26f).coerceAtMost(h - chipSize - 24f)
-    if (chipY > screenRect.bottom + 12f) {
-        drawRoundRect(chipCol, Offset(chipX, chipY), Size(chipSize, chipSize), CornerRadius(4f, 4f))
-        val pinStep = chipSize / 6f
-        for (i in 1..5) {
-            drawLine(traceCol, Offset(chipX - 5f, chipY + i * pinStep), Offset(chipX, chipY + i * pinStep), 1.4f)
-            drawLine(traceCol, Offset(chipX + chipSize, chipY + i * pinStep), Offset(chipX + chipSize + 5f, chipY + i * pinStep), 1.4f)
-        }
-    }
-
-    // Gold copper bus traces & via pads on left and right edges
-    for (i in 0..6) {
-        val y = h * (0.12f + i * 0.12f)
-        drawLine(traceCol, Offset(w * 0.04f, y), Offset(w * 0.18f, y), 1.8f)
-        drawCircle(traceCol, radius = 2.6f, center = Offset(w * 0.18f, y))
-        drawLine(traceCol, Offset(w * 0.82f, y), Offset(w * 0.96f, y), 1.8f)
-        drawCircle(traceCol, radius = 2.6f, center = Offset(w * 0.82f, y))
-    }
-
-    // Cylindrical silver capacitors + screw posts
-    val screwCol = Color.White.copy(alpha = 0.24f * dim)
-    listOf(
-        Offset(w * 0.09f, h * 0.06f),
-        Offset(w * 0.91f, h * 0.06f),
-        Offset(w * 0.09f, h * 0.93f),
-        Offset(w * 0.91f, h * 0.93f),
-    ).forEach { c ->
-        drawCircle(Color.Black.copy(alpha = 0.22f), radius = 7f, center = c)
-        drawCircle(screwCol, radius = 4f, center = c, style = Stroke(1.3f))
-    }
-}
-
-private fun DrawScope.drawDmgBodySculpting(w: Float, h: Float, bezelRect: Rect, p: SkinColors, dim: Float) {
-    // Authentic DMG-01 top horizontal channel & dual vertical side grooves
-    val grooveY = (bezelRect.top * 0.45f).coerceIn(8f, 22f)
-    drawLine(Color.Black.copy(alpha = 0.24f), Offset(0f, grooveY), Offset(w, grooveY), 2.5f)
-    drawLine(Color.White.copy(alpha = 0.22f * dim), Offset(0f, grooveY + 2f), Offset(w, grooveY + 2f), 1.5f)
-    drawLine(Color.Black.copy(alpha = 0.22f), Offset(w * 0.12f, 0f), Offset(w * 0.12f, grooveY), 2f)
-    drawLine(Color.Black.copy(alpha = 0.22f), Offset(w * 0.88f, 0f), Offset(w * 0.88f, grooveY), 2f)
-
-    // Iconic DMG-01 sculpted diagonal lower-right corner bevel
-    val bevelSize = minOf(w, h) * 0.10f
-    val cornerPath = Path().apply {
-        moveTo(w - bevelSize, h)
-        lineTo(w, h - bevelSize)
-        lineTo(w, h)
-        close()
-    }
-    drawPath(cornerPath, color = Color.Black.copy(alpha = 0.26f))
-    drawLine(Color.White.copy(alpha = 0.22f * dim), Offset(w - bevelSize, h), Offset(w, h - bevelSize), 2f)
-
-    // Iconic 6 deep diagonal DMG speaker vents (bottom-right)
-    val spX = w - minOf(w, h) * 0.26f
-    val spY = h - minOf(w, h) * 0.12f
-    for (i in 0..5) {
-        val ox = i * (minOf(w, h) * 0.032f).coerceIn(6f, 14f)
-        drawLine(
-            color = Color.Black.copy(alpha = 0.52f),
-            start = Offset(spX + ox, spY + 18f),
-            end = Offset(spX + ox + 11f, spY - 10f),
-            strokeWidth = 4.2f,
-            cap = StrokeCap.Round,
-        )
-        drawLine(
-            color = Color.White.copy(alpha = 0.18f * dim),
-            start = Offset(spX + ox + 2f, spY + 18f),
-            end = Offset(spX + ox + 13f, spY - 10f),
-            strokeWidth = 1.2f,
-            cap = StrokeCap.Round,
-        )
-    }
-
-    // Recessed bottom PHONES jack notch
-    val jackW = 44f
-    drawRoundRect(
-        color = Color.Black.copy(alpha = 0.24f),
-        topLeft = Offset(w / 2f - jackW / 2f, h - 10f),
-        size = Size(jackW, 10f),
-        cornerRadius = CornerRadius(4f, 4f),
-    )
-}
-
-private fun DrawScope.drawPocketBodySculpting(w: Float, h: Float, bezelRect: Rect, p: SkinColors, dim: Float) {
-    // Sleek slim side bevel & circular perforated Pocket speaker dots
-    val dotBaseX = w - minOf(w, h) * 0.20f
-    val dotBaseY = h - minOf(w, h) * 0.12f
-    val step = (minOf(w, h) * 0.025f).coerceIn(5f, 10f)
-    for (r in 0..3) {
-        for (c in 0..4) {
-            if ((r == 0 || r == 3) && (c == 0 || c == 4)) continue
-            drawCircle(
-                color = Color.Black.copy(alpha = 0.46f),
-                radius = 2.2f,
-                center = Offset(dotBaseX + c * step, dotBaseY + r * step),
-            )
-        }
-    }
-}
-
-private fun DrawScope.drawSuperGameBoyFrame(w: Float, h: Float, bezelRect: Rect, p: SkinColors, dim: Float) {
-    // Classic SNES purple architectural side columns & corner medallions
-    val railW = (w * 0.045f).coerceIn(10f, 26f)
-    drawRect(p.bezelOuter.copy(alpha = 0.32f * dim), Offset(0f, 0f), Size(railW, h))
-    drawRect(p.bezelOuter.copy(alpha = 0.32f * dim), Offset(w - railW, 0f), Size(railW, h))
-    drawRoundRect(
-        color = p.secondaryTrim.copy(alpha = 0.55f * dim),
-        topLeft = Offset(bezelRect.left - 8f, bezelRect.top - 8f),
-        size = Size(bezelRect.width + 16f, bezelRect.height + 16f),
-        cornerRadius = CornerRadius(20f, 20f),
-        style = Stroke(width = 4f),
-    )
-}
-
-private fun DrawScope.drawGbcBodySculpting(w: Float, h: Float, bezelRect: Rect, p: SkinColors, dim: Float) {
-    // Top-center glossy dark Infrared (COMM.) port notch!
-    val irW = (w * 0.16f).coerceIn(36f, 84f)
-    drawRoundRect(
-        color = Color(0xFF1A0910).copy(alpha = 0.85f),
-        topLeft = Offset(w / 2f - irW / 2f, 0f),
-        size = Size(irW, 11f),
-        cornerRadius = CornerRadius(4f, 4f),
-    )
-    // Iconic GBC circular dot-matrix speaker grille (bottom-right)
-    val spCenterX = w - minOf(w, h) * 0.15f
-    val spCenterY = h - minOf(w, h) * 0.10f
-    val step = (minOf(w, h) * 0.024f).coerceIn(4.5f, 9f)
-    for (dy in -2..2) {
-        for (dx in -2..2) {
-            if (dx * dx + dy * dy <= 5) {
-                drawCircle(
-                    color = Color.Black.copy(alpha = 0.48f),
-                    radius = 2.1f,
-                    center = Offset(spCenterX + dx * step, spCenterY + dy * step),
-                )
-            }
-        }
-    }
-}
-
-private fun DrawScope.drawAgbBodySculpting(w: Float, h: Float, bezelRect: Rect, isLandscape: Boolean, p: SkinColors, dim: Float) {
-    // Iconic AGB-001 curved side shoulder bumpers & ergonomic wing contour!
-    val bumperCol = p.secondaryTrim.scaleRgb(dim)
-    val bumperW = (w * 0.045f).coerceIn(10f, 26f)
-    val bumperH = (h * (if (isLandscape) 0.46f else 0.18f)).coerceIn(36f, 180f)
-    val bumperY = if (isLandscape) (h - bumperH) / 2f else bezelRect.bottom + 14f
-    drawRoundRect(bumperCol, Offset(0f, bumperY), Size(bumperW, bumperH), CornerRadius(12f, 12f))
-    drawRoundRect(bumperCol, Offset(w - bumperW, bumperY), Size(bumperW, bumperH), CornerRadius(12f, 12f))
-    // Subtle sculpted curved wing arc highlight under screen
-    drawArc(
-        color = Color.White.copy(alpha = 0.16f * dim),
-        startAngle = 180f,
-        sweepAngle = 180f,
-        useCenter = false,
-        topLeft = Offset(w * 0.12f, bezelRect.bottom + 8f),
-        size = Size(w * 0.76f, 28f),
-        style = Stroke(width = 2.2f),
-    )
-    // Oval GBA speaker dots (right of screen in landscape, bottom-right in portrait)
-    val dotX = if (isLandscape) (bezelRect.right + w) * 0.5f - 12f else w - minOf(w, h) * 0.17f
-    val dotY = if (isLandscape) h * 0.25f else h - minOf(w, h) * 0.11f
-    for (r in 0..2) {
-        for (c in 0..3) {
-            drawCircle(Color.Black.copy(alpha = 0.45f), 2.1f, Offset(dotX + c * 7f, dotY + r * 7f))
-        }
-    }
-}
-
-private fun DrawScope.drawGbaSpBodySculpting(
+private fun DrawScope.drawNecHardwareAccents(
     w: Float,
     h: Float,
     bezelRect: Rect,
-    isLandscape: Boolean,
     p: SkinColors,
     dim: Float,
+    isPreview: Boolean,
 ) {
-    // Photorealistic 3D Cylindrical Dual-Barrel GBA SP Clamshell Hinge!
-    val hingeY = (bezelRect.bottom + (if (isLandscape) 6f else 14f)).coerceAtMost(h - 32f)
-    val hingeH = (minOf(w, h) * 0.042f).coerceIn(12f, 24f)
-    // Hinge shadow groove
-    drawRect(Color.Black.copy(alpha = 0.55f), Offset(0f, hingeY - 2f), Size(w, hingeH + 5f))
-    // 3D metallic cylindrical shading
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            listOf(
-                p.bodyTop.scaleRgb(dim * 1.25f),
-                Color.White.copy(alpha = 0.38f * dim),
-                p.bodyBottom.scaleRgb(dim * 0.70f),
-                Color.Black.copy(alpha = 0.55f),
-            ),
-            startY = hingeY,
-            endY = hingeY + hingeH,
-        ),
-        topLeft = Offset(w * 0.03f, hingeY),
-        size = Size(w * 0.94f, hingeH),
-        cornerRadius = CornerRadius(hingeH / 2f, hingeH / 2f),
-    )
-    // Dual hinge barrel split seams (authentic SP 3-segment barrel!)
-    listOf(w * 0.20f, w * 0.80f).forEach { seamX ->
-        drawLine(Color.Black.copy(alpha = 0.65f), Offset(seamX, hingeY), Offset(seamX, hingeY + hingeH), 2.5f)
-        drawLine(Color.White.copy(alpha = 0.25f * dim), Offset(seamX + 2f, hingeY + 2f), Offset(seamX + 2f, hingeY + hingeH - 2f), 1.2f)
+    when (p.form) {
+        HardwareShellForm.TURBOGRAFX_16 -> drawTurboGrafx16Sculpting(w, h, bezelRect, p, dim, isPreview)
+        HardwareShellForm.PC_ENGINE -> drawPcEngineSculpting(w, h, bezelRect, p, dim, isPreview)
+        HardwareShellForm.COREGRAFX -> drawCoreGrafxSculpting(w, h, bezelRect, p, dim, isPreview)
+        HardwareShellForm.TURBODUO -> drawTurboDuoSculpting(w, h, bezelRect, p, dim, isPreview)
+        HardwareShellForm.SUPERGRAFX -> drawSuperGrafxSculpting(w, h, bezelRect, p, dim, isPreview)
+        HardwareShellForm.TURBOEXPRESS -> drawTurboExpressSculpting(w, h, bezelRect, p, dim, isPreview)
+        HardwareShellForm.PCFX -> drawPcfxSculpting(w, h, bezelRect, p, dim, isPreview)
+        HardwareShellForm.NEC_DESKTOP_CRT -> drawNecDesktopCrtSculpting(w, h, bezelRect, p, dim, isPreview)
+        HardwareShellForm.TRINITRON_CRT -> drawTrinitronCrtSculpting(w, h, bezelRect, p, dim, isPreview)
+        HardwareShellForm.STORM_AURORA -> drawStormAuroraSculpting(w, h, bezelRect, p, dim, isPreview)
     }
+}
 
-    // Authentic 16-Hole Circular Diamond Speaker Array centered right below the hinge!
-    if (!isLandscape && h - (hingeY + hingeH) > 90f) {
-        val spCx = w / 2f
-        val spCy = hingeY + hingeH + 40f
-        val step = (minOf(w, h) * 0.022f).coerceIn(5.5f, 10f)
-        for (dy in -2..2) {
-            for (dx in -2..2) {
-                val m = kotlin.math.abs(dx) + kotlin.math.abs(dy)
-                if (m <= 2) {
-                    drawCircle(
-                        color = Color.Black.copy(alpha = 0.62f),
-                        radius = if (m == 0) 2.8f else 2.2f,
-                        center = Offset(spCx + dx * step, spCy + dy * step),
-                    )
-                }
-            }
-        }
-        // Small circular brightness button right above the speaker
-        drawCircle(
+private fun DrawScope.drawTurboGrafx16Sculpting(
+    w: Float,
+    h: Float,
+    @Suppress("UNUSED_PARAMETER") bezelRect: Rect,
+    p: SkinColors,
+    dim: Float,
+    isPreview: Boolean,
+) {
+    // Top molded HuCard cooling louvers
+    val ribStep = if (isPreview) 6f else 11f
+    val louverH = if (isPreview) 7f else 15f
+    var x = 14f
+    while (x < w - 14f) {
+        drawLine(
             color = Color.Black.copy(alpha = 0.45f),
-            radius = 8f,
-            center = Offset(spCx, hingeY + hingeH + 15f),
+            start = Offset(x, 4f),
+            end = Offset(x, 4f + louverH),
+            strokeWidth = if (isPreview) 1.3f else 2.4f,
+            cap = StrokeCap.Round,
         )
-        drawCircle(
-            color = p.bodyTop.scaleRgb(dim),
-            radius = 6f,
-            center = Offset(spCx, hingeY + hingeH + 15f),
+        drawLine(
+            color = Color.White.copy(alpha = 0.08f * dim),
+            start = Offset(x + 1.5f, 4f),
+            end = Offset(x + 1.5f, 4f + louverH),
+            strokeWidth = 1f,
+        )
+        x += ribStep
+    }
+    // Signature TurboGrafx-16 orange trim stripe along lower edge & expansion port seam
+    val stripeY = h - (if (isPreview) 5f else 11f)
+    drawLine(
+        color = p.accent.copy(alpha = 0.90f * dim),
+        start = Offset(14f, stripeY),
+        end = Offset(w - 14f, stripeY),
+        strokeWidth = if (isPreview) 1.5f else 2.8f,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.drawPcEngineSculpting(
+    w: Float,
+    h: Float,
+    @Suppress("UNUSED_PARAMETER") bezelRect: Rect,
+    p: SkinColors,
+    dim: Float,
+    isPreview: Boolean,
+) {
+    // Recessed top HuCard cartridge slot bar + power slide lock recess
+    val slotW = w * 0.34f
+    val slotH = if (isPreview) 4f else 8f
+    drawRoundRect(
+        color = Color.Black.copy(alpha = 0.48f),
+        topLeft = Offset((w - slotW) * 0.5f, 3f),
+        size = Size(slotW, slotH),
+        cornerRadius = CornerRadius(2f, 2f),
+    )
+    // Crimson signature accent band
+    val bandY = if (isPreview) 9f else 18f
+    drawLine(
+        color = p.accent.copy(alpha = 0.85f * dim),
+        start = Offset(12f, bandY),
+        end = Offset(12f + (if (isPreview) 24f else 62f), bandY),
+        strokeWidth = if (isPreview) 1.3f else 2.6f,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = Color.Black.copy(alpha = 0.22f),
+        start = Offset(10f, h - (if (isPreview) 6f else 14f)),
+        end = Offset(w - 10f, h - (if (isPreview) 6f else 14f)),
+        strokeWidth = 1.4f,
+    )
+}
+
+private fun DrawScope.drawCoreGrafxSculpting(
+    w: Float,
+    @Suppress("UNUSED_PARAMETER") h: Float,
+    @Suppress("UNUSED_PARAMETER") bezelRect: Rect,
+    p: SkinColors,
+    dim: Float,
+    isPreview: Boolean,
+) {
+    // Recessed HuCard slot + twin angular accent bars
+    val slotW = w * 0.34f
+    val slotH = if (isPreview) 4f else 8f
+    drawRoundRect(
+        color = Color.Black.copy(alpha = 0.50f),
+        topLeft = Offset((w - slotW) * 0.5f, 3f),
+        size = Size(slotW, slotH),
+        cornerRadius = CornerRadius(2f, 2f),
+    )
+    val bandY = if (isPreview) 9f else 17f
+    drawLine(
+        color = p.accent.copy(alpha = 0.88f * dim),
+        start = Offset(12f, bandY),
+        end = Offset(12f + (if (isPreview) 28f else 68f), bandY),
+        strokeWidth = if (isPreview) 1.4f else 2.6f,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = p.secondaryTrim.copy(alpha = 0.72f * dim),
+        start = Offset(w - 12f - (if (isPreview) 20f else 48f), bandY),
+        end = Offset(w - 12f, bandY),
+        strokeWidth = if (isPreview) 1.2f else 2.2f,
+        cap = StrokeCap.Round,
+    )
+}
+
+private fun DrawScope.drawTurboDuoSculpting(
+    w: Float,
+    h: Float,
+    @Suppress("UNUSED_PARAMETER") bezelRect: Rect,
+    p: SkinColors,
+    dim: Float,
+    isPreview: Boolean,
+) {
+    // CD-ROM2 circular top-loading lid silhouette + twin laser trim rings
+    val r = if (isPreview) 13f else minOf(w, h) * 0.095f
+    val cx = w - r - (if (isPreview) 7f else 16f)
+    val cy = h - r - (if (isPreview) 5f else 12f)
+    drawCircle(
+        color = p.accent.copy(alpha = 0.38f * dim),
+        radius = r,
+        center = Offset(cx, cy),
+        style = Stroke(width = if (isPreview) 1.3f else 2.4f),
+    )
+    drawCircle(
+        color = p.secondaryTrim.copy(alpha = 0.25f * dim),
+        radius = r * 0.64f,
+        center = Offset(cx, cy),
+        style = Stroke(width = if (isPreview) 0.9f else 1.5f),
+    )
+    drawCircle(
+        color = Color.Black.copy(alpha = 0.35f),
+        radius = r * 0.16f,
+        center = Offset(cx, cy),
+    )
+}
+
+private fun DrawScope.drawSuperGrafxSculpting(
+    w: Float,
+    @Suppress("UNUSED_PARAMETER") h: Float,
+    @Suppress("UNUSED_PARAMETER") bezelRect: Rect,
+    p: SkinColors,
+    dim: Float,
+    isPreview: Boolean,
+) {
+    // Twin VDP angular cyber fin vents on both flanks
+    val y0 = if (isPreview) 10f else 22f
+    val stepY = if (isPreview) 4.5f else 9f
+    val finLen = if (isPreview) 10f else 24f
+    for (i in 0..2) {
+        val y = y0 + i * stepY
+        drawLine(
+            color = p.accent.copy(alpha = 0.72f * dim),
+            start = Offset(4f, y),
+            end = Offset(4f + finLen, y - 2.5f),
+            strokeWidth = if (isPreview) 1.3f else 2.4f,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = p.secondaryTrim.copy(alpha = 0.72f * dim),
+            start = Offset(w - 4f, y),
+            end = Offset(w - 4f - finLen, y - 2.5f),
+            strokeWidth = if (isPreview) 1.3f else 2.4f,
+            cap = StrokeCap.Round,
         )
     }
 }
 
-private fun DrawScope.drawGbMicroFaceplate(w: Float, h: Float, bezelRect: Rect, p: SkinColors, dim: Float) {
-    // Authentic detachable brushed aluminum/gold faceplate inset with glossy chrome ring!
-    val fpPad = (minOf(w, h) * 0.04f).coerceIn(10f, 24f)
-    val fpRect = Rect(fpPad, fpPad, w - fpPad, h - fpPad)
-    val plateTop = Color(0xFF23252C).scaleRgb(dim)
-    val plateBot = Color(0xFF101116).scaleRgb(dim)
+private fun DrawScope.drawTurboExpressSculpting(
+    w: Float,
+    h: Float,
+    @Suppress("UNUSED_PARAMETER") bezelRect: Rect,
+    p: SkinColors,
+    dim: Float,
+    isPreview: Boolean,
+) {
+    // Diagonal speaker grille slits at lower-right & TV tuner dial ridge on right edge
+    val spX = w - (if (isPreview) 24f else 54f)
+    val spY = h - (if (isPreview) 10f else 22f)
+    val oxStep = if (isPreview) 3.6f else 7.2f
+    for (i in 0..4) {
+        val ox = i * oxStep
+        drawLine(
+            color = Color.Black.copy(alpha = 0.62f),
+            start = Offset(spX + ox, spY),
+            end = Offset(spX + ox + (if (isPreview) 2.5f else 5.5f), spY + (if (isPreview) 5f else 11f)),
+            strokeWidth = if (isPreview) 1.4f else 2.6f,
+            cap = StrokeCap.Round,
+        )
+    }
+    // Left ergonomic grip ribs
+    val gripY = h * 0.28f
+    for (i in 0..3) {
+        val y = gripY + i * (if (isPreview) 3.8f else 7.5f)
+        drawLine(
+            color = p.accent.copy(alpha = 0.40f * dim),
+            start = Offset(4f, y),
+            end = Offset(4f + (if (isPreview) 6f else 12f), y),
+            strokeWidth = if (isPreview) 1.2f else 2.2f,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+private fun DrawScope.drawPcfxSculpting(
+    w: Float,
+    h: Float,
+    @Suppress("UNUSED_PARAMETER") bezelRect: Rect,
+    p: SkinColors,
+    dim: Float,
+    isPreview: Boolean,
+) {
+    // Tower vertical optical disc slot bar on right edge + left cooling louvers
+    val slotW = if (isPreview) 3.2f else 6.5f
+    val padRight = if (isPreview) 5f else 12f
     drawRoundRect(
-        brush = Brush.linearGradient(listOf(plateTop, plateBot), Offset(fpRect.left, fpRect.top), Offset(fpRect.right, fpRect.bottom)),
-        topLeft = Offset(fpRect.left, fpRect.top),
-        size = Size(fpRect.width, fpRect.height),
-        cornerRadius = CornerRadius(28f, 28f),
+        color = p.accent.copy(alpha = 0.76f * dim),
+        topLeft = Offset(w - slotW - padRight, if (isPreview) 12f else 24f),
+        size = Size(slotW, (h - (if (isPreview) 24f else 48f)).coerceAtLeast(12f)),
+        cornerRadius = CornerRadius(2f, 2f),
+    )
+    for (i in 0..3) {
+        val y = (if (isPreview) 14f else 28f) + i * (if (isPreview) 5f else 10f)
+        drawLine(
+            color = Color.Black.copy(alpha = 0.36f),
+            start = Offset(6f, y),
+            end = Offset(6f + (if (isPreview) 8f else 18f), y),
+            strokeWidth = if (isPreview) 1.3f else 2.2f,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+private fun DrawScope.drawNecDesktopCrtSculpting(
+    w: Float,
+    h: Float,
+    @Suppress("UNUSED_PARAMETER") bezelRect: Rect,
+    p: SkinColors,
+    dim: Float,
+    isPreview: Boolean,
+) {
+    // 5.25" / 3.5" Floppy drive bay slit at bottom-right + monitor vent slits along top
+    val fddW = if (isPreview) 26f else 64f
+    val fddH = if (isPreview) 3.6f else 7f
+    val fddX = w - fddW - (if (isPreview) 9f else 20f)
+    val fddY = h - fddH - (if (isPreview) 4.5f else 10f)
+    drawRoundRect(
+        color = Color(0xFF0F1218).copy(alpha = 0.78f),
+        topLeft = Offset(fddX, fddY),
+        size = Size(fddW, fddH),
+        cornerRadius = CornerRadius(1.5f, 1.5f),
+    )
+    drawRect(
+        color = p.accent.copy(alpha = 0.90f * dim),
+        topLeft = Offset(fddX + fddW * 0.42f, fddY - 1f),
+        size = Size(fddW * 0.16f, fddH + 2f),
+    )
+    val grilleW = w * 0.44f
+    val startX = (w - grilleW) * 0.5f
+    var gx = startX
+    while (gx < startX + grilleW) {
+        drawLine(
+            color = Color.Black.copy(alpha = 0.34f),
+            start = Offset(gx, 4f),
+            end = Offset(gx, if (isPreview) 7f else 11f),
+            strokeWidth = if (isPreview) 1.0f else 1.8f,
+        )
+        gx += if (isPreview) 4.5f else 8.5f
+    }
+}
+
+private fun DrawScope.drawTrinitronCrtSculpting(
+    w: Float,
+    h: Float,
+    @Suppress("UNUSED_PARAMETER") bezelRect: Rect,
+    p: SkinColors,
+    dim: Float,
+    isPreview: Boolean,
+) {
+    // Broadcast PVM rack-mount handles / ears on left and right edges
+    val earW = if (isPreview) 4.5f else 10f
+    val earTop = if (isPreview) 12f else 26f
+    val earH = (h - earTop * 2f).coerceAtLeast(14f)
+    drawRoundRect(
+        color = p.secondaryTrim.copy(alpha = 0.65f * dim),
+        topLeft = Offset(4f, earTop),
+        size = Size(earW, earH),
+        cornerRadius = CornerRadius(2.5f, 2.5f),
     )
     drawRoundRect(
-        brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.72f * dim), Color.Black.copy(alpha = 0.45f), Color.White.copy(alpha = 0.55f * dim))),
-        topLeft = Offset(fpRect.left, fpRect.top),
-        size = Size(fpRect.width, fpRect.height),
-        cornerRadius = CornerRadius(28f, 28f),
-        style = Stroke(width = 3.2f),
+        color = p.secondaryTrim.copy(alpha = 0.65f * dim),
+        topLeft = Offset(w - 4f - earW, earTop),
+        size = Size(earW, earH),
+        cornerRadius = CornerRadius(2.5f, 2.5f),
     )
 }
 
-private fun DrawScope.drawAuroraPlasmaAccents(w: Float, h: Float, bezelRect: Rect, p: SkinColors, dim: Float) {
-    // Flagship STORM Aurora neon edge light bars
+private fun DrawScope.drawStormAuroraSculpting(
+    w: Float,
+    h: Float,
+    @Suppress("UNUSED_PARAMETER") bezelRect: Rect,
+    p: SkinColors,
+    dim: Float,
+    isPreview: Boolean,
+) {
+    // Turbine neon corner brackets & vertical side plasma bars
+    val cl = if (isPreview) 11f else 24f
+    val strokeW = if (isPreview) 1.8f else 3.2f
+    val c1 = p.accent.copy(alpha = 0.92f * dim)
+    val c2 = p.secondaryTrim.copy(alpha = 0.85f * dim)
+    drawLine(c1, Offset(5f, 5f), Offset(5f + cl, 5f), strokeW, cap = StrokeCap.Round)
+    drawLine(c1, Offset(5f, 5f), Offset(5f, 5f + cl), strokeW, cap = StrokeCap.Round)
+    drawLine(c1, Offset(w - 5f - cl, 5f), Offset(w - 5f, 5f), strokeW, cap = StrokeCap.Round)
+    drawLine(c1, Offset(w - 5f, 5f), Offset(w - 5f, 5f + cl), strokeW, cap = StrokeCap.Round)
     drawLine(
-        brush = Brush.verticalGradient(listOf(Color.Transparent, p.accent.copy(alpha = 0.8f * dim), Color.Transparent)),
-        start = Offset(3f, h * 0.10f),
-        end = Offset(3f, h * 0.90f),
-        strokeWidth = 3.5f,
+        brush = Brush.verticalGradient(listOf(Color.Transparent, c1, Color.Transparent)),
+        start = Offset(3f, h * 0.14f),
+        end = Offset(3f, h * 0.86f),
+        strokeWidth = strokeW,
     )
     drawLine(
-        brush = Brush.verticalGradient(listOf(Color.Transparent, p.secondaryTrim.copy(alpha = 0.8f * dim), Color.Transparent)),
-        start = Offset(w - 3f, h * 0.10f),
-        end = Offset(w - 3f, h * 0.90f),
-        strokeWidth = 3.5f,
+        brush = Brush.verticalGradient(listOf(Color.Transparent, c2, Color.Transparent)),
+        start = Offset(w - 3f, h * 0.14f),
+        end = Offset(w - 3f, h * 0.86f),
+        strokeWidth = strokeW,
     )
 }
 
-private fun DrawScope.drawLensAuthenticDetails(
+private fun DrawScope.drawTranslucentNecPcbInternals(
+    w: Float,
+    h: Float,
+    screenRect: Rect,
+    @Suppress("UNUSED_PARAMETER") p: SkinColors,
+    dim: Float,
+    isPreview: Boolean,
+) {
+    val traceCol = Color(0xFFEBC65C).copy(alpha = 0.24f * dim)
+    val pcbFill = Color(0xFF104E38).copy(alpha = 0.26f * dim)
+    val chipFill = Color(0xFF0F1218).copy(alpha = 0.42f * dim)
+
+    val pcbTop = (screenRect.bottom + (if (isPreview) 12f else 26f)).coerceAtMost(h * 0.72f)
+    drawRoundRect(
+        color = pcbFill,
+        topLeft = Offset(8f, 8f),
+        size = Size(w - 16f, (h - 16f).coerceAtLeast(10f)),
+        cornerRadius = CornerRadius(12f, 12f),
+    )
+
+    val step = if (isPreview) 12f else 24f
+    var tx = 12f
+    while (tx < w - 12f) {
+        drawLine(
+            color = traceCol,
+            start = Offset(tx, 6f),
+            end = Offset(tx + 6f, if (isPreview) 14f else 26f),
+            strokeWidth = if (isPreview) 0.9f else 1.5f,
+        )
+        drawCircle(
+            color = traceCol,
+            radius = if (isPreview) 1.2f else 2.2f,
+            center = Offset(tx + 6f, if (isPreview) 14f else 26f),
+        )
+        tx += step
+    }
+
+    val chipSz = if (isPreview) 12f else 26f
+    drawRoundRect(
+        color = chipFill,
+        topLeft = Offset(12f, (pcbTop - chipSz).coerceAtLeast(10f)),
+        size = Size(chipSz, chipSz),
+        cornerRadius = CornerRadius(3f, 3f),
+    )
+}
+
+private fun DrawScope.drawNecBezelIndicatorsAndBranding(
     bezelRect: Rect,
     screenRect: Rect,
     padX: Float,
-    padTop: Float,
     padBot: Float,
-    skinId: GrafxSkinId,
     p: SkinColors,
     dim: Float,
+    isPreview: Boolean,
 ) {
-    // 1. DMG-01 Iconic Magenta + Navy Twin Top Stripes & "NEC MULTISYNC DISPLAY"
-    if (p.form == HardwareShellForm.DMG) {
-        val stripeY = bezelRect.top + padTop * 0.50f
-        drawLine(p.accent.copy(alpha = 0.92f * dim), Offset(bezelRect.left + 12f, stripeY - 2.6f), Offset(bezelRect.right - 12f, stripeY - 2.6f), 2.3f)
-        drawLine(p.secondaryTrim.copy(alpha = 0.92f * dim), Offset(bezelRect.left + 12f, stripeY + 2.6f), Offset(bezelRect.right - 12f, stripeY + 2.6f), 2.3f)
-        if (bezelRect.width > 180f) {
-            drawIntoCanvas { canvas ->
-                val bgP = Paint().apply { color = p.bezelInner.scaleRgb(dim).toArgb() }
-                val txtP = Paint().apply {
-                    isAntiAlias = true
-                    color = p.brandText.copy(alpha = 0.90f * dim).toArgb()
-                    textAlign = Paint.Align.CENTER
-                    textSize = (padTop * 0.34f).coerceIn(7f, 12f)
-                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                }
-                val label = "NEC MULTISYNC DISPLAY"
-                val tw = txtP.measureText(label)
-                canvas.nativeCanvas.drawRect(bezelRect.center.x - tw / 2f - 6f, stripeY - 7f, bezelRect.center.x + tw / 2f + 6f, stripeY + 7f, bgP)
-                canvas.nativeCanvas.drawText(label, bezelRect.center.x, stripeY + txtP.textSize * 0.35f, txtP)
-            }
-        }
+    // Power / CD / FDD Activity LED on left side of bezel
+    val ledX = bezelRect.left + (if (isPreview) 5f else padX * 0.45f)
+    val ledY = bezelRect.top + bezelRect.height * 0.34f
+    val ledCol = p.powerLed.scaleRgb(dim)
+    drawCircle(ledCol.copy(alpha = 0.36f), if (isPreview) 4.2f else 9.2f, Offset(ledX, ledY))
+    drawCircle(ledCol, if (isPreview) 1.9f else 4.0f, Offset(ledX, ledY))
+    drawCircle(Color.White.copy(alpha = 0.65f), if (isPreview) 0.7f else 1.4f, Offset(ledX - 0.8f, ledY - 0.8f))
+
+    if (p.hasDualActivityLed) {
+        val busyY = ledY + (if (isPreview) 6f else 13f)
+        drawCircle(p.accent.copy(alpha = 0.25f * dim), if (isPreview) 2.5f else 5.2f, Offset(ledX, busyY))
+        drawCircle(p.accent.copy(alpha = 0.85f * dim), if (isPreview) 1.4f else 2.7f, Offset(ledX, busyY))
     }
 
-    // 2. GBA SP 4 Recessed Rubber Screen Bumper Pads in Bezel Corners
-    if (p.form == HardwareShellForm.GBA_SP) {
-        val bOffX = (padX * 0.45f).coerceIn(6f, 16f)
-        val bOffY = (padTop * 0.45f).coerceIn(6f, 14f)
-        listOf(
-            Offset(bezelRect.left + bOffX, bezelRect.top + bOffY),
-            Offset(bezelRect.right - bOffX, bezelRect.top + bOffY),
-            Offset(bezelRect.left + bOffX, bezelRect.bottom - bOffY),
-            Offset(bezelRect.right - bOffX, bezelRect.bottom - bOffY),
-        ).forEach { c ->
-            drawCircle(Color.Black.copy(alpha = 0.65f), 4.5f, c)
-            drawCircle(Color.White.copy(alpha = 0.14f * dim), 4.5f, c, style = Stroke(1f))
-        }
-    }
-
-    // 3. Authentic Power / Battery LED (with acoustic waves on DMG/GBC, dual Power+Charge on GBA SP!)
-    val ledOnRight = p.form == HardwareShellForm.AGB || p.form == HardwareShellForm.GBA_SP
-    val ledCenter = if (ledOnRight) {
-        Offset(bezelRect.right - padX * 0.45f, screenRect.top + screenRect.height * 0.24f)
-    } else {
-        Offset(bezelRect.left + padX * 0.45f, screenRect.top + screenRect.height * 0.34f)
-    }
-    drawCircle(p.powerLed.copy(alpha = 0.34f), 9.5f, ledCenter)
-    drawCircle(p.powerLed, 4.2f, ledCenter)
-    drawCircle(Color.White.copy(alpha = 0.65f), 1.4f, Offset(ledCenter.x - 1f, ledCenter.y - 1f))
-
-    if (p.form == HardwareShellForm.GBA_SP) {
-        val chargeLed = Offset(ledCenter.x, ledCenter.y + 18f)
-        drawCircle(Color(0xFFF59E0B).copy(alpha = 0.25f), 6.5f, chargeLed)
-        drawCircle(Color(0xFFF59E0B).copy(alpha = 0.85f * dim), 3.0f, chargeLed)
-    }
-
-    // 4. Authentic Bottom Bezel Console Branding (with REAL 5-Color Rainbow "COLOR" on GBC!)
+    // Bottom bezel NEC model title
     drawIntoCanvas { canvas ->
-        val fontSize = (padBot * 0.42f).coerceIn(10f, 22f)
+        val fontSize = (padBot * 0.42f).coerceIn(if (isPreview) 6.5f else 10.5f, 18f)
         val baseY = screenRect.bottom + padBot * 0.68f
         val paint = Paint().apply {
             isAntiAlias = true
@@ -874,7 +1045,6 @@ private fun DrawScope.drawLensAuthenticDetails(
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD_ITALIC)
             letterSpacing = 0.08f
         }
-
         canvas.nativeCanvas.drawText(p.title, bezelRect.center.x, baseY, paint)
     }
 }
@@ -885,6 +1055,16 @@ private fun Color.scaleRgb(factor: Float): Color {
         red = (red * f).coerceIn(0f, 1f),
         green = (green * f).coerceIn(0f, 1f),
         blue = (blue * f).coerceIn(0f, 1f),
+        alpha = alpha,
+    )
+}
+
+private fun Color.mix(other: Color, t: Float): Color {
+    val k = t.coerceIn(0f, 1f)
+    return Color(
+        red = red + (other.red - red) * k,
+        green = green + (other.green - green) * k,
+        blue = blue + (other.blue - blue) * k,
         alpha = alpha,
     )
 }

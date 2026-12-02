@@ -467,55 +467,53 @@ object RomRepository {
         return updated
     }
 
-    @StringRes
-    fun regionRes(rawRegion: String): Int? = when (rawRegion.trim().lowercase()) {
-        "usa", "us", "u", "united states" -> R.string.region_usa
-        "europe", "eur", "eu", "e", "pal" -> R.string.region_europe
-        "japan", "jpn", "jp", "j" -> R.string.region_japan
-        "russia", "rus", "ru" -> R.string.region_russia
-        "world", "ww", "w" -> R.string.region_world
-        "korea", "kor", "kr", "k", "south korea" -> R.string.region_korea
-        "china", "chn", "cn", "zh" -> R.string.region_china
-        "australia", "aus", "au" -> R.string.region_australia
-        "brazil", "bra", "br" -> R.string.region_brazil
-        "canada", "can", "ca" -> R.string.region_canada
-        "uk", "gb", "united kingdom", "england" -> R.string.region_uk
-        "france", "fra", "fr" -> R.string.region_france
-        "germany", "deu", "ger", "de" -> R.string.region_germany
-        "spain", "esp", "spa", "es" -> R.string.region_spain
-        "italy", "ita", "it" -> R.string.region_italy
-        "asia", "as" -> R.string.region_asia
-        "taiwan", "twn", "tw" -> R.string.region_taiwan
-        "hong kong", "hkg", "hk" -> R.string.region_hong_kong
-        else -> null
+    fun canonicalRegionCode(rawRegion: String): String = when (rawRegion.trim().lowercase()) {
+        "usa", "us", "u", "united states" -> "USA"
+        "europe", "eur", "eu", "e", "pal" -> "EUR"
+        "japan", "jpn", "jp", "j" -> "JPN"
+        "russia", "rus", "ru" -> "RUS"
+        "world", "ww", "w", "wld" -> "WW"
+        "korea", "kor", "kr", "k", "south korea" -> "KOR"
+        "china", "chn", "cn", "zh" -> "CHN"
+        "australia", "aus", "au" -> "AUS"
+        "brazil", "bra", "br" -> "BRA"
+        "canada", "can", "ca" -> "CAN"
+        "uk", "gb", "united kingdom", "england" -> "UK"
+        "france", "fra", "fr" -> "FRA"
+        "germany", "deu", "ger", "de" -> "GER"
+        "spain", "esp", "spa", "es" -> "SPA"
+        "italy", "ita", "it" -> "ITA"
+        "asia", "as" -> "ASA"
+        "taiwan", "twn", "tw" -> "TWN"
+        "hong kong", "hkg", "hk" -> "HKG"
+        else -> {
+            val trimmed = rawRegion.trim().uppercase()
+            if (trimmed.isBlank()) "WW" else trimmed
+        }
     }
 
-    fun localizeRegion(rawRegion: String): String {
-        val resId = regionRes(rawRegion) ?: return rawRegion
-        return StormGrafxApplication.appString(resId)
-    }
+    fun localizeRegion(rawRegion: String): String = canonicalRegionCode(rawRegion)
 
     @Composable
-    fun localizedRegion(rawRegion: String): String {
-        val resId = regionRes(rawRegion) ?: return rawRegion
-        return stringResource(resId)
-    }
+    fun localizedRegion(rawRegion: String): String = canonicalRegionCode(rawRegion)
 
     private fun detectRegionFallback(fileName: String): String {
         val u = fileName.uppercase()
         return when {
             "(USA" in u || "(U)" in u || "[U]" in u || "[US]" in u -> "USA"
-            "(EUR" in u || "(E)" in u || "[E]" in u || "[EU]" in u -> "Europe"
-            "(JPN" in u || "(JAPAN" in u || "(J)" in u || "[J]" in u || "[JP]" in u -> "Japan"
-            "(RUS" in u || "(RUSSIA" in u || "[RU]" in u || "[RUS]" in u -> "Russia"
-            "(KOR" in u || "(KOREA" in u || "[KR]" in u -> "Korea"
-            "(CHN" in u || "(CHINA" in u || "[CN]" in u -> "China"
-            "(BRA" in u || "(BRAZIL" in u || "[BR]" in u -> "Brazil"
-            "(FRA" in u || "(FRANCE" in u || "[FR]" in u -> "France"
-            "(GER" in u || "(GERMANY" in u || "[DE]" in u -> "Germany"
-            "(SPA" in u || "(SPAIN" in u || "[ES]" in u -> "Spain"
-            "(ITA" in u || "(ITALY" in u || "[IT]" in u -> "Italy"
-            else -> "World"
+            "(EUR" in u || "(E)" in u || "[E]" in u || "[EU]" in u -> "EUR"
+            "(JPN" in u || "(JAPAN" in u || "(J)" in u || "[J]" in u || "[JP]" in u -> "JPN"
+            "(RUS" in u || "(RUSSIA" in u || "[RU]" in u || "[RUS]" in u -> "RUS"
+            "(KOR" in u || "(KOREA" in u || "[KR]" in u -> "KOR"
+            "(CHN" in u || "(CHINA" in u || "[CN]" in u -> "CHN"
+            "(BRA" in u || "(BRAZIL" in u || "[BR]" in u -> "BRA"
+            "(FRA" in u || "(FRANCE" in u || "[FR]" in u -> "FRA"
+            "(GER" in u || "(GERMANY" in u || "[DE]" in u -> "GER"
+            "(SPA" in u || "(SPAIN" in u || "[ES]" in u -> "SPA"
+            "(ITA" in u || "(ITALY" in u || "[IT]" in u -> "ITA"
+            "(AUS" in u || "(AUSTRALIA" in u || "[AU]" in u -> "AUS"
+            "(TWN" in u || "(TAIWAN" in u || "[TW]" in u -> "TWN"
+            else -> "WW"
         }
     }
 }

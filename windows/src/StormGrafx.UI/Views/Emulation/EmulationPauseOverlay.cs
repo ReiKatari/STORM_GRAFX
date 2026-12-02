@@ -491,9 +491,24 @@ public class EmulationPauseOverlay : Border
     private void BuildVideoTab()
     {
         var s = StormGrafxUiState.Instance.Settings;
-        _bodyPanel.Children.Add(CreateCombo(GrafxLoc.T("SetVidInternalScale"), [GrafxLoc.T("SetScale1xShort"), "2x HD", "3x Full HD", "4x Ultra HD"], Math.Clamp(s.ResolutionScale - 1, 0, 3), idx =>
+        int[] resScales = [1, 2, 3, 4, 5, 6, 7, 8, 12, 16];
+        string[] resScaleLabels =
+        [
+            GrafxLoc.T("SetScale1xShort"),
+            "2x HD",
+            "3x Full HD",
+            "4x Ultra HD",
+            "5x",
+            "6x",
+            "7x",
+            "8x",
+            "12x",
+            "16x"
+        ];
+        int resIdx = Math.Max(0, Array.IndexOf(resScales, s.ResolutionScale));
+        _bodyPanel.Children.Add(CreateCombo(GrafxLoc.T("SetVidInternalScale"), resScaleLabels, resIdx, idx =>
         {
-            s.ResolutionScale = idx + 1;
+            s.ResolutionScale = resScales[Math.Clamp(idx, 0, resScales.Length - 1)];
             if (s.ResolutionScale > 1 && s.UpscaleMode == StormUpscaleMode.None) s.UpscaleMode = StormUpscaleMode.Xbrz;
             StormGrafxUiState.Instance.SaveSettings();
         }));
@@ -1047,6 +1062,14 @@ public class EmulationPauseOverlay : Border
         };
         _bodyPanel.Children.Add(compChk);
 
+        var compilerModeDesc = new TextBlock
+        {
+            Text = GrafxLoc.T($"CompilerMode{Math.Clamp(s.StormCompilerMode, 0, 3)}Desc"),
+            FontSize = 10.5,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(4, 0, 0, 4)
+        };
         _bodyPanel.Children.Add(CreateCombo(GrafxLoc.T("CompilerModeLabel"),
         [
             GrafxLoc.T("CompilerMode0"),
@@ -1056,8 +1079,10 @@ public class EmulationPauseOverlay : Border
         ], Math.Clamp(s.StormCompilerMode, 0, 3), idx =>
         {
             s.StormCompilerMode = idx;
+            compilerModeDesc.Text = GrafxLoc.T($"CompilerMode{Math.Clamp(idx, 0, 3)}Desc");
             StormGrafxUiState.Instance.SaveSettings();
         }));
+        _bodyPanel.Children.Add(compilerModeDesc);
 
         _bodyPanel.Children.Add(CreateSlider(GrafxLoc.T("SetCompilerCacheLabel"), 32, 512, s.StormCompilerCacheMb, GrafxLoc.T("UnitMb"), v =>
         {

@@ -358,17 +358,23 @@ fun StormUpdateDialog(
         val initial = UpdateDownloadSource.fromPreference(preferredSource)
         mutableStateOf(
             when (initial) {
-                UpdateDownloadSource.GITHUB -> if (githubAvailable) UpdateDownloadSource.GITHUB else UpdateDownloadSource.ASK
-                UpdateDownloadSource.STORM_GAMES_WORLD -> if (stormAvailable) UpdateDownloadSource.STORM_GAMES_WORLD else UpdateDownloadSource.ASK
-                UpdateDownloadSource.ASK -> UpdateDownloadSource.ASK
-            }
+                UpdateDownloadSource.GITHUB -> if (githubAvailable) UpdateDownloadSource.GITHUB else UpdateDownloadSource.STORM_GAMES_WORLD
+                UpdateDownloadSource.STORM_GAMES_WORLD -> if (stormAvailable) UpdateDownloadSource.STORM_GAMES_WORLD else UpdateDownloadSource.GITHUB
+                UpdateDownloadSource.ASK -> if (release.sourceLabel.equals("GitHub", ignoreCase = true) && githubAvailable) {
+                    UpdateDownloadSource.GITHUB
+                } else if (stormAvailable) {
+                    UpdateDownloadSource.STORM_GAMES_WORLD
+                } else {
+                    UpdateDownloadSource.GITHUB
+                }
+            },
         )
     }
 
     val activeRelease = when (selectedSource) {
         UpdateDownloadSource.GITHUB -> githubRelease ?: release
         UpdateDownloadSource.STORM_GAMES_WORLD -> stormRelease ?: release
-        UpdateDownloadSource.ASK -> release
+        UpdateDownloadSource.ASK -> stormRelease ?: githubRelease ?: release
     }
 
     val cleanCur = stripVersionPrefix(BuildConfig.VERSION_NAME)
@@ -650,7 +656,7 @@ fun StormUpdateDialog(
                         }
                     }
 
-                    // 5. UpdateDownloadSource Selector Pills BELOW Changelog Card (ASK / GITHUB / STORM_GAMES_WORLD)
+                    // 5. UpdateDownloadSource Selector Pills BELOW Changelog Card (GitHub vs STORM GAMES WORLD - 1:1 STORM DS)
                     val controlsEnabled = downloadState !is UpdateDownloadState.Downloading
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
@@ -662,26 +668,15 @@ fun StormUpdateDialog(
                             letterSpacing = 0.7.sp,
                         )
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            UpdateSourcePill(
-                                label = stringResource(R.string.update_source_ask),
-                                selected = selectedSource == UpdateDownloadSource.ASK,
-                                enabled = controlsEnabled,
-                                colors = colors,
-                                modifier = Modifier.weight(0.8f),
-                                onClick = {
-                                    selectedSource = UpdateDownloadSource.ASK
-                                    onPreferredSourceChanged?.invoke(UpdateDownloadSource.ASK)
-                                },
-                            )
                             UpdateSourcePill(
                                 label = "GitHub",
                                 selected = selectedSource == UpdateDownloadSource.GITHUB,
                                 enabled = githubAvailable && controlsEnabled,
                                 colors = colors,
-                                modifier = Modifier.weight(0.8f),
+                                modifier = Modifier.weight(1f),
                                 onClick = {
                                     selectedSource = UpdateDownloadSource.GITHUB
                                     onPreferredSourceChanged?.invoke(UpdateDownloadSource.GITHUB)
@@ -692,7 +687,7 @@ fun StormUpdateDialog(
                                 selected = selectedSource == UpdateDownloadSource.STORM_GAMES_WORLD,
                                 enabled = stormAvailable && controlsEnabled,
                                 colors = colors,
-                                modifier = Modifier.weight(1.4f),
+                                modifier = Modifier.weight(1f),
                                 onClick = {
                                     selectedSource = UpdateDownloadSource.STORM_GAMES_WORLD
                                     onPreferredSourceChanged?.invoke(UpdateDownloadSource.STORM_GAMES_WORLD)

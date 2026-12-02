@@ -370,7 +370,7 @@ public unsafe struct StormGrafxRaEvent
 public static unsafe class NativeCoreBindings
 {
     public const string DllName = "storm_grafx_core";
-    public const string CoreVersionString = "1.1.0";
+    public const string CoreVersionString = "1.2.0";
 
     public const int StormOk = 0;
     public const int StormErrInvalidArg = -1;

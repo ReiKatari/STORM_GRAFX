@@ -323,7 +323,7 @@ data class GrafxCoreConfig(
     val showHardwareBadges: Boolean = true,
     val showRaBadge: Boolean = true,
     val romDisplayNameMode: Int = 0,
-    val graphicsBackend: Int = 0,
+    val graphicsBackend: Int = 1,
     val customVulkanDriverPath: String = "",
     val maliCompatProfileAuto: Boolean = true,
     val vulkanCompositorMode: Int = 0,

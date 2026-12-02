@@ -173,6 +173,7 @@ public sealed class GrafxAppSettings
     public Dictionary<string, string> BiosSystemPaths { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     // Video & Color
+    public int GraphicsBackend { get; set; } = 1; // 0=OpenGL, 1=Vulkan
     public StormColorCorrectionMode ColorCorrectionMode { get; set; } = StormColorCorrectionMode.PceRgb;
     public int LcdGhosting { get; set; } = 14;
     public StormVideoFilter VideoFilter { get; set; } = StormVideoFilter.CrtScanlines;
@@ -467,11 +468,19 @@ public sealed class GrafxRomRecord
     [JsonIgnore]
     public string RegionBadgeCode => Region switch
     {
-        "USA" => "USA",
-        "Europe" => "EUR",
-        "Japan" => "JPN",
-        "Russia" => "RUS",
-        _ => "WLD",
+        "USA" or "US" => "USA",
+        "Europe" or "EUR" or "EU" => "EUR",
+        "Japan" or "JPN" or "JP" => "JPN",
+        "Russia" or "RUS" or "RU" => "RUS",
+        "Korea" or "KOR" => "KOR",
+        "China" or "CHN" => "CHN",
+        "Germany" or "GER" => "GER",
+        "France" or "FRA" => "FRA",
+        "Italy" or "ITA" => "ITA",
+        "Spain" or "SPA" => "SPA",
+        "Australia" or "AUS" => "AUS",
+        "Taiwan" or "TWN" => "TWN",
+        _ => "WW",
     };
 
     public static string GetPlatformShortLabel(StormPlatform platform) => platform switch
@@ -661,7 +670,8 @@ public static class GrafxSettingsStore
                 ov.ScreenRect ??= new ScreenRectSettings();
         }
 
-        s.ResolutionScale = Math.Clamp(s.ResolutionScale, 1, 4);
+        s.GraphicsBackend = Math.Clamp(s.GraphicsBackend, 0, 1);
+        s.ResolutionScale = Math.Clamp(s.ResolutionScale, 1, 16);
         s.FsrSharpness = Math.Clamp(s.FsrSharpness, 0, 100);
         s.FsrQualityMode = Math.Clamp(s.FsrQualityMode, 0, 3);
         s.Depth3dMode = Math.Clamp(s.Depth3dMode, 0, 3);
@@ -672,12 +682,9 @@ public static class GrafxSettingsStore
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];
         s.RecentRoms ??= [];
-        s.UpdateDownloadSource = s.UpdateDownloadSource?.ToLowerInvariant() switch
-        {
-            "github" => "github",
-            "ask" => "ask",
-            _ => "storm",
-        };
+        s.UpdateDownloadSource = string.Equals(s.UpdateDownloadSource, "github", StringComparison.OrdinalIgnoreCase)
+            ? "github"
+            : "storm";
         s.UpdateChannel = string.Equals(s.UpdateChannel, "beta", StringComparison.OrdinalIgnoreCase)
             ? "beta"
             : "stable";

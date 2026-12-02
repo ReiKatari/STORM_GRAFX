@@ -69,8 +69,8 @@ android {
         applicationId = "com.stormgrafx.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10100
-        versionName = "1.1.0"
+        versionCode = 10200
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
@@ -198,7 +198,7 @@ dependencies {
 }
 
 tasks.register("copyNamedReleaseApk") {
-    val ver = android.defaultConfig.versionName ?: "1.0.1"
+    val ver = android.defaultConfig.versionName ?: "1.2.0"
     val apkName = "STORM_GRAFX_${ver}.apk"
     doLast {
         val releaseDir = layout.buildDirectory.dir("outputs/apk/release").get().asFile

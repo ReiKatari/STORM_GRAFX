@@ -174,7 +174,7 @@ fun RomConfigTab(
         2 to R.string.vid_aspect_full,
     )
 
-    val globalFilterRes = filterOptions.firstOrNull { it.first == cfg.videoFilter }?.second ?: R.string.filter_rgb_subpixel
+    val globalFilterRes = filterOptions.firstOrNull { it.first == cfg.videoFilter }?.second ?: R.string.filter_crt_shadow
     val globalAspectRes = aspectOptions.firstOrNull { it.first == cfg.aspectMode }?.second ?: R.string.vid_aspect_orig
     val filterSummary = if (romFilterOverride == -1) {
         stringResource(R.string.use_global_with_value_fmt, stringResource(globalFilterRes))

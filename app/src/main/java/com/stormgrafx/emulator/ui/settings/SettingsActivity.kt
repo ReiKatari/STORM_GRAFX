@@ -596,7 +596,7 @@ private fun SettingsScreen(
 
     // Dynamic live summaries for Home cards (STORM CORE + STORM COMPILER)
     val systemLiveSub = "STORM CORE \u2022 STORM COMPILER \u2022 ${cfg.cpuOverclockPct}%"
-    val rendererShort = if (cfg.graphicsBackend == 1 && vkSupported) "Vulkan" else "OpenGL ES"
+    val rendererShort = if (cfg.graphicsBackend == 1 && vkSupported) "Vulkan" else "OpenGL"
     val videoLiveSub = "$rendererShort \u2022 ${stringResource(R.string.vid_scale_native_fmt, cfg.resolutionScale)}"
     val audioInterpShort = stringResource(
         when (cfg.audioInterpMode) {
@@ -1241,9 +1241,10 @@ private fun SettingsScreen(
                         title = stringResource(R.string.about_version_title),
                         summary = "$cleanAppVer (${BuildConfig.VERSION_CODE}) | STORM CORE $cleanCoreVer",
                     )
+                    val diagVkVer = if (vkSupported) gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" } else "N/A"
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_device_info_title),
-                        summary = "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | ${GrafxPrefs.detectedPrimaryAbi} | ${GrafxPrefs.detectedTotalRamMb} MB",
+                        summary = "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | ${GrafxPrefs.detectedPrimaryAbi} | ${GrafxPrefs.detectedTotalRamMb} MB | OpenGL ES ${gfxTelemetry.glesVersion} (min. 3.0) | Vulkan $diagVkVer (min. 1.1)",
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_copy_diagnostics),
@@ -1255,8 +1256,9 @@ private fun SettingsScreen(
                                 appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})")
                                 appendLine("ABI: ${GrafxPrefs.detectedPrimaryAbi}, RAM: ${GrafxPrefs.detectedTotalRamMb} MB")
                                 appendLine("GPU: ${vkGpuName.ifBlank { "Unknown" }}")
-                                appendLine("GLES: ${gfxTelemetry.glesVersion}, Vulkan: ${if (vkSupported) gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi } else "N/A"}")
-                                appendLine("Renderer: ${if (cfg.graphicsBackend == 1) "Vulkan" else "OpenGL ES"}, Librashader: $librashaderReady")
+                                appendLine("OpenGL ES: ${gfxTelemetry.glesVersion} (min. 3.0)")
+                                appendLine("Vulkan: $diagVkVer (min. 1.1)")
+                                appendLine("Renderer: ${if (cfg.graphicsBackend == 1 && vkSupported) "Vulkan" else "OpenGL"}, Librashader: $librashaderReady")
                             }.trim()
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             cm?.setPrimaryClip(ClipData.newPlainText("STORM GRAFX Diagnostics", diag))
@@ -1404,7 +1406,7 @@ private fun SettingsScreen(
         OverlayPickerDialog(initialSystem = sys, onDismiss = { overlayDialogSystem = null })
     }
 
-    SettingsChoiceModalsPart1(cfg = cfg, vkSupported = vkSupported, dlg = dlg)
+    SettingsChoiceModalsPart1(cfg = cfg, vkSupported = vkSupported, gfxTelemetry = gfxTelemetry, dlg = dlg)
     SettingsChoiceModalsPart2(context = context, cfg = cfg, dlg = dlg)
 
     val hostActivity = remember(context) { context.findComponentActivity() }
@@ -1510,37 +1512,34 @@ private fun SettingsSystemPageContent(
         summary = "${stringResource(R.string.storm_core_desc)}\n${stringResource(R.string.opt_device_info_fmt, GrafxPrefs.detectedPrimaryAbi, GrafxPrefs.detectedTotalRamMb, recLabel)}",
     )
     val activeOpt = GrafxPrefs.getEffectiveOptimizationProfile()
-    val optLabel = stringResource(
-        when (activeOpt) {
-            NativeCore.OPT_LITE -> R.string.opt_lite
-            NativeCore.OPT_PERFORMANCE -> R.string.opt_performance
-            NativeCore.OPT_HIGH_ACCURACY -> R.string.opt_accuracy
-            else -> R.string.opt_balanced
-        },
-    )
+    val optPair = when (activeOpt) {
+        NativeCore.OPT_LITE -> R.string.opt_lite to R.string.opt_lite_desc
+        NativeCore.OPT_PERFORMANCE -> R.string.opt_performance to R.string.opt_performance_desc
+        NativeCore.OPT_HIGH_ACCURACY -> R.string.opt_accuracy to R.string.opt_accuracy_desc
+        else -> R.string.opt_balanced to R.string.opt_balanced_desc
+    }
     StormDsPreferenceCard(
         title = stringResource(R.string.opt_profile_title),
-        summary = optLabel,
+        summary = "${stringResource(optPair.first)}\n${stringResource(optPair.second)}",
         onClick = { dlg.showOptimizationProfileChoice = true },
     )
     StormDsSwitchPreferenceCard(
         title = stringResource(R.string.sys_storm_compiler_enable),
+        summary = stringResource(R.string.compiler_toggle_sub),
         checked = cfg.enableStormCompiler,
         onCheckedChange = { c -> GrafxPrefs.updateCoreConfig { it.copy(enableStormCompiler = c) } },
     )
     val compilerModes = listOf(
-        NativeCore.COMPILER_INTERPRETER to R.string.sys_compiler_mode_off,
-        NativeCore.COMPILER_FAST_DISPATCH to R.string.sys_compiler_mode_fast_dispatch,
-        NativeCore.COMPILER_SUPERBLOCK to R.string.sys_compiler_mode_superblock,
-        NativeCore.COMPILER_NATIVE_JIT to R.string.sys_compiler_mode_aggressive,
+        Triple(NativeCore.COMPILER_INTERPRETER, R.string.sys_compiler_mode_off, R.string.sys_compiler_mode_off_desc),
+        Triple(NativeCore.COMPILER_FAST_DISPATCH, R.string.sys_compiler_mode_fast_dispatch, R.string.sys_compiler_mode_fast_dispatch_desc),
+        Triple(NativeCore.COMPILER_SUPERBLOCK, R.string.sys_compiler_mode_superblock, R.string.sys_compiler_mode_superblock_desc),
+        Triple(NativeCore.COMPILER_NATIVE_JIT, R.string.sys_compiler_mode_aggressive, R.string.sys_compiler_mode_aggressive_desc),
     )
-    val activeCompLabel = stringResource(
-        compilerModes.firstOrNull { it.first == cfg.stormCompilerMode }?.second
-            ?: R.string.sys_compiler_mode_aggressive
-    )
+    val activeCompMode = compilerModes.firstOrNull { it.first == cfg.stormCompilerMode }
+        ?: compilerModes.last()
     StormDsPreferenceCard(
         title = stringResource(R.string.sys_storm_compiler_mode),
-        summary = activeCompLabel,
+        summary = "${stringResource(activeCompMode.second)}\n${stringResource(activeCompMode.third)}",
         enabled = cfg.enableStormCompiler,
         onClick = { dlg.showCompilerModeChoice = true },
     )
@@ -1686,10 +1685,11 @@ private fun SettingsVideoPageContent(
     val colors = watermelon
     val shaderTabClickSet = onShaderTabChange
     val rendererOptions = listOf(
-        StormChoiceOption(title = "OpenGL ES 3.2", enabled = true),
-        StormChoiceOption(title = "Vulkan 1.1+", enabled = vkSupported),
+        StormChoiceOption(title = "OpenGL", enabled = true),
+        StormChoiceOption(title = "Vulkan", enabled = vkSupported),
     )
-    val activeRendererSummary = rendererOptions[cfg.graphicsBackend.coerceIn(0, 1)].title
+    val effRendererIdx = if (cfg.graphicsBackend == 1 && vkSupported) 1 else 0
+    val activeRendererSummary = rendererOptions[effRendererIdx].title
 
     StormDsPreferenceCategory(stringResource(R.string.vid_renderer_section))
     StormDsPreferenceCard(
@@ -1929,18 +1929,17 @@ private fun SettingsVideoPageContent(
     )
 
     val fsrQualities = listOf(
-        NativeCore.FSR_QUALITY_ULTRA to R.string.vid_fsr_q_quality,
-        NativeCore.FSR_QUALITY_QUALITY to R.string.vid_fsr_q_balanced,
-        NativeCore.FSR_QUALITY_BALANCED to R.string.vid_fsr_q_performance,
-        NativeCore.FSR_QUALITY_PERFORMANCE to R.string.vid_fsr_q_ultra,
+        Triple(NativeCore.FSR_QUALITY_ULTRA, R.string.vid_fsr_q_ultra, R.string.vid_fsr_q_ultra_desc),
+        Triple(NativeCore.FSR_QUALITY_QUALITY, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
+        Triple(NativeCore.FSR_QUALITY_BALANCED, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
+        Triple(NativeCore.FSR_QUALITY_PERFORMANCE, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
     )
-    val activeFsrQualityLabel = stringResource(
-        fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 3)) { fsrQualities.first() }.second,
-    )
+    val activeFsrTriple = fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 3)) { fsrQualities.first() }
+    val activeFsrQualityLabel = "${stringResource(activeFsrTriple.second)}\n${stringResource(activeFsrTriple.third)}"
     StormDsPreferenceCard(
         title = stringResource(R.string.vid_fsr_quality),
         summary = if (interlock.fsrParamsLocked && !interlock.isFsrFilter) {
-            "$activeFsrQualityLabel (${stringResource(R.string.fsr_interlock_requires_fsr)})"
+            "${stringResource(activeFsrTriple.second)} (${stringResource(R.string.fsr_interlock_requires_fsr)})"
         } else {
             activeFsrQualityLabel
         },
@@ -2113,6 +2112,7 @@ private fun SettingsVideoPageContent(
 private fun SettingsChoiceModalsPart1(
     cfg: GrafxCoreConfig,
     vkSupported: Boolean,
+    gfxTelemetry: GraphicsTelemetry,
     dlg: SettingsDialogFlags,
 ) {
     if (dlg.showVulkanDriverSheet) {
@@ -2121,14 +2121,19 @@ private fun SettingsChoiceModalsPart1(
 
     if (dlg.showOptimizationProfileChoice) {
         val optChoices = listOf(
-            NativeCore.OPT_LITE to stringResource(R.string.opt_lite),
-            NativeCore.OPT_BALANCED to stringResource(R.string.opt_balanced),
-            NativeCore.OPT_PERFORMANCE to stringResource(R.string.opt_performance),
-            NativeCore.OPT_HIGH_ACCURACY to stringResource(R.string.opt_accuracy),
+            Triple(NativeCore.OPT_LITE, R.string.opt_lite, R.string.opt_lite_desc),
+            Triple(NativeCore.OPT_BALANCED, R.string.opt_balanced, R.string.opt_balanced_desc),
+            Triple(NativeCore.OPT_PERFORMANCE, R.string.opt_performance, R.string.opt_performance_desc),
+            Triple(NativeCore.OPT_HIGH_ACCURACY, R.string.opt_accuracy, R.string.opt_accuracy_desc),
         )
         val activeOpt = GrafxPrefs.getEffectiveOptimizationProfile()
         val selIdx = optChoices.indexOfFirst { it.first == activeOpt }.coerceAtLeast(0)
-        val opts = optChoices.map { (_, label) -> StormChoiceOption(title = label) }
+        val opts = optChoices.map { (_, titleRes, descRes) ->
+            StormChoiceOption(
+                title = stringResource(titleRes),
+                subtitle = stringResource(descRes),
+            )
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.opt_profile_title),
             subtitle = opts[selIdx].title,
@@ -2173,13 +2178,18 @@ private fun SettingsChoiceModalsPart1(
 
     if (dlg.showCompilerModeChoice) {
         val compModes = listOf(
-            NativeCore.COMPILER_INTERPRETER to R.string.sys_compiler_mode_off,
-            NativeCore.COMPILER_FAST_DISPATCH to R.string.sys_compiler_mode_fast_dispatch,
-            NativeCore.COMPILER_SUPERBLOCK to R.string.sys_compiler_mode_superblock,
-            NativeCore.COMPILER_NATIVE_JIT to R.string.sys_compiler_mode_aggressive,
+            Triple(NativeCore.COMPILER_INTERPRETER, R.string.sys_compiler_mode_off, R.string.sys_compiler_mode_off_desc),
+            Triple(NativeCore.COMPILER_FAST_DISPATCH, R.string.sys_compiler_mode_fast_dispatch, R.string.sys_compiler_mode_fast_dispatch_desc),
+            Triple(NativeCore.COMPILER_SUPERBLOCK, R.string.sys_compiler_mode_superblock, R.string.sys_compiler_mode_superblock_desc),
+            Triple(NativeCore.COMPILER_NATIVE_JIT, R.string.sys_compiler_mode_aggressive, R.string.sys_compiler_mode_aggressive_desc),
         )
         val selIdx = compModes.indexOfFirst { it.first == cfg.stormCompilerMode }.coerceAtLeast(0)
-        val opts = compModes.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) }
+        val opts = compModes.map { (_, resId, descRes) ->
+            StormChoiceOption(
+                title = stringResource(resId),
+                subtitle = stringResource(descRes),
+            )
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.sys_storm_compiler_mode),
             subtitle = opts[selIdx].title,
@@ -2315,8 +2325,8 @@ private fun SettingsChoiceModalsPart1(
     }
 
     if (dlg.showResolutionScaleChoice) {
-        val scales = listOf(1, 2, 3, 4)
-        val selIdx = (cfg.resolutionScale - 1).coerceIn(0, 3)
+        val scales = listOf(1, 2, 3, 4, 5, 6, 7, 8, 12, 16)
+        val selIdx = scales.indexOfFirst { it == cfg.resolutionScale }.let { if (it >= 0) it else 0 }
         val opts = scales.map { s ->
             StormChoiceOption(title = stringResource(R.string.vid_scale_native_fmt, s))
         }
@@ -2376,10 +2386,19 @@ private fun SettingsChoiceModalsPart1(
     }
 
     if (dlg.showRendererChoice) {
-        val selIdx = cfg.graphicsBackend.coerceIn(0, 1)
+        val selIdx = if (cfg.graphicsBackend == 1 && vkSupported) 1 else 0
+        val vkVerStr = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }
         val opts = listOf(
-            StormChoiceOption(title = "OpenGL ES 3.2", enabled = true),
-            StormChoiceOption(title = "Vulkan 1.1+", enabled = vkSupported),
+            StormChoiceOption(
+                title = "OpenGL",
+                subtitle = stringResource(R.string.vid_min_gles_fmt, gfxTelemetry.glesVersion),
+                enabled = true,
+            ),
+            StormChoiceOption(
+                title = "Vulkan",
+                subtitle = if (vkSupported) stringResource(R.string.vid_min_vk_fmt, vkVerStr) else stringResource(R.string.vid_vk_not_supported),
+                enabled = vkSupported,
+            ),
         )
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_renderer_title),
@@ -2395,10 +2414,10 @@ private fun SettingsChoiceModalsPart1(
     if (dlg.showFsrQualityChoice) {
         val selIdx = cfg.fsrQualityMode.coerceIn(0, 3)
         val opts = listOf(
-            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_quality)),
-            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_balanced)),
-            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_performance)),
-            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_ultra)),
+            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_ultra), subtitle = stringResource(R.string.vid_fsr_q_ultra_desc)),
+            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_quality), subtitle = stringResource(R.string.vid_fsr_q_quality_desc)),
+            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_balanced), subtitle = stringResource(R.string.vid_fsr_q_balanced_desc)),
+            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_performance), subtitle = stringResource(R.string.vid_fsr_q_performance_desc)),
         )
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_fsr_quality),

@@ -95,6 +95,11 @@ public sealed class SgwCatalogGame
     public string CleanTranslationVersion => SgwCatalogService.StripVersionPrefix(TranslationVersion);
 
     [JsonIgnore]
+    public string DisplayTranslationVersion => !string.IsNullOrWhiteSpace(CleanTranslationVersion)
+        ? CleanTranslationVersion
+        : ((IsTranslationRelease || HasTranslation || IsRussianTranslation) ? "1.0" : string.Empty);
+
+    [JsonIgnore]
     public string EffectiveTranslator => !string.IsNullOrWhiteSpace(TranslatorTeam) ? TranslatorTeam : TranslationAuthor;
 
     [JsonIgnore]
@@ -199,7 +204,7 @@ public sealed class SgwCatalogService
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwAltHostname = "storm-games.world";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-GRAFX/1.1.0 (Windows)";
+    public const string UserAgentHeader = "STORM-GRAFX/1.2.0 (Windows)";
 
     private const int ParallelChunkCount = 4;
     private const long ParallelThresholdBytes = 2L * 1024L * 1024L;

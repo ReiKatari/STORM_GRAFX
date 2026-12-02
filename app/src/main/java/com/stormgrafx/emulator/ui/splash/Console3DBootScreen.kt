@@ -74,7 +74,7 @@ fun Console3DBootScreen(
             ConsoleSystem.TGCD -> Triple(Color(0xFF00E5FF), "SUPER CD-ROM2 SYSTEM", "HuC6280 + ADPCM + System Card")
             ConsoleSystem.SGFX -> Triple(Color(0xFFA855F7), "NEC SUPERGRAFX", "Dual HuC6270 + HuC6202 VPC")
             ConsoleSystem.TURBOEXPRESS -> Triple(Color(0xFF14B8A6), "NEC TURBOEXPRESS", "Active-Matrix Handheld HuCARD")
-            ConsoleSystem.PCFX -> Triple(Color(0xFF818CF8), "NEC PC-FX 32-BIT", "V810 RISC + STORM JIT SuperBlock")
+            ConsoleSystem.PCFX -> Triple(Color(0xFF818CF8), "NEC PC-FX 32-BIT", "V810 RISC + STORM JIT SUPERBLOCK")
             ConsoleSystem.PC6001, ConsoleSystem.PC6601 -> Triple(Color(0xFFF59E0B), system.fullName.uppercase(), "Z80A + MC6847 VDG + AY-3-8910")
             ConsoleSystem.PC8001, ConsoleSystem.PC8801 -> Triple(Color(0xFF10B981), system.fullName.uppercase(), "Z80H 8 MHz + YM2608 OPNA")
             ConsoleSystem.PC9801, ConsoleSystem.PC9821 -> Triple(Color(0xFF3B82F6), system.fullName.uppercase(), "IA32 / PEGC 256-Color + YM2608")

@@ -102,36 +102,38 @@ fun resolveRomRegionBadge(rom: RomEntry): Pair<String, String> {
 
 private fun mapRegionToFlagAndCode(region: String): Pair<String, String> {
     return when (region.trim().uppercase(Locale.ROOT)) {
-        "US", "USA" -> "🇺🇸" to "USA"
-        "EU", "EUR", "EUROPE" -> "🇪🇺" to "EUR"
+        "US", "USA", "UNITED STATES" -> "🇺🇸" to "USA"
+        "EU", "EUR", "EUROPE", "PAL" -> "🇪🇺" to "EUR"
         "JP", "JPN", "JAPAN" -> "🇯🇵" to "JPN"
         "RU", "RUS", "RUSSIA" -> "🇷🇺" to "RUS"
         "AU", "AUS", "AUSTRALIA" -> "🇦🇺" to "AUS"
-        "KR", "KOR", "KOREA" -> "🇰🇷" to "KOR"
+        "KR", "KOR", "KOREA", "SOUTH KOREA" -> "🇰🇷" to "KOR"
         "CN", "CHN", "CHINA" -> "🇨🇳" to "CHN"
-        "DE", "GER", "GERMANY" -> "🇩🇪" to "GER"
+        "DE", "DEU", "GER", "GERMANY" -> "🇩🇪" to "GER"
         "FR", "FRA", "FRANCE" -> "🇫🇷" to "FRA"
         "IT", "ITA", "ITALY" -> "🇮🇹" to "ITA"
-        "ES", "SPA", "SPAIN" -> "🇪🇸" to "SPA"
-        "WORLD", "WLD" -> "🌐" to "WLD"
-        else -> "🌐" to "WLD"
+        "ES", "ESP", "SPA", "SPAIN" -> "🇪🇸" to "SPA"
+        "TW", "TWN", "TAIWAN" -> "🇹🇼" to "TWN"
+        "WORLD", "WLD", "WW", "W" -> "🌐" to "WW"
+        else -> "🌐" to "WW"
     }
 }
 
 @Composable
 fun localizedRegionLabel(code: String): String = when (code.trim().uppercase(Locale.ROOT)) {
-    "USA", "US" -> stringResource(R.string.region_usa)
-    "EUR", "EU" -> stringResource(R.string.region_europe)
-    "JPN", "JP" -> stringResource(R.string.region_japan)
-    "RUS", "RU" -> stringResource(R.string.region_russia)
-    "AUS", "AU" -> stringResource(R.string.region_australia)
-    "KOR", "KR" -> stringResource(R.string.region_korea)
-    "CHN", "CN" -> stringResource(R.string.region_china)
-    "GER", "DE" -> stringResource(R.string.region_germany)
-    "FRA", "FR" -> stringResource(R.string.region_france)
-    "ITA", "IT" -> stringResource(R.string.region_italy)
-    "SPA", "ES" -> stringResource(R.string.region_spain)
-    else -> stringResource(R.string.region_world)
+    "USA", "US", "UNITED STATES" -> "USA"
+    "EUR", "EU", "EUROPE", "PAL" -> "EUR"
+    "JPN", "JP", "JAPAN" -> "JPN"
+    "RUS", "RU", "RUSSIA" -> "RUS"
+    "AUS", "AU", "AUSTRALIA" -> "AUS"
+    "KOR", "KR", "KOREA", "SOUTH KOREA" -> "KOR"
+    "CHN", "CN", "CHINA" -> "CHN"
+    "GER", "DEU", "DE", "GERMANY" -> "GER"
+    "FRA", "FR", "FRANCE" -> "FRA"
+    "ITA", "IT", "ITALY" -> "ITA"
+    "SPA", "ESP", "ES", "SPAIN" -> "SPA"
+    "TWN", "TW", "TAIWAN" -> "TWN"
+    else -> "WW"
 }
 
 fun fallbackGradient(title: String): Brush {
