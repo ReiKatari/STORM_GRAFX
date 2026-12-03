@@ -1309,4 +1309,25 @@
     <string name="skin_bezel_style_crt_monitor">CRT 모니터</string>
     <string name="skin_bezel_style_custom">사용자 지정</string>
     <string name="skin_bezel_style_side_art">사이드 아트</string>
+    <string name="key_hold_fast_forward">빨리감기 (길게 누름)</string>
+    <string name="key_open_menu">일시정지 메뉴 열기</string>
+    <string name="ctrl_touch_controls">화면 터치 컨트롤</string>
+    <string name="ctrl_touch_controls_sub">화면 터치 버튼 표시 여부 전환</string>
+    <string name="ctrl_hide_touch_gamepad">게임패드 연결 시 터치 숨기기</string>
+    <string name="ctrl_hide_touch_gamepad_sub">외부 컨트롤러 감지 시 가상 버튼 자동 숨김</string>
+    <string name="ctrl_screen_view_lock">화면 레이아웃 잠금</string>
+    <string name="ctrl_screen_view_lock_sub">화면 크기 및 위치 오조작 방지</string>
+    <string name="ctrl_fast_forward_section">빨리감기 키 모드</string>
+    <string name="ctrl_ff_mode_hold">누르는 동안</string>
+    <string name="ctrl_ff_mode_toggle">전환 (켜기 / 끄기)</string>
+    <string name="video_shader_catalog_title">셰이더 카탈로그 (51개)</string>
+    <string name="video_shader_catalog_summary">그룹화된 RetroArch 셰이더</string>
+    <string name="shader_cat_featured">추천</string>
+    <string name="shader_cat_handheld">휴대용 LCD</string>
+    <string name="shader_cat_crt">CRT 모니터</string>
+    <string name="shader_cat_pixel">픽셀 선명도</string>
+    <string name="shader_cat_upscale_aa">업스케일링 및 안티앨리어싱</string>
+    <string name="shader_cat_analog_fx">아날로그 및 레트로 FX</string>
+    <string name="shader_cat_custom">사용자 셰이더</string>
+    <string name="storage_volumes_title">빠른 액세스: 내장 / MicroSD / USB</string>
 </resources>

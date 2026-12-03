@@ -1309,4 +1309,25 @@
     <string name="skin_bezel_style_crt_monitor">CRT 显示器</string>
     <string name="skin_bezel_style_custom">自定义</string>
     <string name="skin_bezel_style_side_art">经典侧绘</string>
+    <string name="key_hold_fast_forward">快进 (按住)</string>
+    <string name="key_open_menu">打开暂停菜单</string>
+    <string name="ctrl_touch_controls">屏幕触控按键</string>
+    <string name="ctrl_touch_controls_sub">显示或隐藏屏幕虚拟按键</string>
+    <string name="ctrl_hide_touch_gamepad">连接手柄时自动隐藏触控</string>
+    <string name="ctrl_hide_touch_gamepad_sub">检测到外接手柄时自动隐藏屏幕虚拟按键</string>
+    <string name="ctrl_screen_view_lock">锁定屏幕布局</string>
+    <string name="ctrl_screen_view_lock_sub">防止误触改变屏幕大小和位置</string>
+    <string name="ctrl_fast_forward_section">快进按键模式</string>
+    <string name="ctrl_ff_mode_hold">按住加速</string>
+    <string name="ctrl_ff_mode_toggle">开关切换</string>
+    <string name="video_shader_catalog_title">着色器目录 (51 套预设)</string>
+    <string name="video_shader_catalog_summary">分组 RetroArch 与 libretro 着色器</string>
+    <string name="shader_cat_featured">精选推荐</string>
+    <string name="shader_cat_handheld">掌机 LCD</string>
+    <string name="shader_cat_crt">CRT 显示器</string>
+    <string name="shader_cat_pixel">像素锐化</string>
+    <string name="shader_cat_upscale_aa">超分与抗锯齿</string>
+    <string name="shader_cat_analog_fx">模拟与复古特效</string>
+    <string name="shader_cat_custom">自定义着色器</string>
+    <string name="storage_volumes_title">快速访问: 内置 / MicroSD / USB</string>
 </resources>

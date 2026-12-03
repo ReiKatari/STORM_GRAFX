@@ -1309,4 +1309,25 @@
     <string name="skin_bezel_style_crt_monitor">Monitor CRT</string>
     <string name="skin_bezel_style_custom">Personalizada</string>
     <string name="skin_bezel_style_side_art">Arte lateral</string>
+    <string name="key_hold_fast_forward">Avanço rápido (Segurar)</string>
+    <string name="key_open_menu">Abrir menu de pausa</string>
+    <string name="ctrl_touch_controls">Controles de toque</string>
+    <string name="ctrl_touch_controls_sub">Mostrar ou ocultar botões de toque na tela</string>
+    <string name="ctrl_hide_touch_gamepad">Ocultar toque quando controle conectado</string>
+    <string name="ctrl_hide_touch_gamepad_sub">Oculta os botões virtuais automaticamente com gamepad ativo</string>
+    <string name="ctrl_screen_view_lock">Travar visualização da tela</string>
+    <string name="ctrl_screen_view_lock_sub">Evita alterações acidentais na posição da tela</string>
+    <string name="ctrl_fast_forward_section">Modo da tecla de avanço rápido</string>
+    <string name="ctrl_ff_mode_hold">Segurar botão</string>
+    <string name="ctrl_ff_mode_toggle">Alternar (Liga / Desliga)</string>
+    <string name="video_shader_catalog_title">Catálogo de shaders (51 predefinições)</string>
+    <string name="video_shader_catalog_summary">Shaders agrupados do RetroArch e libretro</string>
+    <string name="shader_cat_featured">Destaques</string>
+    <string name="shader_cat_handheld">Telas LCD</string>
+    <string name="shader_cat_crt">Monitores CRT</string>
+    <string name="shader_cat_pixel">Nitidez de pixel</string>
+    <string name="shader_cat_upscale_aa">Upscaling e suavização</string>
+    <string name="shader_cat_analog_fx">Efeitos analógicos e retrô</string>
+    <string name="shader_cat_custom">Shaders personalizados</string>
+    <string name="storage_volumes_title">Acesso rápido: Interno / MicroSD / USB</string>
 </resources>

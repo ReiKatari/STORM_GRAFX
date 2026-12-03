@@ -9,6 +9,7 @@
   #include <windows.h>
 #else
   #include <sys/mman.h>
+  #include <sys/syscall.h>
   #include <unistd.h>
 #endif
 
@@ -279,9 +280,34 @@ void V810JitRuntime::alloc_code_arena(size_t bytes) {
     void* p = mmap(nullptr, arena_size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (p != MAP_FAILED && p != nullptr) {
         code_arena_ = static_cast<uint8_t*>(p);
+        rx_arena_ = code_arena_;
         code_arena_cap_ = arena_size;
         code_arena_used_ = 0;
         wx_allowed_ = true;
+    } else {
+#ifdef __NR_memfd_create
+        int fd = static_cast<int>(syscall(__NR_memfd_create, "storm_v810_jit", 1u));
+        if (fd >= 0) {
+            if (ftruncate(fd, static_cast<off_t>(arena_size)) == 0) {
+                void* rw = mmap(nullptr, arena_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+                void* rx = mmap(nullptr, arena_size, PROT_READ | PROT_EXEC, MAP_SHARED, fd, 0);
+                if (rw != MAP_FAILED && rx != MAP_FAILED) {
+                    memfd_ = fd;
+                    code_arena_ = static_cast<uint8_t*>(rw);
+                    rx_arena_ = static_cast<uint8_t*>(rx);
+                    code_arena_cap_ = arena_size;
+                    code_arena_used_ = 0;
+                    wx_allowed_ = true;
+                } else {
+                    if (rw != MAP_FAILED) munmap(rw, arena_size);
+                    if (rx != MAP_FAILED) munmap(rx, arena_size);
+                    close(fd);
+                }
+            } else {
+                close(fd);
+            }
+        }
+#endif
     }
 #endif
 }
@@ -291,8 +317,11 @@ void V810JitRuntime::free_code_arena() {
 #if defined(_WIN32)
     VirtualFree(code_arena_, 0, MEM_RELEASE);
 #else
+    if (rx_arena_ && rx_arena_ != code_arena_) munmap(rx_arena_, code_arena_cap_);
     munmap(code_arena_, code_arena_cap_);
+    if (memfd_ >= 0) { close(memfd_); memfd_ = -1; }
 #endif
+    rx_arena_ = nullptr;
     code_arena_ = nullptr;
     code_arena_cap_ = 0;
     code_arena_used_ = 0;
@@ -729,9 +758,10 @@ bool V810JitRuntime::try_emit_native(V810SuperBlock& blk) {
     em.emit_epilogue(blk.total_cycles);
     if (em.overflow) return false;
     size_t bytes_written = em.pos * 4u;
-    __builtin___clear_cache(reinterpret_cast<char*>(code_arena_ + aligned),
-                            reinterpret_cast<char*>(code_arena_ + aligned + bytes_written));
-    blk.jit_fn = reinterpret_cast<V810JitEntryFn>(code_arena_ + aligned);
+    uint8_t* exec_ptr = (rx_arena_ ? rx_arena_ : code_arena_) + aligned;
+    __builtin___clear_cache(reinterpret_cast<char*>(exec_ptr),
+                            reinterpret_cast<char*>(exec_ptr + bytes_written));
+    blk.jit_fn = reinterpret_cast<V810JitEntryFn>(exec_ptr);
     blk.jit_code_size = bytes_written;
     code_arena_used_ = aligned + bytes_written;
     return true;

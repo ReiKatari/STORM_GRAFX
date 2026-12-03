@@ -41,6 +41,8 @@ public class StormGrafxMainView : Grid
     private readonly CatalogView _catalogView;
     private readonly GrafxSkinAndOverlayViews _skinsView;
     private readonly AchievementsView _achievementsView;
+    private readonly NetplayView _netplayView;
+    private readonly PlayerStatsView _playerStatsView;
     private readonly SettingsView _settingsView;
     private readonly RomInspectorPane _inspectorPane;
     private readonly SingleScreenSessionView _emulationView;
@@ -92,6 +94,8 @@ public class StormGrafxMainView : Grid
         _catalogView.BackRequested += () => StormGrafxUiState.Instance.SetNavSection(NavSectionKind.Library);
         _skinsView = new GrafxSkinAndOverlayViews { IsVisible = false };
         _achievementsView = new AchievementsView { IsVisible = false };
+        _netplayView = new NetplayView { IsVisible = false };
+        _playerStatsView = new PlayerStatsView { IsVisible = false };
         _settingsView = new SettingsView { IsVisible = false };
         _emulationView = new SingleScreenSessionView { IsVisible = false };
 
@@ -99,6 +103,8 @@ public class StormGrafxMainView : Grid
         _centerGrid.Children.Add(_catalogView);
         _centerGrid.Children.Add(_skinsView);
         _centerGrid.Children.Add(_achievementsView);
+        _centerGrid.Children.Add(_netplayView);
+        _centerGrid.Children.Add(_playerStatsView);
         _centerGrid.Children.Add(_settingsView);
         _centerGrid.Children.Add(_emulationView);
         workspaceGrid.Children.Add(_centerGrid);
@@ -505,6 +511,9 @@ public class StormGrafxMainView : Grid
         _catalogView.IsVisible = section == NavSectionKind.Catalog;
         _skinsView.IsVisible = section == NavSectionKind.SkinsAndOverlays;
         _achievementsView.IsVisible = section == NavSectionKind.Achievements;
+        _netplayView.IsVisible = section == NavSectionKind.Netplay;
+        _playerStatsView.IsVisible = section == NavSectionKind.PlayerStats;
+        if (_playerStatsView.IsVisible) _playerStatsView.Refresh();
         _settingsView.IsVisible = section == NavSectionKind.Settings;
         if (_catalogView.IsVisible) _ = _catalogView.EnsureLoadedAsync();
         if (_skinsView.IsVisible) _skinsView.RefreshBody();
@@ -521,6 +530,8 @@ public class StormGrafxMainView : Grid
         _catalogView.IsVisible = !active && sec == NavSectionKind.Catalog;
         _skinsView.IsVisible = !active && sec == NavSectionKind.SkinsAndOverlays;
         _achievementsView.IsVisible = !active && sec == NavSectionKind.Achievements;
+        _netplayView.IsVisible = !active && sec == NavSectionKind.Netplay;
+        _playerStatsView.IsVisible = !active && sec == NavSectionKind.PlayerStats;
         _settingsView.IsVisible = !active && sec == NavSectionKind.Settings;
         UpdateResponsiveChrome();
         if (active) _emulationView.Focus();

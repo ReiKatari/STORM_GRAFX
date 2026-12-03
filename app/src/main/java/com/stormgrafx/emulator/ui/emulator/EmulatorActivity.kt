@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.PowerManager
 import android.system.Os
+import android.hardware.input.InputManager
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -440,6 +441,27 @@ void main() {
     private val depthOrientAngles = FloatArray(3)
 
     private val showPauseMenuState = androidx.compose.runtime.mutableStateOf(false)
+    private val isGamepadConnectedState = androidx.compose.runtime.mutableStateOf(false)
+    private var inputManager: InputManager? = null
+    private val inputDeviceListener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) = refreshConnectedGamepads()
+        override fun onInputDeviceRemoved(deviceId: Int) = refreshConnectedGamepads()
+        override fun onInputDeviceChanged(deviceId: Int) = refreshConnectedGamepads()
+    }
+
+    private fun refreshConnectedGamepads() {
+        val connected = runCatching {
+            InputDevice.getDeviceIds().any { id ->
+                val d = InputDevice.getDevice(id) ?: return@any false
+                if (d.isVirtual) return@any false
+                val src = d.sources
+                val isPad = ((src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) ||
+                    ((src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK)
+                isPad && d.hasKeys(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B).any { it }
+            }
+        }.getOrDefault(false)
+        isGamepadConnectedState.value = connected
+    }
     private val showSkinPickerState = androidx.compose.runtime.mutableStateOf(false)
     private val showOverlayPickerState = androidx.compose.runtime.mutableStateOf(false)
     private val showRamFinderState = androidx.compose.runtime.mutableStateOf(false)
@@ -512,6 +534,10 @@ void main() {
         }
         updateActiveSystem(rom.consoleSystem)
 
+        inputManager = getSystemService(Context.INPUT_SERVICE) as? InputManager
+        refreshConnectedGamepads()
+        inputManager?.registerInputDeviceListener(inputDeviceListener, null)
+        com.stormgrafx.emulator.data.BiosRepository.ensureBundledBiosExtracted(this)
         ShaderRepository.ensureBuiltInShaders(this)
 
         val initOverlay = GrafxPrefs.getOverlayProfile(activeSystem)
@@ -743,7 +769,10 @@ void main() {
                         }
                     }
 
-                    VirtualGamepadOverlay(
+                    val coreCfgNow = GrafxPrefs.coreConfigState.value
+                    val touchVisible = coreCfgNow.showTouchControls &&
+                        !(coreCfgNow.hideTouchOnGamepad && isGamepadConnectedState.value)
+                    if (touchVisible) VirtualGamepadOverlay(
                         system = currentSystem,
                         profile = overlayProfile,
                         fastForwardActive = fastForward.get(),
@@ -1241,6 +1270,7 @@ void main() {
         preserveEGLContextOnPause = true
         setRenderer(object : GLSurfaceView.Renderer {
             override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+                runCatching { NativeCore.nativeGlesSetCacheDir(cacheDir.absolutePath) }
                 NativeCore.nativeGlesInit(BUILTIN_GLES3_DISPLAY_SHADER)
                 val preset = GrafxPrefs.getOverlayProfile(activeSystem).retroArchShaderPath.ifBlank { null }
                 if (nativeHandle != 0L) {
@@ -1290,6 +1320,7 @@ void main() {
                 val driverPath = GrafxPrefs.coreConfigState.value.customVulkanDriverPath.takeIf { it.isNotBlank() }
                 if (driverPath != null) configureMaliVulkanEnvIfNeeded(driverPath)
                 val ok = vkLock.withLock {
+                    runCatching { NativeCore.nativeVkSetCacheDir(cacheDir.absolutePath) }
                     NativeCore.nativeVkInit(holder.surface, driverPath)
                 }
                 if (ok) {
@@ -2781,6 +2812,7 @@ void main() {
     }
 
     override fun onDestroy() {
+        runCatching { inputManager?.unregisterInputDeviceListener(inputDeviceListener) }
         periodicAutoSaveJob?.cancel()
         isRunning.set(false)
         isPaused.set(false)
@@ -3080,6 +3112,16 @@ void main() {
     private fun handleHotkey(action: PhysicalAction, pressed: Boolean) {
         when (action) {
             PhysicalAction.FAST_FORWARD -> {
+                val hold = GrafxPrefs.coreConfigState.value.fastForwardMode.equals("hold", ignoreCase = true)
+                val next = if (hold) pressed else if (pressed) !fastForward.get() else return
+                fastForward.set(next)
+                val rawMult = if (next) GrafxPrefs.coreConfigState.value.fastForwardMultiplier else 1.0f
+                val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
+                coreLock.withLock {
+                    if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, mult)
+                }
+            }
+            PhysicalAction.HOLD_FAST_FORWARD -> {
                 fastForward.set(pressed)
                 val rawMult = if (pressed) GrafxPrefs.coreConfigState.value.fastForwardMultiplier else 1.0f
                 val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
@@ -3091,6 +3133,7 @@ void main() {
             PhysicalAction.QUICK_SAVE -> if (pressed) saveStateSlot(0)
             PhysicalAction.QUICK_LOAD -> if (pressed) loadStateSlot(0)
             PhysicalAction.TOGGLE_KEYBOARD -> if (pressed) toggleNecKeyboard()
+            PhysicalAction.OPEN_MENU -> if (pressed) togglePauseMenu()
             else -> {}
         }
     }

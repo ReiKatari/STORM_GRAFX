@@ -323,6 +323,7 @@ object NativeCore {
     @JvmStatic external fun nativeAudioStop()
     @JvmStatic external fun nativeAudioPause(paused: Boolean)
 
+    @JvmStatic external fun nativeGlesSetCacheDir(cacheDir: String)
     @JvmStatic external fun nativeGlesInit(shaderSource: String): Boolean
     @JvmStatic external fun nativeGlesResize(width: Int, height: Int)
     @JvmStatic external fun nativeGlesRender(
@@ -340,6 +341,7 @@ object NativeCore {
     @JvmStatic external fun nativeGlesSetRotation(rotDeg: Int)
     @JvmStatic external fun nativeGlesDestroy()
 
+    @JvmStatic external fun nativeVkSetCacheDir(cacheDir: String)
     @JvmStatic external fun nativeVkInit(surface: android.view.Surface, driverPath: String?): Boolean
     @JvmStatic external fun nativeVkResize(width: Int, height: Int)
     @JvmStatic external fun nativeVkRender(

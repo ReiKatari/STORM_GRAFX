@@ -18,6 +18,9 @@ public sealed class ShaderCatalogEntry
     public string Name { get; set; } = string.Empty;
     public string Category { get; set; } = "crt";
     public string PresetPath { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Group { get; set; } = string.Empty;
+    public string Path { get; set; } = string.Empty;
     public string? SlangpFallback { get; set; }
     public int Passes { get; set; } = 1;
     public bool Featured { get; set; }
@@ -466,6 +469,9 @@ public sealed class RetroArchShaderCatalogService
                     {
                         foreach (var item in items)
                         {
+                            if (string.IsNullOrWhiteSpace(item.Name) && !string.IsNullOrWhiteSpace(item.Title)) item.Name = item.Title;
+                            if (string.IsNullOrWhiteSpace(item.PresetPath) && !string.IsNullOrWhiteSpace(item.Path)) item.PresetPath = item.Path;
+                            if (!string.IsNullOrWhiteSpace(item.Group) && item.Category == "crt") item.Category = item.Group;
                             string resolved = ResolveShaderFullPath(item.PresetPath);
                             if (string.IsNullOrEmpty(resolved) && !string.IsNullOrWhiteSpace(item.SlangpFallback))
                             {

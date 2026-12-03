@@ -235,6 +235,10 @@ public sealed class GrafxAppSettings
     public int RightStickDeadzonePercent { get; set; } = 20;
     public float RightStickSensitivity { get; set; } = 1.2f;
     public bool ShowQuickActionsBar { get; set; } = true;
+    public bool ShowTouchControls { get; set; } = true;
+    public bool HideTouchOnGamepad { get; set; } = true;
+    public string FastForwardMode { get; set; } = "hold";
+    public bool ScreenViewLocked { get; set; } = false;
 
     // Window & Tray Behavior
     public bool MinimizeToTrayOnClose { get; set; } = true;
@@ -254,6 +258,8 @@ public sealed class GrafxAppSettings
         ["Run"] = "Return",
         ["Select"] = "Back",
         ["FastForward"] = "Space",
+        ["HoldFastForward"] = "F6",
+        ["OpenMenu"] = "F1",
         ["Rewind"] = "R",
         ["QuickSave"] = "F5",
         ["QuickLoad"] = "F8",
@@ -859,6 +865,9 @@ public static class GrafxSettingsStore
             ? Math.Clamp(s.RightStickSensitivity, 0.4f, 3.0f)
             : 1.2f;
         s.KeyBindings ??= new Dictionary<string, string>();
+        s.KeyBindings.TryAdd("HoldFastForward", "F6");
+        s.KeyBindings.TryAdd("OpenMenu", "F1");
+        s.FastForwardMode = string.Equals(s.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase) ? "toggle" : "hold";
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];
         s.RecentRoms ??= [];

@@ -45,6 +45,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
 
     private CancellationTokenSource? _downloadCts;
     private bool _isDownloading;
+    private bool _hideToBackground;
     private ProgressBar? _progressBar;
     private TextBlock? _progressLeftText;
     private TextBlock? _progressSpeedText;
@@ -121,7 +122,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
         _rootStack.Children.Add(_bodyHost);
         Content = _rootStack;
 
-        DetachedFromVisualTree += (_, _) => { if (_isDownloading) _downloadCts?.Cancel(); };
+        DetachedFromVisualTree += (_, _) => { if (_isDownloading && !_hideToBackground) _downloadCts?.Cancel(); };
         RenderState(mode, result);
     }
 
@@ -485,7 +486,18 @@ public sealed class StormUpdateModal : AuroraGlassCard
             progStats.Children.Add(_progressPercentText);
             Grid.SetColumn(_progressPercentText, 2);
             progStack.Children.Add(progStats);
-            progStack.Children.Add(CreateSecondaryButton(GrafxLoc.T("ActionCancel"), theme, () => _downloadCts?.Cancel()));
+            var progBtns = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 8 };
+            var bgBtn = CreateSecondaryButton(GrafxLoc.T("UpdateHideBackground"), theme, () =>
+            {
+                _hideToBackground = true;
+                StormGrafxUiState.Instance.NotifyStatus(GrafxLoc.T("UpdateHideBackground"));
+                CloseRequested?.Invoke();
+            });
+            var cancelBtn = CreateSecondaryButton(GrafxLoc.T("ActionCancel"), theme, () => _downloadCts?.Cancel());
+            progBtns.Children.Add(bgBtn);
+            progBtns.Children.Add(cancelBtn);
+            Grid.SetColumn(cancelBtn, 1);
+            progStack.Children.Add(progBtns);
             _progressCard.Child = progStack;
             _bodyHost.Children.Add(_progressCard);
 

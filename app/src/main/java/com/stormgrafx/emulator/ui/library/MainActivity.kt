@@ -192,6 +192,7 @@ class MainActivity : AppCompatActivity() {
         romsState.value = GrafxPrefs.getCachedRoms()
         installedMetaByUriState.value = GrafxPrefs.getSgwInstalledMeta()
 
+        com.stormgrafx.emulator.data.BiosRepository.ensureBundledBiosExtracted(this)
         setContent {
             StormWatermelonTheme {
                 val coreCfg = GrafxPrefs.coreConfigState.value
@@ -370,7 +371,24 @@ class MainActivity : AppCompatActivity() {
                             highlightRomUri = cand.localRom.uriString,
                         )
                     },
-                    onAddFolder = { folderPicker.launch(null) },
+                    onAddFolder = {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
+                            runCatching {
+                                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+                            }
+                        }
+                        folderPicker.launch(null)
+                    },
+                    onAddVolumePath = { volPath ->
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
+                            runCatching {
+                                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+                            }
+                        } else {
+                            GrafxPrefs.addRomFolder(volPath)
+                            rescanLibrary(forceRescan = true)
+                        }
+                    },
                     onOpenSingleFile = { singleFilePicker.launch(arrayOf("*/*")) },
                     onRefresh = { rescanLibrary(forceRescan = true) },
                     onCheckUpdates = { runManualUpdateCheck() },

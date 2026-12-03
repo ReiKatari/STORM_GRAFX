@@ -1309,4 +1309,25 @@
     <string name="skin_bezel_style_crt_monitor">CRTモニター</string>
     <string name="skin_bezel_style_custom">カスタム</string>
     <string name="skin_bezel_style_side_art">サイドアート</string>
+    <string name="key_hold_fast_forward">早送り (長押し)</string>
+    <string name="key_open_menu">メニューを開く</string>
+    <string name="ctrl_touch_controls">画面タッチ操作</string>
+    <string name="ctrl_touch_controls_sub">画面のタッチボタン表示を切り替え</string>
+    <string name="ctrl_hide_touch_gamepad">ゲームパッド接続時はタッチを隠す</string>
+    <string name="ctrl_hide_touch_gamepad_sub">外部コントローラー検出時に仮想ボタンを自動非表示</string>
+    <string name="ctrl_screen_view_lock">画面レイアウトを固定</string>
+    <string name="ctrl_screen_view_lock_sub">画面位置やサイズの誤操作を防止</string>
+    <string name="ctrl_fast_forward_section">早送りキー動作</string>
+    <string name="ctrl_ff_mode_hold">長押し</string>
+    <string name="ctrl_ff_mode_toggle">切替 (オン / オフ)</string>
+    <string name="video_shader_catalog_title">シェーダーカタログ (51種)</string>
+    <string name="video_shader_catalog_summary">カテゴリ別 RetroArch シェーダー</string>
+    <string name="shader_cat_featured">おすすめ</string>
+    <string name="shader_cat_handheld">携帯機 LCD</string>
+    <string name="shader_cat_crt">ブラウン管 CRT</string>
+    <string name="shader_cat_pixel">ドット鮮鋭</string>
+    <string name="shader_cat_upscale_aa">アップスケール・AA</string>
+    <string name="shader_cat_analog_fx">アナログ / レトロFX</string>
+    <string name="shader_cat_custom">カスタムシェーダー</string>
+    <string name="storage_volumes_title">クイックアクセス: 内蔵 / MicroSD / USB</string>
 </resources>

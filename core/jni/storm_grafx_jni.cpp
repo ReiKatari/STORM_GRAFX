@@ -17,6 +17,7 @@ void android_audio_pause(bool paused);
 
 bool gles_init(const std::string& shader_source);
 void gles_resize(int w, int h);
+void gles_set_cache_dir(const std::string& cache_dir);
 void gles_set_rotation(int deg);
 void gles_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h,
                  int display_mode, float ghosting, float cc_strength, bool is_grayscale, bool integer_scaling);
@@ -34,6 +35,7 @@ bool vk_probe_info(std::string& out_device_name, std::string& out_device_api_ver
 bool vk_probe_telemetry(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver,
                         uint32_t& out_vendor_id, uint32_t& out_device_id,
                         uint32_t& out_max_samplers, uint32_t& out_max_storage_images);
+void vk_set_cache_dir(const std::string& cache_dir);
 bool vk_probe_support(std::string& device_name);
 bool vk_init(ANativeWindow* window, const std::string& custom_driver_path);
 void vk_resize(int w, int h);
@@ -748,6 +750,25 @@ Java_ru_stormgames_grafx_NativeCore_nativeSetDepth3dTilt(JNIEnv*, jclass, jfloat
     auto& st = storm::post_process_state();
     st.depth_tilt_x.store(std::clamp(static_cast<float>(tiltX), -1.0f, 1.0f), std::memory_order_relaxed);
     st.depth_tilt_y.store(std::clamp(static_cast<float>(tiltY), -1.0f, 1.0f), std::memory_order_relaxed);
+}
+
+static std::string jstr_to_std_grafx(JNIEnv* env, jstring js) {
+    if (!js) return {};
+    const char* c = env->GetStringUTFChars(js, nullptr);
+    if (!c) return {};
+    std::string out(c);
+    env->ReleaseStringUTFChars(js, c);
+    return out;
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeGlesSetCacheDir(JNIEnv* env, jclass, jstring cacheDir) {
+    storm::gles_set_cache_dir(jstr_to_std_grafx(env, cacheDir));
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeVkSetCacheDir(JNIEnv* env, jclass, jstring cacheDir) {
+    storm::vk_set_cache_dir(jstr_to_std_grafx(env, cacheDir));
 }
 
 JNIEXPORT jboolean JNICALL

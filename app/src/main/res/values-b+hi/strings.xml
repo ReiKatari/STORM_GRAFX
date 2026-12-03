@@ -1309,4 +1309,25 @@
     <string name="skin_bezel_style_crt_monitor">CRT मॉनिटर</string>
     <string name="skin_bezel_style_custom">कस्टम</string>
     <string name="skin_bezel_style_side_art">साइड आर्ट</string>
+    <string name="key_hold_fast_forward">फास्ट-फॉरवर्ड (दबाए रखें)</string>
+    <string name="key_open_menu">पॉज़ मेनू खोलें</string>
+    <string name="ctrl_touch_controls">ऑन-स्क्रीन टच नियंत्रण</string>
+    <string name="ctrl_touch_controls_sub">स्क्रीन टच बटन दिखाएं या छिपाएं</string>
+    <string name="ctrl_hide_touch_gamepad">गेमपैड जुड़ने पर टच छिपाएं</string>
+    <string name="ctrl_hide_touch_gamepad_sub">बाहरी नियंत्रक जुड़ने पर वर्चुअल बटन अपने आप छिपते हैं</string>
+    <string name="ctrl_screen_view_lock">स्क्रीन दृश्य लॉक करें</string>
+    <string name="ctrl_screen_view_lock_sub">स्क्रीन लेआउट के आकस्मिक बदलाव को रोकें</string>
+    <string name="ctrl_fast_forward_section">फास्ट-फॉरवर्ड कुंजी मोड</string>
+    <string name="ctrl_ff_mode_hold">दबाए रखें</string>
+    <string name="ctrl_ff_mode_toggle">टॉगल (चालू / बंद)</string>
+    <string name="video_shader_catalog_title">शेडर कैटलॉग (51 प्रीसेट)</string>
+    <string name="video_shader_catalog_summary">समूहीकृत RetroArch शेडर</string>
+    <string name="shader_cat_featured">विशेष</string>
+    <string name="shader_cat_handheld">हैंडहेल्ड LCD</string>
+    <string name="shader_cat_crt">CRT मॉनिटर</string>
+    <string name="shader_cat_pixel">पिक्सेल तीक्ष्णता</string>
+    <string name="shader_cat_upscale_aa">अपस्केलिंग व एंटी-एलियासिंग</string>
+    <string name="shader_cat_analog_fx">एनालॉग व रेट्रो प्रभाव</string>
+    <string name="shader_cat_custom">कस्टम शेडर</string>
+    <string name="storage_volumes_title">त्वरित पहुंच: आंतरिक / MicroSD / USB</string>
 </resources>

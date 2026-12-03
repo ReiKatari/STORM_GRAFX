@@ -249,6 +249,8 @@ private:
     uint64_t code_page_bitmap_[kSmcBitmapWords] = {};
     uint32_t generation_ = 1;
     uint8_t* code_arena_ = nullptr;
+    uint8_t* rx_arena_ = nullptr;
+    int memfd_ = -1;
     size_t code_arena_cap_ = 0;
     size_t code_arena_used_ = 0;
     bool wx_allowed_ = false;

@@ -204,8 +204,8 @@ int main(int argc, char** argv) {
 
     int fails = 0;
 
-    if (std::strcmp(storm_grafx_version(), "1.4.0") != 0) {
-        std::printf("[FAIL] Expected version '1.4.0', got '%s'\n", storm_grafx_version());
+    if (std::strcmp(storm_grafx_version(), "1.5.0") != 0) {
+        std::printf("[FAIL] Expected version '1.5.0', got '%s'\n", storm_grafx_version());
         ++fails;
     } else {
         std::printf("[PASS] Core version == %s\n", storm_grafx_version());

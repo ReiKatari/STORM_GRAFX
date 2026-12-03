@@ -234,6 +234,7 @@ fun RomBrowserScreen(
     onOpenCatalog: (openUpdates: Boolean) -> Unit = {},
     onUpdateRomFromSgw: (SgwUpdateCandidate) -> Unit = {},
     onAddFolder: () -> Unit,
+    onAddVolumePath: (String) -> Unit = {},
     onOpenSingleFile: () -> Unit,
     onRefresh: () -> Unit,
     onCheckUpdates: () -> Unit = {},
@@ -510,6 +511,7 @@ fun RomBrowserScreen(
                             onOpenDetailsRom = onOpenRomDetails,
                             onUpdateRomFromSgw = onUpdateRomFromSgw,
                             onAddFolder = onAddFolder,
+                            onAddVolumePath = onAddVolumePath,
                             onOpenSingleFile = onOpenSingleFile,
                             onOpenCatalog = onOpenCatalog,
                             onJumpToIndex = { targetIdx ->
@@ -694,6 +696,7 @@ private fun LibraryItemsArea(
     onUpdateRomFromSgw: (SgwUpdateCandidate) -> Unit,
     onAddFolder: () -> Unit,
     onOpenSingleFile: () -> Unit,
+    onAddVolumePath: (String) -> Unit = {},
     onOpenCatalog: (Boolean) -> Unit,
     onJumpToIndex: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -722,6 +725,7 @@ private fun LibraryItemsArea(
                 EmptyLibraryOnboarding(
                     isScanning = isScanning,
                     onAddFolder = onAddFolder,
+                    onAddVolumePath = onAddVolumePath,
                     onOpenSingleFile = onOpenSingleFile,
                     onOpenCatalog = { onOpenCatalog(false) },
                 )
@@ -2001,6 +2005,7 @@ private fun CompactLandscapeSidebar(
 private fun EmptyLibraryOnboarding(
     isScanning: Boolean,
     onAddFolder: () -> Unit,
+    onAddVolumePath: (String) -> Unit = {},
     onOpenSingleFile: () -> Unit,
     onOpenCatalog: () -> Unit,
 ) {
@@ -2060,6 +2065,35 @@ private fun EmptyLibraryOnboarding(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(Icons.Filled.CloudDownload, contentDescription = null, tint = colors.green, modifier = Modifier.size(17.dp))
                     Text(stringResource(R.string.sgw_open_catalog_cta), color = colors.green, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val volumes = remember { com.stormgrafx.emulator.data.RemovableStorageHelper.listStorageVolumes(ctx) }
+            if (volumes.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.storage_volumes_title),
+                    color = colors.text2,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    volumes.forEach { vol ->
+                        val p = vol.path
+                        if (!p.isNullOrBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                    .clickable { onAddVolumePath(p) }
+                                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                            ) {
+                                Text(vol.label, color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -77,7 +77,7 @@ public sealed class VolumetricButton : Button
 public sealed class InstallerForm : Form
 {
     private const string AppDisplayName = "STORM GRAFX";
-    private const string AppVersion = "1.4.0";
+    private const string AppVersion = "1.5.0";
     private const string AppFolderName = "STORM GRAFX";
     private const string ExeName = "STORM GRAFX.exe";
     private const string UninstallerExeName = "Uninstall.exe";
@@ -149,6 +149,7 @@ public sealed class InstallerForm : Form
                 "it" => 8,
                 "pt" => 9,
                 "hi" => 10,
+                "id" or "in" => 11,
                 _ => 1
             };
         }
@@ -160,7 +161,7 @@ public sealed class InstallerForm : Form
 
     private static string DetectDefaultLanguageCode()
     {
-        string[] langs = { "ru", "en", "de", "fr", "zh", "ko", "ja", "es", "it", "pt", "hi" };
+        string[] langs = { "ru", "en", "de", "fr", "zh", "ko", "ja", "es", "it", "pt", "hi", "id" };
         int idx = DetectDefaultLanguageIndex();
         return langs[Math.Clamp(idx, 0, langs.Length - 1)];
     }
@@ -610,6 +611,47 @@ public sealed class InstallerForm : Form
             "Rosa choque (#F43F5E)",
             "Magenta fúcsia (#EC4899)",
             "Prata platina (#E2E8F0)"
+        },
+        ["id"] = new[] {
+            $"Wizard Instalasi - Versi {AppVersion}",
+            "Mode Instalasi:",
+            $"Standar (C:\\Program Files\\{AppFolderName})",
+            "Mode Portabel (.portable dan folder data/, tanpa registri)",
+            "Folder Tujuan (mendukung seret & lepas):",
+            "Telusuri...",
+            "Seret folder dari Windows Explorer langsung ke jendela ini",
+            "Opsi Integrasi:",
+            $"Buat pintasan Desktop ({AppDisplayName}.lnk)",
+            "Tambahkan ke Menu Mulai dan daftar aplikasi",
+            "Tambahkan pengecualian masuk & keluar Windows Firewall",
+            "Pasang sertifikat tepercaya STORM SERTIFICATE (SIGNATURE)",
+            $"Jalankan {AppDisplayName} segera setelah instalasi",
+            "Batal",
+            "Pasang",
+            $"Menghentikan proses {AppDisplayName} yang sedang berjalan...",
+            "Mendaftarkan sertifikat STORM SERTIFICATE (SIGNATURE)...",
+            $"Mengekstrak berkas {AppDisplayName} {AppVersion}...",
+            "Membuat pintasan dan mendaftarkan ke Windows...",
+            "Mengatur aturan Windows Firewall...",
+            $"{AppDisplayName} {AppVersion} berhasil dipasang!",
+            "Selesai",
+            "Tutup",
+            "Kesalahan instalasi: ",
+            "Pemasang STORM",
+            "Jalur arsip tidak aman diblokir: ",
+            "Violet (#8B5CF6)",
+            "Sian (#06B6D4)",
+            "Biru Elektrik (#3B82F6)",
+            "Indigo (#6366F1)",
+            "Teal Mint (#14B8A6)",
+            "Hijau Zamrud (#10B981)",
+            "Limau Neon (#84CC16)",
+            "Emas Amber (#F59E0B)",
+            "Oranye Surya (#F97316)",
+            "Merah Krimson (#EF4444)",
+            "Mawar Merah Muda (#F43F5E)",
+            "Magenta Fuchsia (#EC4899)",
+            "Perak Platinum (#E2E8F0)"
         },
         ["hi"] = new[] {
             $"इंस्टॉलेशन विज़ार्ड • संस्करण {AppVersion}",
@@ -1132,7 +1174,7 @@ public sealed class InstallerForm : Form
 
     private void ChangeLanguageByIndex(int index)
     {
-        string[] langs = { "ru", "en", "de", "fr", "zh", "ko", "ja", "es", "it", "pt", "hi" };
+        string[] langs = { "ru", "en", "de", "fr", "zh", "ko", "ja", "es", "it", "pt", "hi", "id" };
         currentLang = langs[Math.Clamp(index, 0, langs.Length - 1)];
 
         this.Text = $"{AppDisplayName} - {T(24)}";

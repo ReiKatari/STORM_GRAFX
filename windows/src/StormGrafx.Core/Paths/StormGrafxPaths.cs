@@ -63,10 +63,35 @@ public static class StormGrafxPaths
             Directory.CreateDirectory(CoversDirectory);
             Directory.CreateDirectory(ScreenshotsDirectory);
             Directory.CreateDirectory(LogsDirectory);
+            SyncBundledBios();
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"[StormGrafxPaths] Warning: Failed to create directories: {ex.Message}");
+        }
+    }
+
+    public static void SyncBundledBios()
+    {
+        try
+        {
+            string bundledBios = Path.Combine(AppContext.BaseDirectory, "assets", "bios");
+            if (!Directory.Exists(bundledBios)) return;
+            Directory.CreateDirectory(BiosDirectory);
+            foreach (string srcFile in Directory.EnumerateFiles(bundledBios, "*", SearchOption.AllDirectories))
+            {
+                string rel = Path.GetRelativePath(bundledBios, srcFile);
+                string dstFile = Path.Combine(BiosDirectory, rel);
+                if (!File.Exists(dstFile) || new FileInfo(dstFile).Length == 0)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(dstFile)!);
+                    File.Copy(srcFile, dstFile, overwrite: false);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[StormGrafxPaths] Warning: Failed syncing bundled BIOS: {ex.Message}");
         }
     }
 

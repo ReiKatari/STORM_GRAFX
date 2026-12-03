@@ -41,6 +41,7 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
@@ -402,6 +403,7 @@ private class SettingsDialogFlags {
     var showRightStickModeChoice by mutableStateOf(false)
     var showResetAllConfirm by mutableStateOf(false)
     var showShaderChainEditor by mutableStateOf(false)
+    var showShaderPresetChoice by mutableStateOf(false)
 }
 
 @Composable
@@ -1003,6 +1005,24 @@ private fun SettingsScreen(
                         checked = ov.useAnalogStick,
                         onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(useAnalogStick = c) } },
                     )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_touch_controls),
+                        summary = stringResource(R.string.ctrl_touch_controls_sub),
+                        checked = cfg.showTouchControls,
+                        onCheckedChange = { c -> GrafxPrefs.updateCoreConfig { it.copy(showTouchControls = c) } },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_hide_touch_gamepad),
+                        summary = stringResource(R.string.ctrl_hide_touch_gamepad_sub),
+                        checked = cfg.hideTouchOnGamepad,
+                        onCheckedChange = { c -> GrafxPrefs.updateCoreConfig { it.copy(hideTouchOnGamepad = c) } },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_screen_view_lock),
+                        summary = stringResource(R.string.ctrl_screen_view_lock_sub),
+                        checked = cfg.screenViewLocked,
+                        onCheckedChange = { c -> GrafxPrefs.updateCoreConfig { it.copy(screenViewLocked = c) } },
+                    )
 
                     StormDsPreferenceCategory(stringResource(R.string.ctrl_cat_right_stick))
                     StormDsSwitchPreferenceCard(
@@ -1235,6 +1255,12 @@ private fun SettingsScreen(
                         title = stringResource(R.string.gen_fast_forward_speed),
                         summary = "${cfg.fastForwardMultiplier.roundToInt()}x",
                         onClick = { dlg.showFastForwardSpeedChoice = true },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_fast_forward_section),
+                        summary = stringResource(if (cfg.fastForwardMode.equals("toggle", ignoreCase = true)) R.string.ctrl_ff_mode_toggle else R.string.ctrl_ff_mode_hold),
+                        checked = cfg.fastForwardMode.equals("toggle", ignoreCase = true),
+                        onCheckedChange = { toggle -> GrafxPrefs.updateCoreConfig { it.copy(fastForwardMode = if (toggle) "toggle" else "hold") } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.sys_rewind),
@@ -1586,6 +1612,7 @@ private fun SettingsSystemPageContent(
         Triple("zh-Hans", "\uD83C\uDDE8\uD83C\uDDF3", "简体中文"),
         Triple("ko", "\uD83C\uDDF0\uD83C\uDDF7", "한국어"),
         Triple("hi", "\uD83C\uDDEE\uD83C\uDDF3", "हिन्दी"),
+        Triple("id", "\uD83C\uDDEE\uD83C\uDDE9", "Bahasa Indonesia"),
     )
     val activeLangTriple = langDisplayOptions.firstOrNull { it.first == cfg.appLanguage }
         ?: langDisplayOptions.first()
@@ -2191,17 +2218,70 @@ private fun SettingsVideoPageContent(
             },
             onSwitchToBalanced = { applyBalancedProfile() },
         )
-        shaderPresets.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                pair.forEach { preset ->
-                    val presetLabel = if (preset.displayNameRes != 0) stringResource(preset.displayNameRes) else preset.displayName
-                    GridSelectChip(presetLabel, activeShaderPath == preset.path, Modifier.weight(1f)) {
-                        GrafxPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = preset.path) }
-                        runCatching { NativeCore.nativeSetRetroArchShader(preset.path) }
-                    }
-                }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+        val activePreset = shaderPresets.firstOrNull { it.path == activeShaderPath }
+        val activePresetLabel = activePreset?.let { if (it.displayNameRes != 0) stringResource(it.displayNameRes) else it.displayName } ?: stringResource(R.string.off_label)
+        StormDsPreferenceCard(
+            title = stringResource(R.string.video_shader_catalog_title),
+            summary = "$activePresetLabel (${shaderPresets.size})",
+            icon = Icons.Filled.AutoAwesome,
+            onClick = { dlg.showShaderPresetChoice = true },
+        )
+    }
+
+    if (dlg.showShaderPresetChoice) {
+        val activeShaderPath = GrafxPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
+        var selectedCat by remember { mutableStateOf<String?>(null) }
+        val customPresets = remember(shaderPresets) { shaderPresets.filter { !it.isBuiltIn || it.category == "custom" } }
+        if (selectedCat == null) {
+            val cats = buildList {
+                add("off" to stringResource(R.string.off_label))
+                add("featured" to "${stringResource(R.string.shader_cat_featured)} (${shaderPresets.count { it.featured }})")
+                add("handheld" to "${stringResource(R.string.shader_cat_handheld)} (${shaderPresets.count { it.category == "handheld" }})")
+                add("crt" to "${stringResource(R.string.shader_cat_crt)} (${shaderPresets.count { it.category == "crt" }})")
+                add("pixel" to "${stringResource(R.string.shader_cat_pixel)} (${shaderPresets.count { it.category == "pixel" }})")
+                add("upscale_aa" to "${stringResource(R.string.shader_cat_upscale_aa)} (${shaderPresets.count { it.category == "upscale_aa" || it.category == "aa_ntsc" }})")
+                add("analog_fx" to "${stringResource(R.string.shader_cat_analog_fx)} (${shaderPresets.count { it.category == "analog_fx" }})")
+                if (customPresets.isNotEmpty()) add("custom" to "${stringResource(R.string.shader_cat_custom)} (${customPresets.size})")
             }
+            StormSettingsChoiceDialog(
+                title = stringResource(R.string.video_shader_catalog_title),
+                subtitle = shaderPresets.firstOrNull { it.path == activeShaderPath }?.displayName ?: stringResource(R.string.off_label),
+                icon = Icons.Filled.AutoAwesome,
+                options = cats.map { StormChoiceOption(title = it.second) },
+                selectedIndex = if (activeShaderPath.isBlank()) 0 else -1,
+                onSelect = { idx ->
+                    val chosen = cats.getOrNull(idx)?.first ?: return@StormSettingsChoiceDialog
+                    if (chosen == "off") {
+                        GrafxPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = "") }
+                        runCatching { NativeCore.nativeSetRetroArchShader("") }
+                        dlg.showShaderPresetChoice = false
+                    } else {
+                        selectedCat = chosen
+                    }
+                },
+                onDismiss = { dlg.showShaderPresetChoice = false },
+            )
+        } else {
+            val filtered = when (selectedCat) {
+                "featured" -> shaderPresets.filter { it.featured }
+                "custom" -> customPresets
+                "upscale_aa" -> shaderPresets.filter { it.category == "upscale_aa" || it.category == "aa_ntsc" }
+                else -> shaderPresets.filter { it.category == selectedCat }
+            }
+            StormSettingsChoiceDialog(
+                title = stringResource(R.string.vid_shaders),
+                subtitle = stringResource(R.string.video_shader_catalog_summary),
+                icon = Icons.Filled.AutoAwesome,
+                options = filtered.map { p -> StormChoiceOption(title = if (p.displayNameRes != 0) stringResource(p.displayNameRes) else p.displayName) },
+                selectedIndex = filtered.indexOfFirst { it.path == activeShaderPath }.coerceAtLeast(-1),
+                onSelect = { idx ->
+                    val chosen = filtered.getOrNull(idx) ?: return@StormSettingsChoiceDialog
+                    GrafxPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = chosen.path) }
+                    runCatching { NativeCore.nativeSetRetroArchShader(chosen.path) }
+                    dlg.showShaderPresetChoice = false
+                },
+                onDismiss = { selectedCat = null },
+            )
         }
     }
 }
@@ -3344,6 +3424,8 @@ private fun actionLabelRes(action: PhysicalAction): Int = when (action) {
     PhysicalAction.QUICK_SAVE -> R.string.key_qsave
     PhysicalAction.QUICK_LOAD -> R.string.key_qload
     PhysicalAction.TOGGLE_KEYBOARD -> R.string.key_toggle_keyboard
+    PhysicalAction.HOLD_FAST_FORWARD -> R.string.key_hold_fast_forward
+    PhysicalAction.OPEN_MENU -> R.string.key_open_menu
 }
 
 private fun formatSafFolderLabel(

@@ -81,7 +81,7 @@ data class RetroArchShaderPreset(
 
 object ShaderRepository {
 
-    const val SHADER_EXTRACT_VERSION = "4"
+    const val SHADER_EXTRACT_VERSION = "5"
     private const val STAMP_FILE_NAME = ".storm_shaders_stamp"
 
     const val CATEGORY_ALL = "all"
@@ -89,6 +89,8 @@ object ShaderRepository {
     const val CATEGORY_CRT = "crt"
     const val CATEGORY_PIXEL = "pixel"
     const val CATEGORY_AA_NTSC = "aa_ntsc"
+    const val CATEGORY_UPSCALE_AA = "upscale_aa"
+    const val CATEGORY_ANALOG_FX = "analog_fx"
     const val CATEGORY_CUSTOM = "custom"
 
     val CATEGORIES = listOf(
@@ -232,9 +234,9 @@ object ShaderRepository {
                 for (i in 0 until arr.length()) {
                     val obj = arr.optJSONObject(i) ?: continue
                     val id = obj.optString("id")
-                    val name = obj.optString("name")
-                    val category = obj.optString("category", CATEGORY_PIXEL)
-                    val presetPath = obj.optString("presetPath")
+                    val name = obj.optString("name").ifBlank { obj.optString("title", id) }
+                    val category = obj.optString("category").ifBlank { obj.optString("group", CATEGORY_PIXEL) }
+                    val presetPath = obj.optString("presetPath").ifBlank { obj.optString("path") }
                     val fallback = obj.optString("slangpFallback").takeIf { it.isNotBlank() }
                     val passes = obj.optInt("passes", 1).coerceAtLeast(1)
                     val featured = obj.optBoolean("featured", false)

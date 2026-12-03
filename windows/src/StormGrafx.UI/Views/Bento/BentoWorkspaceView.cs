@@ -675,6 +675,41 @@ public class BentoWorkspaceView : Grid
                 cards.Add(card);
                 _romsWrapPanel.Children.Add(card);
             }
+            if (cards.Count == 0)
+            {
+                var emptyBox = new Border
+                {
+                    Margin = new Thickness(0, 24, 0, 0),
+                    Padding = new Thickness(24),
+                    CornerRadius = new CornerRadius(14),
+                    Background = StormThemeBrushes.GlassPanel,
+                    BorderBrush = StormThemeBrushes.SubtleBorder,
+                    BorderThickness = new Thickness(1)
+                };
+                var es = new StackPanel { Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center };
+                var addBtn = CreateActionButton(AuroraIconKind.FolderVault, GrafxLoc.T("BtnAddFolder"), async () => await PickAndScanFolderAsync());
+                es.Children.Add(addBtn.Button);
+                var drvWrap = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+                foreach (var drv in DriveInfo.GetDrives().Where(d => d.IsReady && (d.DriveType == DriveType.Fixed || d.DriveType == DriveType.Removable)).Take(5))
+                {
+                    string rootPath = drv.RootDirectory.FullName;
+                    var db = CreateActionButton(AuroraIconKind.ImportBox, $"{GrafxLoc.T("EmptyQuickScanVolumes")}: {drv.Name}", async () =>
+                    {
+                        var settings = StormGrafxUiState.Instance.Settings;
+                        if (!settings.RomDirectories.Contains(rootPath, StringComparer.OrdinalIgnoreCase))
+                        {
+                            settings.RomDirectories.Add(rootPath);
+                            StormGrafxUiState.Instance.SaveSettings();
+                        }
+                        await StormGrafxUiState.Instance.Library.ScanDirectoriesAsync(settings.RomDirectories);
+                    });
+                    db.Button.Margin = new Thickness(4);
+                    drvWrap.Children.Add(db.Button);
+                }
+                es.Children.Add(drvWrap);
+                emptyBox.Child = es;
+                _romsWrapPanel.Children.Add(emptyBox);
+            }
             RebuildQuickJumpRail(cards);
         }
         else

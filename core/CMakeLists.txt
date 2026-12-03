@@ -169,6 +169,12 @@ target_link_libraries(storm_grafx_core PRIVATE storm_common geargrafx_core pc600
 
 if(ANDROID)
     target_link_libraries(storm_grafx_core PRIVATE oboe GLESv3 EGL android log z dl)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/libadrenotools/CMakeLists.txt" AND CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
+        add_subdirectory(third_party/libadrenotools EXCLUDE_FROM_ALL)
+        target_compile_definitions(storm_grafx_core PRIVATE STORM_HAS_ADRENOTOOLS=1)
+        target_include_directories(storm_grafx_core PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/libadrenotools/include")
+        target_link_libraries(storm_grafx_core PRIVATE adrenotools)
+    endif()
     target_link_options(storm_grafx_core PRIVATE "-Wl,-z,max-page-size=16384")
 elseif(WIN32)
     target_link_libraries(storm_grafx_core PRIVATE ws2_32 shlwapi)

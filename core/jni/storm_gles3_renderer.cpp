@@ -6,8 +6,13 @@
 #include "storm_postprocess.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "StormGrafxGLES3", __VA_ARGS__)
 
@@ -19,10 +24,42 @@ extern void librashader_reset_gl();
 
 static std::mutex g_gles_ver_mu;
 static std::string g_gles_version_str;
+static std::string g_gles_cache_dir;
+
+void gles_set_cache_dir(const std::string& cache_dir) {
+    std::lock_guard<std::mutex> lock(g_gles_ver_mu);
+    g_gles_cache_dir = cache_dir;
+}
 
 std::string gles_get_version_string() {
     std::lock_guard<std::mutex> lock(g_gles_ver_mu);
     return g_gles_version_str;
+}
+
+static uint64_t fnv1a_hash(const char* s, uint64_t seed = 14695981039346656037ULL) {
+    uint64_t h = seed;
+    if (!s) return h;
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(s); *p; ++p) {
+        h ^= static_cast<uint64_t>(*p);
+        h *= 1099511628211ULL;
+    }
+    return h;
+}
+
+static std::string program_cache_path(const char* vs_src, const char* fs_src) {
+    std::string dir;
+    {
+        std::lock_guard<std::mutex> lock(g_gles_ver_mu);
+        dir = g_gles_cache_dir;
+    }
+    if (dir.empty()) return {};
+    const char* rend = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+    uint64_t h = fnv1a_hash(rend ? rend : "");
+    h = fnv1a_hash(vs_src, h);
+    h = fnv1a_hash(fs_src, h);
+    char buf[96];
+    std::snprintf(buf, sizeof(buf), "/gles_prog_%016llx.bin", static_cast<unsigned long long>(h));
+    return dir + buf;
 }
 
 static std::string strip_version_directive(const std::string& src) {
@@ -52,6 +89,34 @@ static GLuint compile_shader(GLenum type, const char* src) {
 }
 
 static GLuint link_program(const char* vs_src, const char* fs_src) {
+    GLint num_fmts = 0;
+    glGetIntegerv(GL_NUM_PROGRAM_BINARY_FORMATS, &num_fmts);
+    const std::string cache_path = (num_fmts > 0) ? program_cache_path(vs_src, fs_src) : std::string();
+
+    if (!cache_path.empty()) {
+        std::ifstream is(cache_path, std::ios::binary | std::ios::ate);
+        if (is) {
+            const auto sz = is.tellg();
+            if (sz > static_cast<std::streamoff>(sizeof(GLenum)) && sz < static_cast<std::streamoff>(16 * 1024 * 1024)) {
+                std::vector<uint8_t> buf(static_cast<size_t>(sz));
+                is.seekg(0);
+                if (is.read(reinterpret_cast<char*>(buf.data()), sz)) {
+                    GLenum fmt = 0;
+                    std::memcpy(&fmt, buf.data(), sizeof(GLenum));
+                    GLuint cached_prog = glCreateProgram();
+                    glProgramBinary(cached_prog, fmt, buf.data() + sizeof(GLenum),
+                                    static_cast<GLsizei>(buf.size() - sizeof(GLenum)));
+                    GLint ok = 0;
+                    glGetProgramiv(cached_prog, GL_LINK_STATUS, &ok);
+                    if (ok) {
+                        return cached_prog;
+                    }
+                    glDeleteProgram(cached_prog);
+                }
+            }
+        }
+    }
+
     GLuint vs = compile_shader(GL_VERTEX_SHADER, vs_src);
     GLuint fs = compile_shader(GL_FRAGMENT_SHADER, fs_src);
     if (!vs || !fs) {
@@ -60,6 +125,9 @@ static GLuint link_program(const char* vs_src, const char* fs_src) {
         return 0;
     }
     GLuint prog = glCreateProgram();
+    if (!cache_path.empty()) {
+        glProgramParameteri(prog, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL_TRUE);
+    }
     glAttachShader(prog, vs);
     glAttachShader(prog, fs);
     glLinkProgram(prog);
@@ -73,6 +141,32 @@ static GLuint link_program(const char* vs_src, const char* fs_src) {
         LOGE("Program link failed: %s", log);
         glDeleteProgram(prog);
         return 0;
+    }
+
+    if (!cache_path.empty()) {
+        GLint bin_len = 0;
+        glGetProgramiv(prog, GL_PROGRAM_BINARY_LENGTH, &bin_len);
+        if (bin_len > 0 && bin_len < 16 * 1024 * 1024) {
+            std::vector<uint8_t> out(sizeof(GLenum) + static_cast<size_t>(bin_len));
+            GLenum fmt = 0;
+            GLsizei written = 0;
+            glGetProgramBinary(prog, bin_len, &written, &fmt, out.data() + sizeof(GLenum));
+            if (written > 0) {
+                std::memcpy(out.data(), &fmt, sizeof(GLenum));
+                const std::string tmp = cache_path + ".tmp";
+                std::ofstream os(tmp, std::ios::binary | std::ios::trunc);
+                if (os) {
+                    os.write(reinterpret_cast<const char*>(out.data()),
+                             static_cast<std::streamsize>(sizeof(GLenum) + static_cast<size_t>(written)));
+                    os.close();
+                    if (os.good()) {
+                        std::rename(tmp.c_str(), cache_path.c_str());
+                    } else {
+                        std::remove(tmp.c_str());
+                    }
+                }
+            }
+        }
     }
     return prog;
 }
@@ -709,7 +803,7 @@ public:
                 tex_w_[cur_tex_] = w;
                 tex_h_[cur_tex_] = h;
             } else {
-                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+                upload_texture_pbo(rgba, w, h);
             }
             has_cur_ = true;
             last_uploaded_seq_ = cur_seq;
@@ -880,6 +974,9 @@ public:
         destroy_fbos();
         if (vbo_fbo_) { glDeleteBuffers(1, &vbo_fbo_); vbo_fbo_ = 0; }
         if (vao_fbo_) { glDeleteVertexArrays(1, &vao_fbo_); vao_fbo_ = 0; }
+        if (pbo_[0] || pbo_[1]) { glDeleteBuffers(2, pbo_); pbo_[0] = pbo_[1] = 0; }
+        pbo_bytes_ = 0;
+        pbo_idx_ = 0;
         if (vbo_) { glDeleteBuffers(1, &vbo_); vbo_ = 0; }
         if (vao_) { glDeleteVertexArrays(1, &vao_); vao_ = 0; }
         if (tex_[0] || tex_[1]) { glDeleteTextures(2, tex_); tex_[0] = tex_[1] = 0; }
@@ -901,6 +998,35 @@ public:
     }
 
 private:
+    void upload_texture_pbo(const uint32_t* rgba, int w, int h) {
+        const size_t bytes = static_cast<size_t>(w) * static_cast<size_t>(h) * sizeof(uint32_t);
+        if (!pbo_[0]) {
+            glGenBuffers(2, pbo_);
+        }
+        if (pbo_[0] && pbo_[1] && bytes > 0) {
+            if (pbo_bytes_ != bytes) {
+                for (int i = 0; i < 2; ++i) {
+                    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo_[i]);
+                    glBufferData(GL_PIXEL_UNPACK_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr, GL_STREAM_DRAW);
+                }
+                pbo_bytes_ = bytes;
+            }
+            pbo_idx_ ^= 1;
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo_[pbo_idx_]);
+            void* mapped = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, static_cast<GLsizeiptr>(bytes),
+                                            GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT);
+            if (mapped) {
+                std::memcpy(mapped, rgba, bytes);
+                glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+                glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+                return;
+            }
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+        }
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    }
+
     void cache_post_uniforms() {
         if (prog_fg_) {
             fg_loc_prev_ = glGetUniformLocation(prog_fg_, "u_prev_tex");
@@ -1066,6 +1192,9 @@ private:
     GLuint prog_depth3d_ = 0;
 
     GLuint tex_[2] = {0, 0};
+    GLuint pbo_[2] = {0, 0};
+    size_t pbo_bytes_ = 0;
+    int pbo_idx_ = 0;
     GLuint vao_ = 0;
     GLuint vbo_ = 0;
     GLuint vao_fbo_ = 0;

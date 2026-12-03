@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -85,10 +86,12 @@ private val CONSOLE_ACTIONS = listOf(
 
 private val HOTKEY_ACTIONS = listOf(
     PhysicalAction.FAST_FORWARD,
+    PhysicalAction.HOLD_FAST_FORWARD,
     PhysicalAction.REWIND,
     PhysicalAction.QUICK_SAVE,
     PhysicalAction.QUICK_LOAD,
     PhysicalAction.TOGGLE_KEYBOARD,
+    PhysicalAction.OPEN_MENU,
 )
 
 @Composable
@@ -476,10 +479,12 @@ private fun ConsoleButtonCap3D(
         PhysicalAction.RUN -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), "RUN", null)
         PhysicalAction.SELECT -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), "SEL", null)
         PhysicalAction.FAST_FORWARD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FastForward)
+        PhysicalAction.HOLD_FAST_FORWARD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), "FF+", null)
         PhysicalAction.REWIND -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FastRewind)
         PhysicalAction.QUICK_SAVE -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Save)
         PhysicalAction.QUICK_LOAD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FolderOpen)
         PhysicalAction.TOGGLE_KEYBOARD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), "KBD", null)
+        PhysicalAction.OPEN_MENU -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Menu)
     }
 
     val isConsole = action in CONSOLE_ACTIONS
@@ -741,8 +746,10 @@ private fun actionLabel(action: PhysicalAction): String = when (action) {
     PhysicalAction.RUN -> stringResource(R.string.key_run)
     PhysicalAction.SELECT -> stringResource(R.string.key_select)
     PhysicalAction.FAST_FORWARD -> stringResource(R.string.key_ff)
+    PhysicalAction.HOLD_FAST_FORWARD -> stringResource(R.string.key_hold_fast_forward)
     PhysicalAction.REWIND -> stringResource(R.string.key_rewind)
     PhysicalAction.QUICK_SAVE -> stringResource(R.string.key_qsave)
     PhysicalAction.QUICK_LOAD -> stringResource(R.string.key_qload)
     PhysicalAction.TOGGLE_KEYBOARD -> stringResource(R.string.key_toggle_keyboard)
+    PhysicalAction.OPEN_MENU -> stringResource(R.string.key_open_menu)
 }

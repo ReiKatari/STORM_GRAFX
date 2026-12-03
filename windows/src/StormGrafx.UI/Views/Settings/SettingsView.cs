@@ -2004,6 +2004,7 @@ public class SettingsView : Grid
 
         p.Children.Add(CreateSlider(GrafxLoc.T("SetGhostingCheck"), 0, 100, s.LcdGhosting, "%", v => s.LcdGhosting = (int)v));
         p.Children.Add(CreateCheck(GrafxLoc.T("SetBoot3dCheck"), s.Show3DBootSplash, v => s.Show3DBootSplash = v));
+        p.Children.Add(CreateCheck(GrafxLoc.T("SetScreenViewLocked"), s.ScreenViewLocked, v => s.ScreenViewLocked = v));
 
         var shaderPlat = StormGrafxUiState.Instance.IsEmulationActive && StormGrafxUiState.Instance.Emulator.ActivePlatform != StormPlatform.None
             ? StormGrafxUiState.Instance.Emulator.ActivePlatform
@@ -2428,6 +2429,11 @@ public class SettingsView : Grid
         p.Children.Add(CreateCheck(GrafxLoc.T("SetHwSixButtonPad"), s.SixButtonPad, v => s.SixButtonPad = v));
         p.Children.Add(CreateCheck(GrafxLoc.T("SetArcadeCardCheck"), s.ArcadeCardEnabled, v => s.ArcadeCardEnabled = v));
         p.Children.Add(CreateCheck(GrafxLoc.T("SetRtcSync"), s.NecKeyboardPassThrough, v => s.NecKeyboardPassThrough = v));
+        p.Children.Add(CreateCheck(GrafxLoc.T("SetShowTouchControls"), s.ShowTouchControls, v => { s.ShowTouchControls = v; StormGrafxUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(GrafxLoc.T("SetHideTouchOnGamepad"), s.HideTouchOnGamepad, v => { s.HideTouchOnGamepad = v; StormGrafxUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GrafxLoc.T("SetFastForwardMode"), [GrafxLoc.T("FastForwardHold"), GrafxLoc.T("FastForwardToggle")],
+            string.Equals(s.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase) ? 1 : 0,
+            i => s.FastForwardMode = i == 1 ? "toggle" : "hold"));
         p.Children.Add(CreateCheck(GrafxLoc.T("NecMouseCaptureLabel"), s.MouseCaptureEnabled, v => s.MouseCaptureEnabled = v));
 
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("MediaSwapTitle")));
@@ -2780,11 +2786,13 @@ public class SettingsView : Grid
             ("Run", GrafxLoc.T("KeyStartLabel")),
             ("Select", GrafxLoc.T("KeySelectLabel")),
             ("FastForward", GrafxLoc.T("KeyFfLabel")),
+            ("HoldFastForward", GrafxLoc.T("BindHoldFastForward")),
             ("Rewind", GrafxLoc.T("KeyRewindLabel")),
             ("QuickSave", GrafxLoc.T("MenuQuickSave")),
             ("QuickLoad", GrafxLoc.T("MenuQuickLoad")),
             ("SwapMedia", GrafxLoc.T("KeySwapMediaLabel")),
-            ("ToggleKeyboard", GrafxLoc.T("KeyToggleKbLabel"))
+            ("ToggleKeyboard", GrafxLoc.T("KeyToggleKbLabel")),
+            ("OpenMenu", GrafxLoc.T("BindOpenMenu"))
         ];
 
         foreach (var b in bindings)

@@ -76,6 +76,34 @@ object BiosRepository {
         )
     }
 
+    @Synchronized
+    fun ensureBundledBiosExtracted(context: Context) {
+        val dirs = listOfNotNull(
+            File(context.filesDir, "bios").apply { mkdirs() },
+            runCatching { effectiveBiosDir(context) }.getOrNull(),
+        ).distinctBy { it.absolutePath }
+        for (targetRoot in dirs) {
+            runCatching { copyAssetTreeIfMissing(context.assets, "bios", targetRoot) }
+        }
+    }
+
+    private fun copyAssetTreeIfMissing(assets: android.content.res.AssetManager, assetPath: String, target: File) {
+        val list = assets.list(assetPath) ?: return
+        if (list.isEmpty()) {
+            target.parentFile?.mkdirs()
+            if (!target.exists() || target.length() == 0L) {
+                assets.open(assetPath).use { inp ->
+                    java.io.FileOutputStream(target).use { out -> inp.copyTo(out) }
+                }
+            }
+            return
+        }
+        target.mkdirs()
+        for (child in list) {
+            copyAssetTreeIfMissing(assets, "$assetPath/$child", File(target, child))
+        }
+    }
+
     fun inspectAllSystems(context: Context): List<SystemBiosInfo> =
         ConsoleSystem.entries.map { inspectSystem(context, it) }
 

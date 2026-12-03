@@ -37,6 +37,8 @@ public class NavRailView : Border
         AddItem(topStack, NavSectionKind.Achievements, AuroraIconKind.TrophyCrown, GrafxLoc.T("NavAchievements"));
         AddItem(topStack, NavSectionKind.Catalog, AuroraIconKind.ImportBox, GrafxLoc.T("NavCatalog"));
         AddItem(topStack, NavSectionKind.SkinsAndOverlays, AuroraIconKind.ShaderPrism, GrafxLoc.T("NavSkins"));
+        AddItem(topStack, NavSectionKind.Netplay, AuroraIconKind.WifiGlobe, GrafxLoc.T("NavNetplay"));
+        AddItem(topStack, NavSectionKind.PlayerStats, AuroraIconKind.RecentClock, GrafxLoc.T("NavStats"));
 
         rootGrid.Children.Add(topStack);
 
@@ -195,6 +197,8 @@ public class NavRailView : Border
                 NavSectionKind.Catalog => GrafxLoc.T("NavCatalog"),
                 NavSectionKind.SkinsAndOverlays => GrafxLoc.T("NavSkins"),
                 NavSectionKind.Achievements => GrafxLoc.T("NavAchievements"),
+                NavSectionKind.Netplay => GrafxLoc.T("NavNetplay"),
+                NavSectionKind.PlayerStats => GrafxLoc.T("NavStats"),
                 NavSectionKind.Settings => GrafxLoc.T("NavSettings"),
                 _ => item.Label.Text
             };
