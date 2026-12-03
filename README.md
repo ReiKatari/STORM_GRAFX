@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Версия 1.4.0</strong> -
+  <strong>Версия 1.5.0</strong> -
   <a href="https://github.com/ReiKatari/STORM_GRAFX">GitHub Repository</a> -
   <a href="https://github.com/ReiKatari/STORM_GRAFX/releases/latest">Последний релиз (Latest Release)</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GRAFX">Страница на STORM GAMES WORLD</a> -
@@ -74,6 +74,14 @@
 - **RetroAchievements (`rcheevos`):** полноценная поддержка достижений, таблиц лидеров, Rich Presence, режима **Hardcore** (с блокировкой загрузки состояний, перемотки и читов в Hardcore) и офлайн-очереди синхронизации.
 - **Двойное зеркало обновлений:** переключение между **STORM GAMES WORLD** и **GitHub** с автоматическим резервным переходом и чистой установкой.
 - **Каталог STORM GAMES WORLD для всех 11 платформ:** просмотр игр по всем 11 системам NEC, региональные обложки, переводы `STORM TEAM` на русский язык, точное сравнение версий и обновление файлов с сохранением всех сейвов и состояний.
+
+---
+
+## Что нового в версии 1.5.0
+
+- **Новая фирменная иконка без границ**: пересозданная насыщенная неоновая иконка с CD-ROM2 диском, HuCard и монограммой `GX` в едином стиле семейства STORM (Android Adaptive Icon `mipmap-anydpi-v26`, legacy/round и Windows x64).
+- **Управление и унификация STORM DS**: отключение и автоскрытие сенсорного управления при подключении геймпада, два режима ускорения (`Hold` и `Toggle`), горячая кнопка вызова меню, объёмная 3D-анимация кнопок, безелы и 3D-скины NEC.
+- **Графика, драйверы и ядро**: прокачанный **STORM CORE / STORM COMPILER**, FSR1/FSR3, 3D-глубина, единая библиотека шейдеров, поддержка драйверов ARM Mali PanVK (`malisx2`) + Adreno, 100% локализация на 12 языков и встроенные актуальные BIOS.
 
 ---
 
