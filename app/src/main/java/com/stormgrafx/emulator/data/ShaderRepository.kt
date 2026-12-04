@@ -5,6 +5,8 @@ import android.content.res.AssetManager
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.documentfile.provider.DocumentFile
+import androidx.preference.PreferenceManager
 import androidx.compose.ui.res.stringResource
 import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.StormGrafxApplication
@@ -92,6 +94,55 @@ object ShaderRepository {
     const val CATEGORY_UPSCALE_AA = "upscale_aa"
     const val CATEGORY_ANALOG_FX = "analog_fx"
     const val CATEGORY_CUSTOM = "custom"
+    private const val PREF_FAVORITE_SHADERS = "grafx_favorite_shader_ids"
+
+    fun getFavoriteShaderIds(context: Context): Set<String> {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getStringSet(PREF_FAVORITE_SHADERS, emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun toggleFavoriteShader(context: Context, shaderId: String): Set<String> {
+        if (shaderId.isBlank()) return getFavoriteShaderIds(context)
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val next = (prefs.getStringSet(PREF_FAVORITE_SHADERS, emptySet()) ?: emptySet()).toMutableSet()
+        if (!next.add(shaderId)) {
+            next.remove(shaderId)
+        }
+        prefs.edit().putStringSet(PREF_FAVORITE_SHADERS, next).apply()
+        return next
+    }
+
+    suspend fun importCustomShaderFolder(context: Context, treeUri: Uri): List<RetroArchShaderPreset> =
+        withContext(Dispatchers.IO) {
+            val docTree = DocumentFile.fromTreeUri(context, treeUri) ?: return@withContext emptyList()
+            val customRoot = getCustomShadersDir(context)
+            val rawFolder = (docTree.name ?: "folder_${System.currentTimeMillis()}").trim()
+            val safeFolder = rawFolder.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "custom_folder" }
+            val dstRoot = File(customRoot, safeFolder).apply { mkdirs() }
+            val allowedExts = setOf("slangp", "slang", "glslp", "glsl", "png", "lut", "inc", "h", "params")
+            fun copyTree(dir: DocumentFile, dstDir: File, depth: Int) {
+                if (depth > 3) return
+                for (child in dir.listFiles()) {
+                    val name = child.name ?: continue
+                    val safeName = name.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                    if (child.isDirectory) {
+                        copyTree(child, File(dstDir, safeName).apply { mkdirs() }, depth + 1)
+                    } else if (child.isFile) {
+                        val ext = safeName.substringAfterLast('.', "").lowercase()
+                        if (ext in allowedExts) {
+                            val dstFile = File(dstDir, safeName)
+                            runCatching {
+                                context.contentResolver.openInputStream(child.uri)?.use { input ->
+                                    FileOutputStream(dstFile).use { output -> input.copyTo(output) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            copyTree(docTree, dstRoot, 0)
+            listPresets(context).filter { it.path.startsWith(dstRoot.absolutePath) }
+        }
 
     val CATEGORIES = listOf(
         CATEGORY_ALL,

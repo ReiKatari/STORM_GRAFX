@@ -1330,4 +1330,24 @@
     <string name="shader_cat_analog_fx">아날로그 및 레트로 FX</string>
     <string name="shader_cat_custom">사용자 셰이더</string>
     <string name="storage_volumes_title">빠른 액세스: 내장 / MicroSD / USB</string>
+    <string name="shader_apply">적용</string>
+    <string name="shader_cat_all">전체</string>
+    <string name="shader_cat_analog_short">아날로그</string>
+    <string name="shader_cat_builtin">내장</string>
+    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_custom_short">사용자 지정</string>
+    <string name="shader_cat_favorites">즐겨찾기</string>
+    <string name="shader_cat_handheld_short">휴대용 (LCD)</string>
+    <string name="shader_cat_pixel_short">픽셀 아트</string>
+    <string name="shader_cat_upscale_short">업스케일</string>
+    <string name="shader_folder_imported_fmt">폴더에서 셰이더 %1$d개 가져옴</string>
+    <string name="shader_import_btn">.slangp 가져오기</string>
+    <string name="shader_import_failed">셰이더 가져오기 실패</string>
+    <string name="shader_import_folder_btn">폴더 가져오기</string>
+    <string name="shader_import_success">셰이더 가져옴: %1$s</string>
+    <string name="shader_off_desc">내장 STORM / SkyEmu LCD 셰이더 사용</string>
+    <string name="shader_off_name">사용 안 함 (내장)</string>
+    <string name="shader_preview_after">적용 후</string>
+    <string name="shader_preview_before">적용 전</string>
+    <string name="shader_search_hint">셰이더 검색...</string>
 </resources>

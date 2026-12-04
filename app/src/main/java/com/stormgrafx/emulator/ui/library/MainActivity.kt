@@ -6,6 +6,9 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import com.stormgrafx.emulator.common.DirectoryPermission
+import com.stormgrafx.emulator.common.DirectoryPickerContract
+import com.stormgrafx.emulator.common.takePersistableDirectoryPermission
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -118,14 +121,11 @@ class MainActivity : AppCompatActivity() {
     private val quickResumeHasSaveState = mutableStateOf(false)
     private val quickResumeTimestampState = mutableStateOf<Long?>(null)
 
-    private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    private val folderPicker = registerForActivityResult(
+        DirectoryPickerContract(DirectoryPermission.READ_WRITE)
+    ) { uri ->
         if (uri != null) {
-            runCatching {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
-            }
+            this@MainActivity.takePersistableDirectoryPermission(uri)
             GrafxPrefs.addRomFolder(uri.toString())
             rescanLibrary()
         }
@@ -371,14 +371,7 @@ class MainActivity : AppCompatActivity() {
                             highlightRomUri = cand.localRom.uriString,
                         )
                     },
-                    onAddFolder = {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
-                            runCatching {
-                                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-                            }
-                        }
-                        folderPicker.launch(null)
-                    },
+                    onAddFolder = { folderPicker.launch(null) },
                     onAddVolumePath = { volPath ->
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
                             runCatching {

@@ -216,6 +216,7 @@ fun RamCheatFinderDialog(
                         onValueChange = { valueInput = it },
                         label = { Text(stringResource(R.string.ram_search_val)) },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         colors = tfColors,
                         modifier = Modifier.weight(1f),
                     )
@@ -224,6 +225,7 @@ fun RamCheatFinderDialog(
                         onValueChange = { writeInput = it },
                         label = { Text(stringResource(R.string.ram_write_val)) },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         colors = tfColors,
                         modifier = Modifier.weight(1f),
                     )

@@ -363,6 +363,8 @@ public class StormGrafxMainView : Grid
         sp.Children.Add(new TextBlock { Text = GrafxLoc.T("AppSubtitle"), FontSize = 12.5, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(new TextBlock { Text = GrafxLoc.Format("MainCoresVersionFmt", NativeCoreBindings.GetVersionString()), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(new TextBlock { Text = GrafxLoc.T("AboutOpenSourceDesc"), FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = GrafxLoc.T("AboutCreditsTitle"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = GrafxLoc.T("AboutCreditsBody"), FontSize = 11, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
 
         var linkRow = new WrapPanel { Orientation = Orientation.Horizontal };
         void AddLink(string title, string url)

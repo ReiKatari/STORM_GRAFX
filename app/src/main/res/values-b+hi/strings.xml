@@ -1330,4 +1330,24 @@
     <string name="shader_cat_analog_fx">एनालॉग व रेट्रो प्रभाव</string>
     <string name="shader_cat_custom">कस्टम शेडर</string>
     <string name="storage_volumes_title">त्वरित पहुंच: आंतरिक / MicroSD / USB</string>
+    <string name="shader_apply">लागू करें</string>
+    <string name="shader_cat_all">सभी</string>
+    <string name="shader_cat_analog_short">एनालॉग</string>
+    <string name="shader_cat_builtin">अंतर्निहित</string>
+    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_custom_short">कस्टम</string>
+    <string name="shader_cat_favorites">पसंदीदा</string>
+    <string name="shader_cat_handheld_short">हैंडहेल्ड (LCD)</string>
+    <string name="shader_cat_pixel_short">पिक्सेल आर्ट</string>
+    <string name="shader_cat_upscale_short">अपस्केल</string>
+    <string name="shader_folder_imported_fmt">फ़ोल्डर से %1$d शेडर आयात किए गए</string>
+    <string name="shader_import_btn">.slangp आयात करें</string>
+    <string name="shader_import_failed">शेडर फ़ाइल आयात करने में विफल</string>
+    <string name="shader_import_folder_btn">फ़ोल्डर आयात करें</string>
+    <string name="shader_import_success">शेडर आयातित: %1$s</string>
+    <string name="shader_off_desc">अंतर्निर्मित STORM / SkyEmu LCD शेडर उपयोग करें</string>
+    <string name="shader_off_name">बंद (अंतर्निर्मित)</string>
+    <string name="shader_preview_after">बाद में</string>
+    <string name="shader_preview_before">पहले</string>
+    <string name="shader_search_hint">शेडर खोजें...</string>
 </resources>

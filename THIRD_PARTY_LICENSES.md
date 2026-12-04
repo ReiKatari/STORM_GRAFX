@@ -88,4 +88,4 @@ Referenced in `StormGrafx.Desktop.csproj`, `StormGrafx.UI.csproj`, `StormGrafx.C
 
 - **Libretro (`libretro-common`)** (MIT) - Unified frontend/core bridge interfaces, VFS abstractions, and CD-ROM image access utilities.
 - **Libretro Thumbnails** (https://github.com/libretro-thumbnails) - Optional public cover art repository (fetched via GitHub Raw and jsDelivr CDN mirrors).
-- **Android Custom Vulkan & PanVK Driver Ecosystem** - Optional user-initiated GPU driver hub supporting 15 open-source driver repositories, including **STORM DRIVER**, **Mesa Freedreno Turnip**, **Adreno Tools**, and **malisx2 (ARM Mali PanVK)**.
+- **Android Custom Vulkan & PanVK Driver Ecosystem** - Optional user-initiated GPU driver hub supporting open-source driver repositories, including **Mesa Freedreno Turnip**, **Adreno Tools (bylaws)**, and **malisx2 (ARM Mali PanVK)**, as well as upstream **WatermelonDS / SapphireRhodonite** UI architecture inspiration.

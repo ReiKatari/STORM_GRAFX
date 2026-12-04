@@ -342,7 +342,12 @@ object NativeCore {
     @JvmStatic external fun nativeGlesDestroy()
 
     @JvmStatic external fun nativeVkSetCacheDir(cacheDir: String)
-    @JvmStatic external fun nativeVkInit(surface: android.view.Surface, driverPath: String?): Boolean
+    @JvmStatic external fun nativeVkInit(
+        surface: android.view.Surface,
+        driverPath: String?,
+        nativeLibDir: String?,
+        tmpDir: String?,
+    ): Boolean
     @JvmStatic external fun nativeVkResize(width: Int, height: Int)
     @JvmStatic external fun nativeVkRender(
         handle: Long,
@@ -351,8 +356,9 @@ object NativeCore {
         vpW: Int,
         vpH: Int,
         linearFilter: Boolean,
+        displayMode: Int,
         rotDeg: Int,
-    )
+    ): Boolean
     @JvmStatic external fun nativeVkDestroy()
 
     @JvmStatic external fun nativeSetUpscale(handle: Long, scale: Int, mode: Int)
@@ -366,6 +372,7 @@ object NativeCore {
     @JvmStatic external fun nativeIsVulkanSupported(): Boolean
     @JvmStatic external fun nativeGetVulkanDeviceName(): String
     @JvmStatic external fun nativeGetVulkanInfo(): String
+    @JvmStatic external fun nativeGetVulkanInfoWithDriver(customDriverPath: String, nativeLibDir: String, tmpDir: String): String
     @JvmStatic external fun nativeGetVulkanTelemetry(): String
     @JvmStatic external fun nativeGetGlesVersion(): String
     @JvmStatic external fun nativeSetPostProcess(

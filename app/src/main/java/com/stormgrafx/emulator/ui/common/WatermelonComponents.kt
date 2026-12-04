@@ -58,6 +58,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
@@ -640,6 +642,7 @@ fun StormSettingsChoiceDialog(
     icon: ImageVector = Icons.Filled.Tune,
     options: List<StormChoiceOption>,
     selectedIndex: Int,
+    dismissOnSelect: Boolean = true,
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -677,7 +680,7 @@ fun StormSettingsChoiceDialog(
                         )
                         .clickable(enabled = opt.enabled) {
                             onSelect(idx)
-                            onDismiss()
+                            if (dismissOnSelect) onDismiss()
                         }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
@@ -744,13 +747,13 @@ fun StormDsSwitch(
         label = "ds_switch_thumb",
     )
     val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 18.dp else 0.dp,
+        targetValue = if (checked) 22.dp else 0.dp,
         animationSpec = tween(180),
         label = "ds_switch_offset",
     )
     Box(
         modifier = modifier
-            .size(width = 38.dp, height = 20.dp)
+            .size(width = 44.dp, height = 22.dp)
             .alpha(if (enabled) 1f else 0.38f)
             .let { base ->
                 if (onCheckedChange != null && enabled) {
@@ -774,7 +777,7 @@ fun StormDsSwitch(
         Box(
             modifier = Modifier
                 .offset(x = thumbOffset)
-                .size(20.dp)
+                .size(22.dp)
                 .shadow(2.dp, CircleShape)
                 .clip(CircleShape)
                 .background(thumbColor),
@@ -1208,6 +1211,234 @@ fun StormDsDialogScaffold(
                 if (showBottomBackButton) {
                     UnifiedBackButton(onClick = onDismiss)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun StormDsHomePreferenceCard(
+    title: String,
+    summary: String? = null,
+    icon: ImageVector,
+    horizontalPadding: Dp = 16.dp,
+    onClick: () -> Unit,
+) {
+    val colors = watermelon
+    val shape = RoundedCornerShape(13.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val bgColor = if (isFocused || isPressed) colors.surface3 else colors.surface2
+    val borderWidth = if (isFocused) 2.dp else 1.dp
+    val borderColor = if (isFocused) colors.green else colors.line
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding, vertical = 5.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 84.dp)
+                .clip(shape)
+                .background(bgColor)
+                .border(borderWidth, borderColor, shape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClick = onClick,
+                )
+                .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.greenDim)
+                    .border(1.dp, colors.line, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = colors.green,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 14.dp, end = 8.dp),
+            ) {
+                Text(
+                    text = title,
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (!summary.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = summary,
+                        color = colors.text2,
+                        fontFamily = Manrope,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = colors.text2,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+fun formatSafFolderLabel(
+    uriString: String,
+    internalLabel: String,
+    sdLabel: String,
+): Pair<String, String> {
+    val decoded = android.net.Uri.decode(uriString)
+    val afterTree = decoded.substringAfter("/tree/", decoded).substringBefore("/document/")
+    val colonIdx = afterTree.indexOf(':')
+    if (colonIdx >= 0) {
+        val volume = afterTree.substring(0, colonIdx)
+        val relPath = afterTree.substring(colonIdx + 1).trim('/')
+        val storageLabel = if (volume.equals("primary", ignoreCase = true)) internalLabel else sdLabel
+        if (relPath.isEmpty()) {
+            return storageLabel to storageLabel
+        }
+        val segments = relPath.split('/').filter { it.isNotBlank() }
+        val title = segments.lastOrNull() ?: storageLabel
+        val fullPath = (listOf(storageLabel) + segments).joinToString(" / ")
+        return title to fullPath
+    }
+    val fallback = afterTree.substringAfterLast('/').ifBlank { decoded }
+    return fallback to afterTree
+}
+
+@Composable
+fun StormDirectoryManagementDialog(
+    directories: List<String>,
+    onRemoveDirectory: (String) -> Unit,
+    onAddDirectory: (android.net.Uri?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val internalStorageLabel = stringResource(R.string.set_storage_internal)
+    val sdStorageLabel = stringResource(R.string.set_storage_sd)
+
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.rom_folders_section),
+        subtitle = if (directories.isEmpty()) {
+            stringResource(R.string.rom_folders_empty)
+        } else {
+            stringResource(R.string.rom_folders_count_fmt, directories.size)
+        },
+        icon = Icons.Filled.Folder,
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+        ) {
+            if (directories.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.rom_folders_empty),
+                    color = colors.text2,
+                    fontFamily = Manrope,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            } else {
+                directories.forEach { uriStr ->
+                    val (folderTitle, folderSubtitle) = remember(uriStr, internalStorageLabel, sdStorageLabel) {
+                        formatSafFolderLabel(uriStr, internalStorageLabel, sdStorageLabel)
+                    }
+                    val shape = RoundedCornerShape(12.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 46.dp)
+                            .clip(shape)
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, shape)
+                            .clickable { onRemoveDirectory(uriStr) }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Folder,
+                            contentDescription = null,
+                            tint = colors.green,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = folderTitle,
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                softWrap = true,
+                            )
+                            if (folderSubtitle != folderTitle) {
+                                Text(
+                                    text = folderSubtitle,
+                                    color = colors.text2,
+                                    fontFamily = Manrope,
+                                    fontSize = 11.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.remove_rom_folder),
+                            tint = colors.red,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.green)
+                    .clickable {
+                        onDismiss()
+                        val initialUri = directories.firstOrNull()?.let { runCatching { android.net.Uri.parse(it) }.getOrNull() }
+                        onAddDirectory(initialUri)
+                    }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.add_rom_folder),
+                    color = colors.bg,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                )
             }
         }
     }

@@ -1330,4 +1330,24 @@
     <string name="shader_cat_analog_fx">アナログ / レトロFX</string>
     <string name="shader_cat_custom">カスタムシェーダー</string>
     <string name="storage_volumes_title">クイックアクセス: 内蔵 / MicroSD / USB</string>
+    <string name="shader_apply">適用</string>
+    <string name="shader_cat_all">すべて</string>
+    <string name="shader_cat_analog_short">アナログ</string>
+    <string name="shader_cat_builtin">内蔵</string>
+    <string name="shader_cat_crt_short">ブラウン管 (CRT)</string>
+    <string name="shader_cat_custom_short">カスタム</string>
+    <string name="shader_cat_favorites">お気に入り</string>
+    <string name="shader_cat_handheld_short">携帯機 (LCD)</string>
+    <string name="shader_cat_pixel_short">ピクセルアート</string>
+    <string name="shader_cat_upscale_short">アップスケール</string>
+    <string name="shader_folder_imported_fmt">フォルダから%1$d個のシェーダーをインポートしました</string>
+    <string name="shader_import_btn">.slangp 読込</string>
+    <string name="shader_import_failed">シェーダーの取り込みに失敗しました</string>
+    <string name="shader_import_folder_btn">フォルダをインポート</string>
+    <string name="shader_import_success">シェーダーを取り込みました: %1$s</string>
+    <string name="shader_off_desc">内蔵のSTORM / SkyEmu LCDシェーダーを使用</string>
+    <string name="shader_off_name">無効 (内蔵)</string>
+    <string name="shader_preview_after">適用後</string>
+    <string name="shader_preview_before">適用前</string>
+    <string name="shader_search_hint">シェーダーを検索...</string>
 </resources>

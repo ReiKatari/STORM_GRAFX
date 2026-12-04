@@ -1321,7 +1321,12 @@ void main() {
                 if (driverPath != null) configureMaliVulkanEnvIfNeeded(driverPath)
                 val ok = vkLock.withLock {
                     runCatching { NativeCore.nativeVkSetCacheDir(cacheDir.absolutePath) }
-                    NativeCore.nativeVkInit(holder.surface, driverPath)
+                    NativeCore.nativeVkInit(
+                        holder.surface,
+                        driverPath,
+                        applicationInfo.nativeLibraryDir,
+                        cacheDir.absolutePath,
+                    )
                 }
                 if (ok) {
                     vulkanReady.set(true)
@@ -1383,12 +1388,7 @@ void main() {
             }
             val glesLabel = if (tel.glesVersion.isNotBlank()) "GLES ${tel.glesVersion}" else "GLES"
             withContext(Dispatchers.Main) {
-                if (expectVulkan && !tel.vulkanSupported) {
-                    useVulkanState.value = false
-                    activeBackendLabelState.value = glesLabel
-                } else {
-                    activeBackendLabelState.value = if (useVulkanState.value) vkLabel else glesLabel
-                }
+                activeBackendLabelState.value = if (useVulkanState.value || expectVulkan) vkLabel else glesLabel
             }
         }
     }
@@ -1397,20 +1397,39 @@ void main() {
         if (!vulkanReady.get() || nativeHandle == 0L) return
         val overlayProf = GrafxPrefs.getOverlayProfile(activeSystem)
         val vp = resolveActiveViewport(vkSurfaceW, vkSurfaceH, isOpenGl = false)
+        val displayMode = if (overlayProf.shaderOverlay in 0..6) overlayProf.shaderOverlay else 1
+        var fallbackNeeded = false
         vkLock.withLock {
             if (vulkanReady.get()) {
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
-                        NativeCore.nativeVkRender(
+                        val ok = NativeCore.nativeVkRender(
                             nativeHandle,
                             vp[0],
                             vp[1],
                             vp[2],
                             vp[3],
                             overlayProf.shaderOverlay != NativeCore.FILTER_NONE,
+                            displayMode,
                             activeRotationDeg,
                         )
+                        if (!ok) {
+                            fallbackNeeded = true
+                            vulkanReady.set(false)
+                            runCatching { NativeCore.nativeVkDestroy() }
+                        }
                     }
+                }
+            }
+        }
+        if (fallbackNeeded) {
+            runOnUiThread {
+                if (useVulkanState.value) {
+                    useVulkanState.value = false
+                    activeBackendLabelState.value = "GLES"
+                    glView?.onResume()
+                    showToast(getString(R.string.toast_vulkan_fallback))
+                    refreshTelemetryAsync(false)
                 }
             }
         }
@@ -1860,6 +1879,10 @@ void main() {
         val rom = romEntry ?: return
         coreLock.withLock {
             if (nativeHandle != 0L) applyCoreConfigLocked(nativeHandle, rom)
+        }
+        val preset = GrafxPrefs.getOverlayProfile(activeSystem).retroArchShaderPath.ifBlank { null }
+        if (nativeHandle != 0L) {
+            applyRetroArchShaderWithParams(preset)
         }
         syncPostProcessConfig()
         requestVideoRender()
@@ -2723,7 +2746,13 @@ void main() {
                         val driverPath = resumeCfg.customVulkanDriverPath.takeIf { it.isNotBlank() }
                         val ok = vkLock.withLock {
                             NativeCore.nativeVkDestroy()
-                            NativeCore.nativeVkInit(surface, driverPath)
+                            runCatching { NativeCore.nativeVkSetCacheDir(cacheDir.absolutePath) }
+                            NativeCore.nativeVkInit(
+                                surface,
+                                driverPath,
+                                applicationInfo.nativeLibraryDir,
+                                cacheDir.absolutePath,
+                            )
                         }
                         vulkanReady.set(ok)
                         if (ok) {

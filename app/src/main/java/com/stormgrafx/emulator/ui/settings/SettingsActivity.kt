@@ -12,6 +12,9 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import com.stormgrafx.emulator.common.DirectoryPermission
+import com.stormgrafx.emulator.common.DirectoryPickerContract
+import com.stormgrafx.emulator.common.takePersistableDirectoryPermission
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -139,6 +142,7 @@ import com.stormgrafx.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgrafx.emulator.ui.emulator.MultiplayerPanelContent
 import com.stormgrafx.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormgrafx.emulator.ui.emulator.overlay.ButtonThemeManager
+import com.stormgrafx.emulator.ui.common.StormShaderGalleryDialog
 import com.stormgrafx.emulator.ui.emulator.ShaderChainEditorDialog
 import com.stormgrafx.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormgrafx.emulator.ui.emulator.overlay.labelRes
@@ -284,14 +288,11 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private val romFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    private val romFolderPicker = registerForActivityResult(
+        DirectoryPickerContract(DirectoryPermission.READ_WRITE)
+    ) { uri ->
         if (uri != null) {
-            runCatching {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
-            }
+            this@SettingsActivity.takePersistableDirectoryPermission(uri)
             GrafxPrefs.addRomFolder(uri.toString())
             lifecycleScope.launch {
                 RomRepository.scanFolders(this@SettingsActivity)
@@ -1425,10 +1426,10 @@ private fun SettingsScreen(
                     // 3. CREDITS section (matching pref_about.xml credits category)
                     StormDsPreferenceCategory(stringResource(R.string.about_cat_credits))
                     val creditsList = listOf(
-                        "STORM CORE & STORM COMPILER" to "MPL-2.0 - Unified 11-system NEC engine & SuperBlock JIT compiler",
-                        "GearGrafx / Beetle PCE / PC-FX" to "GPL-3.0/GPL-2.0 - Upstream NEC console emulation modules",
-                        "PC6001VX / QUASI88 / NP2kai" to "GPL-2.0/BSD/MIT - Upstream NEC computer emulation modules",
+                        "GearGrafx / Beetle PCE / PC-FX" to "GPL-3.0/GPL-2.0 - Ignacio Sanchez, Mednafen & Libretro NEC console emulation modules",
+                        "PC6001VX / QUASI88 / NP2kai" to "GPL-2.0/BSD/MIT - eighttails, Yumitaro, Showzoh Fukunaga, Yui & AZO234 NEC computer modules",
                         "rcheevos" to "MIT - RetroAchievements runtime & memory evaluation",
+                        "AMD FidelityFX FSR" to "MIT - FidelityFX Super Resolution spatial/temporal upscaling",
                         "Oboe" to "Apache-2.0 - Low-latency Android C++ audio engine",
                         "librashader" to "MPL-2.0/GPL-3.0 - RetroArch .slangp shader runtime",
                         "Coil" to "Apache-2.0 - Asynchronous box art image loading",
@@ -2230,59 +2231,16 @@ private fun SettingsVideoPageContent(
 
     if (dlg.showShaderPresetChoice) {
         val activeShaderPath = GrafxPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
-        var selectedCat by remember { mutableStateOf<String?>(null) }
-        val customPresets = remember(shaderPresets) { shaderPresets.filter { !it.isBuiltIn || it.category == "custom" } }
-        if (selectedCat == null) {
-            val cats = buildList {
-                add("off" to stringResource(R.string.off_label))
-                add("featured" to "${stringResource(R.string.shader_cat_featured)} (${shaderPresets.count { it.featured }})")
-                add("handheld" to "${stringResource(R.string.shader_cat_handheld)} (${shaderPresets.count { it.category == "handheld" }})")
-                add("crt" to "${stringResource(R.string.shader_cat_crt)} (${shaderPresets.count { it.category == "crt" }})")
-                add("pixel" to "${stringResource(R.string.shader_cat_pixel)} (${shaderPresets.count { it.category == "pixel" }})")
-                add("upscale_aa" to "${stringResource(R.string.shader_cat_upscale_aa)} (${shaderPresets.count { it.category == "upscale_aa" || it.category == "aa_ntsc" }})")
-                add("analog_fx" to "${stringResource(R.string.shader_cat_analog_fx)} (${shaderPresets.count { it.category == "analog_fx" }})")
-                if (customPresets.isNotEmpty()) add("custom" to "${stringResource(R.string.shader_cat_custom)} (${customPresets.size})")
-            }
-            StormSettingsChoiceDialog(
-                title = stringResource(R.string.video_shader_catalog_title),
-                subtitle = shaderPresets.firstOrNull { it.path == activeShaderPath }?.displayName ?: stringResource(R.string.off_label),
-                icon = Icons.Filled.AutoAwesome,
-                options = cats.map { StormChoiceOption(title = it.second) },
-                selectedIndex = if (activeShaderPath.isBlank()) 0 else -1,
-                onSelect = { idx ->
-                    val chosen = cats.getOrNull(idx)?.first ?: return@StormSettingsChoiceDialog
-                    if (chosen == "off") {
-                        GrafxPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = "") }
-                        runCatching { NativeCore.nativeSetRetroArchShader("") }
-                        dlg.showShaderPresetChoice = false
-                    } else {
-                        selectedCat = chosen
-                    }
-                },
-                onDismiss = { dlg.showShaderPresetChoice = false },
-            )
-        } else {
-            val filtered = when (selectedCat) {
-                "featured" -> shaderPresets.filter { it.featured }
-                "custom" -> customPresets
-                "upscale_aa" -> shaderPresets.filter { it.category == "upscale_aa" || it.category == "aa_ntsc" }
-                else -> shaderPresets.filter { it.category == selectedCat }
-            }
-            StormSettingsChoiceDialog(
-                title = stringResource(R.string.vid_shaders),
-                subtitle = stringResource(R.string.video_shader_catalog_summary),
-                icon = Icons.Filled.AutoAwesome,
-                options = filtered.map { p -> StormChoiceOption(title = if (p.displayNameRes != 0) stringResource(p.displayNameRes) else p.displayName) },
-                selectedIndex = filtered.indexOfFirst { it.path == activeShaderPath }.coerceAtLeast(-1),
-                onSelect = { idx ->
-                    val chosen = filtered.getOrNull(idx) ?: return@StormSettingsChoiceDialog
-                    GrafxPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = chosen.path) }
-                    runCatching { NativeCore.nativeSetRetroArchShader(chosen.path) }
-                    dlg.showShaderPresetChoice = false
-                },
-                onDismiss = { selectedCat = null },
-            )
-        }
+        StormShaderGalleryDialog(
+            activeShaderPath = activeShaderPath,
+            initialPresets = shaderPresets,
+            onApply = { chosen ->
+                GrafxPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = chosen.path) }
+                runCatching { NativeCore.nativeSetRetroArchShader(chosen.path) }
+                dlg.showShaderPresetChoice = false
+            },
+            onDismiss = { dlg.showShaderPresetChoice = false },
+        )
     }
 }
 

@@ -3780,6 +3780,20 @@ public class SettingsView : Grid
 
         });
 
+        aboutCol.Children.Add(new TextBlock
+
+        {
+
+            Text = $"{GrafxLoc.T("AboutCreditsTitle")}: {GrafxLoc.T("AboutCreditsBody")}",
+
+            FontSize = 11,
+
+            Foreground = StormThemeBrushes.SecondaryText,
+
+            TextWrapping = TextWrapping.Wrap
+
+        });
+
         var aboutDiagnosticsText = new TextBlock
 
         {

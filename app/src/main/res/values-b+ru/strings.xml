@@ -1330,4 +1330,24 @@
     <string name="shader_cat_analog_fx">Аналоговые и ретро-эффекты</string>
     <string name="shader_cat_custom">Пользовательские шейдеры</string>
     <string name="storage_volumes_title">Быстрый доступ: Память / MicroSD / USB</string>
+    <string name="shader_apply">Применить</string>
+    <string name="shader_cat_all">Все</string>
+    <string name="shader_cat_analog_short">Аналоговые</string>
+    <string name="shader_cat_builtin">Встроенные</string>
+    <string name="shader_cat_crt_short">ЭЛТ (CRT)</string>
+    <string name="shader_cat_custom_short">Пользовательские</string>
+    <string name="shader_cat_favorites">Избранные</string>
+    <string name="shader_cat_handheld_short">Портативные (LCD)</string>
+    <string name="shader_cat_pixel_short">Пиксель-арт</string>
+    <string name="shader_cat_upscale_short">Апскейл</string>
+    <string name="shader_folder_imported_fmt">Импортировано шейдеров из папки: %1$d</string>
+    <string name="shader_import_btn">Импорт .slangp</string>
+    <string name="shader_import_failed">Не удалось импортировать файл шейдера</string>
+    <string name="shader_import_folder_btn">Импорт папки</string>
+    <string name="shader_import_success">Шейдер импортирован: %1$s</string>
+    <string name="shader_off_desc">Использовать встроенный шейдер STORM / SkyEmu LCD</string>
+    <string name="shader_off_name">Отключен (Встроенный)</string>
+    <string name="shader_preview_after">ПОСЛЕ</string>
+    <string name="shader_preview_before">ДО</string>
+    <string name="shader_search_hint">Поиск шейдеров...</string>
 </resources>

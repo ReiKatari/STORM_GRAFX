@@ -68,28 +68,125 @@ public static class RetroArchShaderEditorPanel
             TextWrapping = TextWrapping.Wrap
         });
 
-        // 1. Preset ComboBox (Off + dot.glsl + 34 official + custom)
-        var presetLabels = new List<string> { GrafxLoc.T("StudioShaderOffBuiltin") };
-        var presetValues = new List<string> { string.Empty };
-        foreach (var pr in presets)
-        {
-            string tag = pr.IsCustom ? "[Custom] " : pr.Format.Equals("glsl", StringComparison.OrdinalIgnoreCase) ? "[GLSL] " : string.Empty;
-            string passTxt = pr.Passes > 1 ? $" ({pr.Passes}p)" : string.Empty;
-            presetLabels.Add($"{tag}{pr.Name}{passTxt}");
-            presetValues.Add(pr.PresetPath);
-        }
-
+        // 1. Live Before/After Split-Slider Preview BEFORE Apply Changes + Category Filter + Search
         string currentPresetPath = prof.RetroArchShaderPath ?? string.Empty;
-        int selPresetIdx = 0;
-        if (!string.IsNullOrWhiteSpace(currentPresetPath))
+        string stagedPresetPath = currentPresetPath;
+        string activeCategory = "all";
+        string searchQuery = string.Empty;
+
+        var accentColor = StormThemeBrushes.AccentPrimaryColor;
+        var previewCtrl = new StormShaderPreviewControl { Height = 155, HorizontalAlignment = HorizontalAlignment.Stretch };
+        previewCtrl.SetPreviewState(StormShaderPreviewControl.ResolveModeFromPath(stagedPresetPath), stagedPresetPath, accentColor);
+        var previewGrid = new Grid { Height = 155, HorizontalAlignment = HorizontalAlignment.Stretch };
+        previewGrid.Children.Add(previewCtrl);
+        static Border BuildPreviewTag(string text, HorizontalAlignment align) => new()
         {
-            int idx = presetValues.FindIndex(v =>
-                !string.IsNullOrEmpty(v) &&
-                (string.Equals(v, currentPresetPath, StringComparison.OrdinalIgnoreCase)
-                 || string.Equals(Path.GetFileName(v), Path.GetFileName(currentPresetPath), StringComparison.OrdinalIgnoreCase)));
-            if (idx > 0) selPresetIdx = idx;
+            HorizontalAlignment = align,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(8),
+            Padding = new Thickness(7, 3),
+            CornerRadius = new CornerRadius(6),
+            IsHitTestVisible = false,
+            Background = new SolidColorBrush(Color.FromArgb(195, 7, 10, 18)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)),
+            BorderThickness = new Thickness(1),
+            Child = new TextBlock { Text = text, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brushes.White }
+        };
+        previewGrid.Children.Add(BuildPreviewTag(GrafxLoc.T("ShaderPreviewBefore"), HorizontalAlignment.Left));
+        previewGrid.Children.Add(BuildPreviewTag(GrafxLoc.T("ShaderPreviewAfter"), HorizontalAlignment.Right));
+        root.Children.Add(new Border
+        {
+            CornerRadius = new CornerRadius(12),
+            ClipToBounds = true,
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+            Background = Brushes.Black,
+            Child = previewGrid,
+        });
+
+        var catRow = new WrapPanel { Orientation = Orientation.Horizontal };
+        var searchBox = new AuroraSearchBox { PlaceholderText = GrafxLoc.T("ShaderSearchHint"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var presetCombo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+        var presetValues = new List<string>();
+        bool suppressPresetChange = false;
+
+        void RefreshCatalogList()
+        {
+            catRow.Children.Clear();
+            (string Key, string Label)[] cats =
+            [
+                ("all", GrafxLoc.T("ShaderCatAll")),
+                ("crt", GrafxLoc.T("ShaderCatCrt")),
+                ("handheld", GrafxLoc.T("ShaderCatHandheld")),
+                ("pixel", GrafxLoc.T("ShaderCatPixel")),
+                ("upscale", GrafxLoc.T("ShaderCatUpscale")),
+                ("custom", GrafxLoc.T("ShaderCatCustom")),
+            ];
+            foreach (var (ck, cl) in cats)
+            {
+                bool sel = string.Equals(activeCategory, ck, StringComparison.Ordinal);
+                var pill = new Border
+                {
+                    Margin = new Thickness(0, 0, 6, 4),
+                    Padding = new Thickness(10, 4),
+                    CornerRadius = new CornerRadius(14),
+                    Cursor = new Cursor(StandardCursorType.Hand),
+                    Background = sel ? new SolidColorBrush(Color.FromArgb(48, accentColor.R, accentColor.G, accentColor.B)) : StormThemeBrushes.RowSurface,
+                    BorderBrush = sel ? new SolidColorBrush(accentColor) : StormThemeBrushes.SubtleBorder,
+                    BorderThickness = new Thickness(1),
+                    Child = new TextBlock { Text = cl, FontSize = 11, FontWeight = sel ? FontWeight.Bold : FontWeight.Medium, Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.SecondaryText }
+                };
+                pill.PointerPressed += (_, _) => { activeCategory = ck; RefreshCatalogList(); };
+                catRow.Children.Add(pill);
+            }
+
+            var presetLabels = new List<string> { GrafxLoc.T("StudioShaderOffBuiltin") };
+            presetValues.Clear();
+            presetValues.Add(string.Empty);
+            string qLow = searchQuery.Trim().ToLowerInvariant();
+            foreach (var pr in presets)
+            {
+                string mode = StormShaderPreviewControl.ResolveModeFromPath(pr.PresetPath, pr.Category);
+                bool catOk = activeCategory == "all" ||
+                    (activeCategory == "crt" && mode == "crt") ||
+                    (activeCategory == "handheld" && (mode == "lcd" || mode == "rgb")) ||
+                    (activeCategory == "pixel" && (mode == "nearest" || mode == "sharp")) ||
+                    (activeCategory == "upscale" && (mode == "xbrz" || mode == "sharp")) ||
+                    (activeCategory == "custom" && pr.IsCustom);
+                bool qOk = string.IsNullOrEmpty(qLow) || pr.Name.ToLowerInvariant().Contains(qLow);
+                if (!catOk || !qOk) continue;
+
+                string tag = pr.IsCustom ? "[Custom] " : pr.Format.Equals("glsl", StringComparison.OrdinalIgnoreCase) ? "[GLSL] " : string.Empty;
+                string passTxt = pr.Passes > 1 ? $" ({pr.Passes}p)" : string.Empty;
+                presetLabels.Add($"{tag}{pr.Name}{passTxt}");
+                presetValues.Add(pr.PresetPath);
+            }
+            int selPresetIdx = 0;
+            if (!string.IsNullOrWhiteSpace(stagedPresetPath))
+            {
+                int idx = presetValues.FindIndex(v =>
+                    !string.IsNullOrEmpty(v) &&
+                    (string.Equals(v, stagedPresetPath, StringComparison.OrdinalIgnoreCase)
+                     || string.Equals(Path.GetFileName(v), Path.GetFileName(stagedPresetPath), StringComparison.OrdinalIgnoreCase)));
+                if (idx > 0) selPresetIdx = idx;
+            }
+            suppressPresetChange = true;
+            presetCombo.ItemsSource = presetLabels;
+            presetCombo.SelectedIndex = selPresetIdx;
+            suppressPresetChange = false;
         }
 
+        presetCombo.SelectionChanged += (_, _) =>
+        {
+            if (suppressPresetChange || presetCombo.SelectedIndex < 0 || presetCombo.SelectedIndex >= presetValues.Count) return;
+            stagedPresetPath = presetValues[presetCombo.SelectedIndex];
+            previewCtrl.SetPreviewState(StormShaderPreviewControl.ResolveModeFromPath(stagedPresetPath), stagedPresetPath, accentColor);
+        };
+        searchBox.TextChanged += (_, _) => { searchQuery = searchBox.Text ?? string.Empty; RefreshCatalogList(); };
+        RefreshCatalogList();
+
+        root.Children.Add(catRow);
+        root.Children.Add(searchBox);
         var presetGrid = new Grid { ColumnDefinitions = new ColumnDefinitions(compactMode ? "*,200" : "*,260"), ColumnSpacing = 8 };
         presetGrid.Children.Add(new TextBlock
         {
@@ -99,23 +196,6 @@ public static class RetroArchShaderEditorPanel
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap
         });
-        var presetCombo = new ComboBox
-        {
-            ItemsSource = presetLabels,
-            SelectedIndex = selPresetIdx,
-            HorizontalAlignment = HorizontalAlignment.Stretch
-        };
-        presetCombo.SelectionChanged += (_, _) =>
-        {
-            if (presetCombo.SelectedIndex < 0 || presetCombo.SelectedIndex >= presetValues.Count) return;
-            string picked = presetValues[presetCombo.SelectedIndex];
-            ApplyPresetToPlatforms(s, activePlatform, picked);
-            s.CustomShaderPasses.Clear();
-            RetroArchSkslEngine.Instance.InvalidateCache();
-            StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
-            StormGrafxUiState.Instance.SaveSettings();
-            Dispatcher.UIThread.Post(onChanged);
-        };
         presetGrid.Children.Add(presetCombo);
         Grid.SetColumn(presetCombo, 1);
         root.Children.Add(presetGrid);
@@ -133,11 +213,17 @@ public static class RetroArchShaderEditorPanel
 
         var applyBtn = CreateActionBtn(L("ShaderApplyBtn", "Применить изменения"), isHero: true, () =>
         {
+            if (!string.Equals(stagedPresetPath, prof.RetroArchShaderPath ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+            {
+                ApplyPresetToPlatforms(s, activePlatform, stagedPresetPath);
+                s.CustomShaderPasses.Clear();
+            }
             RetroArchSkslEngine.Instance.InvalidateCache();
             StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
             StormGrafxUiState.Instance.SaveSettings(notify: true);
             statusText.Text = L("ShaderAppliedMsg", "Шейдерный конвейер применён");
             statusText.IsVisible = true;
+            Dispatcher.UIThread.Post(onChanged);
         });
         actionsWrap.Children.Add(applyBtn);
 

@@ -1330,4 +1330,24 @@
     <string name="shader_cat_analog_fx">Effets analogiques et rétro</string>
     <string name="shader_cat_custom">Shaders personnalisés</string>
     <string name="storage_volumes_title">Accès rapide : Interne / MicroSD / USB</string>
+    <string name="shader_apply">Appliquer</string>
+    <string name="shader_cat_all">Tous</string>
+    <string name="shader_cat_analog_short">Analogique</string>
+    <string name="shader_cat_builtin">Integres</string>
+    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_custom_short">Personnalises</string>
+    <string name="shader_cat_favorites">Favoris</string>
+    <string name="shader_cat_handheld_short">Portable (LCD)</string>
+    <string name="shader_cat_pixel_short">Pixel Art</string>
+    <string name="shader_cat_upscale_short">Mise a l\'echelle</string>
+    <string name="shader_folder_imported_fmt">%1$d shader(s) importe(s) du dossier</string>
+    <string name="shader_import_btn">Importer .slangp</string>
+    <string name="shader_import_failed">Échec de l\'importation du shader</string>
+    <string name="shader_import_folder_btn">Importer dossier</string>
+    <string name="shader_import_success">Shader importé : %1$s</string>
+    <string name="shader_off_desc">Utiliser le shader intégré STORM / SkyEmu LCD</string>
+    <string name="shader_off_name">Désactivé (Intégré)</string>
+    <string name="shader_preview_after">APRES</string>
+    <string name="shader_preview_before">AVANT</string>
+    <string name="shader_search_hint">Rechercher shaders...</string>
 </resources>

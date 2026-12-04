@@ -73,6 +73,8 @@ import com.stormgrafx.emulator.data.ShaderParamDef
 import com.stormgrafx.emulator.data.ShaderPassConfig
 import com.stormgrafx.emulator.data.ShaderRepository
 import com.stormgrafx.emulator.ui.common.StormColorPill
+import com.stormgrafx.emulator.data.RetroArchShaderPreset
+import com.stormgrafx.emulator.ui.common.ShaderLiveSplitPreviewCard
 import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
 import com.stormgrafx.emulator.ui.common.rememberStormPillPalette
 import com.stormgrafx.emulator.ui.theme.Manrope
@@ -141,6 +143,7 @@ fun ShaderChainEditorDialog(
     var downloadProgress by remember { mutableFloatStateOf(0f) }
     var downloadStatus by remember { mutableStateOf("") }
     var isApplying by remember { mutableStateOf(false) }
+    var previewSplitRatio by remember { mutableFloatStateOf(0.5f) }
 
     var activePresetSourcePath by remember { mutableStateOf(initialPresetPath) }
     var passesModifiedByUser by remember { mutableStateOf(false) }
@@ -268,6 +271,37 @@ fun ShaderChainEditorDialog(
         showBottomBackButton = true,
     ) {
         Column(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            val previewPreset = remember(activePresetSourcePath, passes.size, catalogPresets) {
+                catalogPresets.firstOrNull { it.presetPath == activePresetSourcePath }?.let { bp ->
+                    RetroArchShaderPreset(
+                        id = bp.id,
+                        name = bp.name,
+                        description = bp.category,
+                        path = bp.resolvedPath,
+                        isBuiltIn = !bp.isCustom,
+                        category = bp.category,
+                        passes = passes.size,
+                        featured = bp.featured,
+                        format = bp.format,
+                    )
+                } ?: if (passes.isEmpty()) null else RetroArchShaderPreset(
+                    id = activePresetSourcePath.ifBlank { "custom_chain" },
+                    name = ShaderRepository.friendlyPresetTitle(activePresetSourcePath).ifBlank { ShaderChainStrings.PASSES_TITLE },
+                    description = "${passes.size}x",
+                    path = activePresetSourcePath.ifBlank { passes.first().shaderPath },
+                    isBuiltIn = false,
+                    category = ShaderRepository.CATEGORY_CUSTOM,
+                    passes = passes.size,
+                )
+            }
+            Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                ShaderLiveSplitPreviewCard(
+                    preset = previewPreset,
+                    splitRatio = previewSplitRatio,
+                    onSplitRatioChange = { previewSplitRatio = it },
+                )
+            }
+
             // Primary Action Button at top
             Box(
                 modifier = Modifier

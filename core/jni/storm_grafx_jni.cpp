@@ -32,14 +32,18 @@ void librashader_clear_params();
 void librashader_force_reload();
 
 bool vk_probe_info(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver);
+bool vk_probe_info(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver,
+                   const std::string& custom_driver_path, const std::string& native_lib_dir, const std::string& tmp_dir);
 bool vk_probe_telemetry(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver,
                         uint32_t& out_vendor_id, uint32_t& out_device_id,
                         uint32_t& out_max_samplers, uint32_t& out_max_storage_images);
 void vk_set_cache_dir(const std::string& cache_dir);
 bool vk_probe_support(std::string& device_name);
-bool vk_init(ANativeWindow* window, const std::string& custom_driver_path);
+bool vk_init(ANativeWindow* window, const std::string& custom_driver_path,
+             const std::string& native_lib_dir, const std::string& tmp_dir);
 void vk_resize(int w, int h);
-void vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h, bool linear_filter, int rotation_deg);
+bool vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h,
+               bool linear_filter, int display_mode, int rotation_deg);
 void vk_destroy();
 std::string vk_device_name();
 }
@@ -133,6 +137,15 @@ static jstring format_rom_info(JNIEnv* env, const StormGrafxRomInfo& info) {
         core.c_str()
     );
     return safe_new_string_utf(env, buf);
+}
+
+static std::string jstr_to_utf8(JNIEnv* env, jstring s) {
+    if (!s) return {};
+    const char* c = env->GetStringUTFChars(s, nullptr);
+    if (!c) return {};
+    std::string out(c);
+    env->ReleaseStringUTFChars(s, c);
+    return out;
 }
 
 extern "C" {
@@ -717,6 +730,22 @@ Java_ru_stormgames_grafx_NativeCore_nativeGetVulkanInfo(JNIEnv* env, jclass) {
 }
 
 JNIEXPORT jstring JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeGetVulkanInfoWithDriver(
+    JNIEnv* env, jclass, jstring customDriverPath, jstring nativeLibDir, jstring tmpDir
+) {
+    std::string dev, dev_ver, inst_ver;
+    if (!storm::vk_probe_info(
+            dev, dev_ver, inst_ver,
+            jstr_to_utf8(env, customDriverPath),
+            jstr_to_utf8(env, nativeLibDir),
+            jstr_to_utf8(env, tmpDir))) {
+        return safe_new_string_utf(env, "||");
+    }
+    std::string out = dev + "|" + dev_ver + "|" + inst_ver;
+    return safe_new_string_utf(env, out.c_str());
+}
+
+JNIEXPORT jstring JNICALL
 Java_ru_stormgames_grafx_NativeCore_nativeGetGlesVersion(JNIEnv* env, jclass) {
     return safe_new_string_utf(env, storm::gles_get_version_string().c_str());
 }
@@ -772,19 +801,17 @@ Java_ru_stormgames_grafx_NativeCore_nativeVkSetCacheDir(JNIEnv* env, jclass, jst
 }
 
 JNIEXPORT jboolean JNICALL
-Java_ru_stormgames_grafx_NativeCore_nativeVkInit(JNIEnv* env, jclass, jobject surface, jstring customDriverPath) {
+Java_ru_stormgames_grafx_NativeCore_nativeVkInit(
+    JNIEnv* env, jclass, jobject surface,
+    jstring customDriverPath, jstring nativeLibDir, jstring tmpDir
+) {
     if (!surface) return JNI_FALSE;
     ANativeWindow* win = ANativeWindow_fromSurface(env, surface);
     if (!win) return JNI_FALSE;
-    std::string drv;
-    if (customDriverPath) {
-        const char* c = env->GetStringUTFChars(customDriverPath, nullptr);
-        if (c) {
-            drv = c;
-            env->ReleaseStringUTFChars(customDriverPath, c);
-        }
-    }
-    bool ok = storm::vk_init(win, drv);
+    std::string drv = jstr_to_std_grafx(env, customDriverPath);
+    std::string lib_dir = jstr_to_std_grafx(env, nativeLibDir);
+    std::string tmp_dir = jstr_to_std_grafx(env, tmpDir);
+    bool ok = storm::vk_init(win, drv, lib_dir, tmp_dir);
     ANativeWindow_release(win);
     return ok ? JNI_TRUE : JNI_FALSE;
 }
@@ -794,14 +821,14 @@ Java_ru_stormgames_grafx_NativeCore_nativeVkResize(JNIEnv*, jclass, jint width, 
     storm::vk_resize(width, height);
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_ru_stormgames_grafx_NativeCore_nativeVkRender(
     JNIEnv*, jclass, jlong handle,
     jint vpX, jint vpY, jint vpW, jint vpH,
-    jboolean linearFilter, jint rotDeg
+    jboolean linearFilter, jint displayMode, jint rotDeg
 ) {
     auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);
-    if (!ctx) return;
+    if (!ctx) return JNI_TRUE;
     const bool bypass_cpu_upscale = (storm::pp_get_fsr_mode() != 0) || storm::pp_get_frame_gen();
     if (!bypass_cpu_upscale) {
         int uw = 0, uh = 0;
@@ -813,8 +840,9 @@ Java_ru_stormgames_grafx_NativeCore_nativeVkRender(
                 vk_buf.resize(static_cast<size_t>(uw) * static_cast<size_t>(uh));
                 int out_w = uw, out_h = uh;
                 if (storm_grafx_copy_upscaled_frame(ctx, vk_buf.data(), uw, STORM_PIXEL_FORMAT_RGBA8888, &out_w, &out_h) == 0) {
-                    storm::vk_render(vk_buf.data(), out_w, out_h, vpX, vpY, vpW, vpH, linearFilter == JNI_TRUE, rotDeg);
-                    return;
+                    return storm::vk_render(vk_buf.data(), out_w, out_h, vpX, vpY, vpW, vpH,
+                                            linearFilter == JNI_TRUE, static_cast<int>(displayMode), rotDeg)
+                        ? JNI_TRUE : JNI_FALSE;
                 }
             }
         }
@@ -822,8 +850,11 @@ Java_ru_stormgames_grafx_NativeCore_nativeVkRender(
     const uint32_t* raw = nullptr;
     int w = 0, h = 0;
     if (storm_grafx_get_raw_frame_rgba(ctx, &raw, &w, &h) == 0 && raw) {
-        storm::vk_render(raw, w, h, vpX, vpY, vpW, vpH, linearFilter == JNI_TRUE, rotDeg);
+        return storm::vk_render(raw, w, h, vpX, vpY, vpW, vpH,
+                                linearFilter == JNI_TRUE, static_cast<int>(displayMode), rotDeg)
+            ? JNI_TRUE : JNI_FALSE;
     }
+    return JNI_TRUE;
 }
 
 JNIEXPORT void JNICALL
@@ -842,15 +873,6 @@ Java_ru_stormgames_grafx_NativeCore_nativeSetOptimizationProfile(JNIEnv*, jclass
 // --- RetroAchievements Hardcore Gatekeeper & Live rcheevos 12.5.0 Runtime ---
 
 namespace {
-
-static std::string jstr_to_utf8(JNIEnv* env, jstring s) {
-    if (!s) return {};
-    const char* c = env->GetStringUTFChars(s, nullptr);
-    if (!c) return {};
-    std::string out(c);
-    env->ReleaseStringUTFChars(s, c);
-    return out;
-}
 
 static jobjectArray make_req_pair(JNIEnv* env, int rc, const char* url, const char* post) {
     if (rc != 0) return nullptr;

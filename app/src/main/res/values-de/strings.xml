@@ -1330,4 +1330,24 @@
     <string name="shader_cat_analog_fx">Analog- &amp; Retro-Effekte</string>
     <string name="shader_cat_custom">Eigene Shader</string>
     <string name="storage_volumes_title">Schnellzugriff: Intern / MicroSD / USB</string>
+    <string name="shader_apply">Anwenden</string>
+    <string name="shader_cat_all">Alle</string>
+    <string name="shader_cat_analog_short">Analog</string>
+    <string name="shader_cat_builtin">Integriert</string>
+    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_custom_short">Benutzerdefiniert</string>
+    <string name="shader_cat_favorites">Favoriten</string>
+    <string name="shader_cat_handheld_short">Handheld (LCD)</string>
+    <string name="shader_cat_pixel_short">Pixel-Art</string>
+    <string name="shader_cat_upscale_short">Upscaling</string>
+    <string name="shader_folder_imported_fmt">%1$d Shader aus Ordner importiert</string>
+    <string name="shader_import_btn">.slangp importieren</string>
+    <string name="shader_import_failed">Shader-Import fehlgeschlagen</string>
+    <string name="shader_import_folder_btn">Ordner importieren</string>
+    <string name="shader_import_success">Shader importiert: %1$s</string>
+    <string name="shader_off_desc">Integrierten STORM / SkyEmu LCD-Shader verwenden</string>
+    <string name="shader_off_name">Deaktiviert (Integriert)</string>
+    <string name="shader_preview_after">NACHHER</string>
+    <string name="shader_preview_before">VORHER</string>
+    <string name="shader_search_hint">Shader suchen...</string>
 </resources>

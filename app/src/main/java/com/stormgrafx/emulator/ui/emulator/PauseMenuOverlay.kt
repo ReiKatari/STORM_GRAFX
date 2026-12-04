@@ -70,7 +70,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Tune
+import com.stormgrafx.emulator.ui.common.StormShaderGalleryDialog
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.VideogameAsset
@@ -1786,6 +1788,7 @@ private fun VideoSettingsDialog(
     var showDepth3dModeChoice by remember { mutableStateOf(false) }
     var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
     var showShaderChainEditor by remember { mutableStateOf(false) }
+    var showShaderGallery by remember { mutableStateOf(false) }
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
@@ -1827,6 +1830,14 @@ private fun VideoSettingsDialog(
                 .takeIf { it.isNotBlank() }
                 ?.let { File(it).nameWithoutExtension }
                 ?: stringResource(R.string.off_label)
+            StormPreferenceCardRow(
+                title = stringResource(R.string.video_shader_catalog_title),
+                summary = stringResource(R.string.video_shader_catalog_summary),
+                valuePill = activeShaderLabel,
+                leadingIcon = Icons.Filled.AutoAwesome,
+                onClick = { showShaderGallery = true },
+            )
+
             StormPreferenceCardRow(
                 title = stringResource(R.string.shader_chain_editor_title),
                 summary = stringResource(R.string.shader_chain_editor_sub),
@@ -2136,6 +2147,21 @@ private fun VideoSettingsDialog(
         )
     }
 
+    if (showShaderGallery) {
+        StormShaderGalleryDialog(
+            activeShaderPath = overlayProf.retroArchShaderPath,
+            onApply = { chosen ->
+                GrafxPrefs.updateOverlayProfile(system) { it.copy(retroArchShaderPath = chosen.path) }
+                if (nativeHandle != 0L) {
+                    runCatching { NativeCore.nativeSetRetroArchShader(chosen.path.ifBlank { null }) }
+                }
+                onConfigApplied()
+                showShaderGallery = false
+            },
+            onDismiss = { showShaderGallery = false },
+        )
+    }
+
     if (showShaderChainEditor) {
         ShaderChainEditorDialog(
             initialPresetPath = overlayProf.retroArchShaderPath,
@@ -2276,6 +2302,7 @@ private fun CheatsDialog(
                 onValueChange = { newName = it },
                 label = { Text(stringResource(R.string.cheat_name_hint), fontFamily = Manrope) },
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
                 colors = tfColors,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -2283,6 +2310,7 @@ private fun CheatsDialog(
                 value = newCode,
                 onValueChange = { newCode = it },
                 label = { Text(stringResource(R.string.cheat_code_hint), fontFamily = Manrope) },
+                shape = RoundedCornerShape(12.dp),
                 colors = tfColors,
                 modifier = Modifier.fillMaxWidth(),
             )

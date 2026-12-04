@@ -1330,4 +1330,24 @@
     <string name="shader_cat_analog_fx">模拟与复古特效</string>
     <string name="shader_cat_custom">自定义着色器</string>
     <string name="storage_volumes_title">快速访问: 内置 / MicroSD / USB</string>
+    <string name="shader_apply">应用</string>
+    <string name="shader_cat_all">全部</string>
+    <string name="shader_cat_analog_short">模拟信号</string>
+    <string name="shader_cat_builtin">内置</string>
+    <string name="shader_cat_crt_short">显像管 (CRT)</string>
+    <string name="shader_cat_custom_short">自定义</string>
+    <string name="shader_cat_favorites">收藏</string>
+    <string name="shader_cat_handheld_short">掌机 (LCD)</string>
+    <string name="shader_cat_pixel_short">像素艺术</string>
+    <string name="shader_cat_upscale_short">超分辨率</string>
+    <string name="shader_folder_imported_fmt">已从文件夹导入 %1$d 个着色器</string>
+    <string name="shader_import_btn">导入 .slangp</string>
+    <string name="shader_import_failed">导入着色器文件失败</string>
+    <string name="shader_import_folder_btn">导入文件夹</string>
+    <string name="shader_import_success">已导入着色器: %1$s</string>
+    <string name="shader_off_desc">使用内置 STORM / SkyEmu LCD 着色器</string>
+    <string name="shader_off_name">已禁用 (内置)</string>
+    <string name="shader_preview_after">之后</string>
+    <string name="shader_preview_before">之前</string>
+    <string name="shader_search_hint">搜索着色器...</string>
 </resources>

@@ -7,23 +7,27 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.LinearProgressIndicator
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -57,11 +61,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.stormgrafx.emulator.BuildConfig
 import com.stormgrafx.emulator.R
-import com.stormgrafx.emulator.ui.common.StormModalDialog
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
 import com.stormgrafx.emulator.ui.theme.WatermelonColors
 import com.stormgrafx.emulator.ui.theme.WatermelonMono
@@ -407,21 +413,13 @@ fun StormUpdateDialog(
         parseReleaseNotes(localized)
     }
 
-    StormModalDialog(
-        onDismissRequest = onDismiss,
-        showBottomBackButton = true,
+    UpdateDialogCardShell(
+        colors = colors,
         maxWidth = 560.dp,
+        onDismissBackdrop = onDismiss,
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surface,
-            elevation = 20.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Header
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Header
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -811,7 +809,6 @@ fun StormUpdateDialog(
                         }
                     }
                 }
-            }
         }
     }
 }
@@ -869,55 +866,63 @@ fun StormUpdateProgressDialog(
         }
     }
 
-    StormModalDialog(
-        onDismissRequest = onMoveToBackground,
-        showBottomBackButton = true,
+    UpdateDialogCardShell(
+        colors = colors,
         maxWidth = 520.dp,
+        onDismissBackdrop = onMoveToBackground,
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surface,
-            elevation = 20.dp,
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.green.copy(alpha = 0.14f))
-                            .border(1.dp, colors.green.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.SystemUpdate,
-                            contentDescription = null,
-                            tint = colors.green,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.update_progress_title),
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 16.5.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.green.copy(alpha = 0.14f))
+                        .border(1.dp, colors.green.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SystemUpdate,
+                        contentDescription = null,
+                        tint = colors.green,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.update_progress_title),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 16.5.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
                         Text(
                             text = "STORM GRAFX $cleanVer",
                             color = colors.text2,
                             fontFamily = WatermelonMono,
                             fontSize = 11.sp,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(9.dp))
+                            .clickable(onClick = onMoveToBackground),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = colors.text2,
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }
@@ -999,23 +1004,12 @@ fun StormUpdateProgressDialog(
                             }
                         }
 
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        SecondaryActionButton(
+                            text = stringResource(R.string.update_move_to_background),
+                            colors = colors,
                             modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            SecondaryActionButton(
-                                text = stringResource(R.string.update_move_to_background),
-                                colors = colors,
-                                modifier = Modifier.weight(1.3f),
-                                onClick = onMoveToBackground,
-                            )
-                            SecondaryActionButton(
-                                text = stringResource(R.string.cancel),
-                                colors = colors,
-                                modifier = Modifier.weight(0.7f),
-                                onClick = onCancelDownload,
-                            )
-                        }
+                            onClick = onMoveToBackground,
+                        )
                     }
 
                     is UpdateDownloadState.Ready -> {
@@ -1055,7 +1049,6 @@ fun StormUpdateProgressDialog(
 
                     UpdateDownloadState.Idle -> {}
                 }
-            }
         }
     }
 }
@@ -1072,50 +1065,59 @@ fun StormUpdateInfoDialog(
     val isError = mode == StormUpdateInfoMode.ERROR
     val accent = if (isError) colors.red else colors.green
 
-    StormModalDialog(
-        onDismissRequest = onDismiss,
-        showBottomBackButton = true,
+    UpdateDialogCardShell(
+        colors = colors,
         maxWidth = 460.dp,
+        onDismissBackdrop = onDismiss,
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surface,
-            elevation = 20.dp,
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(accent.copy(alpha = 0.14f))
-                            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = if (isError) Icons.Filled.ErrorOutline else Icons.Filled.CheckCircle,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = stringResource(if (isError) R.string.update_error_title else R.string.update_up_to_date_title),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 16.5.sp,
-                        fontWeight = FontWeight.Bold,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(accent.copy(alpha = 0.14f))
+                        .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (isError) Icons.Filled.ErrorOutline else Icons.Filled.CheckCircle,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(22.dp),
                     )
                 }
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = stringResource(if (isError) R.string.update_error_title else R.string.update_up_to_date_title),
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 16.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(9.dp))
+                        .clickable(onClick = onDismiss),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.close),
+                        tint = colors.text2,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
 
                 if (!isError) {
                     Box(
@@ -1181,6 +1183,50 @@ fun StormUpdateInfoDialog(
                         )
                     }
                 }
+        }
+    }
+}
+
+@Composable
+private fun UpdateDialogCardShell(
+    colors: WatermelonColors,
+    maxWidth: Dp = 560.dp,
+    onDismissBackdrop: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismissBackdrop,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.80f else 0.62f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { onDismissBackdrop() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = maxWidth)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 20.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colors.surface)
+                    .border(1.2.dp, colors.line, RoundedCornerShape(20.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { },
+            ) {
+                content()
             }
         }
     }

@@ -174,7 +174,12 @@ object VulkanDriverRepository {
     private val ADRENO_8XX_TOKEN_REGEX = Regex("(^|[^a-z0-9])(825|829|830|840|845|850|a830|a840|a8xx|gen8|8elite|sm8750|sm8850)([^a-z0-9]|$)")
 
     fun readGraphicsTelemetry(context: Context): GraphicsTelemetry {
-        val rawVk = runCatching { NativeCore.nativeGetVulkanInfo() }.getOrDefault("").trim()
+        val drvPath = runCatching { com.stormgrafx.emulator.data.GrafxPrefs.coreConfigState.value.customVulkanDriverPath }.getOrDefault("")
+        val natDir = context.applicationInfo?.nativeLibraryDir.orEmpty()
+        val tmpDir = context.cacheDir?.absolutePath.orEmpty()
+        val rawVk = runCatching { NativeCore.nativeGetVulkanInfoWithDriver(drvPath, natDir, tmpDir) }
+            .getOrElse { runCatching { NativeCore.nativeGetVulkanInfo() }.getOrDefault("") }
+            .trim()
         val parts = rawVk.split('|')
         val gpuName = parts.getOrNull(0)?.trim().orEmpty()
         val devApi = parts.getOrNull(1)?.trim().orEmpty()
