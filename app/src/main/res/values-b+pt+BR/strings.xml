@@ -1350,4 +1350,6 @@
     <string name="shader_preview_after">DEPOIS</string>
     <string name="shader_preview_before">ANTES</string>
     <string name="shader_search_hint">Buscar shaders...</string>
+    <string name="ctrl_keep_hotkeys_gamepad">Manter teclas de atalho com controle</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">Mantem visiveis os botoes rapidos e menu quando os controles de jogo se ocultam</string>
 </resources>

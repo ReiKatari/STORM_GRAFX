@@ -133,7 +133,7 @@ class StormDsParityAndUpdaterTest {
         assertFalse("RELEASE_NOTES.md must not prefix version with v1.2.0", notes.contains("v1.2.0", ignoreCase = true))
         assertFalse("RELEASE_NOTES.md must not prefix version with v1.1.0", notes.contains("v1.1.0", ignoreCase = true))
         assertTrue("RELEASE_NOTES.md must document 1.4.0", notes.contains("1.4.0"))
-        assertEquals("Expected 1350 string keys", 1350, baseKeys?.size)
+        assertEquals("Expected 1352 string keys", 1352, baseKeys?.size)
     }
 
     @Test
@@ -272,5 +272,27 @@ class StormDsParityAndUpdaterTest {
         val vk = File(root, "core/jni/storm_vulkan_renderer.cpp").readText()
         assertTrue(vk.contains("VK_MAKE_VERSION(1, 6, 0)"))
         assertTrue(vk.contains("VK_KHR_portability_subset"))
+    }
+
+    @Test
+    fun grafx161Fixes_bitReversedHuCards_regionAuto_zipNames_andGamepadHotkeys() {
+        val root = findRepoRoot()
+        val media = File(root, "core/third_party/geargrafx/src/media.cpp").readText()
+        assertTrue("Media::LoadHuCardFromBuffer must detect and decode bit-reversed TG16 HuCards", media.contains("Detected bit-reversed US TurboGrafx-16 HuCard ROM"))
+
+        val bridge = File(root, "core/src/bridges/storm_geargrafx_bridge.cpp").readText()
+        assertFalse("Bridge must not blindly force GG_CONSOLE_TG16 on all .pce files", bridge.contains("else if (platform == STORM_PLATFORM_TG16 || platform == STORM_PLATFORM_TURBOEXPRESS) {\n        inst->core->GetMedia()->SetConsoleType(GG_CONSOLE_TG16);"))
+
+        val coreCpp = File(root, "core/src/storm_grafx_core.cpp").readText()
+        assertTrue("resolve_engine_id must honor preferred_core_pce", coreCpp.contains("if (cfg.preferred_core_pce == STORM_CORE_BEETLE_PCE)"))
+        assertTrue("extract_zip_media must use writable save_dir parent cache before temp fallback", coreCpp.contains("resolve_zip_extract_dir"))
+
+        val romRepo = File(root, "app/src/main/java/com/stormgrafx/emulator/data/RomRepository.kt").readText()
+        assertTrue("ZIP/7z extraction must preserve CUE track filenames inside per-ROM dir", romRepo.contains("File(archiveDir, rawName)"))
+
+        val cfg = com.stormgrafx.emulator.model.GrafxCoreConfig()
+        assertTrue(cfg.keepHotkeysOnGamepad)
+        val overlay = File(root, "app/src/main/java/com/stormgrafx/emulator/ui/emulator/overlay/VirtualGamepadOverlay.kt").readText()
+        assertTrue(overlay.contains("showGameplayControls: Boolean = true"))
     }
 }

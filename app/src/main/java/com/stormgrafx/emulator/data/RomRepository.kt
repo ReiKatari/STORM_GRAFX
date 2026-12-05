@@ -267,8 +267,10 @@ object RomRepository {
         val cacheDir = File(context.cacheDir, "active_roms").apply { mkdirs() }
         val safeBaseName = rom.fileName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "game.pce" }
         val ext = rom.fileName.substringAfterLast('.', "").lowercase()
+        val archiveSubDirName = (rom.md5.ifBlank { safeBaseName.substringBeforeLast('.') }).replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "rom" }
         if (ext == "zip") {
             return@withContext runCatching {
+                val archiveDir = File(cacheDir, archiveSubDirName).apply { mkdirs() }
                 var mainOut: File? = null
                 context.contentResolver.openInputStream(uri)?.buffered()?.use { stream ->
                     ZipInputStream(stream).use { zis ->
@@ -276,10 +278,11 @@ object RomRepository {
                         while (true) {
                             val entry = zis.nextEntry ?: break
                             if (entry.isDirectory) continue
-                            val rawName = entry.name.substringAfterLast('/')
+                            val rawName = File(entry.name).name
+                            if (rawName.isBlank() || rawName == "." || rawName == ".." || rawName.contains('/') || rawName.contains('\\')) continue
                             val eExt = rawName.substringAfterLast('.', "").lowercase()
                             if (eExt in ROM_EXTENSIONS) {
-                                val target = File(cacheDir, rawName.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+                                val target = File(archiveDir, rawName)
                                 FileOutputStream(target).use { out ->
                                     while (true) {
                                         val rd = zis.read(buf)
@@ -303,16 +306,18 @@ object RomRepository {
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     FileOutputStream(tmpArchive).use { output -> input.copyTo(output, 65536) }
                 } ?: return@withContext null
+                val archiveDir = File(cacheDir, archiveSubDirName).apply { mkdirs() }
                 var mainOut: File? = null
                 val buf = ByteArray(65536)
                 SevenZFile.builder().setFile(tmpArchive).get().use { sz ->
                     while (true) {
                         val entry = sz.nextEntry ?: break
                         if (entry.isDirectory) continue
-                        val rawName = entry.name.substringAfterLast('/')
+                        val rawName = File(entry.name).name
+                        if (rawName.isBlank() || rawName == "." || rawName == ".." || rawName.contains('/') || rawName.contains('\\')) continue
                         val eExt = rawName.substringAfterLast('.', "").lowercase()
                         if (eExt in ROM_EXTENSIONS) {
-                            val target = File(cacheDir, rawName.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+                            val target = File(archiveDir, rawName)
                             FileOutputStream(target).use { out ->
                                 while (true) {
                                     val rd = sz.read(buf)

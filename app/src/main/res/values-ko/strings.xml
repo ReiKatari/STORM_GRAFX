@@ -1350,4 +1350,6 @@
     <string name="shader_preview_after">적용 후</string>
     <string name="shader_preview_before">적용 전</string>
     <string name="shader_search_hint">셰이더 검색...</string>
+    <string name="ctrl_keep_hotkeys_gamepad">게임패드 연결 시 단축키 유지</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">게임패드 연결 시 게임 버튼을 숨겨도 메뉴와 빠른 실행 버튼은 유지합니다</string>
 </resources>

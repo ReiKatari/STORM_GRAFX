@@ -202,6 +202,7 @@ fun VirtualGamepadOverlay(
     onMouseLeftChanged: (Boolean) -> Unit = {},
     onMouseRightChanged: (Boolean) -> Unit = {},
     externalHighlightedKeys: Int = 0,
+    showGameplayControls: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -647,7 +648,7 @@ fun VirtualGamepadOverlay(
                         MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                             val pid = ev.getPointerId(idx)
                             val pt = Offset(ev.getX(idx), ev.getY(idx))
-                            val mouseBtn = resolveMouseButtonHit(pt)
+                            val mouseBtn = if (showGameplayControls) resolveMouseButtonHit(pt) else null
                             if (mouseBtn != null) {
                                 pointerMouseButtons[pid] = mouseBtn
                                 triggerHapticTick(vibrator, profile.hapticsEnabled)
@@ -656,6 +657,8 @@ fun VirtualGamepadOverlay(
                                 val quickId = dispatchQuickActionAt(pt)
                                 if (quickId != null) {
                                     pointerQuickButtons[pid] = quickId
+                                } else if (!showGameplayControls) {
+                                    // Gameplay controls hidden on gamepad; ignore non-hotkey touches
                                 } else if (resolveTurboSwitchTap(pt)) {
                                     turboSwitchPointers.add(pid)
                                 } else if (rightStickPointerId == -1 && isInsideRightStickArea(pt, 1.25f)) {
@@ -803,6 +806,7 @@ fun VirtualGamepadOverlay(
                         pointerMouseButtons.isNotEmpty()
                 },
         ) {
+            if (showGameplayControls) {
             if (profile.useAnalogStick) {
                 ModernAnalogStick(
                     center = rects.dpadCenter,
@@ -907,6 +911,7 @@ fun VirtualGamepadOverlay(
                     textColor = style.labelColor,
                     active = turboIActive,
                 )
+            }
             }
         }
 

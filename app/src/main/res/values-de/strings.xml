@@ -1350,4 +1350,6 @@
     <string name="shader_preview_after">NACHHER</string>
     <string name="shader_preview_before">VORHER</string>
     <string name="shader_search_hint">Shader suchen...</string>
+    <string name="ctrl_keep_hotkeys_gamepad">Hotkey-Tasten mit Gamepad behalten</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">Laesst Schnellaktions- und Menue-Tasten sichtbar, wenn Touch-Steuerung ausgeblendet wird</string>
 </resources>

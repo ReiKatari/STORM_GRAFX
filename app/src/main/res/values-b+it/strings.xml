@@ -1350,4 +1350,6 @@
     <string name="shader_preview_after">DOPO</string>
     <string name="shader_preview_before">PRIMA</string>
     <string name="shader_search_hint">Cerca shader...</string>
+    <string name="ctrl_keep_hotkeys_gamepad">Mantieni tasti rapidi con gamepad</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">Mantiene visibili menu e tasti rapidi quando i controlli di gioco si nascondono con gamepad</string>
 </resources>

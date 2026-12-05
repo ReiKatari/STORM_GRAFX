@@ -1350,4 +1350,6 @@
     <string name="shader_preview_after">DESPUES</string>
     <string name="shader_preview_before">ANTES</string>
     <string name="shader_search_hint">Buscar shaders...</string>
+    <string name="ctrl_keep_hotkeys_gamepad">Mantener teclas rapidas con mando</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">Mantiene visibles las teclas rapidas y el menu al ocultar el panel tactil con mando</string>
 </resources>

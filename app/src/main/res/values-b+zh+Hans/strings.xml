@@ -1350,4 +1350,6 @@
     <string name="shader_preview_after">之后</string>
     <string name="shader_preview_before">之前</string>
     <string name="shader_search_hint">搜索着色器...</string>
+    <string name="ctrl_keep_hotkeys_gamepad">连接手柄时保留快捷键</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">连接手柄自动隐藏游戏按键时仍保留菜单和快捷按钮</string>
 </resources>

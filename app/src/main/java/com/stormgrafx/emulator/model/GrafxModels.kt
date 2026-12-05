@@ -394,6 +394,7 @@ data class GrafxCoreConfig(
     val muteAudioOnFastForward: Boolean = false,
     val showTouchControls: Boolean = true,
     val hideTouchOnGamepad: Boolean = true,
+    val keepHotkeysOnGamepad: Boolean = true,
     val fastForwardMode: String = "hold",
     val screenViewLocked: Boolean = false,
     val mpLastHostIp: String = "",

@@ -1018,6 +1018,14 @@ private fun SettingsScreen(
                         checked = cfg.hideTouchOnGamepad,
                         onCheckedChange = { c -> GrafxPrefs.updateCoreConfig { it.copy(hideTouchOnGamepad = c) } },
                     )
+                    if (cfg.hideTouchOnGamepad) {
+                        StormDsSwitchPreferenceCard(
+                            title = stringResource(R.string.ctrl_keep_hotkeys_gamepad),
+                            summary = stringResource(R.string.ctrl_keep_hotkeys_gamepad_sub),
+                            checked = cfg.keepHotkeysOnGamepad,
+                            onCheckedChange = { c -> GrafxPrefs.updateCoreConfig { it.copy(keepHotkeysOnGamepad = c) } },
+                        )
+                    }
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.ctrl_screen_view_lock),
                         summary = stringResource(R.string.ctrl_screen_view_lock_sub),

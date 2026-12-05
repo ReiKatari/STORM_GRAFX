@@ -133,7 +133,21 @@ static int gg_load_media(StormEngineInstance* h, int platform, const char* file_
     if (platform == STORM_PLATFORM_SGX) {
         inst->core->GetMedia()->SetConsoleType(GG_CONSOLE_SGX);
     } else if (platform == STORM_PLATFORM_TG16 || platform == STORM_PLATFORM_TURBOEXPRESS) {
-        inst->core->GetMedia()->SetConsoleType(GG_CONSOLE_TG16);
+        std::string low_name = file_path ? to_lower_str(file_path) : "";
+        if (low_name.find("(usa)") != std::string::npos ||
+            low_name.find("(u)") != std::string::npos ||
+            low_name.find("[u]") != std::string::npos ||
+            low_name.find("turbografx") != std::string::npos ||
+            low_name.find("tg16") != std::string::npos) {
+            inst->core->GetMedia()->SetConsoleType(GG_CONSOLE_TG16);
+        } else if (low_name.find("(japan)") != std::string::npos ||
+                   low_name.find("(j)") != std::string::npos ||
+                   low_name.find("[j]") != std::string::npos ||
+                   low_name.find("pc engine") != std::string::npos) {
+            inst->core->GetMedia()->SetConsoleType(GG_CONSOLE_PCE);
+        } else {
+            inst->core->GetMedia()->SetConsoleType(GG_CONSOLE_AUTO);
+        }
     } else {
         inst->core->GetMedia()->SetConsoleType(GG_CONSOLE_AUTO);
     }

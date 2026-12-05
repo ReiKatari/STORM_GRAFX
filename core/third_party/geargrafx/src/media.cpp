@@ -411,6 +411,55 @@ bool Media::LoadHuCardFromBuffer(const u8* buffer, int size, const char* path)
     m_rom = new u8[m_rom_size];
     memset(m_rom, 0xFF, m_rom_size);
     memcpy(m_rom, buffer, size);
+
+    // Detect and decode bit-reversed US TurboGrafx-16 HuCard ROMs (e.g. GoodPCE US dumps)
+    if (size >= 0x2000)
+    {
+        u8 bitrev[256];
+        for (int b = 0; b < 256; ++b)
+        {
+            u8 v = static_cast<u8>(b);
+            v = static_cast<u8>(((v & 0xF0u) >> 4u) | ((v & 0x0Fu) << 4u));
+            v = static_cast<u8>(((v & 0xCCu) >> 2u) | ((v & 0x33u) << 2u));
+            v = static_cast<u8>(((v & 0xAAu) >> 1u) | ((v & 0x55u) << 1u));
+            bitrev[b] = v;
+        }
+        auto is_init_opcode = [](u8 op) -> bool {
+            return op == 0x78u || op == 0xD8u || op == 0x43u || op == 0x53u ||
+                   op == 0xA2u || op == 0xA9u || op == 0xA0u || op == 0x4Cu ||
+                   op == 0x20u || op == 0x9Au;
+        };
+        auto score_layout = [&](bool reversed) -> int {
+            auto rd = [&](int off) -> u8 {
+                u8 x = m_rom[off];
+                return reversed ? bitrev[x] : x;
+            };
+            const u16 reset_vec = static_cast<u16>(rd(0x1FFEu) | (rd(0x1FFFu) << 8));
+            int score = 0;
+            if (reset_vec >= 0xE000u && reset_vec < 0xFFF6u)
+            {
+                score += 2;
+                if (is_init_opcode(rd(static_cast<int>(reset_vec - 0xE000u))))
+                    score += 3;
+            }
+            for (int voff = 0x1FF6; voff <= 0x1FFC; voff += 2)
+            {
+                const u16 iv = static_cast<u16>(rd(voff) | (rd(voff + 1) << 8));
+                if (iv >= 0x4000u)
+                    score += 1;
+            }
+            return score;
+        };
+        const int raw_score = score_layout(false);
+        const int rev_score = score_layout(true);
+        if (rev_score > raw_score + 2)
+        {
+            Log("Detected bit-reversed US TurboGrafx-16 HuCard ROM (score %d vs %d), decoding...", rev_score, raw_score);
+            for (int i = 0; i < m_rom_size; ++i)
+                m_rom[i] = bitrev[m_rom[i]];
+        }
+    }
+
     m_ready = true;
 
     Debug("HuCard loaded from buffer. Size: %d bytes", m_rom_size);

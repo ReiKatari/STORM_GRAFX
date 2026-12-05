@@ -119,7 +119,20 @@ static bool is_nec_media_ext(const std::string& ext) {
     return false;
 }
 
-static bool extract_zip_media(const char* zip_path, std::vector<uint8_t>& out_buf,
+static fs::path resolve_zip_extract_dir(const char* save_dir) {
+    std::error_code ec;
+    if (save_dir && save_dir[0]) {
+        fs::path sdir = fs::u8path(save_dir);
+        fs::path candidate = sdir.has_parent_path() ? (sdir.parent_path() / "cache" / "storm_grafx_zip") : (sdir / "storm_grafx_zip");
+        fs::create_directories(candidate, ec);
+        if (!ec) return candidate;
+    }
+    fs::path fallback = fs::temp_directory_path(ec) / "storm_grafx_zip";
+    fs::create_directories(fallback, ec);
+    return fallback;
+}
+
+static bool extract_zip_media(const char* zip_path, const char* save_dir, std::vector<uint8_t>& out_buf,
                               std::string& out_inner_name, std::string& out_temp_path) {
     std::vector<uint8_t> raw;
     if (!read_file_bytes(zip_path, raw)) return false;
@@ -127,7 +140,13 @@ static bool extract_zip_media(const char* zip_path, std::vector<uint8_t>& out_bu
     mz_zip_archive zip{};
     if (!mz_zip_reader_init_mem(&zip, raw.data(), raw.size(), 0)) return false;
 
-    bool found = false;
+    const fs::path tdir = resolve_zip_extract_dir(save_dir);
+    static std::atomic<uint32_t> seq{0};
+    const fs::path batch_dir = tdir / ("z_" + std::to_string(seq.fetch_add(1)));
+
+    int best_score = -1;
+    mz_uint best_idx = 0;
+    std::string best_fn;
     mz_uint count = mz_zip_reader_get_num_files(&zip);
     for (mz_uint i = 0; i < count; ++i) {
         mz_zip_archive_file_stat st{};
@@ -136,29 +155,63 @@ static bool extract_zip_media(const char* zip_path, std::vector<uint8_t>& out_bu
         std::string fn = st.m_filename;
         std::string ext = to_lower_ext(fn.c_str());
         if (!is_nec_media_ext(ext)) continue;
+        int score = (ext == ".cue" || ext == ".chd" || ext == ".ccd" || ext == ".m3u") ? 10 : 5;
+        if (score > best_score) {
+            best_score = score;
+            best_idx = i;
+            best_fn = fn;
+        }
+    }
+    if (best_score < 0) {
+        mz_zip_reader_end(&zip);
+        return false;
+    }
 
+    bool found = false;
+    std::string best_ext = to_lower_ext(best_fn.c_str());
+    const bool is_cue_bundle = (best_ext == ".cue" || best_ext == ".ccd" || best_ext == ".m3u");
+    if (is_cue_bundle) {
+        std::error_code ec;
+        fs::create_directories(batch_dir, ec);
+        for (mz_uint i = 0; i < count; ++i) {
+            mz_zip_archive_file_stat st{};
+            if (!mz_zip_reader_file_stat(&zip, i, &st) || st.m_is_directory) continue;
+            std::string clean_base = fs::u8path(st.m_filename).filename().u8string();
+            if (clean_base.empty()) continue;
+            size_t usz = 0;
+            void* mem = mz_zip_reader_extract_to_heap(&zip, i, &usz, 0);
+            if (mem && usz > 0) {
+                fs::path dst = batch_dir / clean_base;
+                write_file_bytes(dst.u8string().c_str(), static_cast<const uint8_t*>(mem), usz);
+                if (i == best_idx) {
+                    out_inner_name = best_fn;
+                    out_temp_path = dst.u8string();
+                    found = true;
+                }
+            }
+            if (mem) mz_free(mem);
+        }
+    } else {
         size_t uncomp_sz = 0;
-        void* mem = mz_zip_reader_extract_to_heap(&zip, i, &uncomp_sz, 0);
+        void* mem = mz_zip_reader_extract_to_heap(&zip, best_idx, &uncomp_sz, 0);
         if (mem && uncomp_sz > 0) {
             out_buf.resize(uncomp_sz);
             std::memcpy(out_buf.data(), mem, uncomp_sz);
             mz_free(mem);
-            out_inner_name = fn;
+            out_inner_name = best_fn;
 
-            /* Materialize to temp file so path-based cores (PC6001VX/QUASI88/NP2kai) can open it */
+            /* Materialize to writable cache file so path-based cores (PC6001VX/QUASI88/NP2kai) can open it */
             std::error_code ec;
-            fs::path tdir = fs::temp_directory_path(ec) / "storm_grafx_zip";
-            fs::create_directories(tdir, ec);
-            static std::atomic<uint32_t> seq{0};
-            std::string clean_base = fs::u8path(fn).filename().u8string();
-            fs::path tp = tdir / (std::to_string(seq.fetch_add(1)) + "_" + clean_base);
+            fs::create_directories(batch_dir, ec);
+            std::string clean_base = fs::u8path(best_fn).filename().u8string();
+            fs::path tp = batch_dir / clean_base;
             if (write_file_bytes(tp.u8string().c_str(), out_buf.data(), out_buf.size())) {
                 out_temp_path = tp.u8string();
             }
             found = true;
-            break;
+        } else if (mem) {
+            mz_free(mem);
         }
-        if (mem) mz_free(mem);
     }
     mz_zip_reader_end(&zip);
     return found;
@@ -233,13 +286,14 @@ static uint32_t platform_hw_flags(int platform) {
 }
 
 static int resolve_engine_id(int platform, const StormGrafxConfig& cfg) {
-    (void)cfg;
     switch (platform) {
         case STORM_PLATFORM_TG16:
         case STORM_PLATFORM_SGX:
         case STORM_PLATFORM_TURBOEXPRESS:
+            if (cfg.preferred_core_pce == STORM_CORE_BEETLE_PCE) return STORM_CORE_BEETLE_PCE;
             return STORM_CORE_GEARGRAFX;
         case STORM_PLATFORM_TGCD:
+            if (cfg.preferred_core_pce == STORM_CORE_GEARGRAFX) return STORM_CORE_GEARGRAFX;
             return STORM_CORE_BEETLE_PCE;
         case STORM_PLATFORM_PCFX:
             return STORM_CORE_BEETLE_PCFX;
@@ -564,7 +618,7 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
     std::string ext = to_lower_ext(effective_name.c_str());
     if (ext == ".zip" && file_path && file_path[0]) {
         std::string inner, tmp_p;
-        if (extract_zip_media(file_path, loaded_buf, inner, tmp_p)) {
+        if (extract_zip_media(file_path, ctx->cfg.save_dir, loaded_buf, inner, tmp_p)) {
             effective_name = inner;
             if (!tmp_p.empty()) {
                 effective_path = tmp_p;
@@ -588,40 +642,50 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
         return STORM_ERR_BIOS_MISSING;
     }
 
-    ctx->active_mod = load_engine_module(eng_id);
-    if (!ctx->active_mod.vtable) {
-        /* Fallback to Geargrafx if Beetle PCE module wasn't found */
-        if (eng_id == STORM_CORE_BEETLE_PCE) {
-            ctx->active_mod = load_engine_module(STORM_CORE_GEARGRAFX);
-        }
+    auto try_boot_engine = [&](int target_eng_id, char* err_buf, size_t err_cap) -> int {
+        ctx->active_mod = load_engine_module(target_eng_id);
         if (!ctx->active_mod.vtable) {
-            ctx->last_error = "Failed to load native emulation module.";
             return STORM_ERR_LOAD_FAILED;
         }
-    }
-
-    StormEngineCallbacks cb{on_engine_video, on_engine_audio};
-    ctx->engine_inst = ctx->active_mod.vtable->create(&cb, ctx);
-    if (!ctx->engine_inst) {
-        unload_engine_module(ctx->active_mod);
-        ctx->last_error = "Failed to instantiate engine backend.";
-        return STORM_ERR_LOAD_FAILED;
-    }
-
-    ctx->active_mod.vtable->configure(ctx->engine_inst, &ctx->cfg, platform);
+        StormEngineCallbacks cb{on_engine_video, on_engine_audio};
+        ctx->engine_inst = ctx->active_mod.vtable->create(&cb, ctx);
+        if (!ctx->engine_inst) {
+            unload_engine_module(ctx->active_mod);
+            return STORM_ERR_LOAD_FAILED;
+        }
+        ctx->active_mod.vtable->configure(ctx->engine_inst, &ctx->cfg, platform);
+        const char* path_arg = !effective_path.empty() ? effective_path.c_str()
+                                                       : (!effective_name.empty() ? effective_name.c_str() : nullptr);
+        int rc = ctx->active_mod.vtable->load_media(
+            ctx->engine_inst, platform,
+            path_arg,
+            loaded_buf.empty() ? nullptr : loaded_buf.data(), loaded_buf.size(),
+            ctx->cfg.bios_dir, err_buf, static_cast<int>(err_cap));
+        if (rc != STORM_OK) {
+            ctx->active_mod.vtable->destroy(ctx->engine_inst);
+            ctx->engine_inst = nullptr;
+            unload_engine_module(ctx->active_mod);
+        }
+        return rc;
+    };
 
     char err_buf[512] = {};
-    int rc = ctx->active_mod.vtable->load_media(
-        ctx->engine_inst, platform,
-        effective_path.empty() ? nullptr : effective_path.c_str(),
-        loaded_buf.empty() ? nullptr : loaded_buf.data(), loaded_buf.size(),
-        ctx->cfg.bios_dir, err_buf, sizeof(err_buf));
+    int rc = try_boot_engine(eng_id, err_buf, sizeof(err_buf));
+    if (rc != STORM_OK && rc != STORM_ERR_BIOS_MISSING) {
+        int fallback_eng = -1;
+        if (eng_id == STORM_CORE_BEETLE_PCE) fallback_eng = STORM_CORE_GEARGRAFX;
+        else if (eng_id == STORM_CORE_GEARGRAFX) fallback_eng = STORM_CORE_BEETLE_PCE;
+        if (fallback_eng >= 0) {
+            char fb_err[512] = {};
+            int fb_rc = try_boot_engine(fallback_eng, fb_err, sizeof(fb_err));
+            if (fb_rc == STORM_OK) {
+                rc = STORM_OK;
+            }
+        }
+    }
 
     if (rc != STORM_OK) {
         ctx->last_error = err_buf[0] ? err_buf : "Failed to load NEC media.";
-        ctx->active_mod.vtable->destroy(ctx->engine_inst);
-        ctx->engine_inst = nullptr;
-        unload_engine_module(ctx->active_mod);
         return rc;
     }
 

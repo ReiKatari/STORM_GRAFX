@@ -1350,4 +1350,6 @@
     <string name="shader_preview_after">適用後</string>
     <string name="shader_preview_before">適用前</string>
     <string name="shader_search_hint">シェーダーを検索...</string>
+    <string name="ctrl_keep_hotkeys_gamepad">ゲームパッド接続時もホットキーを残す</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">ゲームパッド接続時にプレイ用タッチを隠してもメニューやホットキーを表示します</string>
 </resources>

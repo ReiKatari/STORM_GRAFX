@@ -1350,4 +1350,6 @@
     <string name="shader_preview_after">AFTER</string>
     <string name="shader_preview_before">BEFORE</string>
     <string name="shader_search_hint">Search shaders...</string>
+    <string name="ctrl_keep_hotkeys_gamepad">Keep hotkey buttons on gamepad</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">Keeps quick-action and menu hotkeys visible when gameplay touch buttons auto-hide on gamepad</string>
 </resources>

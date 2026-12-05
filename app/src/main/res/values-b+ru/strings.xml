@@ -1350,4 +1350,6 @@
     <string name="shader_preview_after">ПОСЛЕ</string>
     <string name="shader_preview_before">ДО</string>
     <string name="shader_search_hint">Поиск шейдеров...</string>
+    <string name="ctrl_keep_hotkeys_gamepad">Оставлять горячие клавиши при геймпаде</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">Сохраняет кнопки меню и быстрых действий при автоскрытии сенсорного геймпада</string>
 </resources>

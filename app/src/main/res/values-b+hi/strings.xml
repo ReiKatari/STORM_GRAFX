@@ -1350,4 +1350,6 @@
     <string name="shader_preview_after">बाद में</string>
     <string name="shader_preview_before">पहले</string>
     <string name="shader_search_hint">शेडर खोजें...</string>
+    <string name="ctrl_keep_hotkeys_gamepad">गेमपैड पर हॉटकी बटन रखें</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">गेमपैड जुड़ने पर टच नियंत्रण छिपने के बाद भी मेनू और क्विक बटन दिखाता है</string>
 </resources>

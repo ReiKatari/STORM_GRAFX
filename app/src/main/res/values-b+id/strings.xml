@@ -1350,4 +1350,6 @@
     <string name="shader_preview_after">SESUDAH</string>
     <string name="shader_preview_before">SEBELUM</string>
     <string name="shader_search_hint">Cari shader...</string>
+    <string name="ctrl_keep_hotkeys_gamepad">Pertahankan tombol pintas saat gamepad</string>
+    <string name="ctrl_keep_hotkeys_gamepad_sub">Menjaga tombol menu dan aksi cepat tetap terlihat saat tombol bermain disembunyikan</string>
 </resources>

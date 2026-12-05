@@ -770,8 +770,10 @@ void main() {
                     }
 
                     val coreCfgNow = GrafxPrefs.coreConfigState.value
+                    val hideGameplayForGamepad = coreCfgNow.hideTouchOnGamepad && isGamepadConnectedState.value
                     val touchVisible = coreCfgNow.showTouchControls &&
-                        !(coreCfgNow.hideTouchOnGamepad && isGamepadConnectedState.value)
+                        (!hideGameplayForGamepad || coreCfgNow.keepHotkeysOnGamepad)
+                    val showGameplayControls = !hideGameplayForGamepad
                     if (touchVisible) VirtualGamepadOverlay(
                         system = currentSystem,
                         profile = overlayProfile,
@@ -800,6 +802,7 @@ void main() {
                         onMouseLeftChanged = { pressed -> setMouseButton(1, pressed) },
                         onMouseRightChanged = { pressed -> setMouseButton(2, pressed) },
                         externalHighlightedKeys = rightStickVisualKeyMaskState.intValue,
+                        showGameplayControls = showGameplayControls,
                     )
 
                     if (rightStickDeflectedState.value &&
