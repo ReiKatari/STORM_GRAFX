@@ -67,6 +67,10 @@ enum class V810MicroKind : uint8_t {
     AndReg,      /* r[dst] &= r[src], flags(Z,S) */
     OrReg,       /* r[dst] |= r[src], flags(Z,S) */
     XorReg,      /* r[dst] ^= r[src], flags(Z,S) */
+    NotReg,      /* r[dst] = ~r[src], flags(Z,S) */
+    ShlReg,      /* r[dst] <<= (r[src] & 31), flags */
+    ShrReg,      /* r[dst] = (uint32)r[dst] >> (r[src] & 31), flags */
+    SarReg,      /* r[dst] = (int32)r[dst] >> (r[src] & 31), flags */
     ShlImm,      /* r[dst] <<= uimm5, flags */
     ShrImm,      /* r[dst] = (uint32)r[dst] >> uimm5, flags */
     SarImm,      /* r[dst] = (int32)r[dst] >> uimm5, flags */

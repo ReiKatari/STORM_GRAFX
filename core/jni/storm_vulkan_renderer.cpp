@@ -585,8 +585,8 @@ struct VkFuncs {
                createCommandPool && allocateCommandBuffers && queueSubmit && queuePresentKHR;
     }
 
-    bool device_has_swapchain_extension(VkPhysicalDevice cand) const {
-        if (!enumerateDeviceExtensionProperties) return true;
+    bool device_has_extension(VkPhysicalDevice cand, const char* ext_name) const {
+        if (!enumerateDeviceExtensionProperties) return false;
         uint32_t ext_cnt = 0;
         if (enumerateDeviceExtensionProperties(cand, nullptr, &ext_cnt, nullptr) != VK_SUCCESS || ext_cnt == 0) {
             return false;
@@ -596,9 +596,14 @@ struct VkFuncs {
             return false;
         }
         for (const auto& e : exts) {
-            if (std::strcmp(e.extensionName, VK_KHR_SWAPCHAIN_EXTENSION_NAME) == 0) return true;
+            if (std::strcmp(e.extensionName, ext_name) == 0) return true;
         }
         return false;
+    }
+
+    bool device_has_swapchain_extension(VkPhysicalDevice cand) const {
+        if (!enumerateDeviceExtensionProperties) return true;
+        return device_has_extension(cand, VK_KHR_SWAPCHAIN_EXTENSION_NAME);
     }
 
 private:
@@ -777,8 +782,8 @@ public:
         VkApplicationInfo app{};
         app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
         app.pApplicationName = "STORM GRAFX";
-        app.applicationVersion = VK_MAKE_VERSION(2, 8, 0);
-        app.pEngineName = "STORM SPECTRUM Core";
+        app.applicationVersion = VK_MAKE_VERSION(1, 6, 0);
+        app.pEngineName = "STORM GRAFX Core";
         app.apiVersion = req_api;
 
         const char* inst_exts[] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_ANDROID_SURFACE_EXTENSION_NAME };
@@ -846,13 +851,16 @@ public:
                 qci.queueCount = 1;
                 qci.pQueuePriorities = &prio;
 
-                const char* dev_exts[] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+                std::vector<const char*> dev_exts = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+                if (vk_.device_has_extension(candidate, "VK_KHR_portability_subset")) {
+                    dev_exts.push_back("VK_KHR_portability_subset");
+                }
                 VkDeviceCreateInfo dci{};
                 dci.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
                 dci.queueCreateInfoCount = 1;
                 dci.pQueueCreateInfos = &qci;
-                dci.enabledExtensionCount = 1;
-                dci.ppEnabledExtensionNames = dev_exts;
+                dci.enabledExtensionCount = static_cast<uint32_t>(dev_exts.size());
+                dci.ppEnabledExtensionNames = dev_exts.data();
 
                 VkDevice cand_dev = VK_NULL_HANDLE;
                 if (vk_.createDevice(candidate, &dci, nullptr, &cand_dev) == VK_SUCCESS && cand_dev != VK_NULL_HANDLE) {

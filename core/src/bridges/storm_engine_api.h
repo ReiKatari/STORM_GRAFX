@@ -55,9 +55,13 @@ typedef const StormEngineVTable* (*StormEngineEntryFn)(void);
   #define STORM_ENGINE_EXPORT __attribute__((visibility("default")))
 #endif
 
-/* Direct static entrypoints for Geargrafx & PC6001VX (compiled inside storm_grafx_core) */
+/* Direct static entrypoints compiled directly inside storm_grafx_core */
 const StormEngineVTable* storm_get_geargrafx_engine(void);
 const StormEngineVTable* storm_get_pc6001_engine(void);
+const StormEngineVTable* storm_engine_pce_entry(void);
+const StormEngineVTable* storm_engine_pcfx_entry(void);
+const StormEngineVTable* storm_engine_q88_entry(void);
+const StormEngineVTable* storm_engine_np2_entry(void);
 
 #ifdef __cplusplus
 }

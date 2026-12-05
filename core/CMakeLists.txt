@@ -168,6 +168,7 @@ target_compile_definitions(storm_grafx_core PRIVATE STORM_GRAFX_EXPORTS)
 target_link_libraries(storm_grafx_core PRIVATE storm_common geargrafx_core pc6001vx_core rcheevos)
 
 if(ANDROID)
+    target_compile_definitions(storm_grafx_core PRIVATE STORM_GRAFX_STATIC_ENGINES=1)
     target_link_libraries(storm_grafx_core PRIVATE oboe GLESv3 EGL android log z dl)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/libadrenotools/CMakeLists.txt" AND CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
         add_subdirectory(third_party/libadrenotools EXCLUDE_FROM_ALL)
@@ -290,7 +291,12 @@ set(BPCE_CXX_SRC
     "${BPCE_MDFN}/cdrom/edc_crc32.cpp"
 )
 
-add_library(storm_engine_pce SHARED src/bridges/storm_engine_pce.cpp ${BPCE_C_SRC} ${BPCE_CXX_SRC})
+if(ANDROID)
+    add_library(storm_engine_pce OBJECT src/bridges/storm_engine_pce.cpp ${BPCE_C_SRC} ${BPCE_CXX_SRC})
+    target_compile_definitions(storm_engine_pce PRIVATE STORM_GRAFX_STATIC_ENGINES=1)
+else()
+    add_library(storm_engine_pce SHARED src/bridges/storm_engine_pce.cpp ${BPCE_C_SRC} ${BPCE_CXX_SRC})
+endif()
 target_include_directories(storm_engine_pce PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -328,12 +334,13 @@ if(MSVC)
 else()
     target_compile_options(storm_engine_pce PRIVATE -Wno-format-security)
 endif()
-target_link_libraries(storm_engine_pce PRIVATE storm_common)
 if(ANDROID)
-    target_link_libraries(storm_engine_pce PRIVATE log m)
-    target_link_options(storm_engine_pce PRIVATE "-Wl,-z,max-page-size=16384")
-elseif(WIN32)
-    set_target_properties(storm_engine_pce PROPERTIES PREFIX "" OUTPUT_NAME "storm_engine_pce")
+    # Linked statically into storm_grafx_core below via localized relocatable object
+else()
+    target_link_libraries(storm_engine_pce PRIVATE storm_common)
+    if(WIN32)
+        set_target_properties(storm_engine_pce PROPERTIES PREFIX "" OUTPUT_NAME "storm_engine_pce")
+    endif()
 endif()
 
 # ------------------------------------------------------------------------------
@@ -440,12 +447,22 @@ set(BPCFX_CXX_SRC
     "${BPCFX_MDFN}/cdrom/edc_crc32.cpp"
 )
 
-add_library(storm_engine_pcfx SHARED
-    src/bridges/storm_engine_pcfx.cpp
-    src/storm_v810_jit.cpp
-    ${BPCFX_C_SRC}
-    ${BPCFX_CXX_SRC}
-)
+if(ANDROID)
+    add_library(storm_engine_pcfx OBJECT
+        src/bridges/storm_engine_pcfx.cpp
+        src/storm_v810_jit.cpp
+        ${BPCFX_C_SRC}
+        ${BPCFX_CXX_SRC}
+    )
+    target_compile_definitions(storm_engine_pcfx PRIVATE STORM_GRAFX_STATIC_ENGINES=1)
+else()
+    add_library(storm_engine_pcfx SHARED
+        src/bridges/storm_engine_pcfx.cpp
+        src/storm_v810_jit.cpp
+        ${BPCFX_C_SRC}
+        ${BPCFX_CXX_SRC}
+    )
+endif()
 target_include_directories(storm_engine_pcfx PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -483,12 +500,13 @@ if(MSVC)
 else()
     target_compile_options(storm_engine_pcfx PRIVATE -Wno-format-security)
 endif()
-target_link_libraries(storm_engine_pcfx PRIVATE storm_common)
 if(ANDROID)
-    target_link_libraries(storm_engine_pcfx PRIVATE log m)
-    target_link_options(storm_engine_pcfx PRIVATE "-Wl,-z,max-page-size=16384")
-elseif(WIN32)
-    set_target_properties(storm_engine_pcfx PROPERTIES PREFIX "" OUTPUT_NAME "storm_engine_pcfx")
+    # Linked statically into storm_grafx_core below via localized relocatable object
+else()
+    target_link_libraries(storm_engine_pcfx PRIVATE storm_common)
+    if(WIN32)
+        set_target_properties(storm_engine_pcfx PROPERTIES PREFIX "" OUTPUT_NAME "storm_engine_pcfx")
+    endif()
 endif()
 
 # ------------------------------------------------------------------------------
@@ -575,7 +593,12 @@ set(Q88_CXX_SRC
     "${Q88_DIR}/snddrv/quasi88/2608fmgen.cpp"
 )
 
-add_library(storm_engine_q88 SHARED src/bridges/storm_engine_q88.cpp ${Q88_C_SRC} ${Q88_CXX_SRC})
+if(ANDROID)
+    add_library(storm_engine_q88 OBJECT src/bridges/storm_engine_q88.cpp ${Q88_C_SRC} ${Q88_CXX_SRC})
+    target_compile_definitions(storm_engine_q88 PRIVATE STORM_GRAFX_STATIC_ENGINES=1)
+else()
+    add_library(storm_engine_q88 SHARED src/bridges/storm_engine_q88.cpp ${Q88_C_SRC} ${Q88_CXX_SRC})
+endif()
 target_include_directories(storm_engine_q88 PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -607,12 +630,13 @@ if(MSVC)
 else()
     target_compile_options(storm_engine_q88 PRIVATE -Wno-format-security $<$<COMPILE_LANGUAGE:C>:-Wno-implicit-function-declaration -Wno-incompatible-pointer-types -Wno-int-conversion>)
 endif()
-target_link_libraries(storm_engine_q88 PRIVATE storm_common)
 if(ANDROID)
-    target_link_libraries(storm_engine_q88 PRIVATE log m)
-    target_link_options(storm_engine_q88 PRIVATE "-Wl,-z,max-page-size=16384")
-elseif(WIN32)
-    set_target_properties(storm_engine_q88 PROPERTIES PREFIX "" OUTPUT_NAME "storm_engine_q88")
+    # Linked statically into storm_grafx_core below via localized relocatable object
+else()
+    target_link_libraries(storm_engine_q88 PRIVATE storm_common)
+    if(WIN32)
+        set_target_properties(storm_engine_q88 PROPERTIES PREFIX "" OUTPUT_NAME "storm_engine_q88")
+    endif()
 endif()
 
 # ------------------------------------------------------------------------------
@@ -758,12 +782,22 @@ set(NP2_C_SRC
     "${NP2_LRC}/vfs/vfs_implementation.c"
 )
 
-add_library(storm_engine_np2 SHARED
-    src/bridges/storm_engine_np2.cpp
-    ${NP2_C_SRC}
-    ${NP2_FMGEN_CXX}
-    ${NP2_MAMEBSD_CXX}
-)
+if(ANDROID)
+    add_library(storm_engine_np2 OBJECT
+        src/bridges/storm_engine_np2.cpp
+        ${NP2_C_SRC}
+        ${NP2_FMGEN_CXX}
+        ${NP2_MAMEBSD_CXX}
+    )
+    target_compile_definitions(storm_engine_np2 PRIVATE STORM_GRAFX_STATIC_ENGINES=1)
+else()
+    add_library(storm_engine_np2 SHARED
+        src/bridges/storm_engine_np2.cpp
+        ${NP2_C_SRC}
+        ${NP2_FMGEN_CXX}
+        ${NP2_MAMEBSD_CXX}
+    )
+endif()
 target_include_directories(storm_engine_np2 PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -892,13 +926,47 @@ else()
         $<$<COMPILE_LANGUAGE:C>:-Wno-implicit-function-declaration -Wno-incompatible-pointer-types -Wno-int-conversion>
     )
 endif()
-target_link_libraries(storm_engine_np2 PRIVATE storm_common)
 if(ANDROID)
-    target_link_libraries(storm_engine_np2 PRIVATE log m)
-    target_link_options(storm_engine_np2 PRIVATE "-Wl,-z,max-page-size=16384")
-elseif(WIN32)
-    target_link_libraries(storm_engine_np2 PRIVATE winmm)
-    set_target_properties(storm_engine_np2 PROPERTIES PREFIX "" OUTPUT_NAME "storm_engine_np2")
+    # Partial relocatable merge + symbol localization: statically unify all 4 engines into libstorm_grafx_core.so
+    get_filename_component(STORM_NDK_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    find_program(STORM_LLVM_OBJCOPY NAMES llvm-objcopy HINTS "${STORM_NDK_BIN_DIR}" NO_DEFAULT_PATH REQUIRED)
+    find_program(STORM_LD_LLD NAMES ld.lld HINTS "${STORM_NDK_BIN_DIR}" NO_DEFAULT_PATH REQUIRED)
+
+    function(storm_link_static_localized_engine ENG_TARGET ENTRY_SYM)
+        set(RAW_RSP "${CMAKE_CURRENT_BINARY_DIR}/${ENG_TARGET}_raw_${CMAKE_ANDROID_ARCH_ABI}.rsp")
+        set(QUOTED_RSP "${CMAKE_CURRENT_BINARY_DIR}/${ENG_TARGET}_quoted_${CMAKE_ANDROID_ARCH_ABI}.rsp")
+        set(MERGED_O "${CMAKE_CURRENT_BINARY_DIR}/${ENG_TARGET}_merged.o")
+        set(LOCAL_O "${CMAKE_CURRENT_BINARY_DIR}/${ENG_TARGET}_localized.o")
+        file(GENERATE OUTPUT "${RAW_RSP}" CONTENT "$<JOIN:$<TARGET_OBJECTS:${ENG_TARGET}>,\n>")
+        add_custom_command(
+            OUTPUT "${LOCAL_O}"
+            COMMAND "${CMAKE_COMMAND}"
+                "-DRAW_RSP=${RAW_RSP}"
+                "-DQUOTED_RSP=${QUOTED_RSP}"
+                "-DMERGED_O=${MERGED_O}"
+                "-DLOCAL_O=${LOCAL_O}"
+                "-DLD_LLD=${STORM_LD_LLD}"
+                "-DLLVM_OBJCOPY=${STORM_LLVM_OBJCOPY}"
+                "-DENTRY_SYM=${ENTRY_SYM}"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/localize_engine_obj.cmake"
+            DEPENDS "${ENG_TARGET}" "${RAW_RSP}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/localize_engine_obj.cmake"
+            COMMENT "Merging and localizing ${ENG_TARGET} (${ENTRY_SYM}) into libstorm_grafx_core.so"
+            VERBATIM
+        )
+        set_source_files_properties("${LOCAL_O}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+        target_sources(storm_grafx_core PRIVATE "${LOCAL_O}")
+    endfunction()
+
+    storm_link_static_localized_engine(storm_engine_pce storm_engine_pce_entry)
+    storm_link_static_localized_engine(storm_engine_pcfx storm_engine_pcfx_entry)
+    storm_link_static_localized_engine(storm_engine_q88 storm_engine_q88_entry)
+    storm_link_static_localized_engine(storm_engine_np2 storm_engine_np2_entry)
+else()
+    target_link_libraries(storm_engine_np2 PRIVATE storm_common)
+    if(WIN32)
+        target_link_libraries(storm_engine_np2 PRIVATE winmm)
+        set_target_properties(storm_engine_np2 PROPERTIES PREFIX "" OUTPUT_NAME "storm_engine_np2")
+    endif()
 endif()
 
 # ------------------------------------------------------------------------------

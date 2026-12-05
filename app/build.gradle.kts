@@ -69,8 +69,8 @@ android {
         applicationId = "com.stormgrafx.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10500
-        versionName = "1.5.0"
+        versionCode = 10600
+        versionName = "1.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
@@ -85,13 +85,7 @@ android {
                     "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
                     "-DCMAKE_BUILD_PARALLEL_LEVEL=4",
                 )
-                targets(
-                    "storm_grafx_core",
-                    "storm_engine_pce",
-                    "storm_engine_pcfx",
-                    "storm_engine_q88",
-                    "storm_engine_np2",
-                )
+                targets("storm_grafx_core")
             }
         }
         vectorDrawables.useSupportLibrary = true

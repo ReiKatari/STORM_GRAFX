@@ -278,6 +278,16 @@ static DynamicEngineModule load_engine_module(int engine_id) {
         return mod;
     }
 
+#ifdef STORM_GRAFX_STATIC_ENGINES
+    switch (engine_id) {
+        case STORM_CORE_BEETLE_PCE:  mod.vtable = storm_engine_pce_entry(); break;
+        case STORM_CORE_BEETLE_PCFX: mod.vtable = storm_engine_pcfx_entry(); break;
+        case STORM_CORE_QUASI88:     mod.vtable = storm_engine_q88_entry(); break;
+        case STORM_CORE_NP2KAI:      mod.vtable = storm_engine_np2_entry(); break;
+        default: break;
+    }
+    return mod;
+#else
     const char* base_name = nullptr;
     switch (engine_id) {
         case STORM_CORE_BEETLE_PCE:  base_name = "storm_engine_pce"; break;
@@ -323,6 +333,7 @@ static DynamicEngineModule load_engine_module(int engine_id) {
     }
 #endif
     return mod;
+#endif
 }
 
 static void unload_engine_module(DynamicEngineModule& mod) {

@@ -42,10 +42,10 @@ STORM GRAFX builds a unified core (`storm_grafx_core`) alongside isolated native
 ### Source Availability & License Compliance Notice
 
 In compliance with **MPL-2.0 Section 3.2**, **GPL-2.0**, **GPL-3.0**, and **LGPL-2.1**:
-- The complete source code of **Geargrafx**, **Beetle PCE**, **Beetle PC-FX**, **PC6001VX**, **QUASI88**, **Neko Project II kai**, **rcheevos**, and **Google Oboe**, along with bundled `libchdr`, `zstd`, `LZMA SDK`, `miniz`, `minivorbis`, and `zlib`, plus all STORM GRAFX bridges and CMake build scripts, is included directly in this public repository under [`core/third_party/`](core/third_party/).
+- The complete source code of **Geargrafx**, **Beetle PCE**, **Beetle PC-FX**, **PC6001VX**, **QUASI88**, **Neko Project II kai**, **rcheevos**, and **Google Oboe**, along with bundled `libchdr`, `zstd`, `LZMA SDK`, `miniz`, `minivorbis`, and `zlib`, plus all native integration bridges and CMake build scripts, is included directly in this public repository under [`core/third_party/`](core/third_party/).
 - For **librashader**, the C integration headers (`librashader.h`, `librashader_ld.h`) are vendored in [`core/third_party/librashader`](core/third_party/librashader), and the complete upstream source code for `librashader` (MPL-2.0 / MIT / GPL-3.0) is publicly available at https://github.com/SnowflakePowered/librashader.
-- All original STORM GRAFX native code (`core/src/`, `core/include/`, including the **STORM Compiler** superblock JIT, BIOS manager, DSP audio pipeline, rewind engine, soft-patcher, and RAM search) is licensed under **MPL-2.0**.
-- Our GPU shaders across Android (OpenGL ES 3.2, Vulkan, `.slangp`) and Windows (`SkiaSharp` SkSL) implement the MIT-licensed AMD FidelityFX FSR 1.0 EASU/RCAS algorithm alongside original STORM GRAFX **MPL-2.0** CRT, LCD, and temporal passes.
+- Original integration code (`core/src/`, `core/include/`, including the V810 superblock JIT, BIOS manager, DSP audio pipeline, rewind engine, soft-patcher, and RAM search) is licensed under **MPL-2.0**.
+- Our GPU shaders across Android (OpenGL ES 3.2, Vulkan, `.slangp`) and Windows (`SkiaSharp` SkSL) implement the MIT-licensed AMD FidelityFX FSR 1.0 EASU/RCAS algorithm alongside custom **MPL-2.0** CRT, LCD, and temporal passes.
 
 ---
 

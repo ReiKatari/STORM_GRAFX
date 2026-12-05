@@ -100,7 +100,7 @@ class StormDsParityAndUpdaterTest {
         val root = findRepoRoot()
         val resDir = File(root, "app/src/main/res")
         val valueDirs = resDir.listFiles { f -> f.isDirectory && f.name.startsWith("values") }?.sortedBy { it.name } ?: emptyList()
-        assertEquals("Expected 11 strings.xml locales", 11, valueDirs.count { File(it, "strings.xml").isFile })
+        assertEquals("Expected 12 strings.xml locales", 12, valueDirs.count { File(it, "strings.xml").isFile })
         val nameRegex = Regex("<string name=\"([^\"]+)\"")
         val stringValRegex = Regex("<string name=\"[^\"]+\">(.*?)</string>")
         val unescapedQuoteRegex = Regex("(?<!\\\\)'")
@@ -133,7 +133,7 @@ class StormDsParityAndUpdaterTest {
         assertFalse("RELEASE_NOTES.md must not prefix version with v1.2.0", notes.contains("v1.2.0", ignoreCase = true))
         assertFalse("RELEASE_NOTES.md must not prefix version with v1.1.0", notes.contains("v1.1.0", ignoreCase = true))
         assertTrue("RELEASE_NOTES.md must document 1.4.0", notes.contains("1.4.0"))
-        assertEquals("Expected 1309 string keys", 1309, baseKeys?.size)
+        assertEquals("Expected 1350 string keys", 1350, baseKeys?.size)
     }
 
     @Test
@@ -248,5 +248,29 @@ class StormDsParityAndUpdaterTest {
             val soFile = File(root, "app/src/main/jniLibs/$abi/liblibrashader.so")
             assertTrue("Missing liblibrashader.so for ABI $abi", soFile.isFile && soFile.length() > 0L)
         }
+    }
+
+    @Test
+    fun unifiedSingleCoreStaticLink_v810Jit_andVulkanCompatHold() {
+        val root = findRepoRoot()
+        val cmake = File(root, "core/CMakeLists.txt").readText()
+        assertTrue(cmake.contains("STORM_GRAFX_STATIC_ENGINES=1"))
+        assertTrue(cmake.contains("storm_link_static_localized_engine(storm_engine_pce storm_engine_pce_entry)"))
+        assertTrue(cmake.contains("storm_link_static_localized_engine(storm_engine_pcfx storm_engine_pcfx_entry)"))
+        assertTrue(cmake.contains("storm_link_static_localized_engine(storm_engine_q88 storm_engine_q88_entry)"))
+        assertTrue(cmake.contains("storm_link_static_localized_engine(storm_engine_np2 storm_engine_np2_entry)"))
+
+        val gradle = File(root, "app/build.gradle.kts").readText()
+        assertTrue(gradle.contains("""targets("storm_grafx_core")"""))
+        assertFalse(gradle.contains("\"storm_engine_pce\""))
+
+        val v810 = File(root, "core/src/storm_v810_jit.cpp").readText()
+        assertTrue(v810.contains("V810MicroKind::NotReg"))
+        assertTrue(v810.contains("V810MicroKind::ShlReg"))
+        assertTrue(v810.contains("0x1AC32042u"))
+
+        val vk = File(root, "core/jni/storm_vulkan_renderer.cpp").readText()
+        assertTrue(vk.contains("VK_MAKE_VERSION(1, 6, 0)"))
+        assertTrue(vk.contains("VK_KHR_portability_subset"))
     }
 }

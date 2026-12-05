@@ -522,6 +522,17 @@ bool V810JitRuntime::try_emit_native(V810SuperBlock& blk) {
                 em.store_eax_reg(op.dst);
                 em.emit_update_flags_zs();
                 break;
+            case V810MicroKind::NotReg:
+                em.load_reg_eax(op.src);
+                em.emit8(0xF7); em.emit8(0xD0); /* not eax */
+                em.emit8(0x85); em.emit8(0xC0); /* test eax, eax */
+                em.store_eax_reg(op.dst);
+                em.emit_update_flags_zs();
+                break;
+            case V810MicroKind::ShlReg:
+            case V810MicroKind::ShrReg:
+            case V810MicroKind::SarReg:
+                return false;
             case V810MicroKind::ShlImm: {
                 const uint8_t sh = static_cast<uint8_t>(op.imm) & 0x1Fu;
                 em.load_reg_eax(op.dst);
@@ -574,15 +585,6 @@ bool V810JitRuntime::try_emit_native(V810SuperBlock& blk) {
     return true;
 #elif defined(__aarch64__)
     if (!wx_allowed_ || !code_arena_ || blk.op_count == 0) return false;
-
-    for (uint8_t i = 0; i < blk.op_count; ++i) {
-        const auto& op = blk.ops[i];
-        if (op.dst == 0 && op.kind != V810MicroKind::CmpReg && op.kind != V810MicroKind::CmpImm5 &&
-            op.kind != V810MicroKind::JrExit && op.kind != V810MicroKind::JalExit &&
-            op.kind != V810MicroKind::Nop) {
-            return false;
-        }
-    }
 
     if (code_arena_used_ + 2048 > code_arena_cap_) return false;
     size_t aligned = (code_arena_used_ + 15u) & ~static_cast<size_t>(15u);
@@ -704,6 +706,43 @@ bool V810JitRuntime::try_emit_native(V810SuperBlock& blk) {
                 em.emit32(0x6A02005Fu);
                 em.store_w2_reg(op.dst);
                 em.emit_update_flags_zs();
+                break;
+            case V810MicroKind::NotReg:
+                em.load_reg(3, op.src);
+                em.emit32(0x2A2303E2u); /* mvn w2, w3 */
+                em.emit32(0x6A02005Fu); /* tst w2, w2 */
+                em.store_w2_reg(op.dst);
+                em.emit_update_flags_zs();
+                break;
+            case V810MicroKind::ShlReg:
+                em.load_reg(2, op.dst);
+                em.load_reg(3, op.src);
+                em.emit32(0x72001063u); /* ands w3, w3, #31 */
+                em.emit32(0x52800007u); /* mov w7, #0 */
+                em.emit32(0x340000A3u); /* cbz w3, +5 */
+                em.emit32(0x52800404u); /* mov w4, #32 */
+                em.emit32(0x4B030084u); /* sub w4, w4, w3 */
+                em.emit32(0x1AC42447u); /* lsrv w7, w2, w4 */
+                em.emit32(0x120000E7u); /* and w7, w7, #1 */
+                em.emit32(0x1AC32042u); /* lslv w2, w2, w3 */
+                em.emit32(0x6A02005Fu); /* tst w2, w2 */
+                em.store_w2_reg(op.dst);
+                em.emit_update_flags_zsc(true);
+                break;
+            case V810MicroKind::ShrReg:
+            case V810MicroKind::SarReg:
+                em.load_reg(2, op.dst);
+                em.load_reg(3, op.src);
+                em.emit32(0x72001063u); /* ands w3, w3, #31 */
+                em.emit32(0x52800007u); /* mov w7, #0 */
+                em.emit32(0x34000083u); /* cbz w3, +4 */
+                em.emit32(0x51000464u); /* sub w4, w3, #1 */
+                em.emit32(0x1AC42447u); /* lsrv w7, w2, w4 */
+                em.emit32(0x120000E7u); /* and w7, w7, #1 */
+                em.emit32(op.kind == V810MicroKind::ShrReg ? 0x1AC32442u : 0x1AC32842u); /* lsrv / asrv */
+                em.emit32(0x6A02005Fu); /* tst w2, w2 */
+                em.store_w2_reg(op.dst);
+                em.emit_update_flags_zsc(true);
                 break;
             case V810MicroKind::ShlImm: {
                 const uint32_t sh = static_cast<uint32_t>(op.imm) & 0x1Fu;
@@ -840,9 +879,13 @@ V810SuperBlock* V810JitRuntime::get_or_build_block(
             case 0x01: mop.kind = V810MicroKind::AddReg;  mop.src = arg1; mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
             case 0x02: mop.kind = V810MicroKind::SubReg;  mop.src = arg1; mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
             case 0x03: mop.kind = V810MicroKind::CmpReg;  mop.src = arg1; mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
+            case 0x04: mop.kind = V810MicroKind::ShlReg;  mop.src = arg1; mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
+            case 0x05: mop.kind = V810MicroKind::ShrReg;  mop.src = arg1; mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
+            case 0x07: mop.kind = V810MicroKind::SarReg;  mop.src = arg1; mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
             case 0x0C: mop.kind = V810MicroKind::OrReg;   mop.src = arg1; mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
             case 0x0D: mop.kind = V810MicroKind::AndReg;  mop.src = arg1; mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
             case 0x0E: mop.kind = V810MicroKind::XorReg;  mop.src = arg1; mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
+            case 0x0F: mop.kind = V810MicroKind::NotReg;  mop.src = arg1; mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
             case 0x10: mop.kind = V810MicroKind::MovImm5; mop.imm = sext5(arg1); mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
             case 0x11: mop.kind = V810MicroKind::AddImm5; mop.imm = sext5(arg1); mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
             case 0x13: mop.kind = V810MicroKind::CmpImm5; mop.imm = sext5(arg1); mop.dst = arg2; mop.len_bytes = 2; mop.cycles = 1; break;
@@ -1013,6 +1056,42 @@ uint32_t V810JitRuntime::execute_superblock(
                     case V810MicroKind::XorReg: {
                         uint32_t r = op.dst ? (p_reg[op.dst] ^ p_reg[op.src]) : 0u;
                         update_zs(psw, r);
+                        if (op.dst) p_reg[op.dst] = r;
+                        break;
+                    }
+                    case V810MicroKind::NotReg: {
+                        uint32_t r = op.dst ? (~p_reg[op.src]) : (~p_reg[op.src]);
+                        update_zs(psw, r);
+                        if (op.dst) p_reg[op.dst] = r;
+                        break;
+                    }
+                    case V810MicroKind::ShlReg: {
+                        uint32_t v = p_reg[op.dst];
+                        uint32_t sh = p_reg[op.src] & 0x1Fu;
+                        uint32_t r = op.dst ? (v << sh) : 0u;
+                        update_zs(psw, r);
+                        if (sh && ((v >> (32u - sh)) & 1u)) psw |= V810_PSW_CY;
+                        else psw &= ~V810_PSW_CY;
+                        if (op.dst) p_reg[op.dst] = r;
+                        break;
+                    }
+                    case V810MicroKind::ShrReg: {
+                        uint32_t v = p_reg[op.dst];
+                        uint32_t sh = p_reg[op.src] & 0x1Fu;
+                        uint32_t r = op.dst ? (v >> sh) : 0u;
+                        update_zs(psw, r);
+                        if (sh && ((v >> (sh - 1u)) & 1u)) psw |= V810_PSW_CY;
+                        else psw &= ~V810_PSW_CY;
+                        if (op.dst) p_reg[op.dst] = r;
+                        break;
+                    }
+                    case V810MicroKind::SarReg: {
+                        int32_t v = static_cast<int32_t>(p_reg[op.dst]);
+                        uint32_t sh = p_reg[op.src] & 0x1Fu;
+                        uint32_t r = op.dst ? static_cast<uint32_t>(v >> sh) : 0u;
+                        update_zs(psw, r);
+                        if (sh && ((static_cast<uint32_t>(v) >> (sh - 1u)) & 1u)) psw |= V810_PSW_CY;
+                        else psw &= ~V810_PSW_CY;
                         if (op.dst) p_reg[op.dst] = r;
                         break;
                     }

@@ -348,6 +348,12 @@ static const StormEngineVTable kBeetlePceVTable = {
 
 } // namespace
 
-extern "C" STORM_ENGINE_EXPORT const StormEngineVTable* storm_engine_entry(void) {
+extern "C" STORM_ENGINE_EXPORT const StormEngineVTable* storm_engine_pce_entry(void) {
     return &kBeetlePceVTable;
 }
+
+#ifndef STORM_GRAFX_STATIC_ENGINES
+extern "C" STORM_ENGINE_EXPORT const StormEngineVTable* storm_engine_entry(void) {
+    return storm_engine_pce_entry();
+}
+#endif

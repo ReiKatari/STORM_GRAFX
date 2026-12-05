@@ -316,6 +316,12 @@ static const StormEngineVTable kNp2kaiVTable = {
 
 } // namespace
 
-extern "C" STORM_ENGINE_EXPORT const StormEngineVTable* storm_engine_entry(void) {
+extern "C" STORM_ENGINE_EXPORT const StormEngineVTable* storm_engine_np2_entry(void) {
     return &kNp2kaiVTable;
 }
+
+#ifndef STORM_GRAFX_STATIC_ENGINES
+extern "C" STORM_ENGINE_EXPORT const StormEngineVTable* storm_engine_entry(void) {
+    return storm_engine_np2_entry();
+}
+#endif

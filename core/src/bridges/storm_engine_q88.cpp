@@ -293,6 +293,12 @@ static const StormEngineVTable kQuasi88VTable = {
 
 } // namespace
 
-extern "C" STORM_ENGINE_EXPORT const StormEngineVTable* storm_engine_entry(void) {
+extern "C" STORM_ENGINE_EXPORT const StormEngineVTable* storm_engine_q88_entry(void) {
     return &kQuasi88VTable;
 }
+
+#ifndef STORM_GRAFX_STATIC_ENGINES
+extern "C" STORM_ENGINE_EXPORT const StormEngineVTable* storm_engine_entry(void) {
+    return storm_engine_q88_entry();
+}
+#endif
