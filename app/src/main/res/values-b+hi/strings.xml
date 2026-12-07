@@ -30,7 +30,7 @@
     <string name="refresh_library">ताज़ा करें</string>
     <string name="scanning_library">लाइब्रेरी स्कैन हो रही है...</string>
     <string name="empty_library_title">गेम लाइब्रेरी खाली है</string>
-    <string name="empty_library_desc">NEC TG-16, TG-CD, SuperGrafx, TurboExpress, PC-FX, PC-6001..PC-9821 गेम वाला फ़ोल्डर चुनें (ZIP/7Z/CHD/CUE समर्थित) या फ़ाइल खोलें।</string>
+    <string name="empty_library_desc">NEC TG-16, TG-CD, SuperGrafx, PC-FX, PC-6001..PC-9821 गेम वाला फ़ोल्डर चुनें (ZIP/7Z/CHD/CUE समर्थित) या फ़ाइल खोलें।</string>
     <string name="ctx_launch">गेम शुरू करें</string>
     <string name="ctx_fav_add">पसंदीदा में जोड़ें</string>
     <string name="ctx_fav_remove">पसंदीदा से हटाएँ</string>
@@ -937,7 +937,7 @@
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (NEC PC-FX 32-बिट CD-ROM)</string>
     <string name="core_geargrafx_desc">Geargrafx (तेज़ और सटीक PCE / TG-16 / SGX)</string>
     <string name="core_np2kai_desc">NP2kai (Neko Project II kai - NEC PC-9801 / PC-9821)</string>
-    <string name="core_pc6001vx_desc">PC6001VX (NEC PC-6001 / PC-6601 सीरीज़)</string>
+    <string name="core_pc6001vx_desc">PC6001VX (NEC PC-6001 सीरीज़)</string>
     <string name="core_quasi88_desc">QUASI88 (NEC PC-8001 / PC-8801 सीरीज़)</string>
     <string name="filter_crt_shadow">CRT शैडो मास्क</string>
     <string name="filter_sharp_lcd">शार्प हैंडहेल्ड LCD</string>

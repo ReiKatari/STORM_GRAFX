@@ -30,7 +30,7 @@
     <string name="refresh_library">새로고침</string>
     <string name="scanning_library">라이브러리 스캔 중...</string>
     <string name="empty_library_title">게임 라이브러리가 비어 있습니다</string>
-    <string name="empty_library_desc">NEC TG-16, TG-CD, SuperGrafx, TurboExpress, PC-FX, PC-6001..PC-9821 게임 폴더를 선택하거나 (ZIP/7Z/CHD/CUE 지원) 파일을 여세요.</string>
+    <string name="empty_library_desc">NEC TG-16, TG-CD, SuperGrafx, PC-FX, PC-6001..PC-9821 게임 폴더를 선택하거나 (ZIP/7Z/CHD/CUE 지원) 파일을 여세요.</string>
     <string name="ctx_launch">게임 실행</string>
     <string name="ctx_fav_add">즐겨찾기 추가</string>
     <string name="ctx_fav_remove">즐겨찾기 제거</string>
@@ -937,7 +937,7 @@
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (NEC PC-FX 32비트 CD-ROM)</string>
     <string name="core_geargrafx_desc">Geargrafx (고속 정밀 PCE / TG-16 / SGX)</string>
     <string name="core_np2kai_desc">NP2kai (Neko Project II kai - NEC PC-9801 / PC-9821)</string>
-    <string name="core_pc6001vx_desc">PC6001VX (NEC PC-6001 / PC-6601 시리즈)</string>
+    <string name="core_pc6001vx_desc">PC6001VX (NEC PC-6001 시리즈)</string>
     <string name="core_quasi88_desc">QUASI88 (NEC PC-8001 / PC-8801 시리즈)</string>
     <string name="filter_crt_shadow">CRT 섀도우 마스크</string>
     <string name="filter_sharp_lcd">선명한 휴대용 LCD</string>

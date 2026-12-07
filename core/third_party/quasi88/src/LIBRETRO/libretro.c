@@ -977,7 +977,7 @@ static void init_variables(void)
 static bool load_system_file(uint8_t bios_index, byte *rom_data, uint32_t rom_size)
 {
    char filename[256];
-   char rom_filename[OSD_MAX_FILENAME];
+   char rom_filename[OSD_MAX_FILENAME] = {0};
    uint8_t i;
 
    for (i = 0; i < 4; i++)
@@ -1084,47 +1084,37 @@ void retro_init(void)
       memcpy(main_rom, &pbios_n88, 0x08000);
    if (!load_system_file(SUB_ROM, sub_romram, 0x00800))
       memcpy(sub_romram, &pbios_disk, 0x00800);
+   memcpy(&sub_romram[0x0800], &sub_romram[0x0000], 0x0800);
+   memcpy(&sub_romram[0x1000], &sub_romram[0x0000], 0x1000);
+   memcpy(&sub_romram[0x2000], &sub_romram[0x0000], 0x2000);
+   memset(&sub_romram[0x4000], 0xff, 0x4000);
    rom_version = ROM_VERSION;
    load_system_file(EXT0_ROM,  main_rom_ext[0], 0x02000);
    load_system_file(EXT1_ROM,  main_rom_ext[1], 0x02000);
    load_system_file(EXT2_ROM,  main_rom_ext[2], 0x02000);
    load_system_file(EXT3_ROM,  main_rom_ext[3], 0x02000);
    load_system_file(N_ROM,     main_rom_n,      0x08000);
-   load_system_file(KNJ1_ROM,  kanji_rom[0][0], 0x20000);
+   if (load_system_file(KNJ1_ROM, kanji_rom[0][0], 0x20000))
+      has_kanji_rom = TRUE;
+   else
+      has_kanji_rom = FALSE;
    load_system_file(KNJ2_ROM,  kanji_rom[1][0], 0x20000);
    load_system_file(JISHO_ROM, jisho_rom[0],    0x80000);
 
    /* == Font files == */
-   /* Font 1 */
-   if (load_system_file(FONT_ROM, font_mem, 0x01000))
-   {
-      font_loaded |= 1;
-      memcpy(&font_mem[0x000], &kanji_rom[0][(1<<11)][0], 0x800);
-      memcpy(&font_mem[0x800], &built_in_font_graph[0],   0x800);
-   }
-   else
-      memcpy(&font_mem[0x000], &built_in_font_ANK[0],     0x800);
+   memcpy(&font_mem[0x000], &built_in_font_ANK[0], 0x800);
+   memcpy(&font_mem[0x800], &built_in_font_graph[0], 0x800);
 
-   /* Font 2 */
-   if (load_system_file(FONT2_ROM, font_mem2, 0x01000))
-   {
-      font_loaded |= 2;
-      memcpy(&font_mem2[0x000], &built_in_font_ANH[0],    0x800);
-   }
-   else
-   {
-      memcpy(&font_mem2[0x000], &built_in_font_ANH[0],    0x800);
-      memcpy(&font_mem2[0x800], &built_in_font_graph[0],  0x800);
-   }
+   memcpy(&font_mem2[0x000], &built_in_font_ANH[0], 0x800);
+   memcpy(&font_mem2[0x800], &built_in_font_graph[0], 0x800);
 
-   /* Font 3 */
-   if (load_system_file(FONT3_ROM, font_mem3, 0x01000))
-   {
-      font_loaded |= 4;
-      memcpy(&font_mem3[0x800], &built_in_font_graph[0],  0x800);
-   }
-   else
-      memset(&font_mem3[0], 0, 0x1000);
+   memset(&font_mem3[0], 0, 0x1000);
+
+   /* Character code 0 must always be blank */
+   memset(&font_mem[0],  0, 8);
+   memset(&font_mem2[0], 0, 8);
+   memset(&font_mem3[0], 0, 8);
+   memory_reset_font();
 
    /* Assume false if the path exists, this is updated after */
    if (environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &save_path) && !string_is_empty(save_path))

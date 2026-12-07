@@ -349,12 +349,6 @@ fun VirtualGamepadOverlay(
                     selectC = Offset(w * (if (isLandscape) 0.095f else 0.365f), h * (if (isLandscape) 0.905f else 0.932f))
                     startC = Offset(w * (if (isLandscape) 0.905f else 0.635f), h * (if (isLandscape) 0.905f else 0.932f))
                 }
-                OverlayLayoutPreset.TURBOEXPRESS_HANDHELD -> {
-                    dpadC = Offset(w * (if (isLandscape) 0.095f else 0.180f), h * (if (isLandscape) 0.605f else 0.760f))
-                    abBase = Offset(w * (if (isLandscape) 0.905f else 0.820f), h * (if (isLandscape) 0.605f else 0.760f))
-                    selectC = Offset(w * (if (isLandscape) 0.095f else 0.365f), h * (if (isLandscape) 0.905f else 0.932f))
-                    startC = Offset(w * (if (isLandscape) 0.905f else 0.635f), h * (if (isLandscape) 0.905f else 0.932f))
-                }
                 OverlayLayoutPreset.NEC_COMPUTER_HYBRID -> {
                     dpadC = Offset(w * (if (isLandscape) 0.100f else 0.195f), h * (if (isLandscape) 0.625f else 0.765f))
                     abBase = Offset(w * (if (isLandscape) 0.900f else 0.805f), h * (if (isLandscape) 0.625f else 0.765f))

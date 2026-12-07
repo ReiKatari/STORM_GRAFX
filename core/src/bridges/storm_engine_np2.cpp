@@ -25,15 +25,15 @@ static StormEngineInstance* np2_create(const StormEngineCallbacks* cb, void* use
     inst->host.user = user;
     inst->host.cfg = {};
     inst->host.options["np2kai_model"] = "PC-9801VX";
-    inst->host.options["np2kai_async_cpu"] = "ON";
-    inst->host.options["np2kai_usefmgen"] = "ON";
+    inst->host.options["np2kai_async_cpu"] = "OFF";
+    inst->host.options["np2kai_usefmgen"] = "OFF";
     inst->host.options["np2kai_joymode"] = "Arrows";
     inst->host.options["np2kai_inputmouse"] = "ON";
-    inst->host.options["np2kai_stick2mouse"] = "R-stick";
+    inst->host.options["np2kai_stick2mouse"] = "OFF";
     inst->host.options["np2kai_PEGC"] = "OFF";
     inst->host.options["np2kai_SNDboard"] = "PC9801-86";
     inst->host.options["np2kai_cpu_feature"] = "Intel 80386";
-    inst->host.options["np2kai_clk_mult"] = "8";
+    inst->host.options["np2kai_clk_mult"] = "6";
     inst->host.options["np2kai_ExMemory"] = "8";
     inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (IA32)");
     return reinterpret_cast<StormEngineInstance*>(inst);
@@ -54,23 +54,31 @@ static void np2_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, i
     if (!inst || !cfg) return;
     inst->host.cfg = *cfg;
     inst->host.platform = platform;
+    std::string clk_mult_86 = "6";
+    std::string clk_mult_21 = "8";
+    if (cfg->pc98_cpu_clock_mhz > 0) {
+        int m = std::clamp(cfg->pc98_cpu_clock_mhz / 2, 4, 20);
+        clk_mult_86 = std::to_string(m);
+        clk_mult_21 = std::to_string(m);
+    }
     if (platform == STORM_PLATFORM_PC9821) {
         inst->host.options["np2kai_PEGC"] = "ON";
-        inst->host.options["np2kai_cpu_feature"] = "Intel Pentium";
-        inst->host.options["np2kai_clk_mult"] = "20";
-        inst->host.options["np2kai_SNDboard"] = "PC9801-86 + Speak Board";
+        inst->host.options["np2kai_cpu_feature"] = "Intel 80486DX";
+        inst->host.options["np2kai_clk_mult"] = clk_mult_21;
+        inst->host.options["np2kai_SNDboard"] = "PC9801-86";
         inst->host.options["np2kai_ExMemory"] = "16";
         inst->host.options["np2kai_usecdecc"] = "ON";
     } else {
         inst->host.options["np2kai_PEGC"] = "OFF";
         inst->host.options["np2kai_cpu_feature"] = "Intel 80386";
-        inst->host.options["np2kai_clk_mult"] = "8";
+        inst->host.options["np2kai_clk_mult"] = clk_mult_86;
         inst->host.options["np2kai_SNDboard"] = "PC9801-86";
         inst->host.options["np2kai_ExMemory"] = "8";
     }
-    inst->host.options["np2kai_async_cpu"] = cfg->enable_storm_compiler ? "ON" : "OFF";
+    inst->host.options["np2kai_usefmgen"] = "OFF";
+    inst->host.options["np2kai_async_cpu"] = "OFF";
     inst->host.options["np2kai_inputmouse"] = "ON";
-    inst->host.options["np2kai_stick2mouse"] = "R-stick";
+    inst->host.options["np2kai_stick2mouse"] = "OFF";
     inst->host.options_dirty = true;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
                              cfg->storm_compiler_cache_mb,

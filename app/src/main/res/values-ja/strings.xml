@@ -30,7 +30,7 @@
     <string name="refresh_library">更新</string>
     <string name="scanning_library">ライブラリをスキャン中...</string>
     <string name="empty_library_title">ゲームライブラリは空です</string>
-    <string name="empty_library_desc">NEC TG-16、TG-CD、SuperGrafx、TurboExpress、PC-FX、PC-6001..PC-9821 のゲームフォルダを選択 (ZIP/7Z/CHD/CUE対応) またはファイルを開いてください。</string>
+    <string name="empty_library_desc">NEC TG-16、TG-CD、SuperGrafx、PC-FX、PC-6001..PC-9821 のゲームフォルダを選択 (ZIP/7Z/CHD/CUE対応) またはファイルを開いてください。</string>
     <string name="ctx_launch">ゲームを起動</string>
     <string name="ctx_fav_add">お気に入りに追加</string>
     <string name="ctx_fav_remove">お気に入りから削除</string>
@@ -937,7 +937,7 @@
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (NEC PC-FX 32ビット CD-ROM)</string>
     <string name="core_geargrafx_desc">Geargrafx (高速・高精度 PCE / TG-16 / SGX)</string>
     <string name="core_np2kai_desc">NP2kai (Neko Project II kai - NEC PC-9801 / PC-9821)</string>
-    <string name="core_pc6001vx_desc">PC6001VX (NEC PC-6001 / PC-6601 シリーズ)</string>
+    <string name="core_pc6001vx_desc">PC6001VX (NEC PC-6001 シリーズ)</string>
     <string name="core_quasi88_desc">QUASI88 (NEC PC-8001 / PC-8801 シリーズ)</string>
     <string name="filter_crt_shadow">CRT シャドウマスク</string>
     <string name="filter_sharp_lcd">シャープ携帯LCD</string>

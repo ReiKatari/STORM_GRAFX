@@ -950,7 +950,7 @@ bool retro_load_game_special(unsigned, const struct retro_game_info *, size_t)
 #define MAX_PLAYERS 5
 #define MAX_BUTTONS 15
 static uint8_t input_buf[MAX_PLAYERS][2] = {{0}};
-static unsigned int input_type[MAX_PLAYERS] = {0};
+static unsigned int input_type[MAX_PLAYERS] = {RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD};
 
 static int16_t mousedata[MAX_PLAYERS][3] = {{0}};
 static float mouse_sensitivity = 1.0f;
@@ -1083,6 +1083,9 @@ static void check_variables(bool loaded)
 
       char key[64] = {0};
 
+   }
+   {
+      char key[64] = {0};
       var.key = key;
       for (int i = 0; i < MAX_PLAYERS; i++)
       {

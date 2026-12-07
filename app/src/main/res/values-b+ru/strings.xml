@@ -30,7 +30,7 @@
     <string name="refresh_library">Обновить</string>
     <string name="scanning_library">Сканирование библиотеки...</string>
     <string name="empty_library_title">Библиотека игр пуста</string>
-    <string name="empty_library_desc">Выберите папку с играми NEC TG-16, TG-CD, SuperGrafx, TurboExpress, PC-FX, PC-6001..PC-9821 (поддерживаются ZIP/7Z/CHD/CUE) или откройте файл.</string>
+    <string name="empty_library_desc">Выберите папку с играми NEC TG-16, TG-CD, SuperGrafx, PC-FX, PC-6001..PC-9821 (поддерживаются ZIP/7Z/CHD/CUE) или откройте файл.</string>
     <string name="ctx_launch">Запустить игру</string>
     <string name="ctx_fav_add">В избранное</string>
     <string name="ctx_fav_remove">Убрать из избранного</string>
@@ -937,7 +937,7 @@
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (32-бит CD-ROM консоль NEC PC-FX)</string>
     <string name="core_geargrafx_desc">Geargrafx (Быстрое и точное ядро PCE / TG-16 / SGX)</string>
     <string name="core_np2kai_desc">NP2kai (Neko Project II kai - компьютеры NEC PC-9801 / PC-9821)</string>
-    <string name="core_pc6001vx_desc">PC6001VX (Серия NEC PC-6001 / PC-6601)</string>
+    <string name="core_pc6001vx_desc">PC6001VX (Серия NEC PC-6001)</string>
     <string name="core_quasi88_desc">QUASI88 (Серия NEC PC-8001 / PC-8801)</string>
     <string name="filter_crt_shadow">Теневая маска ЭЛТ</string>
     <string name="filter_sharp_lcd">Чёткая матрица LCD</string>

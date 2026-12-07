@@ -1170,10 +1170,8 @@ private fun FilterChipsRow(
             RomFilter.TG16,
             RomFilter.TGCD,
             RomFilter.SGFX,
-            RomFilter.TURBOEXPRESS,
             RomFilter.PCFX,
             RomFilter.PC6001,
-            RomFilter.PC6601,
             RomFilter.PC8001,
             RomFilter.PC8801,
             RomFilter.PC9801,
@@ -1198,10 +1196,8 @@ private fun FilterChipsRow(
                 RomFilter.TG16 -> "🎮 ${ConsoleSystem.TG16.label}"
                 RomFilter.TGCD -> "💿 ${ConsoleSystem.TGCD.label}"
                 RomFilter.SGFX -> "🚀 ${ConsoleSystem.SGFX.label}"
-                RomFilter.TURBOEXPRESS -> "📱 ${ConsoleSystem.TURBOEXPRESS.label}"
                 RomFilter.PCFX -> "📀 ${ConsoleSystem.PCFX.label}"
                 RomFilter.PC6001 -> "⌨️ ${ConsoleSystem.PC6001.label}"
-                RomFilter.PC6601 -> "⌨️ ${ConsoleSystem.PC6601.label}"
                 RomFilter.PC8001 -> "🖥️ ${ConsoleSystem.PC8001.label}"
                 RomFilter.PC8801 -> "🖥️ ${ConsoleSystem.PC8801.label}"
                 RomFilter.PC9801 -> "💾 ${ConsoleSystem.PC9801.label}"

@@ -95,11 +95,11 @@ object BoxArtRepository {
     }
 
     private fun repoNameFor(system: ConsoleSystem): String = when (system) {
-        ConsoleSystem.TG16, ConsoleSystem.TURBOEXPRESS -> REPO_TG16
+        ConsoleSystem.TG16 -> REPO_TG16
         ConsoleSystem.TGCD -> REPO_TGCD
         ConsoleSystem.SGFX -> REPO_SGFX
         ConsoleSystem.PCFX -> REPO_PCFX
-        ConsoleSystem.PC6001, ConsoleSystem.PC6601 -> REPO_PC6001
+        ConsoleSystem.PC6001 -> REPO_PC6001
         ConsoleSystem.PC8001 -> REPO_PC8001
         ConsoleSystem.PC8801 -> REPO_PC8801
         ConsoleSystem.PC9801, ConsoleSystem.PC9821 -> REPO_PC98
@@ -237,10 +237,8 @@ object BoxArtRepository {
         ConsoleSystem.TG16 -> listOf(ConsoleSystem.TG16, ConsoleSystem.SGFX, ConsoleSystem.TGCD)
         ConsoleSystem.TGCD -> listOf(ConsoleSystem.TGCD, ConsoleSystem.TG16)
         ConsoleSystem.SGFX -> listOf(ConsoleSystem.SGFX, ConsoleSystem.TG16)
-        ConsoleSystem.TURBOEXPRESS -> listOf(ConsoleSystem.TURBOEXPRESS, ConsoleSystem.TG16, ConsoleSystem.SGFX)
         ConsoleSystem.PCFX -> listOf(ConsoleSystem.PCFX)
-        ConsoleSystem.PC6001 -> listOf(ConsoleSystem.PC6001, ConsoleSystem.PC6601)
-        ConsoleSystem.PC6601 -> listOf(ConsoleSystem.PC6601, ConsoleSystem.PC6001)
+        ConsoleSystem.PC6001 -> listOf(ConsoleSystem.PC6001)
         ConsoleSystem.PC8001 -> listOf(ConsoleSystem.PC8001, ConsoleSystem.PC8801)
         ConsoleSystem.PC8801 -> listOf(ConsoleSystem.PC8801, ConsoleSystem.PC8001, ConsoleSystem.PC9801)
         ConsoleSystem.PC9801 -> listOf(ConsoleSystem.PC9801, ConsoleSystem.PC9821)

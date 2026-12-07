@@ -1192,7 +1192,7 @@ void main() {
         activeSystemState.value = system
         necMouseEnabledState.value = system.isComputer
         val (defaultW, defaultH) = when (system) {
-            ConsoleSystem.PC6001, ConsoleSystem.PC6601 -> 256 to 192
+            ConsoleSystem.PC6001 -> 256 to 192
             ConsoleSystem.PC8001, ConsoleSystem.PC8801 -> 640 to 200
             ConsoleSystem.PC9801, ConsoleSystem.PC9821 -> 640 to 400
             else -> 256 to 240
@@ -1905,7 +1905,7 @@ void main() {
         val effRewindEnabled = if (hc) false else cfg.rewindEnabled
         val effOverclockPct = if (hc) 100 else cfg.cpuOverclockPct
         val effCompilerMode = if (thermalThrottle) NativeCore.COMPILER_INTERPRETER else cfg.stormCompilerMode
-        val effSixButton = cfg.sixButtonPad || activeSystem == ConsoleSystem.PCFX
+        val effSixButton = overlayProf.showSixButtons || activeSystem == ConsoleSystem.PCFX
         val effMasterVol = if (cfg.audioMuted) 0f else cfg.masterVolume
         val biosDir = BiosRepository.effectiveBiosDir(this).absolutePath
         val saveDir = RomRepository.getSaveDir(this).absolutePath
@@ -2365,19 +2365,19 @@ void main() {
             return
         }
         val prof = GrafxPrefs.getOverlayProfile(system)
-        val cfg = GrafxPrefs.coreConfigState.value
         val curPreset = OverlayLayoutPreset.fromKey(prof.layoutPreset)
-        val currentlySix = prof.showSixButtons || cfg.sixButtonPad || curPreset == OverlayLayoutPreset.AVENUE_PAD_6
+        val currentlySix = prof.showSixButtons || curPreset == OverlayLayoutPreset.AVENUE_PAD_6
         val nextSix = !currentlySix
         GrafxPrefs.updateOverlayProfile(system) {
-            val nextPreset = if (!nextSix && curPreset == OverlayLayoutPreset.AVENUE_PAD_6) {
+            val nextPreset = if (nextSix) {
+                OverlayLayoutPreset.AVENUE_PAD_6.key
+            } else if (curPreset == OverlayLayoutPreset.AVENUE_PAD_6) {
                 OverlayLayoutPreset.TURBOPAD.key
             } else {
                 it.layoutPreset
             }
             it.copy(showSixButtons = nextSix, layoutPreset = nextPreset)
         }
-        GrafxPrefs.updateCoreConfig { it.copy(sixButtonPad = nextSix) }
         applyCoreConfig()
         showToast("${getString(R.string.sys_six_button_pad)}: ${getString(if (nextSix) R.string.enabled else R.string.disabled)}")
     }
@@ -2422,7 +2422,7 @@ void main() {
         RightStickMode.NEC_MOUSE -> 2
         RightStickMode.FACE_BUTTONS -> 3
         RightStickMode.HOTKEYS -> 3
-        RightStickMode.AUTO -> if (system.isComputer || system == ConsoleSystem.PCFX || necMouseEnabledState.value) 2 else 3
+        RightStickMode.AUTO -> if (system.isComputer || necMouseEnabledState.value) 2 else 3
     }
 
     private fun applyPauseRightStickMode(system: ConsoleSystem, modeInt: Int) {
@@ -2450,7 +2450,7 @@ void main() {
     ): RightStickMode {
         return when (profile.rightStickMode) {
             RightStickMode.AUTO -> {
-                if (system.isComputer || system == ConsoleSystem.PCFX || necMouseEnabledState.value) {
+                if (system.isComputer || necMouseEnabledState.value) {
                     RightStickMode.NEC_MOUSE
                 } else {
                     RightStickMode.FACE_BUTTONS

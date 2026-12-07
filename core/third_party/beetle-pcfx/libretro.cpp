@@ -1456,7 +1456,7 @@ static void update_input(void)
             {
                for (unsigned i = 0; i < MAX_BUTTONS; i++)
                   input_buf[j] |= (map[i] != -1u) &&
-                     (input_state_cb(j, RETRO_DEVICE_JOYPAD, 0, i)) ? (1 << i) : 0;
+                     (input_state_cb(j, RETRO_DEVICE_JOYPAD, 0, map[i])) ? (1 << i) : 0;
             }
 #ifdef MSB_FIRST
             union {

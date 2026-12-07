@@ -9,6 +9,11 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <cstdarg>
+#include <cstdio>
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 namespace storm_lr {
 
@@ -108,7 +113,22 @@ inline void convert_video_to_rgba(HostState* st, const void* data, unsigned w, u
     }
 }
 
-inline void lr_log_printf(enum retro_log_level, const char*, ...) {}
+inline void lr_log_printf(enum retro_log_level level, const char* fmt, ...) {
+#ifdef __ANDROID__
+    if (level >= RETRO_LOG_INFO && fmt) {
+        char buf[512];
+        va_list ap;
+        va_start(ap, fmt);
+        std::vsnprintf(buf, sizeof(buf), fmt, ap);
+        va_end(ap);
+        int prio = (level >= RETRO_LOG_ERROR) ? ANDROID_LOG_ERROR :
+                   (level == RETRO_LOG_WARN) ? ANDROID_LOG_WARN : ANDROID_LOG_INFO;
+        __android_log_print(prio, "StormGrafxLR", "%s", buf);
+    }
+#else
+    (void)level; (void)fmt;
+#endif
+}
 
 inline bool lr_environment(unsigned cmd, void* data) {
     HostState* st = active_host();
@@ -156,6 +176,10 @@ inline bool lr_environment(unsigned cmd, void* data) {
         case RETRO_ENVIRONMENT_GET_CAN_DUPE:
             if (data) *static_cast<bool*>(data) = true;
             return true;
+#ifdef RETRO_ENVIRONMENT_GET_INPUT_BITMASKS
+        case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
+            return true;
+#endif
         case RETRO_ENVIRONMENT_GET_AUDIO_VIDEO_ENABLE:
             if (data) *static_cast<int*>(data) = 3;
             return true;
@@ -283,6 +307,26 @@ inline int16_t lr_input_state(unsigned port, unsigned device, unsigned index, un
 
     if (device == RETRO_DEVICE_JOYPAD && port < 2) {
         uint32_t m = st->joy_masks[port];
+#ifdef RETRO_DEVICE_ID_JOYPAD_MASK
+        if (id == RETRO_DEVICE_ID_JOYPAD_MASK) {
+            int16_t bits = 0;
+            if (m & STORM_KEY_UP)     bits |= (1 << RETRO_DEVICE_ID_JOYPAD_UP);
+            if (m & STORM_KEY_DOWN)   bits |= (1 << RETRO_DEVICE_ID_JOYPAD_DOWN);
+            if (m & STORM_KEY_LEFT)   bits |= (1 << RETRO_DEVICE_ID_JOYPAD_LEFT);
+            if (m & STORM_KEY_RIGHT)  bits |= (1 << RETRO_DEVICE_ID_JOYPAD_RIGHT);
+            if (m & STORM_KEY_I)      bits |= (1 << RETRO_DEVICE_ID_JOYPAD_A);
+            if (m & STORM_KEY_II)     bits |= (1 << RETRO_DEVICE_ID_JOYPAD_B);
+            if (m & STORM_KEY_III)    bits |= (1 << RETRO_DEVICE_ID_JOYPAD_X);
+            if (m & STORM_KEY_IV)     bits |= (1 << RETRO_DEVICE_ID_JOYPAD_Y);
+            if (m & STORM_KEY_V)      bits |= (1 << RETRO_DEVICE_ID_JOYPAD_L);
+            if (m & STORM_KEY_VI)     bits |= (1 << RETRO_DEVICE_ID_JOYPAD_R);
+            if (m & STORM_KEY_RUN)    bits |= (1 << RETRO_DEVICE_ID_JOYPAD_START);
+            if (m & STORM_KEY_SELECT) bits |= (1 << RETRO_DEVICE_ID_JOYPAD_SELECT);
+            if (m & STORM_KEY_MODE_A) bits |= (1 << RETRO_DEVICE_ID_JOYPAD_L2);
+            if (m & STORM_KEY_MODE_B) bits |= (1 << RETRO_DEVICE_ID_JOYPAD_R2);
+            return bits;
+        }
+#endif
         switch (id) {
             case RETRO_DEVICE_ID_JOYPAD_UP:     return (m & STORM_KEY_UP) ? 1 : 0;
             case RETRO_DEVICE_ID_JOYPAD_DOWN:   return (m & STORM_KEY_DOWN) ? 1 : 0;

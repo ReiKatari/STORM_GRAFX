@@ -484,28 +484,28 @@ fun StormGamesWorldScreen(
                     val selected = selectedTab == tab
                     val activeBorder = when {
                         !selected -> colors.line
-                        tab == SgwStoreTab.TG16 || tab == SgwStoreTab.PC6601 -> pills.emeraldText
+                        tab == SgwStoreTab.TG16 -> pills.emeraldText
                         tab == SgwStoreTab.TGCD || tab == SgwStoreTab.PC8801 -> pills.cyanText
                         tab == SgwStoreTab.SGFX || tab == SgwStoreTab.PCFX || tab == SgwStoreTab.PC9801 -> pills.purpleText
-                        tab == SgwStoreTab.TURBOEXPRESS || tab == SgwStoreTab.PC6001 -> pills.amberText
+                        tab == SgwStoreTab.PC6001 -> pills.amberText
                         tab == SgwStoreTab.PC8001 || tab == SgwStoreTab.PC9821 -> pills.blueText
                         else -> colors.green
                     }
                     val activeBg = when {
                         !selected -> colors.surface
-                        tab == SgwStoreTab.TG16 || tab == SgwStoreTab.PC6601 -> pills.emeraldBg
+                        tab == SgwStoreTab.TG16 -> pills.emeraldBg
                         tab == SgwStoreTab.TGCD || tab == SgwStoreTab.PC8801 -> pills.cyanBg
                         tab == SgwStoreTab.SGFX || tab == SgwStoreTab.PCFX || tab == SgwStoreTab.PC9801 -> pills.purpleBg
-                        tab == SgwStoreTab.TURBOEXPRESS || tab == SgwStoreTab.PC6001 -> pills.amberBg
+                        tab == SgwStoreTab.PC6001 -> pills.amberBg
                         tab == SgwStoreTab.PC8001 || tab == SgwStoreTab.PC9821 -> pills.blueBg
                         else -> colors.red
                     }
                     val activeTextColor = when {
                         !selected -> colors.text2
-                        tab == SgwStoreTab.TG16 || tab == SgwStoreTab.PC6601 -> pills.emeraldText
+                        tab == SgwStoreTab.TG16 -> pills.emeraldText
                         tab == SgwStoreTab.TGCD || tab == SgwStoreTab.PC8801 -> pills.cyanText
                         tab == SgwStoreTab.SGFX || tab == SgwStoreTab.PCFX || tab == SgwStoreTab.PC9801 -> pills.purpleText
-                        tab == SgwStoreTab.TURBOEXPRESS || tab == SgwStoreTab.PC6001 -> pills.amberText
+                        tab == SgwStoreTab.PC6001 -> pills.amberText
                         tab == SgwStoreTab.PC8001 || tab == SgwStoreTab.PC9821 -> pills.blueText
                         else -> Color.White
                     }
@@ -1901,10 +1901,8 @@ private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETE
     SgwPlatform.TG16 -> platform.label to Color(0xD9059669)
     SgwPlatform.TGCD -> platform.label to Color(0xD90284C7)
     SgwPlatform.SGFX -> platform.label to Color(0xD97C3AED)
-    SgwPlatform.TURBOEXPRESS -> platform.label to Color(0xD90D9488)
     SgwPlatform.PCFX -> platform.label to Color(0xD99333EA)
     SgwPlatform.PC6001 -> platform.label to Color(0xD9D97706)
-    SgwPlatform.PC6601 -> platform.label to Color(0xD9EA580C)
     SgwPlatform.PC8001 -> platform.label to Color(0xD965A30D)
     SgwPlatform.PC8801 -> platform.label to Color(0xD916A34A)
     SgwPlatform.PC9801 -> platform.label to Color(0xD92563EB)

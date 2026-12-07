@@ -9,10 +9,8 @@ enum class SgwPlatform(val platformId: Int, val label: String, val shortLabel: S
     TG16(170, "NEC TurboGrafx-16", "TG16"),
     TGCD(171, "NEC TurboGrafx-CD", "TGCD"),
     SGFX(172, "NEC SuperGrafx", "SGFX"),
-    TURBOEXPRESS(648, "NEC TurboExpress", "TE"),
     PCFX(177, "NEC PC-FX", "PC-FX"),
     PC6001(173, "NEC PC-6001", "PC-6001"),
-    PC6601(746, "NEC PC-6601", "PC-6601"),
     PC8001(174, "NEC PC-8001", "PC-8001"),
     PC8801(175, "NEC PC-8801", "PC-8801"),
     PC9801(176, "NEC PC-9801", "PC-9801"),
@@ -22,10 +20,8 @@ enum class SgwPlatform(val platformId: Int, val label: String, val shortLabel: S
         TG16 -> ConsoleSystem.TG16
         TGCD -> ConsoleSystem.TGCD
         SGFX -> ConsoleSystem.SGFX
-        TURBOEXPRESS -> ConsoleSystem.TURBOEXPRESS
         PCFX -> ConsoleSystem.PCFX
         PC6001 -> ConsoleSystem.PC6001
-        PC6601 -> ConsoleSystem.PC6601
         PC8001 -> ConsoleSystem.PC8001
         PC8801 -> ConsoleSystem.PC8801
         PC9801 -> ConsoleSystem.PC9801

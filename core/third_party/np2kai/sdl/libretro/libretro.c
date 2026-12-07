@@ -431,6 +431,8 @@ static int s2m;
 static int s2m_no;
 static uint8_t s2m_shift;
 static BOOL abKeyStat[0x200];
+static BOOL abJoyStat[0x200];
+static BOOL abKbdStat[0x200];
 static BOOL m_bInputMouse;
 
 static int j2k_pad[12] = { 
@@ -525,9 +527,9 @@ void resetInput(void) {
   menukey = 0;
   j2m_l_down = 0;
   j2m_r_down = 0;
-  for(i = 0; i < keys_needed; i++) {
-    abKeyStat[i] = FALSE;
-  }
+  memset(abKeyStat, 0, sizeof(abKeyStat));
+  memset(abJoyStat, 0, sizeof(abJoyStat));
+  memset(abKbdStat, 0, sizeof(abKbdStat));
   joymng_sync();
 	reset_lrkey();
   keystat_allrelease();
@@ -576,28 +578,44 @@ void updateInput(){
   // --- input key
   int input;
 
-  // Joy2Key
+  // Combined Joy2Key + Keyboard so NEC KBD overlay & joypad both work simultaneously
   if(m_tJoyMode == LR_NP2KAI_JOYMODE_KEY) {
     for(i = 0; i < 12; i++) {
-      input = input_cb(0, RETRO_DEVICE_JOYPAD, 0, j2k_pad[i]);
-      if(input && !abKeyStat[j2k_key[i]]) {
-        send_libretro_key_down(j2k_key[i]);
-        abKeyStat[j2k_key[i]] = TRUE;
-      } else if(!input && abKeyStat[j2k_key[i]]) {
-        send_libretro_key_up(j2k_key[i]);
-        abKeyStat[j2k_key[i]] = FALSE;
+      uint16_t rk = j2k_key[i];
+      if(rk < 0x200) {
+        abJoyStat[rk] = input_cb(0, RETRO_DEVICE_JOYPAD, 0, j2k_pad[i]) ? TRUE : FALSE;
       }
     }
-  // keyboard
   } else {
-    for(i = 0; i < keys_needed; i++) {
-      input = input_cb(0, RETRO_DEVICE_KEYBOARD, 0, keys_poll[i].lrkey);
-      if(input && !abKeyStat[keys_poll[i].lrkey]) {
-        send_libretro_key_down(keys_poll[i].lrkey);
-        abKeyStat[keys_poll[i].lrkey] = TRUE;
-      } else if(!input && abKeyStat[keys_poll[i].lrkey]) {
-        send_libretro_key_up(keys_poll[i].lrkey);
-        abKeyStat[keys_poll[i].lrkey] = FALSE;
+    memset(abJoyStat, 0, sizeof(abJoyStat));
+  }
+  for(i = 0; i < keys_needed; i++) {
+    uint16_t rk = keys_poll[i].lrkey;
+    if(rk < 0x200) {
+      BOOL kbd_now = input_cb(0, RETRO_DEVICE_KEYBOARD, 0, rk) ? TRUE : FALSE;
+      abKbdStat[rk] = kbd_now;
+      BOOL want = (abJoyStat[rk] || kbd_now) ? TRUE : FALSE;
+      if(want && !abKeyStat[rk]) {
+        send_libretro_key_down(rk);
+        abKeyStat[rk] = TRUE;
+      } else if(!want && abKeyStat[rk]) {
+        send_libretro_key_up(rk);
+        abKeyStat[rk] = FALSE;
+      }
+    }
+  }
+  if(m_tJoyMode == LR_NP2KAI_JOYMODE_KEY) {
+    for(i = 0; i < 12; i++) {
+      uint16_t rk = j2k_key[i];
+      if(rk < 0x200) {
+        BOOL want = (abJoyStat[rk] || abKbdStat[rk]) ? TRUE : FALSE;
+        if(want && !abKeyStat[rk]) {
+          send_libretro_key_down(rk);
+          abKeyStat[rk] = TRUE;
+        } else if(!want && abKeyStat[rk]) {
+          send_libretro_key_up(rk);
+          abKeyStat[rk] = FALSE;
+        }
       }
     }
   }

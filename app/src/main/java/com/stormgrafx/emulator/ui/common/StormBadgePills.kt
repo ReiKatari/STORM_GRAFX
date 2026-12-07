@@ -135,10 +135,8 @@ fun platformCoverPillColor(platform: Int): Color = when (platform) {
     ru.stormgames.grafx.NativeCore.PLATFORM_TG16 -> Color(0xD90284C7)
     ru.stormgames.grafx.NativeCore.PLATFORM_TGCD -> Color(0xD97C3AED)
     ru.stormgames.grafx.NativeCore.PLATFORM_SGFX -> Color(0xD9D97706)
-    ru.stormgames.grafx.NativeCore.PLATFORM_TURBOEXPRESS -> Color(0xD90D9488)
     ru.stormgames.grafx.NativeCore.PLATFORM_PCFX -> Color(0xD9DC2626)
-    ru.stormgames.grafx.NativeCore.PLATFORM_PC6001,
-    ru.stormgames.grafx.NativeCore.PLATFORM_PC6601 -> Color(0xD916A34A)
+    ru.stormgames.grafx.NativeCore.PLATFORM_PC6001 -> Color(0xD916A34A)
     ru.stormgames.grafx.NativeCore.PLATFORM_PC8001,
     ru.stormgames.grafx.NativeCore.PLATFORM_PC8801 -> Color(0xD92563EB)
     ru.stormgames.grafx.NativeCore.PLATFORM_PC9801,

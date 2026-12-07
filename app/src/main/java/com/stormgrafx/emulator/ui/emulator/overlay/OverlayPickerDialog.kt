@@ -92,7 +92,6 @@ private fun OverlayLayoutPreset.labelRes(): Int = when (this) {
     OverlayLayoutPreset.TURBOPAD -> R.string.preset_turbopad
     OverlayLayoutPreset.AVENUE_PAD_6 -> R.string.preset_avenue_pad_6
     OverlayLayoutPreset.FX_PAD -> R.string.preset_fx_pad
-    OverlayLayoutPreset.TURBOEXPRESS_HANDHELD -> R.string.preset_turboexpress
     OverlayLayoutPreset.NEC_COMPUTER_HYBRID -> R.string.preset_nec_computer
     OverlayLayoutPreset.COMPACT_MINIMAL -> R.string.preset_compact_minimal
     OverlayLayoutPreset.FLOATING_GLASS -> R.string.preset_floating_glass

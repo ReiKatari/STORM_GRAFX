@@ -30,7 +30,7 @@
     <string name="refresh_library">刷新</string>
     <string name="scanning_library">正在扫描游戏库...</string>
     <string name="empty_library_title">游戏库为空</string>
-    <string name="empty_library_desc">请选择包含 NEC TG-16、TG-CD、SuperGrafx、TurboExpress、PC-FX、PC-6001..PC-9821 游戏的文件夹（支持 ZIP/7Z/CHD/CUE），或直接打开文件。</string>
+    <string name="empty_library_desc">请选择包含 NEC TG-16、TG-CD、SuperGrafx、PC-FX、PC-6001..PC-9821 游戏的文件夹（支持 ZIP/7Z/CHD/CUE），或直接打开文件。</string>
     <string name="ctx_launch">启动游戏</string>
     <string name="ctx_fav_add">添加到收藏</string>
     <string name="ctx_fav_remove">取消收藏</string>
@@ -937,7 +937,7 @@
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (NEC PC-FX 32 位光盘主机)</string>
     <string name="core_geargrafx_desc">Geargrafx (高速周期精确 PCE / TG-16 / SGX)</string>
     <string name="core_np2kai_desc">NP2kai (Neko Project II kai - NEC PC-9801 / PC-9821)</string>
-    <string name="core_pc6001vx_desc">PC6001VX (NEC PC-6001 / PC-6601 系列)</string>
+    <string name="core_pc6001vx_desc">PC6001VX (NEC PC-6001 系列)</string>
     <string name="core_quasi88_desc">QUASI88 (NEC PC-8001 / PC-8801 系列)</string>
     <string name="filter_crt_shadow">CRT 荫罩栅格</string>
     <string name="filter_sharp_lcd">锐利掌机 LCD</string>

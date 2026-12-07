@@ -60,10 +60,8 @@ object GrafxPrefs {
         ConsoleSystem.TG16 -> "tg16_charcoal"
         ConsoleSystem.TGCD -> "turboduo_pro"
         ConsoleSystem.SGFX -> "supergrafx_cyber"
-        ConsoleSystem.TURBOEXPRESS -> "turboexpress_handheld"
         ConsoleSystem.PCFX -> "pcfx_tower_white"
         ConsoleSystem.PC6001 -> "pc6001_classic"
-        ConsoleSystem.PC6601 -> "pc6601_sr"
         ConsoleSystem.PC8001 -> "pc8001_beige"
         ConsoleSystem.PC8801 -> "pc8801_mkiisr"
         ConsoleSystem.PC9801 -> "pc9801_vm"
@@ -91,24 +89,6 @@ object GrafxPrefs {
             portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = true),
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
-        system == ConsoleSystem.TURBOEXPRESS -> SystemOverlayProfile(
-            layoutVersion = 9,
-            layoutPreset = OverlayLayoutPreset.TURBOEXPRESS_HANDHELD.key,
-            buttonStyle = "tg16_charcoal",
-            skinId = GrafxSkinId.NONE.key,
-            enable3dShell = false,
-            shaderOverlay = NativeCore.FILTER_SHARP_LCD,
-            showSixButtons = false,
-            showTurboSwitches = true,
-            showKeyboardBtn = false,
-            showMediaBtn = false,
-            showScreenshotBtn = true,
-            showSixBtnToggle = true,
-            showMouseToggle = false,
-            showRightStick = true,
-            portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = false),
-            landscapeControls = OrientationControlsLayout.defaultLandscape(),
-        )
         system.isComputer -> SystemOverlayProfile(
             layoutVersion = 9,
             layoutPreset = OverlayLayoutPreset.NEC_COMPUTER_HYBRID.key,
@@ -129,12 +109,12 @@ object GrafxPrefs {
         )
         system == ConsoleSystem.SGFX -> SystemOverlayProfile(
             layoutVersion = 9,
-            layoutPreset = OverlayLayoutPreset.AVENUE_PAD_6.key,
+            layoutPreset = OverlayLayoutPreset.TURBOPAD.key,
             buttonStyle = "supergrafx_neon",
             skinId = GrafxSkinId.NONE.key,
             enable3dShell = false,
             shaderOverlay = NativeCore.FILTER_CRT_SHADOW,
-            showSixButtons = true,
+            showSixButtons = false,
             showTurboSwitches = true,
             showKeyboardBtn = false,
             showMediaBtn = false,

@@ -239,10 +239,8 @@ class MainActivity : AppCompatActivity() {
                                 RomFilter.TG16 -> rom.platform == NativeCore.PLATFORM_TG16
                                 RomFilter.TGCD -> rom.platform == NativeCore.PLATFORM_TGCD
                                 RomFilter.SGFX -> rom.platform == NativeCore.PLATFORM_SGFX
-                                RomFilter.TURBOEXPRESS -> rom.platform == NativeCore.PLATFORM_TURBOEXPRESS
                                 RomFilter.PCFX -> rom.platform == NativeCore.PLATFORM_PCFX
                                 RomFilter.PC6001 -> rom.platform == NativeCore.PLATFORM_PC6001
-                                RomFilter.PC6601 -> rom.platform == NativeCore.PLATFORM_PC6601
                                 RomFilter.PC8001 -> rom.platform == NativeCore.PLATFORM_PC8001
                                 RomFilter.PC8801 -> rom.platform == NativeCore.PLATFORM_PC8801
                                 RomFilter.PC9801 -> rom.platform == NativeCore.PLATFORM_PC9801

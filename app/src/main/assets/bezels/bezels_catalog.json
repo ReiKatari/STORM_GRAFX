@@ -182,20 +182,6 @@
     "accentHex": "#A855F7"
   },
   {
-    "id": "duimon_te_hw",
-    "system": "TURBOEXPRESS",
-    "variantStyle": "hardware_studio",
-    "title": "TurboExpress Portable Art",
-    "assetFile": "bezels/duimon_te_hw.webp",
-    "cutLeft": 170,
-    "cutTop": 10,
-    "cutRight": 1110,
-    "cutBottom": 710,
-    "canvasW": 1280,
-    "canvasH": 720,
-    "accentHex": "#14B8A6"
-  },
-  {
     "id": "duimon_pcfx",
     "system": "PCFX",
     "variantStyle": "hardware_studio",
@@ -238,34 +224,6 @@
     "accentHex": "#3B82F6"
   },
   {
-    "id": "side_turboexpress",
-    "system": "TURBOEXPRESS",
-    "variantStyle": "side_art",
-    "title": "NEC TurboExpress Side-Art",
-    "assetFile": "bezels/side_turboexpress.webp",
-    "cutLeft": 170,
-    "cutTop": 10,
-    "cutRight": 1110,
-    "cutBottom": 710,
-    "canvasW": 1280,
-    "canvasH": 720,
-    "accentHex": "#14B8A6"
-  },
-  {
-    "id": "side_pc_gt",
-    "system": "TURBOEXPRESS",
-    "variantStyle": "jp_edition",
-    "title": "PC Engine GT Carbon Art",
-    "assetFile": "bezels/side_pc_gt.webp",
-    "cutLeft": 170,
-    "cutTop": 10,
-    "cutRight": 1110,
-    "cutBottom": 710,
-    "canvasW": 1280,
-    "canvasH": 720,
-    "accentHex": "#F43F5E"
-  },
-  {
     "id": "side_pc6001",
     "system": "PC6001",
     "variantStyle": "side_art",
@@ -292,34 +250,6 @@
     "canvasW": 1280,
     "canvasH": 720,
     "accentHex": "#D97706"
-  },
-  {
-    "id": "side_pc6601",
-    "system": "PC6601",
-    "variantStyle": "side_art",
-    "title": "NEC PC-6601 SR Side-Art",
-    "assetFile": "bezels/side_pc6601.webp",
-    "cutLeft": 170,
-    "cutTop": 10,
-    "cutRight": 1110,
-    "cutBottom": 710,
-    "canvasW": 1280,
-    "canvasH": 720,
-    "accentHex": "#EA580C"
-  },
-  {
-    "id": "side_pc6601_crt",
-    "system": "PC6601",
-    "variantStyle": "crt_monitor",
-    "title": "NEC PC-6601 Green Display",
-    "assetFile": "bezels/side_pc6601_crt.webp",
-    "cutLeft": 170,
-    "cutTop": 10,
-    "cutRight": 1110,
-    "cutBottom": 710,
-    "canvasW": 1280,
-    "canvasH": 720,
-    "accentHex": "#22C55E"
   },
   {
     "id": "side_pc8001",

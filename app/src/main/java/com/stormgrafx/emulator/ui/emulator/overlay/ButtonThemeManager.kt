@@ -114,7 +114,7 @@ object ButtonThemeManager {
             ConsoleSystem.PCFX -> styles.first { it.key == "pcfx_ceramic" }
             ConsoleSystem.SGFX -> styles.first { it.key == "supergrafx_neon" }
             ConsoleSystem.PC9801, ConsoleSystem.PC9821 -> styles.first { it.key == "pc98_ivory" }
-            ConsoleSystem.PC6001, ConsoleSystem.PC6601, ConsoleSystem.PC8001, ConsoleSystem.PC8801 -> styles.first { it.key == "amber_crt" }
+            ConsoleSystem.PC6001, ConsoleSystem.PC8001, ConsoleSystem.PC8801 -> styles.first { it.key == "amber_crt" }
             else -> styles.first()
         }
     }

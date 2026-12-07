@@ -39,9 +39,7 @@ object RomRepository {
         "CONSOLES/NEC TurboGrafx-CD",
         "CONSOLES/NEC SuperGrafx",
         "CONSOLES/NEC PC-FX",
-        "HANDHELDS/NEC TurboExpress",
         "PERSONAL COMPUTERS/NEC PC-6001",
-        "PERSONAL COMPUTERS/NEC PC-6601",
         "PERSONAL COMPUTERS/NEC PC-8001",
         "PERSONAL COMPUTERS/NEC PC-8801",
         "PERSONAL COMPUTERS/NEC PC-9801",
@@ -296,9 +294,8 @@ object RomRepository {
             "pc-98" in l || "pc98" in l -> NativeCore.PLATFORM_PC9801
             "pc-88" in l || "pc88" in l -> NativeCore.PLATFORM_PC8801
             "pc-80" in l || "pc80" in l -> NativeCore.PLATFORM_PC8001
-            "pc-66" in l || "pc66" in l -> NativeCore.PLATFORM_PC6601
-            "pc-60" in l || "pc60" in l -> NativeCore.PLATFORM_PC6001
-            "turboexpress" in l || "pc engine gt" in l -> NativeCore.PLATFORM_TURBOEXPRESS
+            "pc-66" in l || "pc66" in l || "pc-60" in l || "pc60" in l -> NativeCore.PLATFORM_PC6001
+            "turboexpress" in l || "pc engine gt" in l -> NativeCore.PLATFORM_TG16
             "supergrafx" in l -> NativeCore.PLATFORM_SGFX
             "turbografx-cd" in l || "pc engine cd" in l || "cd-rom" in l -> NativeCore.PLATFORM_TGCD
             "turbografx-16" in l || "pc engine" in l -> NativeCore.PLATFORM_TG16

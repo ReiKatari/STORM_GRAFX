@@ -248,11 +248,11 @@ static int detect_platform(const char* path_or_name, int hint) {
     if (ext == ".hes") return STORM_PLATFORM_TG16;
     if (ext == ".pce") {
         if (low.find("supergrafx") != std::string::npos || low.find("[sgx]") != std::string::npos) return STORM_PLATFORM_SGX;
-        if (low.find("turboexpress") != std::string::npos || low.find("pc engine gt") != std::string::npos) return STORM_PLATFORM_TURBOEXPRESS;
+        if (low.find("turboexpress") != std::string::npos || low.find("pc engine gt") != std::string::npos) return STORM_PLATFORM_TG16;
         return STORM_PLATFORM_TG16;
     }
     if (ext == ".p6" || ext == ".p6t" || ext == ".cas") {
-        if (low.find("6601") != std::string::npos || low.find("pc-66") != std::string::npos) return STORM_PLATFORM_PC6601;
+        if (low.find("6601") != std::string::npos || low.find("pc-66") != std::string::npos) return STORM_PLATFORM_PC6001;
         return STORM_PLATFORM_PC6001;
     }
     if (ext == ".n80") return STORM_PLATFORM_PC8001;
@@ -536,7 +536,7 @@ STORM_GRAFX_API void storm_grafx_get_default_config(StormGrafxConfig* out_cfg) {
     out_cfg->enable_storm_compiler = 1;
     out_cfg->storm_compiler_mode = STORM_COMPILER_MAX;
     out_cfg->storm_compiler_cache_mb = 128;
-    out_cfg->six_button_pad = 1;
+    out_cfg->six_button_pad = 0;
     out_cfg->arcade_card_enabled = 1;
     out_cfg->color_correction_mode = STORM_COLOR_CORRECTION_DISABLED;
     out_cfg->lcd_ghosting = 0;

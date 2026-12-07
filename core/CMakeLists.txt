@@ -621,6 +621,7 @@ target_include_directories(storm_engine_q88 PRIVATE
     "${Q88_LRC}/include/vfs"
 )
 target_compile_definitions(storm_engine_q88 PRIVATE
+    __LIBRETRO__
     QUASI88_MINI
     CLIB_DECL=
     USE_SOUND=1
@@ -632,7 +633,6 @@ target_compile_definitions(storm_engine_q88 PRIVATE
 if(MSVC)
     target_compile_options(storm_engine_q88 PRIVATE "/FI${STORM_COMPAT_HEADER}")
 else()
-    target_compile_definitions(storm_engine_q88 PRIVATE LSB_FIRST=1)
     target_compile_options(storm_engine_q88 PRIVATE -Wno-format-security -fsigned-char $<$<COMPILE_LANGUAGE:C>:-Wno-implicit-function-declaration -Wno-incompatible-pointer-types -Wno-int-conversion>)
 endif()
 if(ANDROID)
@@ -922,8 +922,8 @@ target_compile_definitions(storm_engine_np2 PRIVATE
     SUPPORT_NP2_TICKCOUNT
     SUPPORT_ASYNC_CPU
 )
+target_compile_definitions(storm_engine_np2 PRIVATE USE_CPU_MODRMPREFETCH USE_CPU_INLINEINST USE_CPU_DIRECTREG USE_CPU_EIPMASK)
 if(MSVC)
-    target_compile_definitions(storm_engine_np2 PRIVATE USE_CPU_MODRMPREFETCH USE_CPU_INLINEINST USE_CPU_DIRECTREG USE_CPU_EIPMASK)
     target_compile_options(storm_engine_np2 PRIVATE "/FI${STORM_COMPAT_HEADER}")
 else()
     target_compile_definitions(storm_engine_np2 PRIVATE LSB_FIRST=1)
@@ -956,7 +956,7 @@ if(ANDROID)
                 "-DLLVM_OBJCOPY=${STORM_LLVM_OBJCOPY}"
                 "-DENTRY_SYM=${ENTRY_SYM}"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/localize_engine_obj.cmake"
-            DEPENDS "${ENG_TARGET}" "${RAW_RSP}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/localize_engine_obj.cmake"
+            DEPENDS "${ENG_TARGET}" $<TARGET_OBJECTS:${ENG_TARGET}> "${RAW_RSP}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/localize_engine_obj.cmake"
             COMMENT "Merging and localizing ${ENG_TARGET} (${ENTRY_SYM}) into libstorm_grafx_core.so"
             VERBATIM
         )

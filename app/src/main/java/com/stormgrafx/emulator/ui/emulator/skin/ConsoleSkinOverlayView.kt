@@ -55,7 +55,7 @@ enum class GrafxSkinId(
 ) {
     NONE("none", null, R.string.skin_none),
 
-    // TurboGrafx-16 / PC Engine / TurboDuo / SuperGrafx / TurboExpress (10 models)
+    // TurboGrafx-16 / PC Engine / TurboDuo / SuperGrafx (8 models)
     TG16_CHARCOAL("tg16_charcoal", ConsoleSystem.TG16, R.string.skin_tg16_charcoal),
     PCE_WHITE("pce_white", ConsoleSystem.TG16, R.string.skin_pce_white),
     COREGRAFX_BLUE("coregrafx_blue", ConsoleSystem.TG16, R.string.skin_coregrafx_blue),
@@ -63,8 +63,6 @@ enum class GrafxSkinId(
     TURBODUO_PRO("turboduo_pro", ConsoleSystem.TGCD, R.string.skin_turboduo_pro),
     PCE_DUO_RX("pce_duo_rx", ConsoleSystem.TGCD, R.string.skin_pce_duo_rx),
     SUPERGRAFX_CYBER("supergrafx_cyber", ConsoleSystem.SGFX, R.string.skin_supergrafx_cyber),
-    TURBOEXPRESS_HANDHELD("turboexpress_handheld", ConsoleSystem.TURBOEXPRESS, R.string.skin_turboexpress_handheld),
-    PCE_GT_CARBON("pce_gt_carbon", ConsoleSystem.TURBOEXPRESS, R.string.skin_pce_gt_carbon),
     NEC_STORM_AURORA("nec_storm_aurora", ConsoleSystem.TG16, R.string.skin_nec_storm_aurora),
 
     // NEC PC-FX (2 models)
@@ -74,7 +72,6 @@ enum class GrafxSkinId(
     // NEC Home & Business Computers (11 models)
     PC6001_CLASSIC("pc6001_classic", ConsoleSystem.PC6001, R.string.skin_pc6001_classic),
     PC6001_MK2("pc6001_mk2", ConsoleSystem.PC6001, R.string.skin_pc6001_mk2),
-    PC6601_SR("pc6601_sr", ConsoleSystem.PC6601, R.string.skin_pc6601_sr),
     PC8001_BEIGE("pc8001_beige", ConsoleSystem.PC8001, R.string.skin_pc8001_beige),
     PC8001_MK2("pc8001_mk2", ConsoleSystem.PC8001, R.string.skin_pc8001_mk2),
     PC8801_MKIISR("pc8801_mkiisr", ConsoleSystem.PC8801, R.string.skin_pc8801_mkiisr),
@@ -106,10 +103,8 @@ enum class GrafxSkinId(
                 ConsoleSystem.TG16 -> TG16_CHARCOAL
                 ConsoleSystem.TGCD -> TURBODUO_PRO
                 ConsoleSystem.SGFX -> SUPERGRAFX_CYBER
-                ConsoleSystem.TURBOEXPRESS -> TURBOEXPRESS_HANDHELD
                 ConsoleSystem.PCFX -> PCFX_TOWER_WHITE
                 ConsoleSystem.PC6001 -> PC6001_CLASSIC
-                ConsoleSystem.PC6601 -> PC6601_SR
                 ConsoleSystem.PC8001 -> PC8001_BEIGE
                 ConsoleSystem.PC8801 -> PC8801_MKIISR
                 ConsoleSystem.PC9801 -> PC9801_VM
@@ -125,7 +120,6 @@ private enum class HardwareShellForm {
     COREGRAFX,
     TURBODUO,
     SUPERGRAFX,
-    TURBOEXPRESS,
     PCFX,
     NEC_DESKTOP_CRT,
     TRINITRON_CRT,
@@ -189,16 +183,6 @@ private fun resolvePalette(id: GrafxSkinId): SkinColors = when (id) {
         Color(0xFFA855F7), Color(0xFF38BDF8), Color(0xFFF3E8FF), Color(0xFFA855F7),
         HardwareShellForm.SUPERGRAFX, translucent = false, metallic = true, title = "NEC SUPERGRAFX", isDark = true,
     )
-    GrafxSkinId.TURBOEXPRESS_HANDHELD -> SkinColors(
-        Color(0xFF272932), Color(0xFF121318), Color(0xFF4B5563), Color(0xFF14161D),
-        Color(0xFFF59E0B), Color(0xFFEF4444), Color(0xFFFEF3C7), Color(0xFFEF4444),
-        HardwareShellForm.TURBOEXPRESS, translucent = false, metallic = false, title = "NEC TURBOEXPRESS", isDark = true,
-    )
-    GrafxSkinId.PCE_GT_CARBON -> SkinColors(
-        Color(0xFF1E222A), Color(0xFF0B0D12), Color(0xFF64748B), Color(0xFF0F1117),
-        Color(0xFFEF4444), Color(0xFF38BDF8), Color(0xFFF1F5F9), Color(0xFFEF4444),
-        HardwareShellForm.TURBOEXPRESS, translucent = true, metallic = true, title = "PC ENGINE GT", isDark = true,
-    )
     GrafxSkinId.NEC_STORM_AURORA -> SkinColors(
         Color(0xFF0D1528), Color(0xFF050812), Color(0xFF00E5FF), Color(0xFF070B16),
         Color(0xFF00E5FF), Color(0xFFFF5500), Color(0xFFE0F2FE), Color(0xFF00E5FF),
@@ -223,11 +207,6 @@ private fun resolvePalette(id: GrafxSkinId): SkinColors = when (id) {
         Color(0xFFC9C4BA), Color(0xFF8C877E), Color(0xFF44403C), Color(0xFF16181D),
         Color(0xFF34D399), Color(0xFFE11D48), Color(0xFFECFDF5), Color(0xFF10B981),
         HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = false, title = "NEC PC-6001MKII", isDark = false,
-    )
-    GrafxSkinId.PC6601_SR -> SkinColors(
-        Color(0xFF2B2F3A), Color(0xFF14171E), Color(0xFF14B8A6), Color(0xFF11151B),
-        Color(0xFF2DD4BF), Color(0xFF64748B), Color(0xFFCCFBF1), Color(0xFF14B8A6),
-        HardwareShellForm.NEC_DESKTOP_CRT, translucent = false, metallic = true, title = "NEC MR.PC PC-6601SR", isDark = true,
     )
     GrafxSkinId.PC8001_BEIGE -> SkinColors(
         Color(0xFFDDD5C5), Color(0xFFADA492), Color(0xFF52525B), Color(0xFF18181B),
@@ -885,7 +864,6 @@ private fun DrawScope.drawAuthenticNecHardwareChassis(
     val lensRadius = when (p.form) {
         HardwareShellForm.TURBODUO -> 18f
         HardwareShellForm.SUPERGRAFX -> 10f
-        HardwareShellForm.TURBOEXPRESS -> 20f
         HardwareShellForm.NEC_DESKTOP_CRT, HardwareShellForm.TRINITRON_CRT -> 12f
         else -> 14f
     }
@@ -961,7 +939,6 @@ private fun DrawScope.drawNecHardwareAccents(
         HardwareShellForm.COREGRAFX -> drawCoreGrafxSculpting(w, h, bezelRect, p, dim, isPreview)
         HardwareShellForm.TURBODUO -> drawTurboDuoSculpting(w, h, bezelRect, p, dim, isPreview)
         HardwareShellForm.SUPERGRAFX -> drawSuperGrafxSculpting(w, h, bezelRect, p, dim, isPreview)
-        HardwareShellForm.TURBOEXPRESS -> drawTurboExpressSculpting(w, h, bezelRect, p, dim, isPreview)
         HardwareShellForm.PCFX -> drawPcfxSculpting(w, h, bezelRect, p, dim, isPreview)
         HardwareShellForm.NEC_DESKTOP_CRT -> drawNecDesktopCrtSculpting(w, h, bezelRect, p, dim, isPreview)
         HardwareShellForm.TRINITRON_CRT -> drawTrinitronCrtSculpting(w, h, bezelRect, p, dim, isPreview)
@@ -1138,6 +1115,7 @@ private fun DrawScope.drawSuperGrafxSculpting(
     }
 }
 
+@Suppress("unused")
 private fun DrawScope.drawTurboExpressSculpting(
     w: Float,
     h: Float,

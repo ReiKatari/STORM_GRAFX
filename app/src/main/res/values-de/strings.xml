@@ -30,7 +30,7 @@
     <string name="refresh_library">Aktualisieren</string>
     <string name="scanning_library">Bibliothek wird gescannt...</string>
     <string name="empty_library_title">Spielebibliothek ist leer</string>
-    <string name="empty_library_desc">Ordner mit Spielen für NEC TG-16, TG-CD, SuperGrafx, TurboExpress, PC-FX, PC-6001..PC-9821 wählen (ZIP/7Z/CHD/CUE unterstützt) oder Datei öffnen.</string>
+    <string name="empty_library_desc">Ordner mit Spielen für NEC TG-16, TG-CD, SuperGrafx, PC-FX, PC-6001..PC-9821 wählen (ZIP/7Z/CHD/CUE unterstützt) oder Datei öffnen.</string>
     <string name="ctx_launch">Spiel starten</string>
     <string name="ctx_fav_add">Zu Favoriten hinzufügen</string>
     <string name="ctx_fav_remove">Aus Favoriten entfernen</string>
@@ -937,7 +937,7 @@
     <string name="core_beetle_pcfx_desc">Beetle PC-FX (NEC PC-FX 32-Bit CD-ROM)</string>
     <string name="core_geargrafx_desc">Geargrafx (Schneller, zyklusgenauer PCE / TG-16 / SGX)</string>
     <string name="core_np2kai_desc">NP2kai (Neko Project II kai - NEC PC-9801 / PC-9821)</string>
-    <string name="core_pc6001vx_desc">PC6001VX (NEC PC-6001 / PC-6601 Serie)</string>
+    <string name="core_pc6001vx_desc">PC6001VX (NEC PC-6001 Serie)</string>
     <string name="core_quasi88_desc">QUASI88 (NEC PC-8001 / PC-8801 Serie)</string>
     <string name="filter_crt_shadow">CRT-Lochmaske</string>
     <string name="filter_sharp_lcd">Scharfes Handheld-LCD</string>

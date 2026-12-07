@@ -201,7 +201,7 @@ class StormDsParityAndUpdaterTest {
         assertTrue("bezels_catalog.json must exist", catalogFile.isFile)
         val json = Json { ignoreUnknownKeys = true }
         val bezels = json.decodeFromString<List<ImageBezelDef>>(catalogFile.readText())
-        assertTrue("Expected at least 32 bezels in catalog, got ${bezels.size}", bezels.size >= 32)
+        assertTrue("Expected at least 27 bezels in catalog, got ${bezels.size}", bezels.size >= 27)
         val catalogSystems = bezels.map { it.system.uppercase() }.toSet()
         ConsoleSystem.entries.forEach { sys ->
             assertTrue("bezels_catalog.json missing NEC system ${sys.name}", sys.name in catalogSystems)
@@ -309,7 +309,7 @@ class StormDsParityAndUpdaterTest {
             assertEquals(9, GrafxPrefs.defaultOverlayFor(sys).layoutVersion)
         }
 
-        assertEquals(11, com.stormgrafx.emulator.data.RomRepository.AUTO_DISCOVERED_PLATFORM_FOLDERS.size)
+        assertEquals(9, com.stormgrafx.emulator.data.RomRepository.AUTO_DISCOVERED_PLATFORM_FOLDERS.size)
 
         val replacer = File(root, "app/src/main/java/com/stormgrafx/emulator/sgw/RomFileReplacementManager.kt").readText()
         assertTrue(replacer.contains("RomRepository.scanFolders(context, forceRescan = true)"))

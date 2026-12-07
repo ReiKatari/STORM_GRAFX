@@ -67,10 +67,8 @@ private fun addressHexDigitsFor(system: ConsoleSystem): Int = when (system) {
     ConsoleSystem.PC9821 -> 8
     ConsoleSystem.TG16,
     ConsoleSystem.TGCD,
-    ConsoleSystem.SGFX,
-    ConsoleSystem.TURBOEXPRESS -> 6
+    ConsoleSystem.SGFX -> 6
     ConsoleSystem.PC6001,
-    ConsoleSystem.PC6601,
     ConsoleSystem.PC8001,
     ConsoleSystem.PC8801 -> 4
 }
@@ -78,8 +76,7 @@ private fun addressHexDigitsFor(system: ConsoleSystem): Int = when (system) {
 private fun baseAddressFor(system: ConsoleSystem, region: Int): Int = when (system) {
     ConsoleSystem.TG16,
     ConsoleSystem.TGCD,
-    ConsoleSystem.SGFX,
-    ConsoleSystem.TURBOEXPRESS -> when (region) {
+    ConsoleSystem.SGFX -> when (region) {
         MEM_WRAM -> 0x1F0000
         MEM_CART_RAM -> 0x1EE000
         MEM_VRAM -> 0x000000
@@ -91,7 +88,6 @@ private fun baseAddressFor(system: ConsoleSystem, region: Int): Int = when (syst
         else -> 0x00000000
     }
     ConsoleSystem.PC6001,
-    ConsoleSystem.PC6601,
     ConsoleSystem.PC8001,
     ConsoleSystem.PC8801,
     ConsoleSystem.PC9801,
@@ -119,8 +115,7 @@ fun RamCheatFinderDialog(
     val regions: List<Pair<Int, String>> = remember(system, wramLabel, sramLabel) {
         when (system) {
             ConsoleSystem.TG16,
-            ConsoleSystem.SGFX,
-            ConsoleSystem.TURBOEXPRESS -> listOf(
+            ConsoleSystem.SGFX -> listOf(
                 MEM_WRAM to wramLabel,
                 MEM_CART_RAM to sramLabel,
                 MEM_VRAM to "VRAM",
@@ -132,7 +127,6 @@ fun RamCheatFinderDialog(
                 MEM_SYSTEM_BUS to "BUS",
             )
             ConsoleSystem.PC6001,
-            ConsoleSystem.PC6601,
             ConsoleSystem.PC8001,
             ConsoleSystem.PC8801,
             ConsoleSystem.PC9801,

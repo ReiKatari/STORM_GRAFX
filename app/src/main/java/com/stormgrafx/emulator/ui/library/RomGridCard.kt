@@ -86,9 +86,8 @@ fun platformBadgeColors(platform: Int): Pair<Color, Color> = when (platform) {
     NativeCore.PLATFORM_TG16 -> Color(0xFFEA580C) to Color.White
     NativeCore.PLATFORM_TGCD -> Color(0xFF0284C7) to Color.White
     NativeCore.PLATFORM_SGFX -> Color(0xFF7C3AED) to Color.White
-    NativeCore.PLATFORM_TURBOEXPRESS -> Color(0xFF0D9488) to Color.White
     NativeCore.PLATFORM_PCFX -> Color(0xFF4F46E5) to Color.White
-    NativeCore.PLATFORM_PC6001, NativeCore.PLATFORM_PC6601 -> Color(0xFFD97706) to Color.White
+    NativeCore.PLATFORM_PC6001 -> Color(0xFFD97706) to Color.White
     NativeCore.PLATFORM_PC8001, NativeCore.PLATFORM_PC8801 -> Color(0xFF059669) to Color.White
     NativeCore.PLATFORM_PC9801, NativeCore.PLATFORM_PC9821 -> Color(0xFF2563EB) to Color.White
     else -> Color(0xFF059669) to Color.White
