@@ -54,7 +54,7 @@
     <string name="toast_unsupported_rom">Неподдерживаемый файл ROM</string>
     <string name="toast_covers_cleared">Кэш обложек очищен (%d файлов)</string>
     <string name="cat_emulation_hardware">Эмуляция и оборудование</string>
-    <string name="cat_features_tools">Сеть и достижения</string>
+    <string name="cat_features_tools">Переводчик, читы и достижения</string>
     <string name="cat_library_data">Библиотека и данные</string>
     <string name="cat_app_system">Приложение и система</string>
     <string name="set_system_title">Система и BIOS</string>
@@ -69,13 +69,13 @@
     <string name="set_multiplayer_summary">LAN/Wi-Fi линк (2P-5P), беспроводная связь, серийный порт, захват PNG</string>
     <string name="set_ra_title">RetroAchievements</string>
     <string name="set_library_title">Папки и список игр</string>
-    <string name="set_library_summary">Раздельное включение обложек Libretro/RA и бейджей (выкл. по умолчанию)</string>
+    <string name="set_library_summary">Раздельное включение обложек Libretro/RA и бейджей (выключено по умолчанию)</string>
     <string name="set_general_title">Основные</string>
     <string name="set_general_summary">9 тем на английском, 12 акцентов, язык интерфейса, резервные копии</string>
     <string name="set_about_title">О программе и благодарности</string>
     <string name="set_about_summary">Версия, диагностика устройства, автопроверка обновлений</string>
-    <string name="sec_covers">Источники обложек (выкл. по умолчанию)</string>
-    <string name="sec_badges">Бейджи на карточках (выкл. по умолчанию)</string>
+    <string name="sec_covers">Источники обложек (выключено по умолчанию)</string>
+    <string name="sec_badges">Бейджи на карточках (выключено по умолчанию)</string>
     <string name="toggle_libretro_covers">Обложки Libretro (BoxArt)</string>
     <string name="toggle_libretro_covers_sub">Официальные обложки из индекса NEC libretro-thumbnails (GitHub + jsDelivr)</string>
     <string name="toggle_ra_covers">Обложки RetroAchievements</string>
@@ -332,7 +332,7 @@
     <string name="overlay_ab_spacing">Расстояние между A и B</string>
     <string name="screen_preset_title">Режим отображения экрана</string>
     <string name="screen_preset_skin">Внутри 3D-скина</string>
-    <string name="screen_preset_max_fit">Макс. пропорции</string>
+    <string name="screen_preset_max_fit">Максимальные пропорции</string>
     <string name="screen_preset_fullscreen">На весь экран</string>
     <string name="screen_preset_integer">Целые пиксели</string>
     <string name="screen_preset_custom">Вручную</string>
@@ -365,8 +365,8 @@
     <string name="qbtn_menu">Меню</string>
     <string name="qbtn_rewind">Перемотка</string>
     <string name="qbtn_ff">Ускорение</string>
-    <string name="qbtn_qsave">Быстр. сохр.</string>
-    <string name="qbtn_qload">Быстр. загр.</string>
+    <string name="qbtn_qsave">Быстрое сохранение</string>
+    <string name="qbtn_qload">Быстрая загрузка</string>
     <string name="overlay_system_theme_fmt">Тема интерфейса (%s)</string>
     <string name="theme_follow_app">Как в приложении</string>
     <string name="update_dialog_current_label">Текущая</string>
@@ -405,9 +405,9 @@
     <string name="filter_fsr3">AMD FSR 3 (Временной + RCAS)</string>
     <string name="vid_builtin_filter">Видеофильтр и постобработка</string>
     <string name="vid_gpu_info_title">Графический API и GPU</string>
-    <string name="vid_min_vk_fmt">Vulkan %1$s (мин. 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan: не поддерживается (мин. 1.1)</string>
-    <string name="vid_min_gles_fmt">OpenGL ES %1$s (мин. 3.0)</string>
+    <string name="vid_min_vk_fmt">Vulkan %1$s (минимум 1.1)</string>
+    <string name="vid_vk_not_supported">Vulkan: не поддерживается (минимум 1.1)</string>
+    <string name="vid_min_gles_fmt">OpenGL ES %1$s (минимум 3.0)</string>
     <string name="vid_driver_mgr_btn">Менеджер драйверов GPU (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">Активен: системный драйвер</string>
     <string name="vid_driver_active_custom_fmt">Активен: %s</string>
@@ -532,8 +532,8 @@
     <string name="video_interlock_banner_fsr_vulkan_fmt">Активно: %1$s (Vulkan CPU-апскейл; для GPU-шейдеров выберите OpenGL или .slangp)</string>
     <string name="video_interlock_banner_builtin">Встроенный фильтр активен. Для настройки резкости и пресетов выберите AMD FSR 1 или AMD FSR 3</string>
     <string name="video_interlock_locked_by_slangp">Заблокировано активным пресетом .slangp</string>
-    <string name="video_interlock_locked_by_max_perf_tag">Заблокировано в «Макс. производительности»</string>
-    <string name="video_interlock_frame_gen_locked_max_perf">Заблокировано в режиме «Максимальная производительность». Переключите профиль оптимизации на «Сбалансированный» или «Макс. точность»</string>
+    <string name="video_interlock_locked_by_max_perf_tag">Заблокировано в «Максимальной производительности»</string>
+    <string name="video_interlock_frame_gen_locked_max_perf">Заблокировано в режиме «Максимальная производительность». Переключите профиль оптимизации на «Сбалансированный» или «Максимальная точность»</string>
     <string name="fsr_interlock_requires_fsr">Доступно только при выборе фильтра AMD FSR 1 или AMD FSR 3</string>
     <string name="video_interlock_frame_gen_vulkan_hz_warn">На Vulkan требуется экран 90+ Гц; на 60 Гц используйте OpenGL</string>
     <string name="sgw_trans_type_text_and_textures">Текст и текстуры</string>
@@ -546,7 +546,7 @@
     <string name="library_filter_recent">Недавно играли</string>
     <string name="library_filter_unplayed">Не запускались</string>
     <string name="library_filter_has_saves">С сохранениями</string>
-    <string name="library_filter_ra">RA</string>
+    <string name="library_filter_ra">С достижениями</string>
     <string name="library_continue_playing">Продолжить игру</string>
     <string name="library_all_games">Все игры</string>
     <string name="library_games_count">Всего игр: %1$d</string>
@@ -701,7 +701,7 @@
     <string name="v870_rom_header_view_cover">Открыть обложку</string>
     <string name="rom_filter_mods_all">Все MOD</string>
     <string name="rom_filter_mod_empty">Игры с выбранным MOD не найдены.</string>
-    <string name="update_dialog_update_now">Обновить сейчас</string>
+    <string name="update_dialog_update_now">Обновить</string>
     <string name="update_dialog_preparing">Подготовка загрузки...</string>
     <string name="update_dialog_speed_fmt">%1$.1f МБ/с</string>
     <string name="update_dialog_unit_mb">МБ</string>
@@ -1005,7 +1005,7 @@
     <string name="swap_media_subtitle">Вставьте или смените диски CD-ROM, дискеты или кассеты без перезапуска</string>
     <string name="swap_media_title">Управление дисками и приводами</string>
     <string name="sys_arcade_card">Включить Arcade Card (2 МБ ОЗУ CD)</string>
-    <string name="sys_compiler_mode_aggressive">Нативный JIT (Макс.)</string>
+    <string name="sys_compiler_mode_aggressive">Нативный JIT (Максимальный)</string>
     <string name="sys_compiler_mode_fast_dispatch">Быстрый диспетчер</string>
     <string name="sys_compiler_mode_off">Интерпретатор</string>
     <string name="sys_compiler_mode_superblock">Суперблоки JIT</string>
@@ -1198,7 +1198,7 @@
     <string name="ctrl_cat_touch_skins">Раскладки, оверлей и 3D-скины</string>
     <string name="aud_cat_dsp">DSP и обработка звука</string>
     <string name="gen_cat_speed">Скорость эмуляции и перемотка</string>
-    <string name="gen_fast_forward_speed">Макс. скорость перемотки вперед</string>
+    <string name="gen_fast_forward_speed">Максимальная скорость перемотки вперед</string>
     <string name="gen_rewind_buffer">Размер буфера перемотки</string>
     <string name="vid_lcd_ghosting">Шлейф ЖК-экрана (TurboExpress)</string>
     <string name="rom_filter_retro_achievements">Достижения</string>
@@ -1211,7 +1211,7 @@
     <string name="sys_compiler_mode_off_desc">Точный пошаговый интерпретатор CPU для максимальной совместимости</string>
     <string name="sys_compiler_mode_fast_dispatch_desc">Ускоренный цикл диспетчеризации без JIT-компиляции блоков</string>
     <string name="sys_compiler_mode_superblock_desc">STORM TURBO: трансляция суперблоков HuC6280 / V810</string>
-    <string name="sys_compiler_mode_aggressive_desc">Полный нативный JIT STORM COMPILER с пропуском простоя (макс. скорость)</string>
+    <string name="sys_compiler_mode_aggressive_desc">Полный нативный JIT STORM COMPILER с пропуском простоя (максимальная скорость)</string>
     <string name="vid_fsr_q_ultra_desc">Масштаб 3.0x EASU/RCAS - максимальная четкость и детализация</string>
     <string name="vid_fsr_q_quality_desc">Масштаб 2.5x EASU/RCAS - высокая четкость контуров и спрайтов</string>
     <string name="vid_fsr_q_balanced_desc">Масштаб 2.0x EASU/RCAS - баланс качества и частоты кадров</string>
@@ -1294,7 +1294,7 @@
     <string name="v870_pause_time_hm">%1$d ч %2$d м</string>
     <string name="v870_pause_time_m">%1$d м</string>
     <string name="ctrl_enable_3d_shell">Включить 3D-корпус</string>
-    <string name="ctrl_enable_3d_shell_sub">Отображать объемную рамку консоли вокруг экрана игры (по умолчанию выкл.)</string>
+    <string name="ctrl_enable_3d_shell_sub">Отображать объемную рамку консоли вокруг экрана игры (по умолчанию выключено)</string>
     <string name="skin_disabled_summary">Выключено (игра на весь экран)</string>
     <string name="layout_dock_toolbar">Панель</string>
     <string name="shader_chain_editor_title">Редактор цепочки шейдеров</string>

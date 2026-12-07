@@ -109,7 +109,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewList
@@ -225,7 +224,7 @@ fun RomBrowserScreen(
     viewMode: RomViewMode,
     searchQuery: String,
     isScanning: Boolean,
-    hasUpdateAvailable: Boolean,
+    @Suppress("UNUSED_PARAMETER") hasUpdateAvailable: Boolean,
     onSearchQueryChange: (String) -> Unit,
     onFilterChange: (RomFilter) -> Unit,
     onModFilterChange: (RomModFilter) -> Unit = {},
@@ -239,7 +238,7 @@ fun RomBrowserScreen(
     onRefresh: () -> Unit,
     onCheckUpdates: () -> Unit = {},
     onOpenSettings: () -> Unit,
-    onOpenUpdateDialog: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onOpenUpdateDialog: () -> Unit,
     onLaunchRom: (RomEntry) -> Unit,
     onOpenRomDetails: (RomEntry) -> Unit = {},
     onToggleFavorite: (RomEntry) -> Unit,
@@ -891,7 +890,7 @@ private fun WatermelonLibraryHeader(
     searchOpen: Boolean,
     searchQuery: String,
     sgwUpdateCount: Int,
-    hasAppUpdate: Boolean,
+    @Suppress("UNUSED_PARAMETER") hasAppUpdate: Boolean,
     hasNearbyRooms: Boolean = false,
     onSearchOpenChange: (Boolean) -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -899,7 +898,7 @@ private fun WatermelonLibraryHeader(
     @Suppress("UNUSED_PARAMETER") onAddFolder: () -> Unit,
     onRefresh: () -> Unit,
     onCheckUpdates: () -> Unit,
-    onOpenAppUpdateDialog: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onOpenAppUpdateDialog: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSgwStore: (Boolean) -> Unit,
     onOpenMultiplayer: () -> Unit,
@@ -982,7 +981,7 @@ private fun WatermelonLibraryHeader(
                             }
                             withStyle(
                                 SpanStyle(
-                                    color = if (!colors.isDark) colors.green else Color(0xFF00E5FF),
+                                    color = Color(0xFF00E5FF),
                                     fontWeight = FontWeight.Bold,
                                 ),
                             ) {
@@ -998,27 +997,6 @@ private fun WatermelonLibraryHeader(
                 }
 
                 Spacer(Modifier.weight(1f))
-
-                if (hasAppUpdate) {
-                    Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                        IconButton(onClick = onOpenAppUpdateDialog, modifier = Modifier.size(40.dp)) {
-                            Icon(
-                                imageVector = Icons.Filled.SystemUpdate,
-                                contentDescription = stringResource(R.string.update_dialog_title),
-                                tint = colors.green,
-                                modifier = Modifier.size(19.dp),
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 6.dp, end = 6.dp)
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(colors.red),
-                        )
-                    }
-                }
 
                 // 1. Multiplayer (DS Order #1)
                 Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
@@ -1188,7 +1166,6 @@ private fun FilterChipsRow(
             RomFilter.FAVORITES,
             RomFilter.RECENTLY_PLAYED,
             RomFilter.UNPLAYED,
-            RomFilter.RUS_TRANSLATIONS,
             RomFilter.HAS_SAVES,
             RomFilter.TG16,
             RomFilter.TGCD,
@@ -1201,6 +1178,7 @@ private fun FilterChipsRow(
             RomFilter.PC8801,
             RomFilter.PC9801,
             RomFilter.PC9821,
+            RomFilter.RUS_TRANSLATIONS,
             RomFilter.RETRO_ACHIEVEMENTS,
         )
     }
@@ -1229,7 +1207,7 @@ private fun FilterChipsRow(
                 RomFilter.PC9801 -> "💾 ${ConsoleSystem.PC9801.label}"
                 RomFilter.PC9821 -> "💾 ${ConsoleSystem.PC9821.label}"
                 RomFilter.RUS_TRANSLATIONS -> "🇷🇺 ${stringResource(R.string.library_filter_rus)}"
-                RomFilter.RETRO_ACHIEVEMENTS -> "🏆 RA"
+                RomFilter.RETRO_ACHIEVEMENTS -> "🏆 ${stringResource(R.string.library_filter_ra)}"
             }
             val isSelected = if (filter == RomFilter.ALL) {
                 selected == RomFilter.ALL && !hasActiveModFilter

@@ -295,4 +295,39 @@ class StormDsParityAndUpdaterTest {
         val overlay = File(root, "app/src/main/java/com/stormgrafx/emulator/ui/emulator/overlay/VirtualGamepadOverlay.kt").readText()
         assertTrue(overlay.contains("showGameplayControls: Boolean = true"))
     }
+
+    @Test
+    fun grafx163Fixes_portraitClearance_autoDiscovery_sgwForceRescan_andUnifiedUi() {
+        val root = findRepoRoot()
+        val portrait = com.stormgrafx.emulator.model.OrientationControlsLayout.defaultPortrait(true)
+        assertEquals(0.185f, portrait.mediaBtnPos.xFraction, 0.0001f)
+        assertEquals(0.618f, portrait.mediaBtnPos.yFraction, 0.0001f)
+        assertEquals(0.455f, portrait.screenshotBtnPos.xFraction, 0.0001f)
+        assertEquals(0.625f, portrait.screenshotBtnPos.yFraction, 0.0001f)
+        assertEquals(9, com.stormgrafx.emulator.model.SystemOverlayProfile().layoutVersion)
+        ConsoleSystem.entries.forEach { sys ->
+            assertEquals(9, GrafxPrefs.defaultOverlayFor(sys).layoutVersion)
+        }
+
+        assertEquals(11, com.stormgrafx.emulator.data.RomRepository.AUTO_DISCOVERED_PLATFORM_FOLDERS.size)
+
+        val replacer = File(root, "app/src/main/java/com/stormgrafx/emulator/sgw/RomFileReplacementManager.kt").readText()
+        assertTrue(replacer.contains("RomRepository.scanFolders(context, forceRescan = true)"))
+        assertTrue(replacer.contains("SgwVersionMatcher.isTranslatedCatalogEntry(entry)"))
+        assertTrue(replacer.contains("tryResolveDirectFile"))
+
+        val browser = File(root, "app/src/main/java/com/stormgrafx/emulator/ui/library/RomBrowserScreen.kt").readText()
+        assertFalse(browser.contains("Icons.Filled.SystemUpdate,"))
+        assertTrue(browser.contains("Color(0xFF00E5FF)"))
+        assertTrue(browser.contains("R.string.library_filter_ra"))
+        assertFalse(browser.contains("\"🏆 RA\""))
+
+        val ruStrings = File(root, "app/src/main/res/values-b+ru/strings.xml").readText()
+        assertFalse(ruStrings.contains("Быстр. сохр."))
+        assertFalse(ruStrings.contains("Быстр. загр."))
+        assertFalse(ruStrings.contains("(мин."))
+        assertFalse(ruStrings.contains("Макс."))
+        assertTrue(ruStrings.contains(">Переводчик, читы и достижения<"))
+        assertTrue(ruStrings.contains(">Обновить<"))
+    }
 }

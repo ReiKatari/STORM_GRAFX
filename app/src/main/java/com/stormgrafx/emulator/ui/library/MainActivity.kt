@@ -3,6 +3,7 @@ package com.stormgrafx.emulator.ui.library
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -371,7 +372,11 @@ class MainActivity : AppCompatActivity() {
                             highlightRomUri = cand.localRom.uriString,
                         )
                     },
-                    onAddFolder = { folderPicker.launch(null) },
+                    onAddFolder = {
+                        folderPicker.launch(
+                            DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:GAMES"),
+                        )
+                    },
                     onAddVolumePath = { volPath ->
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
                             runCatching {
@@ -606,16 +611,22 @@ class MainActivity : AppCompatActivity() {
             romsState.value = cached
             val cfg = GrafxPrefs.coreConfigState.value
             preloadCovers(cached, cfg.showLibretroCovers, cfg.showRaCovers)
-            if (cfg.autoCheckGameUpdates && cached.isNotEmpty()) {
-                lifecycleScope.launch {
-                    if (SgwCatalogRepository.snapshot.value.fetchedAtEpochMs == 0L) {
-                        SgwCatalogRepository.refreshCatalog(cached, forceRefresh = false)
-                    } else {
-                        SgwCatalogRepository.recomputeUpdates(cached)
+            if (!isScanningState.value) {
+                if (cfg.autoCheckGameUpdates && cached.isNotEmpty()) {
+                    sgwUpdateCheckJob?.cancel()
+                    sgwUpdateCheckJob = lifecycleScope.launch {
+                        if (SgwCatalogRepository.snapshot.value.fetchedAtEpochMs == 0L) {
+                            SgwCatalogRepository.refreshCatalog(cached, forceRefresh = false)
+                        } else {
+                            SgwCatalogRepository.recomputeUpdates(cached)
+                        }
+                    }
+                } else {
+                    sgwUpdateCheckJob?.cancel()
+                    sgwUpdateCheckJob = lifecycleScope.launch {
+                        SgwCatalogRepository.recomputeUpdates(emptyList())
                     }
                 }
-            } else if (cfg.autoCheckGameUpdates) {
-                lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
             }
         }
     }

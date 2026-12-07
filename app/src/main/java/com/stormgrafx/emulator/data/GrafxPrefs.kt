@@ -74,7 +74,7 @@ object GrafxPrefs {
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when {
         system == ConsoleSystem.PCFX -> SystemOverlayProfile(
-            layoutVersion = 7,
+            layoutVersion = 9,
             layoutPreset = OverlayLayoutPreset.FX_PAD.key,
             buttonStyle = "pcfx_ceramic",
             skinId = GrafxSkinId.NONE.key,
@@ -92,7 +92,7 @@ object GrafxPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         system == ConsoleSystem.TURBOEXPRESS -> SystemOverlayProfile(
-            layoutVersion = 7,
+            layoutVersion = 9,
             layoutPreset = OverlayLayoutPreset.TURBOEXPRESS_HANDHELD.key,
             buttonStyle = "tg16_charcoal",
             skinId = GrafxSkinId.NONE.key,
@@ -110,7 +110,7 @@ object GrafxPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         system.isComputer -> SystemOverlayProfile(
-            layoutVersion = 7,
+            layoutVersion = 9,
             layoutPreset = OverlayLayoutPreset.NEC_COMPUTER_HYBRID.key,
             buttonStyle = if (system == ConsoleSystem.PC9801 || system == ConsoleSystem.PC9821) "pc98_ivory" else "amber_crt",
             skinId = GrafxSkinId.NONE.key,
@@ -128,7 +128,7 @@ object GrafxPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         system == ConsoleSystem.SGFX -> SystemOverlayProfile(
-            layoutVersion = 7,
+            layoutVersion = 9,
             layoutPreset = OverlayLayoutPreset.AVENUE_PAD_6.key,
             buttonStyle = "supergrafx_neon",
             skinId = GrafxSkinId.NONE.key,
@@ -146,7 +146,7 @@ object GrafxPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         else -> SystemOverlayProfile(
-            layoutVersion = 7,
+            layoutVersion = 9,
             layoutPreset = OverlayLayoutPreset.TURBOPAD.key,
             buttonStyle = "pce_crimson",
             skinId = GrafxSkinId.NONE.key,
@@ -393,7 +393,7 @@ object GrafxPrefs {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                if (decoded.layoutVersion < 8) {
+                if (decoded.layoutVersion < 9) {
                     val migratedPortraitScreen = if (decoded.layoutVersion < 7 && decoded.portraitScreen.screenPreset == 0) {
                         decoded.portraitScreen.copy(screenPreset = 1)
                     } else {
@@ -408,19 +408,36 @@ object GrafxPrefs {
                     val hasOldAuxRow =
                         kotlin.math.abs(pc.mouseTogglePos.yFraction - 0.552f) < 0.01f &&
                         kotlin.math.abs(pc.mediaBtnPos.yFraction - 0.605f) < 0.01f
+                    val hasOverlappingMediaDefault = !decoded.useCustomPositionsForAux ||
+                        (kotlin.math.abs(pc.mediaBtnPos.xFraction - 0.200f) < 0.025f &&
+                            kotlin.math.abs(pc.mediaBtnPos.yFraction - 0.655f) < 0.025f)
+                    val hasOldScreenshotDefault = !decoded.useCustomPositionsForAux ||
+                        (kotlin.math.abs(pc.screenshotBtnPos.xFraction - 0.455f) < 0.025f &&
+                            kotlin.math.abs(pc.screenshotBtnPos.yFraction - 0.655f) < 0.025f)
                     val migratedPortraitControls = if (hasOldAuxRow) {
                         pc.copy(
                             sixBtnTogglePos = pc.sixBtnTogglePos.copy(xFraction = 0.140f, yFraction = 0.535f),
                             mouseTogglePos = pc.mouseTogglePos.copy(xFraction = 0.360f, yFraction = 0.535f),
                             keyboardBtnPos = pc.keyboardBtnPos.copy(xFraction = 0.580f, yFraction = 0.535f),
-                            mediaBtnPos = pc.mediaBtnPos.copy(xFraction = 0.200f, yFraction = 0.655f),
-                            screenshotBtnPos = pc.screenshotBtnPos.copy(xFraction = 0.455f, yFraction = 0.655f),
+                            mediaBtnPos = pc.mediaBtnPos.copy(xFraction = 0.185f, yFraction = 0.618f),
+                            screenshotBtnPos = pc.screenshotBtnPos.copy(xFraction = 0.455f, yFraction = 0.625f),
                         )
                     } else {
-                        pc
+                        pc.copy(
+                            mediaBtnPos = if (hasOverlappingMediaDefault) {
+                                pc.mediaBtnPos.copy(xFraction = 0.185f, yFraction = 0.618f)
+                            } else {
+                                pc.mediaBtnPos
+                            },
+                            screenshotBtnPos = if (hasOldScreenshotDefault) {
+                                pc.screenshotBtnPos.copy(xFraction = 0.455f, yFraction = 0.625f)
+                            } else {
+                                pc.screenshotBtnPos
+                            },
+                        )
                     }
                     val migrated = decoded.copy(
-                        layoutVersion = 8,
+                        layoutVersion = 9,
                         enable3dShell = if (decoded.layoutVersion < 7) false else decoded.enable3dShell,
                         skinId = if (decoded.layoutVersion < 7) GrafxSkinId.NONE.key else decoded.skinId,
                         portraitScreen = migratedPortraitScreen,

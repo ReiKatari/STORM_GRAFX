@@ -3,6 +3,7 @@ package com.stormgrafx.emulator.ui.emulator.overlay
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -152,26 +153,33 @@ class LayoutEditorActivity : AppCompatActivity() {
 
 private const val GRID_SNAP_STEP = 0.025f
 
-private enum class EditableControlId(val label: String) {
-    DPAD("D-PAD / STICK"),
-    FACE_CLUSTER("I / II"),
-    BTN_I("I"),
-    BTN_II("II"),
-    RIGHT_STICK("R-STICK"),
-    SELECT("SELECT"),
-    RUN("RUN"),
-    TURBO_II("T-II"),
-    TURBO_I("T-I"),
-    KEYBOARD("KBD"),
-    MEDIA("DISC / DISK"),
-    SIX_BTN("6B"),
-    MOUSE("MOUSE"),
-    REWIND("REWIND"),
-    FAST_FORWARD("FF"),
-    QUICK_SAVE("QSAVE"),
-    QUICK_LOAD("QLOAD"),
-    SCREENSHOT("CAM"),
-    MENU("MENU"),
+private enum class EditableControlId(
+    @StringRes val labelRes: Int? = null,
+    val fallbackLabel: String = "",
+) {
+    DPAD(labelRes = R.string.qbtn_dpad_stick),
+    FACE_CLUSTER(labelRes = R.string.qbtn_face_buttons),
+    BTN_I(fallbackLabel = "I"),
+    BTN_II(fallbackLabel = "II"),
+    RIGHT_STICK(labelRes = R.string.qbtn_right_stick),
+    SELECT(labelRes = R.string.qbtn_select),
+    RUN(labelRes = R.string.qbtn_run),
+    TURBO_II(fallbackLabel = "T-II"),
+    TURBO_I(fallbackLabel = "T-I"),
+    KEYBOARD(labelRes = R.string.qbtn_keyboard),
+    MEDIA(labelRes = R.string.qbtn_media),
+    SIX_BTN(labelRes = R.string.qbtn_six_btn),
+    MOUSE(labelRes = R.string.qbtn_mouse),
+    REWIND(labelRes = R.string.qbtn_rewind),
+    FAST_FORWARD(labelRes = R.string.qbtn_ff),
+    QUICK_SAVE(labelRes = R.string.qbtn_qsave),
+    QUICK_LOAD(labelRes = R.string.qbtn_qload),
+    SCREENSHOT(labelRes = R.string.qbtn_screenshot),
+    MENU(labelRes = R.string.qbtn_menu),
+    ;
+
+    @Composable
+    fun displayLabel(): String = if (labelRes != null) stringResource(labelRes) else fallbackLabel
 }
 
 private fun snapFraction(v: Float, enabled: Boolean, min: Float, max: Float): Float {
@@ -590,9 +598,10 @@ private fun LayoutEditorScreen(
         }
 
         // Virtual Right Stick node
+        val rStickLbl = stringResource(R.string.qbtn_right_stick)
         if (profile.showRightStick && profile.rightStickMode != RightStickMode.OFF) {
             DraggableNode(
-                label = "R-STICK",
+                label = rStickLbl,
                 pos = currentControls.rightStickPos,
                 containerW = w,
                 containerH = h,
@@ -600,11 +609,11 @@ private fun LayoutEditorScreen(
                 accent = Color(0xFF38BDF8),
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "R-STICK",
+                isLivePressed = livePressedLabel == rStickLbl,
                 isSelected = selectedControl == EditableControlId.RIGHT_STICK,
                 onSelect = { selectedControl = EditableControlId.RIGHT_STICK },
                 onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "R-STICK" else if (livePressedLabel == "R-STICK") null else livePressedLabel
+                    livePressedLabel = if (pressed) rStickLbl else if (livePressedLabel == rStickLbl) null else livePressedLabel
                 },
                 onDragStart = { pushUndoSnapshot() },
                 onMove = { next -> updateControls(recordUndo = false, markAuxCustom = true) { it.copy(rightStickPos = next) } },
@@ -612,9 +621,10 @@ private fun LayoutEditorScreen(
         }
 
         // Separate draggable SELECT, RUN, and Turbo switches
+        val selectLbl = stringResource(R.string.qbtn_select)
         if (profile.showSelectBtn) {
             DraggableNode(
-                label = "SELECT",
+                label = selectLbl,
                 pos = currentControls.selectPos,
                 containerW = w,
                 containerH = h,
@@ -622,19 +632,20 @@ private fun LayoutEditorScreen(
                 accent = colors.green,
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "SELECT",
+                isLivePressed = livePressedLabel == selectLbl,
                 isSelected = selectedControl == EditableControlId.SELECT,
                 onSelect = { selectedControl = EditableControlId.SELECT },
                 onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "SELECT" else if (livePressedLabel == "SELECT") null else livePressedLabel
+                    livePressedLabel = if (pressed) selectLbl else if (livePressedLabel == selectLbl) null else livePressedLabel
                 },
                 onDragStart = { pushUndoSnapshot() },
                 onMove = { next -> updateControls(recordUndo = false) { it.copy(selectPos = next) } },
             )
         }
+        val runLbl = stringResource(R.string.qbtn_run)
         if (profile.showStartBtn) {
             DraggableNode(
-                label = "RUN",
+                label = runLbl,
                 pos = currentControls.startPos,
                 containerW = w,
                 containerH = h,
@@ -642,11 +653,11 @@ private fun LayoutEditorScreen(
                 accent = colors.green,
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "RUN",
+                isLivePressed = livePressedLabel == runLbl,
                 isSelected = selectedControl == EditableControlId.RUN,
                 onSelect = { selectedControl = EditableControlId.RUN },
                 onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "RUN" else if (livePressedLabel == "RUN") null else livePressedLabel
+                    livePressedLabel = if (pressed) runLbl else if (livePressedLabel == runLbl) null else livePressedLabel
                 },
                 onDragStart = { pushUndoSnapshot() },
                 onMove = { next -> updateControls(recordUndo = false) { it.copy(startPos = next) } },
@@ -693,29 +704,30 @@ private fun LayoutEditorScreen(
         }
 
         // Auxiliary toggle nodes (KBD, DISC/DISK, 6B, MOUSE)
+        val kbdLbl = stringResource(R.string.qbtn_keyboard)
         if (activeSystem.isComputer || profile.showKeyboardBtn) {
             DraggableIconNode(
                 icon = Icons.Filled.Keyboard,
-                label = "KBD",
+                label = kbdLbl,
                 pos = currentControls.keyboardBtnPos,
                 containerW = w,
                 containerH = h,
                 accent = colors.green,
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "KBD",
+                isLivePressed = livePressedLabel == kbdLbl,
                 isSelected = selectedControl == EditableControlId.KEYBOARD,
                 onSelect = { selectedControl = EditableControlId.KEYBOARD },
                 onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "KBD" else if (livePressedLabel == "KBD") null else livePressedLabel
+                    livePressedLabel = if (pressed) kbdLbl else if (livePressedLabel == kbdLbl) null else livePressedLabel
                 },
                 onDragStart = { pushUndoSnapshot() },
                 onMove = { next -> updateControls(recordUndo = false, markAuxCustom = true) { it.copy(keyboardBtnPos = next) } },
             )
         }
         val supportsMedia = activeSystem.isComputer || activeSystem == ConsoleSystem.TGCD || activeSystem == ConsoleSystem.PCFX
+        val mediaLbl = stringResource(R.string.qbtn_media)
         if (profile.showMediaBtn && supportsMedia) {
-            val mediaLbl = if (activeSystem.isComputer) "DISK" else "DISC"
             DraggableIconNode(
                 icon = Icons.Filled.Album,
                 label = mediaLbl,
@@ -735,41 +747,43 @@ private fun LayoutEditorScreen(
                 onMove = { next -> updateControls(recordUndo = false, markAuxCustom = true) { it.copy(mediaBtnPos = next) } },
             )
         }
+        val sixBtnLbl = stringResource(R.string.qbtn_six_btn)
         if (!activeSystem.isComputer && profile.showSixBtnToggle) {
             DraggableIconNode(
                 icon = Icons.Filled.SportsEsports,
-                label = "6B",
+                label = sixBtnLbl,
                 pos = currentControls.sixBtnTogglePos,
                 containerW = w,
                 containerH = h,
                 accent = Color(0xFFA855F7),
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "6B",
+                isLivePressed = livePressedLabel == sixBtnLbl,
                 isSelected = selectedControl == EditableControlId.SIX_BTN,
                 onSelect = { selectedControl = EditableControlId.SIX_BTN },
                 onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "6B" else if (livePressedLabel == "6B") null else livePressedLabel
+                    livePressedLabel = if (pressed) sixBtnLbl else if (livePressedLabel == sixBtnLbl) null else livePressedLabel
                 },
                 onDragStart = { pushUndoSnapshot() },
                 onMove = { next -> updateControls(recordUndo = false, markAuxCustom = true) { it.copy(sixBtnTogglePos = next) } },
             )
         }
+        val mouseLbl = stringResource(R.string.qbtn_mouse)
         if (profile.showMouseToggle) {
             DraggableIconNode(
                 icon = Icons.Filled.Mouse,
-                label = "MOUSE",
+                label = mouseLbl,
                 pos = currentControls.mouseTogglePos,
                 containerW = w,
                 containerH = h,
                 accent = Color(0xFF22D3EE),
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "MOUSE",
+                isLivePressed = livePressedLabel == mouseLbl,
                 isSelected = selectedControl == EditableControlId.MOUSE,
                 onSelect = { selectedControl = EditableControlId.MOUSE },
                 onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "MOUSE" else if (livePressedLabel == "MOUSE") null else livePressedLabel
+                    livePressedLabel = if (pressed) mouseLbl else if (livePressedLabel == mouseLbl) null else livePressedLabel
                 },
                 onDragStart = { pushUndoSnapshot() },
                 onMove = { next -> updateControls(recordUndo = false, markAuxCustom = true) { it.copy(mouseTogglePos = next) } },
@@ -777,121 +791,127 @@ private fun LayoutEditorScreen(
         }
 
         // Separately draggable quick action buttons
+        val rewindLbl = stringResource(R.string.qbtn_rewind)
         if (profile.showQuickStrip && profile.showRewindBtn) {
             DraggableIconNode(
                 icon = Icons.Filled.History,
-                label = "REWIND",
+                label = rewindLbl,
                 pos = currentControls.rewindBtnPos,
                 containerW = w,
                 containerH = h,
                 accent = Color(0xFF94A3B8),
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "REWIND",
+                isLivePressed = livePressedLabel == rewindLbl,
                 isSelected = selectedControl == EditableControlId.REWIND,
                 onSelect = { selectedControl = EditableControlId.REWIND },
                 onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "REWIND" else if (livePressedLabel == "REWIND") null else livePressedLabel
+                    livePressedLabel = if (pressed) rewindLbl else if (livePressedLabel == rewindLbl) null else livePressedLabel
                 },
                 onDragStart = { pushUndoSnapshot() },
                 onMove = { next -> updateControls(recordUndo = false) { it.copy(rewindBtnPos = next) } },
             )
         }
+        val ffLbl = stringResource(R.string.qbtn_ff)
         if (profile.showQuickStrip && profile.showFastForwardBtn) {
             DraggableIconNode(
                 icon = Icons.Filled.FastForward,
-                label = "FF",
+                label = ffLbl,
                 pos = currentControls.fastForwardBtnPos,
                 containerW = w,
                 containerH = h,
                 accent = colors.green,
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "FF",
+                isLivePressed = livePressedLabel == ffLbl,
                 isSelected = selectedControl == EditableControlId.FAST_FORWARD,
                 onSelect = { selectedControl = EditableControlId.FAST_FORWARD },
                 onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "FF" else if (livePressedLabel == "FF") null else livePressedLabel
+                    livePressedLabel = if (pressed) ffLbl else if (livePressedLabel == ffLbl) null else livePressedLabel
                 },
                 onDragStart = { pushUndoSnapshot() },
                 onMove = { next -> updateControls(recordUndo = false) { it.copy(fastForwardBtnPos = next) } },
             )
         }
+        val qsaveLbl = stringResource(R.string.qbtn_qsave)
         if (profile.showQuickStrip && profile.showQuickSaveBtn) {
             DraggableIconNode(
                 icon = Icons.Filled.Save,
-                label = "QSAVE",
+                label = qsaveLbl,
                 pos = currentControls.quickSaveBtnPos,
                 containerW = w,
                 containerH = h,
                 accent = Color(0xFF38BDF8),
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "QSAVE",
+                isLivePressed = livePressedLabel == qsaveLbl,
                 isSelected = selectedControl == EditableControlId.QUICK_SAVE,
                 onSelect = { selectedControl = EditableControlId.QUICK_SAVE },
                 onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "QSAVE" else if (livePressedLabel == "QSAVE") null else livePressedLabel
+                    livePressedLabel = if (pressed) qsaveLbl else if (livePressedLabel == qsaveLbl) null else livePressedLabel
                 },
                 onDragStart = { pushUndoSnapshot() },
                 onMove = { next -> updateControls(recordUndo = false) { it.copy(quickSaveBtnPos = next) } },
             )
         }
+        val qloadLbl = stringResource(R.string.qbtn_qload)
         if (profile.showQuickStrip && profile.showQuickLoadBtn) {
             DraggableIconNode(
                 icon = Icons.Filled.Upload,
-                label = "QLOAD",
+                label = qloadLbl,
                 pos = currentControls.quickLoadBtnPos,
                 containerW = w,
                 containerH = h,
                 accent = Color(0xFFA855F7),
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "QLOAD",
+                isLivePressed = livePressedLabel == qloadLbl,
                 isSelected = selectedControl == EditableControlId.QUICK_LOAD,
                 onSelect = { selectedControl = EditableControlId.QUICK_LOAD },
                 onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "QLOAD" else if (livePressedLabel == "QLOAD") null else livePressedLabel
+                    livePressedLabel = if (pressed) qloadLbl else if (livePressedLabel == qloadLbl) null else livePressedLabel
                 },
                 onDragStart = { pushUndoSnapshot() },
                 onMove = { next -> updateControls(recordUndo = false) { it.copy(quickLoadBtnPos = next) } },
             )
         }
+        val camLbl = stringResource(R.string.qbtn_screenshot)
         if (profile.showQuickStrip && profile.showScreenshotBtn) {
             DraggableIconNode(
                 icon = Icons.Filled.CameraAlt,
-                label = "CAM",
+                label = camLbl,
                 pos = currentControls.screenshotBtnPos,
                 containerW = w,
                 containerH = h,
                 accent = Color(0xFF22C55E),
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "CAM",
+                isLivePressed = livePressedLabel == camLbl,
                 isSelected = selectedControl == EditableControlId.SCREENSHOT,
                 onSelect = { selectedControl = EditableControlId.SCREENSHOT },
                 onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "CAM" else if (livePressedLabel == "CAM") null else livePressedLabel
+                    livePressedLabel = if (pressed) camLbl else if (livePressedLabel == camLbl) null else livePressedLabel
                 },
                 onDragStart = { pushUndoSnapshot() },
                 onMove = { next -> updateControls(recordUndo = false, markAuxCustom = true) { it.copy(screenshotBtnPos = next) } },
             )
         }
+        val menuLbl = stringResource(R.string.qbtn_menu)
         if (profile.showMenuBtn || !profile.showQuickStrip) {
             DraggableIconNode(
                 icon = Icons.Filled.Menu,
-                label = "MENU",
+                label = menuLbl,
                 pos = currentControls.menuBtnPos,
                 containerW = w,
                 containerH = h,
                 accent = Color.White,
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "MENU",
+                isLivePressed = livePressedLabel == menuLbl,
                 isSelected = selectedControl == EditableControlId.MENU,
                 onSelect = { selectedControl = EditableControlId.MENU },
                 onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "MENU" else if (livePressedLabel == "MENU") null else livePressedLabel
+                    livePressedLabel = if (pressed) menuLbl else if (livePressedLabel == menuLbl) null else livePressedLabel
                 },
                 onDragStart = { pushUndoSnapshot() },
                 onMove = { next -> updateControls(recordUndo = false) { it.copy(menuBtnPos = next) } },
@@ -1141,7 +1161,7 @@ private fun LayoutEditorScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = selId.label,
+                        text = selId.displayLabel(),
                         color = colors.green,
                         fontFamily = SpaceGrotesk,
                         fontWeight = FontWeight.Bold,
@@ -1902,6 +1922,10 @@ private fun DraggableNode(
             fontFamily = SpaceGrotesk,
             fontWeight = FontWeight.Bold,
             fontSize = 10.5.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 4.dp),
         )
     }
 }

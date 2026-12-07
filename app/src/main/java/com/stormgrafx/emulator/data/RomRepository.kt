@@ -2,6 +2,7 @@ package com.stormgrafx.emulator.data
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -32,6 +33,43 @@ object RomRepository {
     )
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
 
+    private const val AUTO_DISCOVERED_GAMES_ROOT = "/storage/emulated/0/GAMES"
+    val AUTO_DISCOVERED_PLATFORM_FOLDERS = listOf(
+        "CONSOLES/NEC TurboGrafx-16",
+        "CONSOLES/NEC TurboGrafx-CD",
+        "CONSOLES/NEC SuperGrafx",
+        "CONSOLES/NEC PC-FX",
+        "HANDHELDS/NEC TurboExpress",
+        "PERSONAL COMPUTERS/NEC PC-6001",
+        "PERSONAL COMPUTERS/NEC PC-6601",
+        "PERSONAL COMPUTERS/NEC PC-8001",
+        "PERSONAL COMPUTERS/NEC PC-8801",
+        "PERSONAL COMPUTERS/NEC PC-9801",
+        "PERSONAL COMPUTERS/NEC PC-9821",
+    )
+
+    fun getAutoDiscoveredPlatformDirs(): List<File> =
+        AUTO_DISCOVERED_PLATFORM_FOLDERS
+            .map { File(AUTO_DISCOVERED_GAMES_ROOT, it) }
+            .filter { it.isDirectory && it.canRead() }
+
+    private fun resolvePrimaryStorageDir(treeUri: Uri): File? {
+        val docId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull() ?: return null
+        if (!docId.startsWith("primary:", ignoreCase = true)) return null
+        val rel = docId.substringAfter(':').trimStart('/')
+        return if (rel.isEmpty()) File("/storage/emulated/0") else File("/storage/emulated/0", rel)
+    }
+
+    private fun dirHasRomFiles(dir: File, depth: Int = 0): Boolean {
+        if (depth > 4 || !dir.isDirectory || !dir.canRead()) return false
+        val children = dir.listFiles() ?: return false
+        for (f in children) {
+            if (f.isFile && f.extension.lowercase() in (ROM_EXTENSIONS + ARCHIVE_EXTENSIONS)) return true
+            if (f.isDirectory && dirHasRomFiles(f, depth + 1)) return true
+        }
+        return false
+    }
+
     fun getDefaultFallbackRomsDir(context: Context): File {
         val ext = File("/storage/emulated/0/STORM GRAFX/roms")
         if (ext.exists() || ext.parentFile?.canWrite() == true) {
@@ -42,34 +80,52 @@ object RomRepository {
     }
 
     fun hasLocalFallbackRoms(context: Context): Boolean {
-        val dir = getDefaultFallbackRomsDir(context)
-        if (!dir.isDirectory) return false
-        return dir.listFiles()?.any { f ->
-            f.isFile && f.extension.lowercase() in (ROM_EXTENSIONS + ARCHIVE_EXTENSIONS)
-        } == true
+        if (dirHasRomFiles(getDefaultFallbackRomsDir(context))) return true
+        return getAutoDiscoveredPlatformDirs().any { dirHasRomFiles(it) }
     }
 
     suspend fun scanFolders(context: Context, forceRescan: Boolean = false): List<RomEntry> = withContext(Dispatchers.IO) {
         val existingByUri = GrafxPrefs.getCachedRoms().associateBy { it.uriString }
         val result = mutableListOf<RomEntry>()
         val folders = GrafxPrefs.getRomFolders()
+        val coveredLocalRoots = HashSet<String>()
+
+        fun isAlreadyCoveredLocalDir(dir: File): Boolean {
+            val key = runCatching { dir.canonicalPath }.getOrElse { dir.absolutePath }
+            if (key in coveredLocalRoots) return true
+            return coveredLocalRoots.any { root ->
+                key.startsWith("$root/") || key.startsWith("$root\\")
+            }
+        }
+
+        fun scanLocalIfUncovered(dir: File) {
+            if (!dir.isDirectory || !dir.canRead() || isAlreadyCoveredLocalDir(dir)) return
+            val key = runCatching { dir.canonicalPath }.getOrElse { dir.absolutePath }
+            coveredLocalRoots.add(key)
+            scanLocalDir(context, dir, existingByUri, result, depth = 0, forceRescan = forceRescan)
+        }
 
         for (folderStr in folders) {
             val treeUri = runCatching { Uri.parse(folderStr) }.getOrNull() ?: continue
             if (treeUri.scheme == "file") {
                 val dir = treeUri.path?.let { File(it) } ?: continue
-                if (dir.isDirectory) scanLocalDir(context, dir, existingByUri, result, depth = 0, forceRescan = forceRescan)
+                scanLocalIfUncovered(dir)
                 continue
             }
             val rootDoc = DocumentFile.fromTreeUri(context, treeUri) ?: continue
             if (!rootDoc.exists() || !rootDoc.isDirectory) continue
+            resolvePrimaryStorageDir(treeUri)?.let { mapped ->
+                val key = runCatching { mapped.canonicalPath }.getOrElse { mapped.absolutePath }
+                coveredLocalRoots.add(key)
+            }
             scanDocumentDir(context, rootDoc, existingByUri, result, depth = 0, forceRescan = forceRescan, folderPath = rootDoc.name ?: "")
         }
 
-        val fallbackDir = getDefaultFallbackRomsDir(context)
-        if (fallbackDir.isDirectory) {
-            scanLocalDir(context, fallbackDir, existingByUri, result, depth = 0, forceRescan = forceRescan)
+        for (platformDir in getAutoDiscoveredPlatformDirs()) {
+            scanLocalIfUncovered(platformDir)
         }
+
+        scanLocalIfUncovered(getDefaultFallbackRomsDir(context))
 
         val deduped = result.distinctBy { it.uriString }
         GrafxPrefs.saveCachedRoms(deduped)

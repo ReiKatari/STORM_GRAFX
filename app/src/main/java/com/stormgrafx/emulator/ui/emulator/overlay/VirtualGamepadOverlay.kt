@@ -470,8 +470,21 @@ fun VirtualGamepadOverlay(
                 (h * yf).coerceIn(minAuxY, maxAuxY),
             )
 
+            val resolvedDpadCenter = Offset(
+                dpadC.x.coerceIn(dpadR + 8f, (w - dpadR - 8f).coerceAtLeast(dpadR + 8f)),
+                dpadC.y.coerceIn(dpadR + 8f, (h - dpadR - 8f).coerceAtLeast(dpadR + 8f)),
+            )
+
             val kbdCenter = clampAuxPill(activeControls.keyboardBtnPos.xFraction, activeControls.keyboardBtnPos.yFraction)
-            val mediaCenter = clampAuxPill(activeControls.mediaBtnPos.xFraction, activeControls.mediaBtnPos.yFraction)
+            val rawMediaCenter = clampAuxPill(activeControls.mediaBtnPos.xFraction, activeControls.mediaBtnPos.yFraction)
+            val mediaCenter = if (!isLandscape && !profile.useCustomPositionsForAux && rawMediaCenter.y <= resolvedDpadCenter.y) {
+                val wellR = dpadR * 1.04f
+                val clearanceMarginPx = with(density) { 12.dp.toPx() }
+                val maxMediaY = (resolvedDpadCenter.y - wellR - auxPillH * 0.5f - clearanceMarginPx).coerceAtLeast(minAuxY)
+                if (rawMediaCenter.y > maxMediaY) rawMediaCenter.copy(y = maxMediaY) else rawMediaCenter
+            } else {
+                rawMediaCenter
+            }
             val sixBtnCenter = clampAuxPill(activeControls.sixBtnTogglePos.xFraction, activeControls.sixBtnTogglePos.yFraction)
             val mouseCenter = clampAuxPill(activeControls.mouseTogglePos.xFraction, activeControls.mouseTogglePos.yFraction)
             val screenshotCenter = clampQuick(activeControls.screenshotBtnPos.xFraction, activeControls.screenshotBtnPos.yFraction)
@@ -507,10 +520,7 @@ fun VirtualGamepadOverlay(
             )
 
             ResolvedControlRects(
-                dpadCenter = Offset(
-                    dpadC.x.coerceIn(dpadR + 8f, (w - dpadR - 8f).coerceAtLeast(dpadR + 8f)),
-                    dpadC.y.coerceIn(dpadR + 8f, (h - dpadR - 8f).coerceAtLeast(dpadR + 8f)),
-                ),
+                dpadCenter = resolvedDpadCenter,
                 dpadRadius = dpadR,
                 faceButtons = faceButtons,
                 btnRadius = faceBtnRadius,

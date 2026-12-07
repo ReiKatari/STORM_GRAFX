@@ -213,7 +213,10 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                     _downloadProgress.value = null
                     _lastReplaceResult.value = result
                     if (result.success) {
+                        val newUri = result.newRomUri?.toString()
+                        val staleUri = existingRom?.uriString?.takeIf { it != newUri }
                         val localRoms = GrafxPrefs.getCachedRoms()
+                            .let { list -> if (staleUri != null) list.filterNot { it.uriString == staleUri } else list }
                         _installedRoms.value = localRoms
                         _installedMetaByUri.value = GrafxPrefs.getSgwInstalledMeta()
                         SgwCatalogRepository.recomputeUpdates(localRoms)
@@ -264,7 +267,10 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                     _downloadProgress.value = null
                     _lastReplaceResult.value = result
                     if (result.success) {
+                        val newUri = result.newRomUri?.toString()
+                        val staleUri = candidate.localRom.uriString.takeIf { it.isNotBlank() && it != newUri }
                         val localRoms = GrafxPrefs.getCachedRoms()
+                            .let { list -> if (staleUri != null) list.filterNot { it.uriString == staleUri } else list }
                         _installedRoms.value = localRoms
                         _installedMetaByUri.value = GrafxPrefs.getSgwInstalledMeta()
                         SgwCatalogRepository.recomputeUpdates(localRoms)

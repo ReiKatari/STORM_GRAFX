@@ -54,7 +54,7 @@
     <string name="toast_unsupported_rom">Arquivo ROM não suportado</string>
     <string name="toast_covers_cleared">Cache de capas limpo (%d arquivos)</string>
     <string name="cat_emulation_hardware">Emulação e hardware</string>
-    <string name="cat_features_tools">Rede e conquistas</string>
+    <string name="cat_features_tools">Tradutor, trapaças e conquistas</string>
     <string name="cat_library_data">Biblioteca e dados</string>
     <string name="cat_app_system">Aplicativo e sistema</string>
     <string name="set_system_title">Sistema e otimização</string>
@@ -701,7 +701,7 @@
     <string name="v870_rom_header_view_cover">Ver capa</string>
     <string name="rom_filter_mods_all">Todos os MODs</string>
     <string name="rom_filter_mod_empty">Nenhum jogo encontrado para o filtro MOD selecionado.</string>
-    <string name="update_dialog_update_now">Atualizar agora</string>
+    <string name="update_dialog_update_now">Atualizar</string>
     <string name="update_dialog_preparing">Preparando download...</string>
     <string name="update_dialog_speed_fmt">%1$.1f MB/s</string>
     <string name="update_dialog_unit_mb">MB</string>

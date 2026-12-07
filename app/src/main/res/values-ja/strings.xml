@@ -54,7 +54,7 @@
     <string name="toast_unsupported_rom">非対応のROMファイル</string>
     <string name="toast_covers_cleared">カバーキャッシュを削除しました (%d件)</string>
     <string name="cat_emulation_hardware">エミュレーションとハードウェア</string>
-    <string name="cat_features_tools">ネットワークと実績</string>
+    <string name="cat_features_tools">翻訳、チート、実績</string>
     <string name="cat_library_data">ライブラリとデータ</string>
     <string name="cat_app_system">アプリとシステム</string>
     <string name="set_system_title">システムと最適化</string>
@@ -701,7 +701,7 @@
     <string name="v870_rom_header_view_cover">カバーを表示</string>
     <string name="rom_filter_mods_all">すべてのMOD</string>
     <string name="rom_filter_mod_empty">選択したMODフィルターに一致するゲームが見つかりません。</string>
-    <string name="update_dialog_update_now">今すぐ更新</string>
+    <string name="update_dialog_update_now">更新</string>
     <string name="update_dialog_preparing">ダウンロードを準備中...</string>
     <string name="update_dialog_speed_fmt">%1$.1f MB/秒</string>
     <string name="update_dialog_unit_mb">MB</string>
