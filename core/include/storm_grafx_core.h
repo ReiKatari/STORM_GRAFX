@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GRAFX_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GRAFX_VERSION_STRING "1.6.1"
+#define STORM_GRAFX_VERSION_STRING "1.6.2"
 
 /* Structured error codes */
 #define STORM_OK                   0

@@ -20,6 +20,13 @@
 #include <string>
 #include <vector>
 
+#ifdef __ANDROID__
+#include <android/log.h>
+#define GG_LOG(...) __android_log_print(ANDROID_LOG_INFO, "StormGrafxCore", __VA_ARGS__)
+#else
+#define GG_LOG(...) ((void)0)
+#endif
+
 namespace {
 
 static std::string to_lower_str(std::string s) {
@@ -156,6 +163,8 @@ static int gg_load_media(StormEngineInstance* h, int platform, const char* file_
         std::string syscard = storm::resolve_bios_file(
             bios_dir, {"tgcd", "pcecd", "pce"},
             {"syscard3.pce", "syscard3u.pce", "syscard3j.pce", "syscard2.pce", "syscard1.pce", "gexpress.pce"});
+        GG_LOG("gg_load_media: CD platform=%d file='%s' syscard='%s'",
+               platform, file_path ? file_path : "(null)", syscard.c_str());
         if (syscard.empty()) {
             if (out_err && err_cap > 0) {
                 std::snprintf(out_err, err_cap, "Missing required BIOS: syscard3.pce");
@@ -163,12 +172,16 @@ static int gg_load_media(StormEngineInstance* h, int platform, const char* file_
             return STORM_ERR_BIOS_MISSING;
         }
         if (!inst->core->LoadBios(syscard.c_str(), true)) {
+            GG_LOG("gg_load_media: LoadBios FAILED for '%s'", syscard.c_str());
             if (out_err && err_cap > 0) {
                 std::snprintf(out_err, err_cap, "Failed to load System Card BIOS: %s", syscard.c_str());
             }
             return STORM_ERR_BIOS_MISSING;
         }
         inst->core->GetMedia()->SetCDROMType(inst->cfg.arcade_card_enabled ? GG_CDROM_ARCADE_CARD : GG_CDROM_SUPER_CDROM);
+    } else {
+        GG_LOG("gg_load_media: HuCard platform=%d file='%s' buf_size=%zu",
+               platform, file_path ? file_path : "(null)", buffer_size);
     }
 
     bool ok = false;
@@ -179,11 +192,13 @@ static int gg_load_media(StormEngineInstance* h, int platform, const char* file_
     }
 
     if (!ok) {
+        GG_LOG("gg_load_media: load FAILED for '%s'", file_path ? file_path : "(null)");
         if (out_err && err_cap > 0) {
             std::snprintf(out_err, err_cap, "Geargrafx failed to load media.");
         }
         return STORM_ERR_LOAD_FAILED;
     }
+    GG_LOG("gg_load_media: load OK for '%s'", file_path ? file_path : "(null)");
 
     auto base_ctype = inst->cfg.six_button_pad ? GG_CONTROLLER_AVENUE_PAD_6 : GG_CONTROLLER_STANDARD;
     inst->core->GetInput()->SetControllerType(GG_CONTROLLER_1, inst->mouse_enabled ? GG_CONTROLLER_MOUSE : base_ctype);

@@ -706,7 +706,7 @@ class MainActivity : AppCompatActivity() {
             confirmedRaHashesState.value = initialConfirmed
             if (toCheck.isEmpty()) return@launch
 
-            val sem = Semaphore(4)
+            val sem = Semaphore(6)
             val newlyConfirmed = ConcurrentHashMap.newKeySet<String>()
             coroutineScope {
                 toCheck.forEach { hash ->
@@ -757,7 +757,7 @@ class MainActivity : AppCompatActivity() {
             }
             if (pending.isEmpty()) return@launch
 
-            val semaphore = Semaphore(4)
+            val semaphore = Semaphore(6)
             val fetchedBatch = ConcurrentHashMap<String, String>()
             coroutineScope {
                 pending.forEach { rom ->

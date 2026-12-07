@@ -589,6 +589,7 @@ bool V810JitRuntime::try_emit_native(V810SuperBlock& blk) {
     if (code_arena_used_ + 2048 > code_arena_cap_) return false;
     size_t aligned = (code_arena_used_ + 15u) & ~static_cast<size_t>(15u);
     Arm64Emitter em{reinterpret_cast<uint32_t*>(code_arena_ + aligned), (code_arena_cap_ - aligned) / 4u, 0, false};
+    em.emit32(0xD503245Fu); /* bti c (ARM64 indirect branch landing pad) */
 
     for (uint8_t i = 0; i < blk.op_count; ++i) {
         const auto& op = blk.ops[i];
@@ -928,7 +929,7 @@ V810SuperBlock* V810JitRuntime::get_or_build_block(
                 mop.imm = disp;
                 mop.next_pc = pc + 4u;
                 built.ends_with_jump = true;
-                built.jump_target_pc = static_cast<uint32_t>(static_cast<int32_t>(pc) + disp);
+                built.jump_target_pc = pc + static_cast<uint32_t>(disp);
                 keep_decoding = false;
                 break;
             }
@@ -1008,7 +1009,6 @@ uint32_t V810JitRuntime::execute_superblock(
                         uint32_t r = a + b;
                         update_add_flags(psw, a, b, r);
                         if (op.dst) p_reg[op.dst] = r;
-                        else { psw &= ~(V810_PSW_S); psw |= V810_PSW_Z; }
                         break;
                     }
                     case V810MicroKind::AddImm5: {
@@ -1017,7 +1017,6 @@ uint32_t V810JitRuntime::execute_superblock(
                         uint32_t r = a + b;
                         update_add_flags(psw, a, b, r);
                         if (op.dst) p_reg[op.dst] = r;
-                        else { psw &= ~(V810_PSW_S); psw |= V810_PSW_Z; }
                         break;
                     }
                     case V810MicroKind::SubReg: {
@@ -1026,7 +1025,6 @@ uint32_t V810JitRuntime::execute_superblock(
                         uint32_t r = a - b;
                         update_sub_flags(psw, a, b, r);
                         if (op.dst) p_reg[op.dst] = r;
-                        else { psw &= ~(V810_PSW_S); psw |= V810_PSW_Z; }
                         break;
                     }
                     case V810MicroKind::CmpReg: {
@@ -1042,25 +1040,25 @@ uint32_t V810JitRuntime::execute_superblock(
                         break;
                     }
                     case V810MicroKind::AndReg: {
-                        uint32_t r = op.dst ? (p_reg[op.dst] & p_reg[op.src]) : 0u;
+                        uint32_t r = p_reg[op.dst] & p_reg[op.src];
                         update_zs(psw, r);
                         if (op.dst) p_reg[op.dst] = r;
                         break;
                     }
                     case V810MicroKind::OrReg: {
-                        uint32_t r = op.dst ? (p_reg[op.dst] | p_reg[op.src]) : 0u;
+                        uint32_t r = p_reg[op.dst] | p_reg[op.src];
                         update_zs(psw, r);
                         if (op.dst) p_reg[op.dst] = r;
                         break;
                     }
                     case V810MicroKind::XorReg: {
-                        uint32_t r = op.dst ? (p_reg[op.dst] ^ p_reg[op.src]) : 0u;
+                        uint32_t r = p_reg[op.dst] ^ p_reg[op.src];
                         update_zs(psw, r);
                         if (op.dst) p_reg[op.dst] = r;
                         break;
                     }
                     case V810MicroKind::NotReg: {
-                        uint32_t r = op.dst ? (~p_reg[op.src]) : (~p_reg[op.src]);
+                        uint32_t r = ~p_reg[op.src];
                         update_zs(psw, r);
                         if (op.dst) p_reg[op.dst] = r;
                         break;
@@ -1068,7 +1066,7 @@ uint32_t V810JitRuntime::execute_superblock(
                     case V810MicroKind::ShlReg: {
                         uint32_t v = p_reg[op.dst];
                         uint32_t sh = p_reg[op.src] & 0x1Fu;
-                        uint32_t r = op.dst ? (v << sh) : 0u;
+                        uint32_t r = v << sh;
                         update_zs(psw, r);
                         if (sh && ((v >> (32u - sh)) & 1u)) psw |= V810_PSW_CY;
                         else psw &= ~V810_PSW_CY;
@@ -1078,7 +1076,7 @@ uint32_t V810JitRuntime::execute_superblock(
                     case V810MicroKind::ShrReg: {
                         uint32_t v = p_reg[op.dst];
                         uint32_t sh = p_reg[op.src] & 0x1Fu;
-                        uint32_t r = op.dst ? (v >> sh) : 0u;
+                        uint32_t r = v >> sh;
                         update_zs(psw, r);
                         if (sh && ((v >> (sh - 1u)) & 1u)) psw |= V810_PSW_CY;
                         else psw &= ~V810_PSW_CY;
@@ -1088,7 +1086,7 @@ uint32_t V810JitRuntime::execute_superblock(
                     case V810MicroKind::SarReg: {
                         int32_t v = static_cast<int32_t>(p_reg[op.dst]);
                         uint32_t sh = p_reg[op.src] & 0x1Fu;
-                        uint32_t r = op.dst ? static_cast<uint32_t>(v >> sh) : 0u;
+                        uint32_t r = static_cast<uint32_t>(v >> sh);
                         update_zs(psw, r);
                         if (sh && ((static_cast<uint32_t>(v) >> (sh - 1u)) & 1u)) psw |= V810_PSW_CY;
                         else psw &= ~V810_PSW_CY;
@@ -1098,7 +1096,7 @@ uint32_t V810JitRuntime::execute_superblock(
                     case V810MicroKind::ShlImm: {
                         uint32_t v = p_reg[op.dst];
                         uint32_t sh = static_cast<uint32_t>(op.imm) & 0x1Fu;
-                        uint32_t r = op.dst ? (v << sh) : 0u;
+                        uint32_t r = v << sh;
                         update_zs(psw, r);
                         if (sh && ((v >> (32u - sh)) & 1u)) psw |= V810_PSW_CY;
                         else psw &= ~V810_PSW_CY;
@@ -1108,7 +1106,7 @@ uint32_t V810JitRuntime::execute_superblock(
                     case V810MicroKind::ShrImm: {
                         uint32_t v = p_reg[op.dst];
                         uint32_t sh = static_cast<uint32_t>(op.imm) & 0x1Fu;
-                        uint32_t r = op.dst ? (v >> sh) : 0u;
+                        uint32_t r = v >> sh;
                         update_zs(psw, r);
                         if (sh && ((v >> (sh - 1u)) & 1u)) psw |= V810_PSW_CY;
                         else psw &= ~V810_PSW_CY;
@@ -1118,7 +1116,7 @@ uint32_t V810JitRuntime::execute_superblock(
                     case V810MicroKind::SarImm: {
                         int32_t v = static_cast<int32_t>(p_reg[op.dst]);
                         uint32_t sh = static_cast<uint32_t>(op.imm) & 0x1Fu;
-                        uint32_t r = op.dst ? static_cast<uint32_t>(v >> sh) : 0u;
+                        uint32_t r = static_cast<uint32_t>(v >> sh);
                         update_zs(psw, r);
                         if (sh && ((static_cast<uint32_t>(v) >> (sh - 1u)) & 1u)) psw |= V810_PSW_CY;
                         else psw &= ~V810_PSW_CY;
@@ -1134,23 +1132,22 @@ uint32_t V810JitRuntime::execute_superblock(
                         uint32_t r = a + b;
                         update_add_flags(psw, a, b, r);
                         if (op.dst) p_reg[op.dst] = r;
-                        else { psw &= ~(V810_PSW_S); psw |= V810_PSW_Z; }
                         break;
                     }
                     case V810MicroKind::Andi: {
-                        uint32_t r = op.dst ? (p_reg[op.src] & static_cast<uint32_t>(op.imm)) : 0u;
+                        uint32_t r = p_reg[op.src] & static_cast<uint32_t>(op.imm);
                         update_zs(psw, r);
                         if (op.dst) p_reg[op.dst] = r;
                         break;
                     }
                     case V810MicroKind::Ori: {
-                        uint32_t r = op.dst ? (p_reg[op.src] | static_cast<uint32_t>(op.imm)) : 0u;
+                        uint32_t r = p_reg[op.src] | static_cast<uint32_t>(op.imm);
                         update_zs(psw, r);
                         if (op.dst) p_reg[op.dst] = r;
                         break;
                     }
                     case V810MicroKind::Xori: {
-                        uint32_t r = op.dst ? (p_reg[op.src] ^ static_cast<uint32_t>(op.imm)) : 0u;
+                        uint32_t r = p_reg[op.src] ^ static_cast<uint32_t>(op.imm);
                         update_zs(psw, r);
                         if (op.dst) p_reg[op.dst] = r;
                         break;

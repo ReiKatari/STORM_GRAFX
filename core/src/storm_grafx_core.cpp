@@ -35,6 +35,13 @@ extern "C" {
   #include <dlfcn.h>
 #endif
 
+#ifdef __ANDROID__
+  #include <android/log.h>
+  #define CORE_LOG(...) __android_log_print(ANDROID_LOG_INFO, "StormGrafxCore", __VA_ARGS__)
+#else
+  #define CORE_LOG(...) ((void)0)
+#endif
+
 namespace fs = std::filesystem;
 
 namespace {
@@ -218,10 +225,23 @@ static bool extract_zip_media(const char* zip_path, const char* save_dir, std::v
 }
 
 static int detect_platform(const char* path_or_name, int hint) {
-    if (hint >= STORM_PLATFORM_TG16 && hint <= STORM_PLATFORM_PC9821) return hint;
-
     std::string low = path_or_name ? to_lower_str(path_or_name) : "";
     std::string ext = to_lower_ext(path_or_name);
+    const bool is_cd_ext = (ext == ".chd" || ext == ".cue" || ext == ".ccd" || ext == ".toc" || ext == ".m3u");
+
+    if (hint >= STORM_PLATFORM_TG16 && hint <= STORM_PLATFORM_PC9821) {
+        if (is_cd_ext &&
+            (hint == STORM_PLATFORM_TG16 || hint == STORM_PLATFORM_SGX || hint == STORM_PLATFORM_TURBOEXPRESS)) {
+            if (low.find("pc-fx") != std::string::npos || low.find("pcfx") != std::string::npos) {
+                return STORM_PLATFORM_PCFX;
+            }
+            if (low.find("pc-9821") != std::string::npos || low.find("pc9821") != std::string::npos) {
+                return STORM_PLATFORM_PC9821;
+            }
+            return STORM_PLATFORM_TGCD;
+        }
+        return hint;
+    }
 
     if (ext == ".pcfx") return STORM_PLATFORM_PCFX;
     if (ext == ".sgx") return STORM_PLATFORM_SGX;
@@ -634,22 +654,30 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
 
     int platform = detect_platform(effective_name.c_str(), ctx->cfg.preferred_platform_hint);
     int eng_id = resolve_engine_id(platform, ctx->cfg);
+    CORE_LOG("load_internal: name='%s' path='%s' hint=%d detected_platform=%d eng_id=%d bios_dir='%s'",
+             effective_name.c_str(), effective_path.c_str(),
+             ctx->cfg.preferred_platform_hint, platform, eng_id, ctx->cfg.bios_dir);
 
     /* Inspect BIOS readiness before booting */
     storm::PlatformBiosCheck bios_chk = storm::inspect_platform_bios(platform, ctx->cfg.bios_dir);
     if (bios_chk.launch_blocked) {
+        CORE_LOG("load_internal: BIOS launch blocked: %s", bios_chk.summary_message.c_str());
         ctx->last_error = bios_chk.summary_message;
         return STORM_ERR_BIOS_MISSING;
     }
 
     auto try_boot_engine = [&](int target_eng_id, char* err_buf, size_t err_cap) -> int {
+        CORE_LOG("try_boot_engine: target_eng_id=%d platform=%d path='%s'",
+                 target_eng_id, platform, effective_path.c_str());
         ctx->active_mod = load_engine_module(target_eng_id);
         if (!ctx->active_mod.vtable) {
+            CORE_LOG("try_boot_engine: load_engine_module failed for eng_id=%d", target_eng_id);
             return STORM_ERR_LOAD_FAILED;
         }
         StormEngineCallbacks cb{on_engine_video, on_engine_audio};
         ctx->engine_inst = ctx->active_mod.vtable->create(&cb, ctx);
         if (!ctx->engine_inst) {
+            CORE_LOG("try_boot_engine: vtable->create failed for eng_id=%d", target_eng_id);
             unload_engine_module(ctx->active_mod);
             return STORM_ERR_LOAD_FAILED;
         }
@@ -661,6 +689,8 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
             path_arg,
             loaded_buf.empty() ? nullptr : loaded_buf.data(), loaded_buf.size(),
             ctx->cfg.bios_dir, err_buf, static_cast<int>(err_cap));
+        CORE_LOG("try_boot_engine: eng_id=%d load_media rc=%d err='%s'",
+                 target_eng_id, rc, err_buf ? err_buf : "");
         if (rc != STORM_OK) {
             ctx->active_mod.vtable->destroy(ctx->engine_inst);
             ctx->engine_inst = nullptr;

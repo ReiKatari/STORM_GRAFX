@@ -213,6 +213,67 @@ bool compute_file_md5_hex(const std::string& path, std::string& out_md5, uint64_
     return true;
 }
 
+bool is_non_degenerate_rom_file(const std::string& path, uint64_t fsz) {
+    if (fsz == 0) return false;
+    FILE* f = open_utf8_rb(path);
+    if (!f) return false;
+    std::array<uint8_t, 512> head{};
+    std::array<uint8_t, 512> tail{};
+    size_t hr = std::fread(head.data(), 1, head.size(), f);
+    if (hr == 0) {
+        std::fclose(f);
+        return false;
+    }
+    if (fsz > tail.size()) {
+        std::fseek(f, -static_cast<long>(tail.size()), SEEK_END);
+    } else {
+        std::fseek(f, 0, SEEK_SET);
+    }
+    size_t tr = std::fread(tail.data(), 1, tail.size(), f);
+    std::fclose(f);
+
+    bool all_same = true;
+    uint8_t first = head[0];
+    for (size_t i = 0; i < hr; ++i) {
+        if (head[i] != first) {
+            all_same = false;
+            break;
+        }
+    }
+    if (all_same && tr > 0) {
+        for (size_t i = 0; i < tr; ++i) {
+            if (tail[i] != first) {
+                all_same = false;
+                break;
+            }
+        }
+    }
+    return !all_same;
+}
+
+bool is_valid_known_bios_candidate(const std::string& path, const std::string& fname_lower, uint64_t* out_size = nullptr) {
+    std::error_code ec;
+    fs::path p = fs::u8path(path);
+    uint64_t fsz = fs::file_size(p, ec);
+    if (ec || fsz == 0) return false;
+
+    if (fname_lower == "syscard3.pce" || fname_lower == "syscard3u.pce" ||
+        fname_lower == "syscard3j.pce" || fname_lower == "syscard2.pce" ||
+        fname_lower == "syscard2u.pce" || fname_lower == "syscard1.pce") {
+        if (fsz != 262144ULL && fsz != 262656ULL) return false;
+    } else if (fname_lower == "gexpress.pce" || fname_lower == "gecard.pce") {
+        if (fsz != 32768ULL && fsz != 33280ULL) return false;
+    } else if (fname_lower == "pcfx.rom" || fname_lower == "pcfxbios.bin" || fname_lower == "pcfxv101.bin") {
+        if (fsz != 1048576ULL) return false;
+    } else if (fname_lower == "fx-scsi.rom") {
+        if (fsz != 524288ULL) return false;
+    }
+
+    if (!is_non_degenerate_rom_file(path, fsz)) return false;
+    if (out_size) *out_size = fsz;
+    return true;
+}
+
 std::string resolve_bios_file(const char* bios_dir,
                               const std::vector<std::string>& subdirs,
                               const std::vector<std::string>& names) {
@@ -235,7 +296,10 @@ std::string resolve_bios_file(const char* bios_dir,
         for (const auto& n : names) {
             fs::path cand = dir / fs::u8path(n);
             if (fs::exists(cand, ec) && fs::is_regular_file(cand, ec)) {
-                return cand.u8string();
+                std::string u8 = cand.u8string();
+                if (is_valid_known_bios_candidate(u8, to_lower_str(n))) {
+                    return u8;
+                }
             }
         }
         /* Case-insensitive scan in directory */
@@ -244,7 +308,10 @@ std::string resolve_bios_file(const char* bios_dir,
             std::string fn = to_lower_str(entry.path().filename().u8string());
             for (const auto& target : lower_names) {
                 if (fn == target) {
-                    return entry.path().u8string();
+                    std::string u8 = entry.path().u8string();
+                    if (is_valid_known_bios_candidate(u8, fn)) {
+                        return u8;
+                    }
                 }
             }
         }
@@ -280,11 +347,22 @@ PlatformBiosCheck inspect_platform_bios(int platform, const char* bios_dir) {
         if (!found.empty()) {
             std::string fmd5;
             uint64_t fsz = 0;
-            if (compute_file_md5_hex(found, fmd5, fsz)) {
-                e.found_path = found;
-                e.found_md5 = fmd5;
-                e.found_size = fsz;
-                e.status = BiosStatus::VerifiedReal;
+            std::string fn_low = to_lower_str(fs::u8path(found).filename().u8string());
+            if (compute_file_md5_hex(found, fmd5, fsz) && fsz > 0 && is_non_degenerate_rom_file(found, fsz)) {
+                bool size_ok = (e.expected_size == 0) || (fsz == e.expected_size);
+                if (e.id == "pcecd_syscard3") {
+                    if (fn_low.find("gexpress") != std::string::npos || fn_low.find("gecard") != std::string::npos) {
+                        size_ok = (fsz == 32768ULL || fsz == 33280ULL);
+                    } else {
+                        size_ok = (fsz == 262144ULL || fsz == 262656ULL);
+                    }
+                }
+                if (size_ok) {
+                    e.found_path = found;
+                    e.found_md5 = fmd5;
+                    e.found_size = fsz;
+                    e.status = BiosStatus::VerifiedReal;
+                }
             }
         }
         if (e.found_path.empty()) {
@@ -311,7 +389,7 @@ PlatformBiosCheck inspect_platform_bios(int platform, const char* bios_dir) {
                       {"syscard3u.pce", "syscard3j.pce", "syscard2.pce", "syscard1.pce", "gexpress.pce"},
                       {"tgcd", "pcecd", "pce"},
                       "38179df8f4ac870017db21ebcbf53114", 262144, true, false,
-                      "Super System Card v3.0 (syscard3.pce) required for CD-ROM2 / Super CD-ROM2");
+                      "Super System Card 3.0 (syscard3.pce) required for CD-ROM2 / Super CD-ROM2");
             break;
 
         case STORM_PLATFORM_PCFX:

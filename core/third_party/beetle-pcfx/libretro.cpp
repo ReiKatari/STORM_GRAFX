@@ -1150,11 +1150,17 @@ static void check_variables(bool loaded)
       mouse_sensitivity = atof(var.value);
    }
 
+   var.key = "pcfx_bios";
+   if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value && var.value[0])
+   {
+      snprintf(setting_bios_file, sizeof(setting_bios_file), "%s", var.value);
+   }
+
 }
 
 #define MAX_PLAYERS 2
 #define MAX_BUTTONS 15
-static uint32 input_type[MAX_PLAYERS] = {0};
+static uint32 input_type[MAX_PLAYERS] = {RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD};
 static uint16 input_buf[MAX_PLAYERS] = {0};
 static int16  mousedata[MAX_PLAYERS][3] = {{0}, {0}};
 
@@ -1263,9 +1269,26 @@ bool retro_load_game(const struct retro_game_info *info)
    bpp_t *pixbuf;
    size_t info_path_len;
    struct MDFN_PixelFormat pix_fmt;
+   const char *sys_dir = NULL;
+   const char *sav_dir = NULL;
 
    if (!info || failed_init)
       return false;
+
+   if (environ_cb(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &sys_dir) && sys_dir && sys_dir[0])
+   {
+      retro_base_directory = sys_dir;
+      size_t last = retro_base_directory.find_last_not_of("/\\");
+      if (last != std::string::npos)
+         retro_base_directory = retro_base_directory.substr(0, last + 1);
+   }
+   if (environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &sav_dir) && sav_dir && sav_dir[0])
+   {
+      retro_save_directory = sav_dir;
+      size_t last = retro_save_directory.find_last_not_of("/\\");
+      if (last != std::string::npos)
+         retro_save_directory = retro_save_directory.substr(0, last + 1);
+   }
 
    struct retro_input_descriptor desc[] = {
       { 0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_LEFT,  "D-Pad Left" },
@@ -1601,12 +1624,12 @@ void retro_set_controller_port_device(unsigned in_port, unsigned device)
          case RETRO_DEVICE_JOYPAD:
             input_type[in_port] = RETRO_DEVICE_JOYPAD;
             FXINPUT_SetInput(in_port, "gamepad", &input_buf[in_port]);
-            log_cb(RETRO_LOG_DEBUG," Port %d: gamepad\n", in_port +1);
+            if (log_cb) log_cb(RETRO_LOG_DEBUG," Port %d: gamepad\n", in_port +1);
             break;
          case RETRO_DEVICE_MOUSE:
             input_type[in_port] = RETRO_DEVICE_MOUSE;
             FXINPUT_SetInput(in_port, "mouse", &mousedata[in_port]);
-            log_cb(RETRO_LOG_DEBUG," Port %d: mouse\n", in_port +1);
+            if (log_cb) log_cb(RETRO_LOG_DEBUG," Port %d: mouse\n", in_port +1);
             break;
       }
    }

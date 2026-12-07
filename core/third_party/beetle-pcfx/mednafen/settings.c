@@ -29,6 +29,7 @@ int setting_resamp_quality = 3;
 int setting_suppress_channel_reset_clicks = 1;
 int setting_emulate_buggy_codec = 0;
 int setting_rainbow_chromaip = 0;
+char setting_bios_file[256] = "pcfx.rom";
 
 uint64_t MDFN_GetSettingUI(const char *name)
 {
@@ -90,6 +91,6 @@ bool MDFN_GetSettingB(const char *name)
 const char *MDFN_GetSettingS(const char *name)
 {
    if (!strcmp("pcfx.bios", name))
-      return "pcfx.rom";
+      return setting_bios_file[0] ? setting_bios_file : "pcfx.rom";
    return 0;
 }

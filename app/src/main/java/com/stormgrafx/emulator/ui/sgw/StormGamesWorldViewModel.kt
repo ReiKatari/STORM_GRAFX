@@ -24,7 +24,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -80,6 +82,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     val coverFilesByKey: StateFlow<Map<String, File?>> = _coverFilesByKey.asStateFlow()
 
     private val inflightCoverKeys = ConcurrentHashMap.newKeySet<String>()
+    private val coverSemaphore = Semaphore(6)
 
     private var activeJob: Job? = null
     private val operationMutex = Mutex()
@@ -116,13 +119,15 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
         val app = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val resolved = BoxArtRepository.resolveCoverFileForSgw(
-                    context = app,
-                    title = entry.title,
-                    platform = entry.platform.toConsoleSystem(),
-                    regions = entry.regions,
-                    explicitCoverUrl = entry.coverUrl,
-                )
+                val resolved = coverSemaphore.withPermit {
+                    BoxArtRepository.resolveCoverFileForSgw(
+                        context = app,
+                        title = entry.title,
+                        platform = entry.platform.toConsoleSystem(),
+                        regions = entry.regions,
+                        explicitCoverUrl = entry.coverUrl,
+                    )
+                }
                 _coverFilesByKey.update { current ->
                     current + (key to resolved)
                 }

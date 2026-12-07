@@ -81,7 +81,7 @@
 
        	 opcode = (tmpop >> 9) | IPendingCache;
 
-          #ifdef _MSC_VER
+          #if defined(_MSC_VER) || defined(NO_COMPUTED_GOTO)
              #include "v810_op_table_msvc.inc"
           #else
              static const void *const op_goto_table[256] =

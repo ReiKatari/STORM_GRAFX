@@ -393,28 +393,45 @@ object GrafxPrefs {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                if (decoded.layoutVersion < 7) {
-                    val migratedPortrait = if (decoded.portraitScreen.screenPreset == 0) {
+                if (decoded.layoutVersion < 8) {
+                    val migratedPortraitScreen = if (decoded.layoutVersion < 7 && decoded.portraitScreen.screenPreset == 0) {
                         decoded.portraitScreen.copy(screenPreset = 1)
                     } else {
                         decoded.portraitScreen
                     }
-                    val migratedLandscape = if (decoded.landscapeScreen.screenPreset == 0) {
+                    val migratedLandscapeScreen = if (decoded.layoutVersion < 7 && decoded.landscapeScreen.screenPreset == 0) {
                         decoded.landscapeScreen.copy(screenPreset = 1)
                     } else {
                         decoded.landscapeScreen
                     }
+                    val pc = decoded.portraitControls
+                    val hasOldAuxRow =
+                        kotlin.math.abs(pc.mouseTogglePos.yFraction - 0.552f) < 0.01f &&
+                        kotlin.math.abs(pc.mediaBtnPos.yFraction - 0.605f) < 0.01f
+                    val migratedPortraitControls = if (hasOldAuxRow) {
+                        pc.copy(
+                            sixBtnTogglePos = pc.sixBtnTogglePos.copy(xFraction = 0.140f, yFraction = 0.535f),
+                            mouseTogglePos = pc.mouseTogglePos.copy(xFraction = 0.360f, yFraction = 0.535f),
+                            keyboardBtnPos = pc.keyboardBtnPos.copy(xFraction = 0.580f, yFraction = 0.535f),
+                            mediaBtnPos = pc.mediaBtnPos.copy(xFraction = 0.200f, yFraction = 0.655f),
+                            screenshotBtnPos = pc.screenshotBtnPos.copy(xFraction = 0.455f, yFraction = 0.655f),
+                        )
+                    } else {
+                        pc
+                    }
                     val migrated = decoded.copy(
-                        layoutVersion = 7,
-                        enable3dShell = false,
-                        skinId = GrafxSkinId.NONE.key,
-                        portraitScreen = migratedPortrait,
-                        landscapeScreen = migratedLandscape,
+                        layoutVersion = 8,
+                        enable3dShell = if (decoded.layoutVersion < 7) false else decoded.enable3dShell,
+                        skinId = if (decoded.layoutVersion < 7) GrafxSkinId.NONE.key else decoded.skinId,
+                        portraitScreen = migratedPortraitScreen,
+                        landscapeScreen = migratedLandscapeScreen,
+                        portraitControls = migratedPortraitControls,
                     )
-                    prefs.edit()
-                        .putString(overlayPrefKey(system), json.encodeToString(migrated))
-                        .putString("skin_${system.name}", GrafxSkinId.NONE.key)
-                        .apply()
+                    val editor = prefs.edit().putString(overlayPrefKey(system), json.encodeToString(migrated))
+                    if (decoded.layoutVersion < 7) {
+                        editor.putString("skin_${system.name}", GrafxSkinId.NONE.key)
+                    }
+                    editor.apply()
                     return migrated
                 }
                 return decoded
@@ -531,8 +548,8 @@ object GrafxPrefs {
     }
 
     fun getRomViewMode(): RomViewMode {
-        val name = prefs.getString("rom_view_mode", RomViewMode.GRID.name) ?: RomViewMode.GRID.name
-        return runCatching { RomViewMode.valueOf(name) }.getOrDefault(RomViewMode.GRID)
+        val name = prefs.getString("rom_view_mode", RomViewMode.LIST.name) ?: RomViewMode.LIST.name
+        return runCatching { RomViewMode.valueOf(name) }.getOrDefault(RomViewMode.LIST)
     }
 
     fun setRomViewMode(mode: RomViewMode) {

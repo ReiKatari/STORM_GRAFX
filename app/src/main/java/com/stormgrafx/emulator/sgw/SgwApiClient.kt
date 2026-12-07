@@ -25,9 +25,9 @@ import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-GRAFX/1.4.0 (Android)"
+    private const val USER_AGENT = "STORM-GRAFX/1.6.2 (Android)"
 
-    private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
+    private val REGION_TAG_REGEX = Regex("""\[(US|USA|EU|EUR|JP|JPN|WW|WLD|AU|AUS|RU|RUS|KR|KOR|CN|CHN|DE|GER|FR|FRA|IT|ITA|ES|SPA|TW|TWN)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
     private val EM_EN_DASH_REGEX = Regex("""[\u2012\u2013\u2014\u2015]""")
     private val MOD_DIRECT_VERSION_REGEX = Regex("""(?i)^\s*(?:[vV]+\.?|ver\.?|rev\.?)?\s*(\d+(?:\.\d+)*(?:[a-zA-Z]{1,2})?)\s*$""")
@@ -98,12 +98,19 @@ object SgwApiClient {
 
     private fun mapExplicitBracketRegionToken(raw: String): String? {
         return when (raw.trim().uppercase(Locale.ROOT)) {
-            "US", "USA", "U" -> "US"
-            "EU", "EUR", "EUROPE", "E" -> "EU"
-            "JP", "JPN", "JAPAN", "J" -> "JP"
-            "WW", "WORLD", "W" -> "WW"
-            "AU", "AUS", "AUSTRALIA" -> "AU"
-            "RU", "RUSSIA" -> "RU"
+            "US", "USA", "U" -> "USA"
+            "EU", "EUR", "EUROPE", "E" -> "EUR"
+            "JP", "JPN", "JAPAN", "J" -> "JPN"
+            "WW", "WORLD", "W", "WLD" -> "WW"
+            "AU", "AUS", "AUSTRALIA" -> "AUS"
+            "RU", "RUS", "RUSSIA" -> "RUS"
+            "KR", "KOR", "KOREA" -> "KOR"
+            "CN", "CHN", "CHINA" -> "CHN"
+            "DE", "GER", "DEU", "GERMANY" -> "GER"
+            "FR", "FRA", "FRANCE" -> "FRA"
+            "IT", "ITA", "ITALY" -> "ITA"
+            "ES", "SPA", "ESP", "SPAIN" -> "SPA"
+            "TW", "TWN", "TAIWAN" -> "TWN"
             else -> null
         }
     }

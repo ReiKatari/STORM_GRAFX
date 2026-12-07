@@ -9,6 +9,13 @@
 #include <filesystem>
 #include <string>
 
+#ifdef __ANDROID__
+#include <android/log.h>
+#define PCFX_LOG(...) __android_log_print(ANDROID_LOG_INFO, "StormGrafxCore", __VA_ARGS__)
+#else
+#define PCFX_LOG(...) ((void)0)
+#endif
+
 namespace fs = std::filesystem;
 
 /* Global V810 STORM Compiler runtime bound to active Beetle PC-FX instance */
@@ -19,8 +26,13 @@ namespace {
 
     const uint8_t* v810_peek_ptr(void*, uint32_t addr) {
         if (!g_v810_fast_map) return nullptr;
-        uint8_t* page = g_v810_fast_map[addr >> 16];
+        /* Only expose immutable BIOS ROM (1 MB, 0xFFF00000..0xFFFFFFFF) unless RAM SMC invalidation is wired */
+        if (addr < 0xFFF00000u) return nullptr;
+        uint32_t p0 = addr >> 16;
+        uint32_t p1 = (addr + 2u) >> 16;
+        uint8_t* page = g_v810_fast_map[p0];
         if (!page) return nullptr;
+        if (p1 != p0 && g_v810_fast_map[p1] != page) return nullptr;
         return &page[addr];
     }
 
@@ -120,9 +132,13 @@ static int pcfx_load_media(StormEngineInstance* h, int platform, const char* fil
 
     inst->host.platform = platform;
     inst->host.system_dir = fs::u8path(pcfx_bios).parent_path().u8string();
+    inst->host.options["pcfx_bios"] = fs::u8path(pcfx_bios).filename().u8string();
     inst->host.save_dir = inst->host.cfg.save_dir;
     inst->compiler.reset();
     inst->jit.reset();
+
+    PCFX_LOG("pcfx_load_media: file='%s' bios='%s' sys_dir='%s'",
+             file_path, pcfx_bios.c_str(), inst->host.system_dir.c_str());
 
     if (!inst->initialized) {
         retro_set_environment(storm_lr::lr_environment);
@@ -138,6 +154,7 @@ static int pcfx_load_media(StormEngineInstance* h, int platform, const char* fil
     struct retro_game_info gi{};
     gi.path = file_path;
     if (!retro_load_game(&gi)) {
+        PCFX_LOG("pcfx_load_media: retro_load_game FAILED for '%s'", file_path);
         if (out_err && err_cap > 0) std::snprintf(out_err, err_cap, "Beetle PC-FX failed to load disc or BIOS.");
         storm_lr::active_host() = nullptr;
         return STORM_ERR_LOAD_FAILED;
@@ -149,9 +166,10 @@ static int pcfx_load_media(StormEngineInstance* h, int platform, const char* fil
     if (av.timing.sample_rate > 1000.0) inst->host.sample_rate = av.timing.sample_rate;
 
     inst->host.loaded = true;
-    if (inst->host.mouse_enabled) {
-        retro_set_controller_port_device(0, RETRO_DEVICE_MOUSE);
-    }
+    retro_set_controller_port_device(0, inst->host.mouse_enabled ? RETRO_DEVICE_MOUSE : RETRO_DEVICE_JOYPAD);
+    retro_set_controller_port_device(1, RETRO_DEVICE_JOYPAD);
+    PCFX_LOG("pcfx_load_media: retro_load_game OK fps=%.2f sample_rate=%.1f",
+             inst->host.fps, inst->host.sample_rate);
     storm_lr::active_host() = nullptr;
     return STORM_OK;
 }

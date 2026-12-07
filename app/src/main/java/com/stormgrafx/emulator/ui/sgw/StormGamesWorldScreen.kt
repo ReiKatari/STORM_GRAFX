@@ -120,9 +120,10 @@ private enum class SgwStatusFilter(val labelRes: Int?) {
 
 private enum class SgwRegionFilter(val code: String?) {
     ALL(null),
-    US("US"),
-    EU("EU"),
-    JP("JP"),
+    RUS("RUS"),
+    USA("USA"),
+    EUR("EUR"),
+    JPN("JPN"),
     WW("WW"),
 }
 
@@ -250,7 +251,8 @@ fun StormGamesWorldScreen(
 
             val regionOk = when (val targetReg = regionFilter.code) {
                 null -> true
-                else -> SgwVersionMatcher.normalizeRegions(e.regions).any { it.equals(targetReg, ignoreCase = true) }
+                else -> e.regions.any { RomRepository.canonicalRegionCode(it).equals(targetReg, ignoreCase = true) } ||
+                    SgwVersionMatcher.normalizeRegions(e.regions).any { RomRepository.canonicalRegionCode(it).equals(targetReg, ignoreCase = true) }
             }
             regionOk
         }
@@ -567,10 +569,7 @@ fun StormGamesWorldScreen(
                 items(SgwRegionFilter.entries) { reg ->
                     val label = when (reg) {
                         SgwRegionFilter.ALL -> stringResource(R.string.sgw_filter_region_all)
-                        SgwRegionFilter.US -> "USA"
-                        SgwRegionFilter.EU -> "EUR"
-                        SgwRegionFilter.JP -> "JPN"
-                        SgwRegionFilter.WW -> "WW"
+                        else -> reg.code ?: "WW"
                     }
                     SgwFilterChip(
                         label = label,
@@ -1393,28 +1392,25 @@ private fun SgwSelectedDetailsCard(
                         )
                     }
                     if (!entry.translatorTeam.isNullOrBlank()) {
-                        val trProgress = entry.translationProgress?.let { " $it%" }.orEmpty()
                         StormColorPill(
-                            text = "${entry.translatorTeam}$trProgress",
+                            text = entry.translatorTeam,
                             bg = pills.emeraldBg,
                             textColor = if (entry.isStormTeam) pills.stormTeamText else pills.emeraldText,
                             fontSize = 10.sp,
                         )
                     }
-                    if (cleanTransVer.isNotBlank() || !entry.translationType.isNullOrBlank()) {
-                        val typeStr = entry.translationType?.takeIf { it.isNotBlank() }?.let { formatTranslationType(it) }
-                        val label = listOfNotNull(
-                            cleanTransVer.takeIf { it.isNotBlank() }?.let { stringResource(R.string.sgw_translation_ver_short, it) },
-                            typeStr,
-                        ).joinToString(" ")
-                        if (label.isNotBlank()) {
-                            StormColorPill(
-                                text = label,
-                                bg = pills.purpleBg,
-                                textColor = pills.purpleText,
-                                fontSize = 10.sp,
-                            )
-                        }
+                    val typeStr = entry.translationType?.takeIf { it.isNotBlank() }?.let { formatTranslationType(it) }
+                    val progStr = entry.translationProgress?.let { "$it%" }
+                    val typeAndProg = listOfNotNull(typeStr, progStr).joinToString(" ")
+                    val verStr = cleanTransVer.takeIf { it.isNotBlank() }?.let { stringResource(R.string.sgw_translation_ver_short, it) }
+                    val label = listOfNotNull(verStr, typeAndProg.takeIf { it.isNotBlank() }).joinToString(" ")
+                    if (label.isNotBlank()) {
+                        StormColorPill(
+                            text = label,
+                            bg = pills.purpleBg,
+                            textColor = pills.purpleText,
+                            fontSize = 10.sp,
+                        )
                     }
                 }
 

@@ -133,7 +133,7 @@ class StormDsParityAndUpdaterTest {
         assertFalse("RELEASE_NOTES.md must not prefix version with v1.2.0", notes.contains("v1.2.0", ignoreCase = true))
         assertFalse("RELEASE_NOTES.md must not prefix version with v1.1.0", notes.contains("v1.1.0", ignoreCase = true))
         assertTrue("RELEASE_NOTES.md must document 1.4.0", notes.contains("1.4.0"))
-        assertEquals("Expected 1352 string keys", 1352, baseKeys?.size)
+        assertEquals("Expected 1408 string keys", 1408, baseKeys?.size)
     }
 
     @Test

@@ -633,7 +633,7 @@ private fun SettingsScreen(
     val activeThemeName = themeOptionLabel(AppThemeManager.themeState.value)
     val generalLiveSub = "$activeThemeName \u2022 $cardStyleLabel"
     val channelLabel = stringResource(if (cfg.updateChannel == "beta") R.string.update_channel_beta else R.string.update_channel_stable)
-    val aboutLiveSub = "STORM GRAFX $cleanAppVer \u2022 $channelLabel"
+    val aboutLiveSub = "$cleanAppVer \u2022 $channelLabel"
     val raUser = GrafxPrefs.getRaUsername()
     val raLiveSub = if (raUser.isNotBlank() && GrafxPrefs.getRaToken().isNotBlank()) {
         stringResource(R.string.ra_connected_as, "$raUser (${stringResource(R.string.unit_pts_fmt, GrafxPrefs.getRaPoints())})")
@@ -1356,7 +1356,7 @@ private fun SettingsScreen(
                                 appendLine("Renderer: ${if (cfg.graphicsBackend == 1 && vkSupported) "Vulkan" else "OpenGL"}, Librashader: $librashaderReady")
                             }.trim()
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            cm?.setPrimaryClip(ClipData.newPlainText("STORM GRAFX Diagnostics", diag))
+                            cm?.setPrimaryClip(ClipData.newPlainText("STORM GRAFX DIAGNOSTICS", diag))
                             Toast.makeText(context, context.getString(R.string.about_diagnostics_copied), Toast.LENGTH_SHORT).show()
                         },
                     )
@@ -1518,7 +1518,20 @@ private fun SettingsScreen(
         val modes = RightStickMode.entries
         val curOv = GrafxPrefs.overlayStates[controlsTabSystem]?.value ?: GrafxPrefs.getOverlayProfile(controlsTabSystem)
         val selIdx = modes.indexOf(curOv.rightStickMode).coerceAtLeast(0)
-        val opts = modes.map { m -> StormChoiceOption(title = stringResource(m.labelRes())) }
+        fun rightStickDescRes(mode: RightStickMode): Int = when (mode) {
+            RightStickMode.AUTO -> R.string.right_stick_mode_auto_desc
+            RightStickMode.NEC_MOUSE -> R.string.right_stick_mode_nec_mouse_desc
+            RightStickMode.FACE_BUTTONS -> R.string.right_stick_mode_face_buttons_desc
+            RightStickMode.DPAD_MIRROR -> R.string.right_stick_mode_dpad_mirror_desc
+            RightStickMode.HOTKEYS -> R.string.right_stick_mode_hotkeys_desc
+            RightStickMode.OFF -> R.string.right_stick_mode_off_desc
+        }
+        val opts = modes.map { m ->
+            StormChoiceOption(
+                title = stringResource(m.labelRes()),
+                subtitle = stringResource(rightStickDescRes(m)),
+            )
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.right_stick_mode_title),
             subtitle = opts[selIdx].title,
@@ -2406,14 +2419,16 @@ private fun SettingsChoiceModalsPart1(
 
     if (dlg.showColorCorrectionChoice) {
         val ccList = listOf(
-            NativeCore.CC_NONE to R.string.vid_cc_none,
-            NativeCore.CC_NATIVE_CRT to R.string.vid_cc_native_crt,
-            NativeCore.CC_TURBO_EXPRESS_LCD to R.string.vid_cc_te_lcd,
-            NativeCore.CC_PC98_AMBER to R.string.vid_cc_pc98_amber,
-            NativeCore.CC_PC98_GREEN to R.string.vid_cc_pc98_green,
+            Triple(NativeCore.CC_NONE, R.string.vid_cc_none, R.string.vid_cc_none_desc),
+            Triple(NativeCore.CC_NATIVE_CRT, R.string.vid_cc_native_crt, R.string.vid_cc_native_crt_desc),
+            Triple(NativeCore.CC_TURBO_EXPRESS_LCD, R.string.vid_cc_te_lcd, R.string.vid_cc_te_lcd_desc),
+            Triple(NativeCore.CC_PC98_AMBER, R.string.vid_cc_pc98_amber, R.string.vid_cc_pc98_amber_desc),
+            Triple(NativeCore.CC_PC98_GREEN, R.string.vid_cc_pc98_green, R.string.vid_cc_pc98_green_desc),
         )
         val selIdx = ccList.indexOfFirst { it.first == cfg.colorCorrectionMode }.coerceAtLeast(1)
-        val opts = ccList.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) }
+        val opts = ccList.map { (_, resId, descId) ->
+            StormChoiceOption(title = stringResource(resId), subtitle = stringResource(descId))
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_color_correction),
             subtitle = opts[selIdx].title,
@@ -2490,9 +2505,9 @@ private fun SettingsChoiceModalsPart1(
     if (dlg.showAspectModeChoice) {
         val selIdx = cfg.aspectMode.coerceIn(0, 2)
         val opts = listOf(
-            StormChoiceOption(title = stringResource(R.string.vid_aspect_orig)),
-            StormChoiceOption(title = stringResource(R.string.vid_aspect_int)),
-            StormChoiceOption(title = stringResource(R.string.vid_aspect_full)),
+            StormChoiceOption(title = stringResource(R.string.vid_aspect_orig), subtitle = stringResource(R.string.vid_aspect_orig_desc)),
+            StormChoiceOption(title = stringResource(R.string.vid_aspect_int), subtitle = stringResource(R.string.vid_aspect_int_desc)),
+            StormChoiceOption(title = stringResource(R.string.vid_aspect_full), subtitle = stringResource(R.string.vid_aspect_full_desc)),
         )
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_aspect),
@@ -2509,12 +2524,14 @@ private fun SettingsChoiceModalsPart1(
 
     if (dlg.showAudioHighpassChoice) {
         val hpModes = listOf(
-            NativeCore.HIGHPASS_NONE to R.string.off_label,
-            NativeCore.HIGHPASS_ACCURATE to R.string.aud_hp_accurate,
-            NativeCore.HIGHPASS_STRONG to R.string.aud_hp_dc,
+            Triple(NativeCore.HIGHPASS_NONE, R.string.off_label, R.string.aud_hp_off_desc),
+            Triple(NativeCore.HIGHPASS_ACCURATE, R.string.aud_hp_accurate, R.string.aud_hp_accurate_desc),
+            Triple(NativeCore.HIGHPASS_STRONG, R.string.aud_hp_dc, R.string.aud_hp_dc_desc),
         )
         val selIdx = hpModes.indexOfFirst { it.first == cfg.audioHighpassMode }.let { if (it >= 0) it else 0 }
-        val opts = hpModes.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) }
+        val opts = hpModes.map { (_, resId, descId) ->
+            StormChoiceOption(title = stringResource(resId), subtitle = stringResource(descId))
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.aud_highpass),
             subtitle = opts[selIdx].title,
@@ -2577,10 +2594,10 @@ private fun SettingsChoiceModalsPart1(
     if (dlg.showDepth3dModeChoice) {
         val selIdx = cfg.depth3dMode.coerceIn(0, 3)
         val opts = listOf(
-            StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_off)),
-            StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_gyro)),
-            StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_anaglyph)),
-            StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_sbs)),
+            StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_off), subtitle = stringResource(R.string.vid_depth3d_mode_off_desc)),
+            StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_gyro), subtitle = stringResource(R.string.vid_depth3d_mode_gyro_desc)),
+            StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_anaglyph), subtitle = stringResource(R.string.vid_depth3d_mode_anaglyph_desc)),
+            StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_sbs), subtitle = stringResource(R.string.vid_depth3d_mode_sbs_desc)),
         )
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_depth3d_mode_title),
@@ -2613,23 +2630,27 @@ private fun SettingsChoiceModalsPart1(
 
     if (dlg.showVideoFilterChoice) {
         val builtinFilters = listOf(
-            NativeCore.FILTER_CRT_SHADOW to R.string.filter_crt_shadow,
-            NativeCore.FILTER_SCANLINES to R.string.filter_crt_scanlines,
-            NativeCore.FILTER_SHARP_LCD to R.string.filter_sharp_lcd,
-            NativeCore.FILTER_SHARP_BILINEAR to R.string.filter_sharp_bilinear,
-            NativeCore.FILTER_XBRZ_LITE to R.string.filter_xbrz_lite,
-            NativeCore.FILTER_SMOOTH_BILINEAR to R.string.filter_smooth_bilinear,
-            NativeCore.FILTER_NONE to R.string.filter_nearest,
-            NativeCore.FILTER_FSR1 to R.string.filter_fsr1,
-            NativeCore.FILTER_FSR3 to R.string.filter_fsr3,
+            Triple(NativeCore.FILTER_CRT_SHADOW, R.string.filter_crt_shadow, R.string.filter_crt_shadow_desc),
+            Triple(NativeCore.FILTER_SCANLINES, R.string.filter_crt_scanlines, R.string.filter_crt_scanlines_desc),
+            Triple(NativeCore.FILTER_SHARP_LCD, R.string.filter_sharp_lcd, R.string.filter_sharp_lcd_desc),
+            Triple(NativeCore.FILTER_SHARP_BILINEAR, R.string.filter_sharp_bilinear, R.string.filter_sharp_bilinear_desc),
+            Triple(NativeCore.FILTER_XBRZ_LITE, R.string.filter_xbrz_lite, R.string.filter_xbrz_lite_desc),
+            Triple(NativeCore.FILTER_SMOOTH_BILINEAR, R.string.filter_smooth_bilinear, R.string.filter_smooth_bilinear_desc),
+            Triple(NativeCore.FILTER_NONE, R.string.filter_nearest, R.string.filter_nearest_desc),
+            Triple(NativeCore.FILTER_FSR1, R.string.filter_fsr1, R.string.filter_fsr1_desc),
+            Triple(NativeCore.FILTER_FSR3, R.string.filter_fsr3, R.string.filter_fsr3_desc),
         )
         val isMaxPerf = GrafxPrefs.getEffectiveOptimizationProfile() == NativeCore.OPT_PERFORMANCE
         val selIdx = builtinFilters.indexOfFirst { it.first == cfg.videoFilter }.coerceAtLeast(0)
-        val opts = builtinFilters.map { (id, titleRes) ->
+        val opts = builtinFilters.map { (id, titleRes, descRes) ->
             val disabled = id == NativeCore.FILTER_FSR3 && isMaxPerf
             StormChoiceOption(
                 title = stringResource(titleRes),
-                subtitle = if (disabled) stringResource(R.string.video_interlock_locked_by_max_perf_tag) else null,
+                subtitle = if (disabled) {
+                    "${stringResource(descRes)} - ${stringResource(R.string.video_interlock_locked_by_max_perf_tag)}"
+                } else {
+                    stringResource(descRes)
+                },
                 enabled = !disabled,
             )
         }
@@ -2653,15 +2674,17 @@ private fun SettingsChoiceModalsPart1(
 
     if (dlg.showUpscalerChoice) {
         val upscalers = listOf(
-            NativeCore.UPSCALE_NONE to R.string.upscaler_nearest,
-            NativeCore.UPSCALE_EPX_2X to R.string.upscaler_scale2x,
-            NativeCore.UPSCALE_SCALE3X to R.string.upscaler_scale3x,
-            NativeCore.UPSCALE_XBRZ_2X to R.string.upscaler_xbrz_2x,
-            NativeCore.UPSCALE_XBRZ_3X to R.string.upscaler_xbrz_3x,
-            NativeCore.UPSCALE_XBRZ_4X to R.string.upscaler_xbrz_4x,
+            Triple(NativeCore.UPSCALE_NONE, R.string.upscaler_nearest, R.string.upscaler_nearest_desc),
+            Triple(NativeCore.UPSCALE_EPX_2X, R.string.upscaler_scale2x, R.string.upscaler_scale2x_desc),
+            Triple(NativeCore.UPSCALE_SCALE3X, R.string.upscaler_scale3x, R.string.upscaler_scale3x_desc),
+            Triple(NativeCore.UPSCALE_XBRZ_2X, R.string.upscaler_xbrz_2x, R.string.upscaler_xbrz_2x_desc),
+            Triple(NativeCore.UPSCALE_XBRZ_3X, R.string.upscaler_xbrz_3x, R.string.upscaler_xbrz_3x_desc),
+            Triple(NativeCore.UPSCALE_XBRZ_4X, R.string.upscaler_xbrz_4x, R.string.upscaler_xbrz_4x_desc),
         )
         val selIdx = upscalers.indexOfFirst { it.first == cfg.upscaleMode }.coerceAtLeast(0)
-        val opts = upscalers.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) }
+        val opts = upscalers.map { (_, resId, descId) ->
+            StormChoiceOption(title = stringResource(resId), subtitle = stringResource(descId))
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_upscaler),
             subtitle = opts[selIdx].title,
@@ -2706,13 +2729,15 @@ private fun SettingsChoiceModalsPart2(
     }
 
     if (dlg.showAudioInterpChoice) {
-        val interps = listOf<Pair<Int, Int>>(
-            NativeCore.INTERP_NEAREST to R.string.aud_interp_nearest,
-            NativeCore.INTERP_LINEAR to R.string.aud_interp_linear,
-            NativeCore.INTERP_HERMITE to R.string.aud_interp_hermite,
+        val interps = listOf(
+            Triple(NativeCore.INTERP_NEAREST, R.string.aud_interp_nearest, R.string.aud_interp_nearest_desc),
+            Triple(NativeCore.INTERP_LINEAR, R.string.aud_interp_linear, R.string.aud_interp_linear_desc),
+            Triple(NativeCore.INTERP_HERMITE, R.string.aud_interp_hermite, R.string.aud_interp_hermite_desc),
         )
         val selIdx = interps.indexOfFirst { it.first == cfg.audioInterpMode }.coerceAtLeast(1)
-        val opts = interps.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) }
+        val opts = interps.map { (_, resId, descId) ->
+            StormChoiceOption(title = stringResource(resId), subtitle = stringResource(descId))
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.aud_interp_title),
             subtitle = opts[selIdx].title,

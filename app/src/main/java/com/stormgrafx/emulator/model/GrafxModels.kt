@@ -135,14 +135,14 @@ data class OrientationControlsLayout(
     val fastForwardBtnPos: CustomControlPos,
     val quickSaveBtnPos: CustomControlPos,
     val quickLoadBtnPos: CustomControlPos,
-    val keyboardBtnPos: CustomControlPos = CustomControlPos(0.525f, 0.552f, 1.0f),
-    val mediaBtnPos: CustomControlPos = CustomControlPos(0.240f, 0.605f, 1.0f),
+    val keyboardBtnPos: CustomControlPos = CustomControlPos(0.580f, 0.535f, 1.0f),
+    val mediaBtnPos: CustomControlPos = CustomControlPos(0.200f, 0.655f, 1.0f),
     val turboIPos: CustomControlPos = CustomControlPos(0.865f, 0.932f, 1.0f),
     val turboIIPos: CustomControlPos = CustomControlPos(0.135f, 0.932f, 1.0f),
     val rightStickPos: CustomControlPos = CustomControlPos(0.835f, 0.565f, 1.0f),
-    val screenshotBtnPos: CustomControlPos = CustomControlPos(0.430f, 0.605f, 1.0f),
-    val sixBtnTogglePos: CustomControlPos = CustomControlPos(0.145f, 0.552f, 1.0f),
-    val mouseTogglePos: CustomControlPos = CustomControlPos(0.335f, 0.552f, 1.0f),
+    val screenshotBtnPos: CustomControlPos = CustomControlPos(0.455f, 0.655f, 1.0f),
+    val sixBtnTogglePos: CustomControlPos = CustomControlPos(0.140f, 0.535f, 1.0f),
+    val mouseTogglePos: CustomControlPos = CustomControlPos(0.360f, 0.535f, 1.0f),
 ) {
     companion object {
         @Suppress("UNUSED_PARAMETER")
@@ -162,14 +162,14 @@ data class OrientationControlsLayout(
                 menuBtnPos = CustomControlPos(0.500f, qy, 1.0f),
                 quickSaveBtnPos = CustomControlPos(0.690f, qy, 1.0f),
                 quickLoadBtnPos = CustomControlPos(0.880f, qy, 1.0f),
-                keyboardBtnPos = CustomControlPos(0.525f, 0.552f, 1.0f),
-                mediaBtnPos = CustomControlPos(0.240f, 0.605f, 1.0f),
+                keyboardBtnPos = CustomControlPos(0.580f, 0.535f, 1.0f),
+                mediaBtnPos = CustomControlPos(0.200f, 0.655f, 1.0f),
                 turboIPos = CustomControlPos(0.865f, 0.932f, 1.0f),
                 turboIIPos = CustomControlPos(0.135f, 0.932f, 1.0f),
                 rightStickPos = CustomControlPos(0.835f, 0.565f, 1.0f),
-                screenshotBtnPos = CustomControlPos(0.430f, 0.605f, 1.0f),
-                sixBtnTogglePos = CustomControlPos(0.145f, 0.552f, 1.0f),
-                mouseTogglePos = CustomControlPos(0.335f, 0.552f, 1.0f),
+                screenshotBtnPos = CustomControlPos(0.455f, 0.655f, 1.0f),
+                sixBtnTogglePos = CustomControlPos(0.140f, 0.535f, 1.0f),
+                mouseTogglePos = CustomControlPos(0.360f, 0.535f, 1.0f),
             )
         }
 
@@ -214,7 +214,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 7,
+    val layoutVersion: Int = 8,
     val layoutPreset: String = OverlayLayoutPreset.TURBOPAD.key,
     val buttonStyle: String = "tg16_charcoal",
     val uiThemeKey: String = "",
@@ -225,6 +225,10 @@ data class SystemOverlayProfile(
     val opacityPercent: Int = 80,
     val scalePercent: Int = 100,
     val hapticsEnabled: Boolean = true,
+    val showDpad: Boolean = true,
+    val showFaceButtons: Boolean = true,
+    val showSelectBtn: Boolean = true,
+    val showStartBtn: Boolean = true,
     val showSixButtons: Boolean = false,
     val showTurboSwitches: Boolean = true,
     val showQuickStrip: Boolean = true,
@@ -303,8 +307,8 @@ data class RomEntry(
     }
 
     val displayTitle: String get() {
-        val base = fileName.substringBeforeLast('.')
-        return if (base.isNotBlank()) base else internalTitle.ifBlank { fileName }
+        val base = fileName.substringBeforeLast('.').replace('_', ' ').replace(Regex("""\s+"""), " ").trim()
+        return if (base.isNotBlank()) base else internalTitle.ifBlank { fileName.replace('_', ' ') }
     }
 
     val cleanTitleBeforeYear: String get() {

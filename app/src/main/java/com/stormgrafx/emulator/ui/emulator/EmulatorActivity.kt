@@ -1564,7 +1564,7 @@ void main() {
                     NativeCore.nativeDestroy(h)
                     nativeHandle = 0L
                 } else {
-                    mediaSlotLabelsState.value = mapOf(0 to effectiveRomFile.name)
+                    mediaSlotLabelsState.value = mapOf(0 to cleanMediaDisplayTitle(rom.fileName, rom.displayTitle))
 
                     val sramFile = RomRepository.getSramFile(this@EmulatorActivity, rom)
                     if (sramFile.exists() && sramFile.length() > 0L) {
@@ -2102,8 +2102,23 @@ void main() {
         mediaSwapLauncher.launch(arrayOf("*/*"))
     }
 
+    private fun cleanMediaDisplayTitle(rawName: String, fallbackTitle: String = ""): String {
+        val candidate = rawName.ifBlank { fallbackTitle }
+            .substringAfterLast('/')
+            .substringAfterLast('\\')
+            .trim()
+        if (candidate.isEmpty()) return ""
+        val withoutExt = candidate.replace(Regex("""\.[A-Za-z0-9]{1,5}$"""), "")
+        return withoutExt
+            .replace('_', ' ')
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+            .ifBlank { candidate }
+    }
+
     private fun swapMediaFromUri(slot: Int, uri: Uri) {
         activityScope.launch(Dispatchers.IO) {
+            val origName = RomRepository.resolveFileName(this@EmulatorActivity, uri)
             val mediaFile = RomRepository.materializeUriToCache(this@EmulatorActivity, uri, "media_swap")
             if (mediaFile == null || !mediaFile.isFile) {
                 withContext(Dispatchers.Main) { showToast(getString(R.string.toast_media_swap_fail)) }
@@ -2114,10 +2129,11 @@ void main() {
                     NativeCore.nativeSwapMedia(nativeHandle, slot, mediaFile.absolutePath)
                 } else -1
             }
+            val cleanLabel = cleanMediaDisplayTitle(origName, mediaFile.name)
             withContext(Dispatchers.Main) {
                 if (rc == 0) {
-                    mediaSlotLabelsState.value = mediaSlotLabelsState.value + (slot to mediaFile.name)
-                    showToast(getString(R.string.toast_media_swapped_fmt, slot + 1, mediaFile.name))
+                    mediaSlotLabelsState.value = mediaSlotLabelsState.value + (slot to cleanLabel)
+                    showToast(getString(R.string.toast_media_swapped_fmt, slot + 1, cleanLabel))
                 } else {
                     showToast(getString(R.string.toast_media_swap_fail))
                 }
@@ -3558,58 +3574,77 @@ private fun SwapMediaDialog(
 
                 slots.forEach { slot ->
                     val currentName = slotLabels[slot]
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(colors.surface)
                             .border(1.dp, colors.line, RoundedCornerShape(12.dp))
                             .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 text = stringResource(R.string.swap_media_slot_fmt, slot + 1),
                                 color = colors.text,
                                 fontFamily = SpaceGrotesk,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
+                                modifier = Modifier.fillMaxWidth(),
                             )
                             Text(
                                 text = currentName ?: stringResource(R.string.swap_media_empty),
                                 color = if (currentName != null) colors.green else colors.text2,
                                 fontFamily = WatermelonMono,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                maxLines = 3,
+                                softWrap = true,
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        Spacer(Modifier.width(8.dp))
-                        if (currentName != null) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            if (currentName != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(colors.surface2)
+                                        .border(1.dp, colors.line, RoundedCornerShape(8.dp))
+                                        .clickable { onEject(slot) }
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Filled.Eject, contentDescription = null, tint = colors.text2, modifier = Modifier.size(14.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text(
+                                            text = stringResource(R.string.swap_media_eject),
+                                            color = colors.text,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.surface2)
-                                    .border(1.dp, colors.line, RoundedCornerShape(8.dp))
-                                    .clickable { onEject(slot) }
-                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                    .background(colors.green)
+                                    .clickable { onInsert(slot) }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.Eject, contentDescription = null, tint = colors.text2, modifier = Modifier.size(14.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(stringResource(R.string.swap_media_eject), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                }
+                                Text(
+                                    text = stringResource(R.string.swap_media_insert),
+                                    color = Color(0xFF05060A),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
                             }
-                            Spacer(Modifier.width(6.dp))
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.green)
-                                .clickable { onInsert(slot) }
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                        ) {
-                            Text(stringResource(R.string.swap_media_insert), color = Color(0xFF05060A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

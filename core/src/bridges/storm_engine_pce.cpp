@@ -10,6 +10,13 @@
 #include <filesystem>
 #include <string>
 
+#ifdef __ANDROID__
+#include <android/log.h>
+#define BPCE_LOG(...) __android_log_print(ANDROID_LOG_INFO, "StormGrafxCore", __VA_ARGS__)
+#else
+#define BPCE_LOG(...) ((void)0)
+#endif
+
 namespace fs = std::filesystem;
 
 namespace {
@@ -91,6 +98,8 @@ static int bpce_load_media(StormEngineInstance* h, int platform, const char* fil
         std::string syscard = storm::resolve_bios_file(
             bios_dir, {"tgcd", "pcecd", "pce"},
             {"syscard3.pce", "syscard3u.pce", "syscard3j.pce", "syscard2.pce", "syscard1.pce", "gexpress.pce"});
+        BPCE_LOG("bpce_load_media: platform=%d file='%s' syscard='%s'",
+                 platform, file_path ? file_path : "(null)", syscard.c_str());
         if (syscard.empty()) {
             if (out_err && err_cap > 0) std::snprintf(out_err, err_cap, "Missing required BIOS: syscard3.pce");
             storm_lr::active_host() = nullptr;
@@ -104,6 +113,8 @@ static int bpce_load_media(StormEngineInstance* h, int platform, const char* fil
         else inst->host.options["pce_cdbios"] = "System Card 3";
     } else if (bios_dir && bios_dir[0]) {
         inst->host.system_dir = bios_dir;
+        BPCE_LOG("bpce_load_media: hucard platform=%d file='%s' buf_size=%zu",
+                 platform, file_path ? file_path : "(null)", buffer_size);
     }
 
     if (!inst->initialized) {
@@ -123,10 +134,12 @@ static int bpce_load_media(StormEngineInstance* h, int platform, const char* fil
     gi.size = gi.data ? buffer_size : 0;
 
     if (!retro_load_game(&gi)) {
+        BPCE_LOG("bpce_load_media: retro_load_game FAILED for '%s'", file_path ? file_path : "(null)");
         if (out_err && err_cap > 0) std::snprintf(out_err, err_cap, "Beetle PCE failed to load media.");
         storm_lr::active_host() = nullptr;
         return STORM_ERR_LOAD_FAILED;
     }
+    BPCE_LOG("bpce_load_media: retro_load_game OK for '%s'", file_path ? file_path : "(null)");
 
     struct retro_system_av_info av{};
     retro_get_system_av_info(&av);
@@ -134,9 +147,8 @@ static int bpce_load_media(StormEngineInstance* h, int platform, const char* fil
     if (av.timing.sample_rate > 1000.0) inst->host.sample_rate = av.timing.sample_rate;
 
     inst->host.loaded = true;
-    if (inst->host.mouse_enabled) {
-        retro_set_controller_port_device(0, RETRO_DEVICE_MOUSE);
-    }
+    retro_set_controller_port_device(0, inst->host.mouse_enabled ? RETRO_DEVICE_MOUSE : RETRO_DEVICE_JOYPAD);
+    retro_set_controller_port_device(1, RETRO_DEVICE_JOYPAD);
     storm_lr::active_host() = nullptr;
     return STORM_OK;
 }

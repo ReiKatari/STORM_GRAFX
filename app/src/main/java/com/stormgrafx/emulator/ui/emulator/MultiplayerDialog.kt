@@ -196,7 +196,7 @@ fun MultiplayerPanelContent(
             Triple(0, Icons.Filled.Cable, R.string.mp_mode_lan_link),
             Triple(1, Icons.Filled.Wifi, R.string.mp_mode_wireless),
             Triple(2, Icons.Filled.Sensors, R.string.mp_mode_ir),
-            Triple(3, Icons.Filled.SportsEsports, R.string.mp_mode_dolphin),
+            Triple(3, Icons.Filled.SportsEsports, R.string.mp_mode_bridge),
             Triple(4, Icons.Filled.Print, R.string.mp_mode_printer),
             Triple(5, Icons.Filled.Router, R.string.mp_mode_loopback),
         )

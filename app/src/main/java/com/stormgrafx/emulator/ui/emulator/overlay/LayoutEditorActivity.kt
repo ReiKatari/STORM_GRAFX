@@ -37,10 +37,12 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FastForward
@@ -51,11 +53,14 @@ import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mouse
 import androidx.compose.material.icons.filled.OpenWith
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -147,6 +152,28 @@ class LayoutEditorActivity : AppCompatActivity() {
 
 private const val GRID_SNAP_STEP = 0.025f
 
+private enum class EditableControlId(val label: String) {
+    DPAD("D-PAD / STICK"),
+    FACE_CLUSTER("I / II"),
+    BTN_I("I"),
+    BTN_II("II"),
+    RIGHT_STICK("R-STICK"),
+    SELECT("SELECT"),
+    RUN("RUN"),
+    TURBO_II("T-II"),
+    TURBO_I("T-I"),
+    KEYBOARD("KBD"),
+    MEDIA("DISC / DISK"),
+    SIX_BTN("6B"),
+    MOUSE("MOUSE"),
+    REWIND("REWIND"),
+    FAST_FORWARD("FF"),
+    QUICK_SAVE("QSAVE"),
+    QUICK_LOAD("QLOAD"),
+    SCREENSHOT("CAM"),
+    MENU("MENU"),
+}
+
 private fun snapFraction(v: Float, enabled: Boolean, min: Float, max: Float): Float {
     val snapped = if (enabled) (v / GRID_SNAP_STEP).roundToInt() * GRID_SNAP_STEP else v
     return snapped.coerceIn(min, max)
@@ -165,6 +192,8 @@ private fun LayoutEditorScreen(
     var draftProfiles by remember { mutableStateOf(initialSnapshots) }
     val undoStack = remember { mutableStateListOf<Pair<ConsoleSystem, SystemOverlayProfile>>() }
     var panelExpanded by remember { mutableStateOf(false) }
+    var panelTab by remember { mutableStateOf(0) } // 0 = Screen, 1 = Controls & Sticks
+    var selectedControl by remember { mutableStateOf<EditableControlId?>(null) }
     var toolbarAtBottom by remember { mutableStateOf(false) }
     var snapToGrid by remember { mutableStateOf(false) }
     var liveTestMode by remember { mutableStateOf(false) }
@@ -473,79 +502,91 @@ private fun LayoutEditorScreen(
 
         // Draggable Main Virtual Controls (per-orientation)
         val dpadLabel = stringResource(if (profile.useAnalogStick) R.string.layout_stick else R.string.layout_dpad)
-        DraggableNode(
-            label = dpadLabel,
-            pos = currentControls.dpadPos,
-            containerW = w,
-            containerH = h,
-            sizeDp = 108,
-            accent = colors.green,
-            snapToGrid = snapToGrid,
-            liveTestMode = liveTestMode,
-            isLivePressed = livePressedLabel == dpadLabel,
-            onLivePressChange = { pressed ->
-                livePressedLabel = if (pressed) dpadLabel else if (livePressedLabel == dpadLabel) null else livePressedLabel
-            },
-            onDragStart = { pushUndoSnapshot() },
-            onMove = { next -> updateControls(recordUndo = false) { it.copy(dpadPos = next) } },
-        )
+        if (profile.showDpad) {
+            DraggableNode(
+                label = dpadLabel,
+                pos = currentControls.dpadPos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 108,
+                accent = colors.green,
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == dpadLabel,
+                isSelected = selectedControl == EditableControlId.DPAD,
+                onSelect = { selectedControl = EditableControlId.DPAD },
+                onLivePressChange = { pressed ->
+                    livePressedLabel = if (pressed) dpadLabel else if (livePressedLabel == dpadLabel) null else livePressedLabel
+                },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(recordUndo = false) { it.copy(dpadPos = next) } },
+            )
+        }
 
         val showSix = profile.showSixButtons ||
             activeSystem == ConsoleSystem.PCFX ||
             profile.layoutPreset.equals("avenue_pad_6", ignoreCase = true) ||
             profile.layoutPreset.equals("fx_pad", ignoreCase = true)
 
-        if (profile.separateFaceButtons && !showSix) {
-            DraggableNode(
-                label = "I",
-                pos = currentControls.btnAPos,
-                containerW = w,
-                containerH = h,
-                sizeDp = 70,
-                accent = colors.green,
-                snapToGrid = snapToGrid,
-                liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "I",
-                onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "I" else if (livePressedLabel == "I") null else livePressedLabel
-                },
-                onDragStart = { pushUndoSnapshot() },
-                onMove = { next -> updateControls(recordUndo = false) { it.copy(btnAPos = next) } },
-            )
-            DraggableNode(
-                label = "II",
-                pos = currentControls.btnBPos,
-                containerW = w,
-                containerH = h,
-                sizeDp = 70,
-                accent = colors.red,
-                snapToGrid = snapToGrid,
-                liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == "II",
-                onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) "II" else if (livePressedLabel == "II") null else livePressedLabel
-                },
-                onDragStart = { pushUndoSnapshot() },
-                onMove = { next -> updateControls(recordUndo = false) { it.copy(btnBPos = next) } },
-            )
-        } else {
-            val faceLbl = if (showSix) "I..VI" else "II / I"
-            DraggableNode(
-                label = faceLbl,
-                pos = currentControls.abPos,
-                containerW = w,
-                containerH = h,
-                sizeDp = if (showSix) 122 else 108,
-                accent = colors.red,
-                snapToGrid = snapToGrid,
-                liveTestMode = liveTestMode,
-                isLivePressed = livePressedLabel == faceLbl,
-                onLivePressChange = { pressed ->
-                    livePressedLabel = if (pressed) faceLbl else if (livePressedLabel == faceLbl) null else livePressedLabel
-                },
-                onDragStart = { pushUndoSnapshot() },
-                onMove = { next -> updateControls(recordUndo = false) { it.copy(abPos = next) } },
-            )
+        if (profile.showFaceButtons) {
+            if (profile.separateFaceButtons && !showSix) {
+                DraggableNode(
+                    label = "I",
+                    pos = currentControls.btnAPos,
+                    containerW = w,
+                    containerH = h,
+                    sizeDp = 70,
+                    accent = colors.green,
+                    snapToGrid = snapToGrid,
+                    liveTestMode = liveTestMode,
+                    isLivePressed = livePressedLabel == "I",
+                    isSelected = selectedControl == EditableControlId.BTN_I,
+                    onSelect = { selectedControl = EditableControlId.BTN_I },
+                    onLivePressChange = { pressed ->
+                        livePressedLabel = if (pressed) "I" else if (livePressedLabel == "I") null else livePressedLabel
+                    },
+                    onDragStart = { pushUndoSnapshot() },
+                    onMove = { next -> updateControls(recordUndo = false) { it.copy(btnAPos = next) } },
+                )
+                DraggableNode(
+                    label = "II",
+                    pos = currentControls.btnBPos,
+                    containerW = w,
+                    containerH = h,
+                    sizeDp = 70,
+                    accent = colors.red,
+                    snapToGrid = snapToGrid,
+                    liveTestMode = liveTestMode,
+                    isLivePressed = livePressedLabel == "II",
+                    isSelected = selectedControl == EditableControlId.BTN_II,
+                    onSelect = { selectedControl = EditableControlId.BTN_II },
+                    onLivePressChange = { pressed ->
+                        livePressedLabel = if (pressed) "II" else if (livePressedLabel == "II") null else livePressedLabel
+                    },
+                    onDragStart = { pushUndoSnapshot() },
+                    onMove = { next -> updateControls(recordUndo = false) { it.copy(btnBPos = next) } },
+                )
+            } else {
+                val faceLbl = if (showSix) "I..VI" else "II / I"
+                DraggableNode(
+                    label = faceLbl,
+                    pos = currentControls.abPos,
+                    containerW = w,
+                    containerH = h,
+                    sizeDp = if (showSix) 122 else 108,
+                    accent = colors.red,
+                    snapToGrid = snapToGrid,
+                    liveTestMode = liveTestMode,
+                    isLivePressed = livePressedLabel == faceLbl,
+                    isSelected = selectedControl == EditableControlId.FACE_CLUSTER,
+                    onSelect = { selectedControl = EditableControlId.FACE_CLUSTER },
+                    onLivePressChange = { pressed ->
+                        livePressedLabel = if (pressed) faceLbl else if (livePressedLabel == faceLbl) null else livePressedLabel
+                    },
+                    onDragStart = { pushUndoSnapshot() },
+                    onMove = { next -> updateControls(recordUndo = false) { it.copy(abPos = next) } },
+                )
+            }
         }
 
         // Virtual Right Stick node
@@ -560,6 +601,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == "R-STICK",
+                isSelected = selectedControl == EditableControlId.RIGHT_STICK,
+                onSelect = { selectedControl = EditableControlId.RIGHT_STICK },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) "R-STICK" else if (livePressedLabel == "R-STICK") null else livePressedLabel
                 },
@@ -569,38 +612,46 @@ private fun LayoutEditorScreen(
         }
 
         // Separate draggable SELECT, RUN, and Turbo switches
-        DraggableNode(
-            label = "SELECT",
-            pos = currentControls.selectPos,
-            containerW = w,
-            containerH = h,
-            sizeDp = 70,
-            accent = colors.green,
-            snapToGrid = snapToGrid,
-            liveTestMode = liveTestMode,
-            isLivePressed = livePressedLabel == "SELECT",
-            onLivePressChange = { pressed ->
-                livePressedLabel = if (pressed) "SELECT" else if (livePressedLabel == "SELECT") null else livePressedLabel
-            },
-            onDragStart = { pushUndoSnapshot() },
-            onMove = { next -> updateControls(recordUndo = false) { it.copy(selectPos = next) } },
-        )
-        DraggableNode(
-            label = "RUN",
-            pos = currentControls.startPos,
-            containerW = w,
-            containerH = h,
-            sizeDp = 70,
-            accent = colors.green,
-            snapToGrid = snapToGrid,
-            liveTestMode = liveTestMode,
-            isLivePressed = livePressedLabel == "RUN",
-            onLivePressChange = { pressed ->
-                livePressedLabel = if (pressed) "RUN" else if (livePressedLabel == "RUN") null else livePressedLabel
-            },
-            onDragStart = { pushUndoSnapshot() },
-            onMove = { next -> updateControls(recordUndo = false) { it.copy(startPos = next) } },
-        )
+        if (profile.showSelectBtn) {
+            DraggableNode(
+                label = "SELECT",
+                pos = currentControls.selectPos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 70,
+                accent = colors.green,
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "SELECT",
+                isSelected = selectedControl == EditableControlId.SELECT,
+                onSelect = { selectedControl = EditableControlId.SELECT },
+                onLivePressChange = { pressed ->
+                    livePressedLabel = if (pressed) "SELECT" else if (livePressedLabel == "SELECT") null else livePressedLabel
+                },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(recordUndo = false) { it.copy(selectPos = next) } },
+            )
+        }
+        if (profile.showStartBtn) {
+            DraggableNode(
+                label = "RUN",
+                pos = currentControls.startPos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 70,
+                accent = colors.green,
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "RUN",
+                isSelected = selectedControl == EditableControlId.RUN,
+                onSelect = { selectedControl = EditableControlId.RUN },
+                onLivePressChange = { pressed ->
+                    livePressedLabel = if (pressed) "RUN" else if (livePressedLabel == "RUN") null else livePressedLabel
+                },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(recordUndo = false) { it.copy(startPos = next) } },
+            )
+        }
 
         if (profile.showTurboSwitches && !activeSystem.isComputer) {
             DraggableNode(
@@ -613,6 +664,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == "T-II",
+                isSelected = selectedControl == EditableControlId.TURBO_II,
+                onSelect = { selectedControl = EditableControlId.TURBO_II },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) "T-II" else if (livePressedLabel == "T-II") null else livePressedLabel
                 },
@@ -629,6 +682,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == "T-I",
+                isSelected = selectedControl == EditableControlId.TURBO_I,
+                onSelect = { selectedControl = EditableControlId.TURBO_I },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) "T-I" else if (livePressedLabel == "T-I") null else livePressedLabel
                 },
@@ -649,6 +704,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == "KBD",
+                isSelected = selectedControl == EditableControlId.KEYBOARD,
+                onSelect = { selectedControl = EditableControlId.KEYBOARD },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) "KBD" else if (livePressedLabel == "KBD") null else livePressedLabel
                 },
@@ -669,6 +726,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == mediaLbl,
+                isSelected = selectedControl == EditableControlId.MEDIA,
+                onSelect = { selectedControl = EditableControlId.MEDIA },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) mediaLbl else if (livePressedLabel == mediaLbl) null else livePressedLabel
                 },
@@ -687,6 +746,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == "6B",
+                isSelected = selectedControl == EditableControlId.SIX_BTN,
+                onSelect = { selectedControl = EditableControlId.SIX_BTN },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) "6B" else if (livePressedLabel == "6B") null else livePressedLabel
                 },
@@ -705,6 +766,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == "MOUSE",
+                isSelected = selectedControl == EditableControlId.MOUSE,
+                onSelect = { selectedControl = EditableControlId.MOUSE },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) "MOUSE" else if (livePressedLabel == "MOUSE") null else livePressedLabel
                 },
@@ -725,6 +788,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == "REWIND",
+                isSelected = selectedControl == EditableControlId.REWIND,
+                onSelect = { selectedControl = EditableControlId.REWIND },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) "REWIND" else if (livePressedLabel == "REWIND") null else livePressedLabel
                 },
@@ -743,6 +808,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == "FF",
+                isSelected = selectedControl == EditableControlId.FAST_FORWARD,
+                onSelect = { selectedControl = EditableControlId.FAST_FORWARD },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) "FF" else if (livePressedLabel == "FF") null else livePressedLabel
                 },
@@ -761,6 +828,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == "QSAVE",
+                isSelected = selectedControl == EditableControlId.QUICK_SAVE,
+                onSelect = { selectedControl = EditableControlId.QUICK_SAVE },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) "QSAVE" else if (livePressedLabel == "QSAVE") null else livePressedLabel
                 },
@@ -779,6 +848,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == "QLOAD",
+                isSelected = selectedControl == EditableControlId.QUICK_LOAD,
+                onSelect = { selectedControl = EditableControlId.QUICK_LOAD },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) "QLOAD" else if (livePressedLabel == "QLOAD") null else livePressedLabel
                 },
@@ -797,6 +868,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == "CAM",
+                isSelected = selectedControl == EditableControlId.SCREENSHOT,
+                onSelect = { selectedControl = EditableControlId.SCREENSHOT },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) "CAM" else if (livePressedLabel == "CAM") null else livePressedLabel
                 },
@@ -815,6 +888,8 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isLivePressed = livePressedLabel == "MENU",
+                isSelected = selectedControl == EditableControlId.MENU,
+                onSelect = { selectedControl = EditableControlId.MENU },
                 onLivePressChange = { pressed ->
                     livePressedLabel = if (pressed) "MENU" else if (livePressedLabel == "MENU") null else livePressedLabel
                 },
@@ -1002,6 +1077,213 @@ private fun LayoutEditorScreen(
             }
         }
 
+        if (!panelExpanded && !showUnsavedDialog && !liveTestMode && selectedControl != null) {
+            val selId = selectedControl!!
+            fun readPos(ctrl: OrientationControlsLayout): CustomControlPos = when (selId) {
+                EditableControlId.DPAD -> ctrl.dpadPos
+                EditableControlId.FACE_CLUSTER -> ctrl.abPos
+                EditableControlId.BTN_I -> ctrl.btnAPos
+                EditableControlId.BTN_II -> ctrl.btnBPos
+                EditableControlId.RIGHT_STICK -> ctrl.rightStickPos
+                EditableControlId.SELECT -> ctrl.selectPos
+                EditableControlId.RUN -> ctrl.startPos
+                EditableControlId.TURBO_II -> ctrl.turboIIPos
+                EditableControlId.TURBO_I -> ctrl.turboIPos
+                EditableControlId.KEYBOARD -> ctrl.keyboardBtnPos
+                EditableControlId.MEDIA -> ctrl.mediaBtnPos
+                EditableControlId.SIX_BTN -> ctrl.sixBtnTogglePos
+                EditableControlId.MOUSE -> ctrl.mouseTogglePos
+                EditableControlId.REWIND -> ctrl.rewindBtnPos
+                EditableControlId.FAST_FORWARD -> ctrl.fastForwardBtnPos
+                EditableControlId.QUICK_SAVE -> ctrl.quickSaveBtnPos
+                EditableControlId.QUICK_LOAD -> ctrl.quickLoadBtnPos
+                EditableControlId.SCREENSHOT -> ctrl.screenshotBtnPos
+                EditableControlId.MENU -> ctrl.menuBtnPos
+            }
+            fun writePos(ctrl: OrientationControlsLayout, next: CustomControlPos): OrientationControlsLayout = when (selId) {
+                EditableControlId.DPAD -> ctrl.copy(dpadPos = next)
+                EditableControlId.FACE_CLUSTER -> ctrl.copy(abPos = next)
+                EditableControlId.BTN_I -> ctrl.copy(btnAPos = next)
+                EditableControlId.BTN_II -> ctrl.copy(btnBPos = next)
+                EditableControlId.RIGHT_STICK -> ctrl.copy(rightStickPos = next)
+                EditableControlId.SELECT -> ctrl.copy(selectPos = next)
+                EditableControlId.RUN -> ctrl.copy(startPos = next)
+                EditableControlId.TURBO_II -> ctrl.copy(turboIIPos = next)
+                EditableControlId.TURBO_I -> ctrl.copy(turboIPos = next)
+                EditableControlId.KEYBOARD -> ctrl.copy(keyboardBtnPos = next)
+                EditableControlId.MEDIA -> ctrl.copy(mediaBtnPos = next)
+                EditableControlId.SIX_BTN -> ctrl.copy(sixBtnTogglePos = next)
+                EditableControlId.MOUSE -> ctrl.copy(mouseTogglePos = next)
+                EditableControlId.REWIND -> ctrl.copy(rewindBtnPos = next)
+                EditableControlId.FAST_FORWARD -> ctrl.copy(fastForwardBtnPos = next)
+                EditableControlId.QUICK_SAVE -> ctrl.copy(quickSaveBtnPos = next)
+                EditableControlId.QUICK_LOAD -> ctrl.copy(quickLoadBtnPos = next)
+                EditableControlId.SCREENSHOT -> ctrl.copy(screenshotBtnPos = next)
+                EditableControlId.MENU -> ctrl.copy(menuBtnPos = next)
+            }
+            val selPos = readPos(currentControls)
+            val selPct = (selPos.scale.coerceIn(0.60f, 1.80f) * 100f).roundToInt()
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .stormBottomSystemBarPadding()
+                    .stormHorizontalSafePadding()
+                    .padding(bottom = StormModalBackBarReservedHeight + 4.dp, start = 10.dp, end = 10.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.surface.copy(alpha = 0.96f))
+                    .border(1.dp, colors.green.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = selId.label,
+                        color = colors.green,
+                        fontFamily = SpaceGrotesk,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.5.sp,
+                    )
+                    Text(
+                        text = stringResource(R.string.layout_elem_size_fmt, selPct),
+                        color = colors.text,
+                        fontFamily = WatermelonMono,
+                        fontSize = 10.5.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(colors.surface2)
+                            .clickable {
+                                updateControls { c ->
+                                    val p = readPos(c)
+                                    writePos(c, p.copy(scale = (p.scale - 0.10f).coerceIn(0.60f, 1.80f)))
+                                }
+                            }
+                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                    ) {
+                        Icon(Icons.Filled.Remove, contentDescription = null, tint = colors.text, modifier = Modifier.size(14.dp))
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(colors.surface2)
+                            .clickable {
+                                updateControls { c ->
+                                    val p = readPos(c)
+                                    writePos(c, p.copy(scale = (p.scale + 0.10f).coerceIn(0.60f, 1.80f)))
+                                }
+                            }
+                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null, tint = colors.text, modifier = Modifier.size(14.dp))
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(colors.surface2)
+                            .clickable {
+                                val defOv = GrafxPrefs.defaultOverlayFor(activeSystem)
+                                val defCtrl = if (isLandscape) defOv.landscapeControls else defOv.portraitControls
+                                val defPos = readPos(defCtrl)
+                                updateControls { c -> writePos(c, defPos) }
+                            }
+                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                    ) {
+                        Text(stringResource(R.string.layout_reset_elem), color = colors.text2, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(colors.red.copy(alpha = 0.16f))
+                            .clickable {
+                                val hidden = when (selId) {
+                                    EditableControlId.DPAD -> profile.copy(showDpad = false)
+                                    EditableControlId.FACE_CLUSTER, EditableControlId.BTN_I, EditableControlId.BTN_II -> profile.copy(showFaceButtons = false)
+                                    EditableControlId.RIGHT_STICK -> profile.copy(showRightStick = false)
+                                    EditableControlId.SELECT -> profile.copy(showSelectBtn = false)
+                                    EditableControlId.RUN -> profile.copy(showStartBtn = false)
+                                    EditableControlId.TURBO_II, EditableControlId.TURBO_I -> profile.copy(showTurboSwitches = false)
+                                    EditableControlId.KEYBOARD -> profile.copy(showKeyboardBtn = false)
+                                    EditableControlId.MEDIA -> profile.copy(showMediaBtn = false)
+                                    EditableControlId.SIX_BTN -> profile.copy(showSixBtnToggle = false)
+                                    EditableControlId.MOUSE -> profile.copy(showMouseToggle = false)
+                                    EditableControlId.REWIND -> profile.copy(showRewindBtn = false)
+                                    EditableControlId.FAST_FORWARD -> profile.copy(showFastForwardBtn = false)
+                                    EditableControlId.QUICK_SAVE -> profile.copy(showQuickSaveBtn = false)
+                                    EditableControlId.QUICK_LOAD -> profile.copy(showQuickLoadBtn = false)
+                                    EditableControlId.SCREENSHOT -> profile.copy(showScreenshotBtn = false)
+                                    EditableControlId.MENU -> profile.copy(showMenuBtn = false)
+                                }
+                                setDraftProfile(hidden, recordUndo = true)
+                                selectedControl = null
+                            }
+                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                    ) {
+                        Icon(Icons.Filled.VisibilityOff, contentDescription = stringResource(R.string.layout_hide_elem), tint = colors.red, modifier = Modifier.size(14.dp))
+                    }
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = null,
+                        tint = colors.text2,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .clickable { selectedControl = null },
+                    )
+                }
+                Slider(
+                    value = selPos.scale.coerceIn(0.60f, 1.80f),
+                    onValueChange = { v ->
+                        updateControls(recordUndo = false) { c ->
+                            writePos(c, readPos(c).copy(scale = v.coerceIn(0.60f, 1.80f)))
+                        }
+                    },
+                    valueRange = 0.60f..1.80f,
+                    colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
+                    modifier = Modifier.fillMaxWidth().height(28.dp),
+                )
+                if (selId == EditableControlId.DPAD) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        QuickToggleChip(stringResource(R.string.layout_switch_dpad), !profile.useAnalogStick, Modifier.weight(1f)) {
+                            setDraftProfile(profile.copy(useAnalogStick = false))
+                        }
+                        QuickToggleChip(stringResource(R.string.layout_switch_stick), profile.useAnalogStick, Modifier.weight(1f)) {
+                            setDraftProfile(profile.copy(useAnalogStick = true))
+                        }
+                    }
+                } else if (selId == EditableControlId.RIGHT_STICK) {
+                    val quickModes = listOf(
+                        RightStickMode.AUTO to "AUTO",
+                        RightStickMode.NEC_MOUSE to "MOUSE",
+                        RightStickMode.FACE_BUTTONS to "I..IV",
+                        RightStickMode.DPAD_MIRROR to "D-PAD",
+                        RightStickMode.HOTKEYS to "HOTKEYS",
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    ) {
+                        quickModes.forEach { (rm, lbl) ->
+                            val active = profile.rightStickMode == rm
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(if (active) colors.green else colors.surface2)
+                                    .clickable { setDraftProfile(profile.copy(rightStickMode = rm)) }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                            ) {
+                                Text(lbl, color = if (active) Color(0xFF05060A) else colors.text, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (!panelExpanded && !showUnsavedDialog) {
             Box(
                 modifier = Modifier
@@ -1053,6 +1335,16 @@ private fun LayoutEditorScreen(
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    QuickToggleChip(stringResource(R.string.layout_tab_screen), panelTab == 0, Modifier.weight(1f)) {
+                        panelTab = 0
+                    }
+                    QuickToggleChip(stringResource(R.string.layout_tab_controls), panelTab == 1, Modifier.weight(1f)) {
+                        panelTab = 1
+                    }
+                }
+
+                if (panelTab == 0) {
                 // 3D Console Shell Switch
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
@@ -1247,6 +1539,34 @@ private fun LayoutEditorScreen(
                     updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, centerY = v) }
                 }
 
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.screen_hide_skin_fs), color = colors.text, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(end = 10.dp))
+                    StormDsSwitch(
+                        checked = currentScreenCfg.hideSkinInFullscreen,
+                        onCheckedChange = { c -> updateScreenCfg { it.copy(hideSkinInFullscreen = c) } },
+                    )
+                }
+                } else {
+                Text(stringResource(R.string.layout_gameplay_buttons_section), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                val gameplayToggles: List<Triple<Int, Boolean, () -> Unit>> = listOf(
+                    Triple(R.string.qbtn_dpad_stick, profile.showDpad) { setDraftProfile(profile.copy(showDpad = !profile.showDpad)) },
+                    Triple(R.string.qbtn_face_buttons, profile.showFaceButtons) { setDraftProfile(profile.copy(showFaceButtons = !profile.showFaceButtons)) },
+                    Triple(R.string.qbtn_select, profile.showSelectBtn) { setDraftProfile(profile.copy(showSelectBtn = !profile.showSelectBtn)) },
+                    Triple(R.string.qbtn_run, profile.showStartBtn) { setDraftProfile(profile.copy(showStartBtn = !profile.showStartBtn)) },
+                    Triple(R.string.qbtn_turbo, profile.showTurboSwitches) { setDraftProfile(profile.copy(showTurboSwitches = !profile.showTurboSwitches)) },
+                    Triple(R.string.qbtn_right_stick, profile.showRightStick) { setDraftProfile(profile.copy(showRightStick = !profile.showRightStick)) },
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    gameplayToggles.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            pair.forEach { (labelRes, active, onToggle) ->
+                                QuickToggleChip(stringResource(labelRes), active, Modifier.weight(1f), onToggle)
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+
                 // Virtual Analog Stick vs D-Pad Toggle
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
@@ -1256,18 +1576,6 @@ private fun LayoutEditorScreen(
                     StormDsSwitch(
                         checked = profile.useAnalogStick,
                         onCheckedChange = { c -> setDraftProfile(profile.copy(useAnalogStick = c)) },
-                    )
-                }
-
-                // Virtual Right Stick Toggle
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                        Text(stringResource(R.string.right_stick_show), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(R.string.right_stick_show_sub), color = colors.text2, fontSize = 10.sp)
-                    }
-                    StormDsSwitch(
-                        checked = profile.showRightStick,
-                        onCheckedChange = { c -> setDraftProfile(profile.copy(showRightStick = c)) },
                     )
                 }
 
@@ -1285,6 +1593,73 @@ private fun LayoutEditorScreen(
                     }
                 }
 
+                // Virtual Right Stick full controls (toggle, resize, map, deadzone, sensitivity)
+                Text(stringResource(R.string.ctrl_cat_right_stick), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text(stringResource(R.string.right_stick_show), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.right_stick_show_sub), color = colors.text2, fontSize = 10.sp)
+                    }
+                    StormDsSwitch(
+                        checked = profile.showRightStick,
+                        onCheckedChange = { c -> setDraftProfile(profile.copy(showRightStick = c)) },
+                    )
+                }
+                if (profile.showRightStick) {
+                    Text(stringResource(R.string.layout_rstick_map_title), color = colors.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    val stickModes = listOf(
+                        RightStickMode.AUTO to R.string.right_stick_mode_auto_desc,
+                        RightStickMode.NEC_MOUSE to R.string.right_stick_mode_nec_mouse_desc,
+                        RightStickMode.FACE_BUTTONS to R.string.right_stick_mode_face_buttons_desc,
+                        RightStickMode.DPAD_MIRROR to R.string.right_stick_mode_dpad_mirror_desc,
+                        RightStickMode.HOTKEYS to R.string.right_stick_mode_hotkeys_desc,
+                        RightStickMode.OFF to R.string.right_stick_mode_off_desc,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        stickModes.forEach { (mode, descRes) ->
+                            val sel = profile.rightStickMode == mode
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(if (sel) colors.greenDim else colors.surface2)
+                                    .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                    .clickable { setDraftProfile(profile.copy(rightStickMode = mode)) }
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(stringResource(mode.labelRes()), color = if (sel) colors.green else colors.text, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                Text(stringResource(descRes), color = colors.text2, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    ScreenSliderRow(
+                        stringResource(R.string.layout_elem_size_fmt, (currentControls.rightStickPos.scale.coerceIn(0.60f, 1.80f) * 100f).roundToInt()),
+                        "${(currentControls.rightStickPos.scale.coerceIn(0.60f, 1.80f) * 100f).roundToInt()}%",
+                        currentControls.rightStickPos.scale,
+                        0.60f..1.80f,
+                    ) { v ->
+                        updateControls(recordUndo = false) { it.copy(rightStickPos = it.rightStickPos.copy(scale = v.coerceIn(0.60f, 1.80f))) }
+                    }
+                    ScreenSliderRow(
+                        stringResource(R.string.right_stick_deadzone),
+                        "${profile.rightStickDeadzonePercent}%",
+                        profile.rightStickDeadzonePercent.toFloat(),
+                        5f..50f,
+                    ) { v ->
+                        setDraftProfile(profile.copy(rightStickDeadzonePercent = v.roundToInt().coerceIn(5, 50)), recordUndo = false)
+                    }
+                    ScreenSliderRow(
+                        stringResource(R.string.right_stick_sensitivity),
+                        "%.1fx".format(profile.rightStickSensitivity),
+                        profile.rightStickSensitivity,
+                        0.5f..3.0f,
+                    ) { v ->
+                        val rounded = (v * 10f).roundToInt().coerceIn(5, 30) / 10f
+                        setDraftProfile(profile.copy(rightStickSensitivity = rounded), recordUndo = false)
+                    }
+                }
+
                 // Individual Quick & Auxiliary Action Buttons visibility toggles (2-column grid)
                 Text(stringResource(R.string.quick_buttons_section), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 val quickToggles: List<Triple<Int, Boolean, () -> Unit>> = listOf(
@@ -1298,7 +1673,6 @@ private fun LayoutEditorScreen(
                     Triple(R.string.qbtn_media, profile.showMediaBtn) { setDraftProfile(profile.copy(showMediaBtn = !profile.showMediaBtn)) },
                     Triple(R.string.qbtn_six_btn, profile.showSixBtnToggle) { setDraftProfile(profile.copy(showSixBtnToggle = !profile.showSixBtnToggle)) },
                     Triple(R.string.qbtn_mouse, profile.showMouseToggle) { setDraftProfile(profile.copy(showMouseToggle = !profile.showMouseToggle)) },
-                    Triple(R.string.qbtn_right_stick, profile.showRightStick) { setDraftProfile(profile.copy(showRightStick = !profile.showRightStick)) },
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     quickToggles.chunked(2).forEach { pair ->
@@ -1312,13 +1686,6 @@ private fun LayoutEditorScreen(
                         }
                     }
                 }
-
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.screen_hide_skin_fs), color = colors.text, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(end = 10.dp))
-                    StormDsSwitch(
-                        checked = currentScreenCfg.hideSkinInFullscreen,
-                        onCheckedChange = { c -> updateScreenCfg { it.copy(hideSkinInFullscreen = c) } },
-                    )
                 }
             }
         }
@@ -1460,12 +1827,15 @@ private fun DraggableNode(
     snapToGrid: Boolean,
     liveTestMode: Boolean,
     isLivePressed: Boolean,
+    isSelected: Boolean = false,
+    onSelect: () -> Unit = {},
     onLivePressChange: (Boolean) -> Unit,
     onDragStart: () -> Unit,
     onMove: (CustomControlPos) -> Unit,
 ) {
     val density = LocalDensity.current
-    val sizePx = with(density) { sizeDp.dp.toPx() }
+    val scaledSizeDp = (sizeDp * pos.scale.coerceIn(0.60f, 1.80f)).roundToInt().coerceIn(36, 230)
+    val sizePx = with(density) { scaledSizeDp.dp.toPx() }
     val xPx = pos.xFraction * containerW
     val yPx = pos.yFraction * containerH
     val latestPos by rememberUpdatedState(pos)
@@ -1475,14 +1845,25 @@ private fun DraggableNode(
     val latestOnDragStart by rememberUpdatedState(onDragStart)
     val latestOnMove by rememberUpdatedState(onMove)
     val latestOnLivePress by rememberUpdatedState(onLivePressChange)
+    val latestOnSelect by rememberUpdatedState(onSelect)
 
     Box(
         modifier = Modifier
             .offset { IntOffset((xPx - sizePx / 2f).roundToInt(), (yPx - sizePx / 2f).roundToInt()) }
-            .size(sizeDp.dp)
+            .size(scaledSizeDp.dp)
             .clip(CircleShape)
-            .background(if (isLivePressed) accent.copy(alpha = 0.65f) else accent.copy(alpha = 0.28f))
-            .border(if (isLivePressed) 3.dp else 2.dp, if (isLivePressed) Color.White else accent, CircleShape)
+            .background(
+                when {
+                    isLivePressed -> accent.copy(alpha = 0.65f)
+                    isSelected -> accent.copy(alpha = 0.42f)
+                    else -> accent.copy(alpha = 0.28f)
+                },
+            )
+            .border(
+                width = if (isLivePressed || isSelected) 3.dp else 2.dp,
+                color = if (isLivePressed || isSelected) Color.White else accent,
+                shape = CircleShape,
+            )
             .pointerInput(label, liveTestMode) {
                 if (liveTestMode) {
                     awaitEachGesture {
@@ -1492,8 +1873,16 @@ private fun DraggableNode(
                         latestOnLivePress(false)
                     }
                 } else {
+                    detectTapGestures(onTap = { latestOnSelect() })
+                }
+            }
+            .pointerInput(label, liveTestMode) {
+                if (!liveTestMode) {
                     detectDragGestures(
-                        onDragStart = { latestOnDragStart() },
+                        onDragStart = {
+                            latestOnSelect()
+                            latestOnDragStart()
+                        },
                     ) { change, dragAmount ->
                         change.consume()
                         val cw = latestW
@@ -1528,12 +1917,14 @@ private fun DraggableIconNode(
     snapToGrid: Boolean,
     liveTestMode: Boolean,
     isLivePressed: Boolean,
+    isSelected: Boolean = false,
+    onSelect: () -> Unit = {},
     onLivePressChange: (Boolean) -> Unit,
     onDragStart: () -> Unit,
     onMove: (CustomControlPos) -> Unit,
 ) {
     val density = LocalDensity.current
-    val sizeDp = 44
+    val sizeDp = (44 * pos.scale.coerceIn(0.60f, 1.80f)).roundToInt().coerceIn(28, 84)
     val sizePx = with(density) { sizeDp.dp.toPx() }
     val xPx = pos.xFraction * containerW
     val yPx = pos.yFraction * containerH
@@ -1544,14 +1935,19 @@ private fun DraggableIconNode(
     val latestOnDragStart by rememberUpdatedState(onDragStart)
     val latestOnMove by rememberUpdatedState(onMove)
     val latestOnLivePress by rememberUpdatedState(onLivePressChange)
+    val latestOnSelect by rememberUpdatedState(onSelect)
 
     Box(
         modifier = Modifier
             .offset { IntOffset((xPx - sizePx / 2f).roundToInt(), (yPx - sizePx / 2f).roundToInt()) }
             .size(sizeDp.dp)
             .clip(CircleShape)
-            .background(if (isLivePressed) accent.copy(alpha = 0.45f) else Color(0xCC0D1220))
-            .border(if (isLivePressed) 2.5.dp else 1.8.dp, if (isLivePressed) Color.White else accent, CircleShape)
+            .background(if (isLivePressed || isSelected) accent.copy(alpha = 0.45f) else Color(0xCC0D1220))
+            .border(
+                width = if (isLivePressed || isSelected) 2.5.dp else 1.8.dp,
+                color = if (isLivePressed || isSelected) Color.White else accent,
+                shape = CircleShape,
+            )
             .pointerInput(label, liveTestMode) {
                 if (liveTestMode) {
                     awaitEachGesture {
@@ -1561,8 +1957,16 @@ private fun DraggableIconNode(
                         latestOnLivePress(false)
                     }
                 } else {
+                    detectTapGestures(onTap = { latestOnSelect() })
+                }
+            }
+            .pointerInput(label, liveTestMode) {
+                if (!liveTestMode) {
                     detectDragGestures(
-                        onDragStart = { latestOnDragStart() },
+                        onDragStart = {
+                            latestOnSelect()
+                            latestOnDragStart()
+                        },
                     ) { change, dragAmount ->
                         change.consume()
                         val cw = latestW
@@ -1576,6 +1980,6 @@ private fun DraggableIconNode(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size((sizeDp * 0.45f).dp))
     }
 }

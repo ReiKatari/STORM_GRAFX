@@ -1534,10 +1534,10 @@ private fun NecHardwareDialog(
     )
     val pc98Clocks = listOf(10, 20, 25, 33, 66, 100)
     val rightStickModes = listOf(
-        0 to R.string.nec_hw_right_stick_off,
-        1 to R.string.nec_hw_right_stick_dpad,
-        2 to R.string.nec_hw_right_stick_mouse,
-        3 to R.string.nec_hw_right_stick_turbo,
+        Triple(0, R.string.nec_hw_right_stick_off, R.string.right_stick_mode_off_desc),
+        Triple(1, R.string.nec_hw_right_stick_dpad, R.string.right_stick_mode_dpad_mirror_desc),
+        Triple(2, R.string.nec_hw_right_stick_mouse, R.string.right_stick_mode_nec_mouse_desc),
+        Triple(3, R.string.nec_hw_right_stick_turbo, R.string.right_stick_mode_face_buttons_desc),
     )
 
     var showRightStickChoice by remember { mutableStateOf(false) }
@@ -1669,7 +1669,9 @@ private fun NecHardwareDialog(
         StormSettingsChoiceDialog(
             title = stringResource(R.string.nec_hw_right_stick_mode),
             icon = Icons.Filled.Gamepad,
-            options = rightStickModes.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            options = rightStickModes.map { (_, resId, descRes) ->
+                StormChoiceOption(title = stringResource(resId), subtitle = stringResource(descRes))
+            },
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = rightStickModes.getOrElse(idx) { rightStickModes.first() }.first
@@ -1750,32 +1752,32 @@ private fun VideoSettingsDialog(
         }
     }
     val upscaleModes = listOf(
-        NativeCore.UPSCALE_NONE to R.string.upscaler_nearest,
-        NativeCore.UPSCALE_EPX_2X to R.string.upscaler_scale2x,
-        NativeCore.UPSCALE_SCALE3X to R.string.upscaler_scale3x,
-        NativeCore.UPSCALE_XBRZ_2X to R.string.upscaler_xbrz_2x,
-        NativeCore.UPSCALE_XBRZ_3X to R.string.upscaler_xbrz_3x,
-        NativeCore.UPSCALE_XBRZ_4X to R.string.upscaler_xbrz_4x,
-        NativeCore.UPSCALE_FSR1_EASU to R.string.upscaler_fsr1,
-        NativeCore.UPSCALE_FSR3_SHARP to R.string.upscaler_fsr3,
+        Triple(NativeCore.UPSCALE_NONE, R.string.upscaler_nearest, R.string.upscaler_nearest_desc),
+        Triple(NativeCore.UPSCALE_EPX_2X, R.string.upscaler_scale2x, R.string.upscaler_scale2x_desc),
+        Triple(NativeCore.UPSCALE_SCALE3X, R.string.upscaler_scale3x, R.string.upscaler_scale3x_desc),
+        Triple(NativeCore.UPSCALE_XBRZ_2X, R.string.upscaler_xbrz_2x, R.string.upscaler_xbrz_2x_desc),
+        Triple(NativeCore.UPSCALE_XBRZ_3X, R.string.upscaler_xbrz_3x, R.string.upscaler_xbrz_3x_desc),
+        Triple(NativeCore.UPSCALE_XBRZ_4X, R.string.upscaler_xbrz_4x, R.string.upscaler_xbrz_4x_desc),
+        Triple(NativeCore.UPSCALE_FSR1_EASU, R.string.upscaler_fsr1, R.string.upscaler_fsr1_desc),
+        Triple(NativeCore.UPSCALE_FSR3_SHARP, R.string.upscaler_fsr3, R.string.upscaler_fsr3_desc),
     )
     val filterModes = listOf(
-        NativeCore.FILTER_CRT_SHADOW to R.string.filter_crt_shadow,
-        NativeCore.FILTER_SCANLINES to R.string.filter_crt_scanlines,
-        NativeCore.FILTER_SHARP_LCD to R.string.filter_sharp_lcd,
-        NativeCore.FILTER_SHARP_BILINEAR to R.string.filter_sharp_bilinear,
-        NativeCore.FILTER_XBRZ_LITE to R.string.filter_xbrz_lite,
-        NativeCore.FILTER_SMOOTH_BILINEAR to R.string.filter_smooth_bilinear,
-        NativeCore.FILTER_NONE to R.string.filter_nearest,
-        NativeCore.FILTER_FSR1 to R.string.filter_fsr1,
-        NativeCore.FILTER_FSR3 to R.string.filter_fsr3,
+        Triple(NativeCore.FILTER_CRT_SHADOW, R.string.filter_crt_shadow, R.string.filter_crt_shadow_desc),
+        Triple(NativeCore.FILTER_SCANLINES, R.string.filter_crt_scanlines, R.string.filter_crt_scanlines_desc),
+        Triple(NativeCore.FILTER_SHARP_LCD, R.string.filter_sharp_lcd, R.string.filter_sharp_lcd_desc),
+        Triple(NativeCore.FILTER_SHARP_BILINEAR, R.string.filter_sharp_bilinear, R.string.filter_sharp_bilinear_desc),
+        Triple(NativeCore.FILTER_XBRZ_LITE, R.string.filter_xbrz_lite, R.string.filter_xbrz_lite_desc),
+        Triple(NativeCore.FILTER_SMOOTH_BILINEAR, R.string.filter_smooth_bilinear, R.string.filter_smooth_bilinear_desc),
+        Triple(NativeCore.FILTER_NONE, R.string.filter_nearest, R.string.filter_nearest_desc),
+        Triple(NativeCore.FILTER_FSR1, R.string.filter_fsr1, R.string.filter_fsr1_desc),
+        Triple(NativeCore.FILTER_FSR3, R.string.filter_fsr3, R.string.filter_fsr3_desc),
     )
     val colorModes = listOf(
-        NativeCore.CC_NONE to R.string.vid_cc_none,
-        NativeCore.CC_NATIVE_CRT to R.string.vid_cc_native_crt,
-        NativeCore.CC_TURBO_EXPRESS_LCD to R.string.vid_cc_te_lcd,
-        NativeCore.CC_PC98_AMBER to R.string.vid_cc_pc98_amber,
-        NativeCore.CC_PC98_GREEN to R.string.vid_cc_pc98_green,
+        Triple(NativeCore.CC_NONE, R.string.vid_cc_none, R.string.vid_cc_none_desc),
+        Triple(NativeCore.CC_NATIVE_CRT, R.string.vid_cc_native_crt, R.string.vid_cc_native_crt_desc),
+        Triple(NativeCore.CC_TURBO_EXPRESS_LCD, R.string.vid_cc_te_lcd, R.string.vid_cc_te_lcd_desc),
+        Triple(NativeCore.CC_PC98_AMBER, R.string.vid_cc_pc98_amber, R.string.vid_cc_pc98_amber_desc),
+        Triple(NativeCore.CC_PC98_GREEN, R.string.vid_cc_pc98_green, R.string.vid_cc_pc98_green_desc),
     )
     val fsrQualities = listOf(
         Triple(0, R.string.vid_fsr_q_ultra, R.string.vid_fsr_q_ultra_desc),
@@ -1878,7 +1880,7 @@ private fun VideoSettingsDialog(
             Text(stringResource(R.string.vid_upscaler), color = colors.text, fontFamily = Manrope, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
             upscaleModes.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    pair.forEach { (id, titleRes) ->
+                    pair.forEach { (id, titleRes, _) ->
                         val sel = cfg.upscaleMode == id
                         Box(
                             modifier = Modifier
@@ -1900,6 +1902,15 @@ private fun VideoSettingsDialog(
                         }
                     }
                 }
+            }
+            val activeUpscalerDesc = upscaleModes.firstOrNull { it.first == cfg.upscaleMode }?.third
+            if (activeUpscalerDesc != null) {
+                Text(
+                    text = stringResource(activeUpscalerDesc),
+                    color = colors.text2,
+                    fontFamily = Manrope,
+                    fontSize = 10.5.sp,
+                )
             }
 
             val activeColorRes = colorModes.firstOrNull { it.first == cfg.colorCorrectionMode }?.second ?: R.string.vid_cc_native_crt
@@ -1939,12 +1950,10 @@ private fun VideoSettingsDialog(
                     onAction = clearSlangp,
                 )
             }
-            filterModes.forEach { (id, titleRes) ->
+            filterModes.forEach { (id, titleRes, descRes) ->
                 val sel = activeFilter == id
                 val rowEnabled = !interlock.builtinFiltersLocked
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .alpha(if (rowEnabled) 1f else 0.48f)
@@ -1960,6 +1969,7 @@ private fun VideoSettingsDialog(
                             onConfigApplied()
                         }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
                         text = stringResource(titleRes),
@@ -1967,7 +1977,12 @@ private fun VideoSettingsDialog(
                         fontFamily = Manrope,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = stringResource(descRes),
+                        color = colors.text2,
+                        fontFamily = Manrope,
+                        fontSize = 10.5.sp,
                     )
                 }
             }
@@ -2084,7 +2099,9 @@ private fun VideoSettingsDialog(
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_color_correction),
             icon = Icons.Filled.Palette,
-            options = colorModes.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            options = colorModes.map { (_, resId, descRes) ->
+                StormChoiceOption(title = stringResource(resId), subtitle = stringResource(descRes))
+            },
             selectedIndex = selIdx,
             onSelect = { idx ->
                 val chosen = colorModes.getOrElse(idx) { colorModes.first() }.first
@@ -2116,10 +2133,10 @@ private fun VideoSettingsDialog(
             title = stringResource(R.string.vid_depth3d_mode_title),
             icon = Icons.Filled.GridView,
             options = listOf(
-                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_off)),
-                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_gyro)),
-                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_anaglyph)),
-                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_sbs)),
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_off), subtitle = stringResource(R.string.vid_depth3d_mode_off_desc)),
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_gyro), subtitle = stringResource(R.string.vid_depth3d_mode_gyro_desc)),
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_anaglyph), subtitle = stringResource(R.string.vid_depth3d_mode_anaglyph_desc)),
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_sbs), subtitle = stringResource(R.string.vid_depth3d_mode_sbs_desc)),
             ),
             selectedIndex = cfg.depth3dMode.coerceIn(0, 3),
             onSelect = { idx ->

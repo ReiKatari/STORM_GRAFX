@@ -6,6 +6,7 @@ import android.util.Log
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.RomEntry
 import com.stormgrafx.emulator.sgw.SgwApiClient
+import com.stormgrafx.emulator.sgw.SgwSmartDns
 import com.stormgrafx.emulator.sgw.SgwVersionMatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -35,7 +36,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-GRAFX/1.4.0 (Android)"
+    private const val USER_AGENT = "STORM-GRAFX/1.6.2 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_TG16 = "NEC_-_PC_Engine_-_TurboGrafx_16"
@@ -56,16 +57,20 @@ object BoxArtRepository {
         val isSecondaryRelease: Boolean,
     )
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
-        .callTimeout(18, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .build()
+    private val client: OkHttpClient by lazy {
+        SgwSmartDns.createFastHttpClient(
+            connectTimeoutSec = 8L,
+            readTimeoutSec = 12L,
+            writeTimeoutSec = 12L,
+            callTimeoutSec = 18L,
+            maxRequestsPerHost = 12,
+        )
+    }
 
     private val indexMutexes = ConsoleSystem.entries.associateWith { Mutex() }
     private val indexCache = ConcurrentHashMap<ConsoleSystem, List<IndexEntry>>()
     private val exactIndexMultiMap = ConcurrentHashMap<ConsoleSystem, Map<String, MutableList<IndexEntry>>>()
+    private val sgwCoverUrlCache = ConcurrentHashMap<String, String>()
     private val failedLibretro = ConcurrentHashMap<String, Long>()
     private val failedRa = ConcurrentHashMap<String, Long>()
 
@@ -106,9 +111,9 @@ object BoxArtRepository {
         val repo = repoNameFor(system)
         val encoded = encodePathSegment(fileName)
         return listOf(
-            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
             "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
             "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
+            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
         )
     }
 
@@ -132,10 +137,16 @@ object BoxArtRepository {
                 when (part.trim().uppercase(Locale.ROOT)) {
                     "US", "USA", "U" -> out.add("USA")
                     "EU", "EUR", "EUROPE", "E",
-                    "FRANCE", "GERMANY", "SPAIN", "ITALY", "NETHERLANDS", "SWEDEN", "UK" -> out.add("EUROPE")
+                    "FR", "FRA", "FRANCE",
+                    "DE", "GER", "DEU", "GERMANY",
+                    "ES", "SPA", "ESP", "SPAIN",
+                    "IT", "ITA", "ITALY",
+                    "NL", "NETHERLANDS", "SE", "SWEDEN", "UK", "GB" -> out.add("EUROPE")
                     "JP", "JPN", "JAPAN", "J" -> out.add("JAPAN")
+                    "KR", "KOR", "KOREA" -> out.add("KOREA")
+                    "CN", "CHN", "CHINA", "TW", "TWN", "TAIWAN", "HK", "HKG" -> out.add("ASIA")
                     "AU", "AUS", "AUSTRALIA" -> out.add("AUSTRALIA")
-                    "WW", "WORLD", "W" -> out.add("WORLD")
+                    "WW", "WORLD", "W", "WLD" -> out.add("WORLD")
                     "RU", "RUS", "RUSSIA" -> out.add("RUSSIA")
                 }
             }
@@ -158,6 +169,8 @@ object BoxArtRepository {
         }
 
         val normalizedRegions = mapRegionsToLibretro(regions)
+        val cacheKey = "${platform.name}_${normalizedRegions.joinToString("-")}_${normalize(title)}"
+        sgwCoverUrlCache[cacheKey]?.let { return@withContext it.ifBlank { null } }
         val candidates = buildSgwTitleVariants(title, normalizedRegions)
         if (candidates.isEmpty()) return@withContext null
 
@@ -166,9 +179,12 @@ object BoxArtRepository {
             if (entries.isEmpty()) continue
             val match = findBestMatch(candidates, sys, entries, normalizedRegions)
             if (match != null) {
-                return@withContext buildImageUrls(sys, match.fileName, "Named_Boxarts").first()
+                val url = buildImageUrls(sys, match.fileName, "Named_Boxarts").first()
+                sgwCoverUrlCache[cacheKey] = url
+                return@withContext url
             }
         }
+        sgwCoverUrlCache[cacheKey] = ""
         null
     }
 
@@ -205,14 +221,11 @@ object BoxArtRepository {
             if (entries.isEmpty()) continue
             val match = findBestMatch(candidates, sys, entries, normalizedRegions)
             if (match != null) {
-                for (url in buildImageUrls(sys, match.fileName, "Named_Boxarts")) {
-                    if (downloadImageToFile(url, outFile) != null) {
-                        return@withContext outFile
-                    }
-                }
-                for (url in buildImageUrls(sys, match.fileName, "Named_Titles")) {
-                    if (downloadImageToFile(url, outFile) != null) {
-                        return@withContext outFile
+                for (folder in listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")) {
+                    for (url in buildImageUrls(sys, match.fileName, folder)) {
+                        if (downloadImageToFile(url, outFile) != null) {
+                            return@withContext outFile
+                        }
                     }
                 }
             }
@@ -373,13 +386,11 @@ object BoxArtRepository {
             if (entries.isNotEmpty()) {
                 val match = findBestMatch(candidates, sys, entries, preferredRegions)
                 if (match != null) {
-                    for (url in buildImageUrls(sys, match.fileName, "Named_Boxarts")) {
-                        val saved = downloadImageToFile(url, outFile)
-                        if (saved != null) return saved
-                    }
-                    for (url in buildImageUrls(sys, match.fileName, "Named_Titles")) {
-                        val saved = downloadImageToFile(url, outFile)
-                        if (saved != null) return saved
+                    for (folder in listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")) {
+                        for (url in buildImageUrls(sys, match.fileName, folder)) {
+                            val saved = downloadImageToFile(url, outFile)
+                            if (saved != null) return saved
+                        }
                     }
                 }
             }
@@ -387,9 +398,11 @@ object BoxArtRepository {
 
         for (name in directProbeNames(rom, preferredRegions)) {
             val sanitized = sanitizeLibretroFileName(name)
-            for (url in buildImageUrls(rom.consoleSystem, "$sanitized.png", "Named_Boxarts")) {
-                val saved = downloadImageToFile(url, outFile)
-                if (saved != null) return saved
+            for (folder in listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")) {
+                for (url in buildImageUrls(rom.consoleSystem, "$sanitized.png", folder)) {
+                    val saved = downloadImageToFile(url, outFile)
+                    if (saved != null) return saved
+                }
             }
         }
 
@@ -482,12 +495,15 @@ object BoxArtRepository {
                 if (!resp.isSuccessful) return@use null
                 val body = resp.body?.string() ?: return@use null
                 val arr = JSONObject(body).optJSONArray("tree") ?: return@use null
-                val names = ArrayList<String>(arr.length() / 2)
-                for (i in 0 until arr.length()) {
-                    val obj = arr.optJSONObject(i) ?: continue
-                    val p = obj.optString("path")
-                    if (p.startsWith("Named_Boxarts/") && p.endsWith(".png")) {
-                        names.add(p.removePrefix("Named_Boxarts/"))
+                val names = LinkedHashSet<String>(arr.length() / 2)
+                val folders = listOf("Named_Boxarts/", "Named_Titles/", "Named_Snaps/")
+                for (prefix in folders) {
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.optJSONObject(i) ?: continue
+                        val p = obj.optString("path")
+                        if (p.startsWith(prefix) && p.endsWith(".png")) {
+                            names.add(p.removePrefix(prefix))
+                        }
                     }
                 }
                 if (names.size < 50) null else names.sorted().joinToString("\n")

@@ -3474,7 +3474,7 @@ private fun ReportProblemDialog(
                         .border(1.dp, colors.line, RoundedCornerShape(12.dp))
                         .clickable {
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            cm?.setPrimaryClip(ClipData.newPlainText("STORM GRAFX Diagnostics", diagnosticsText))
+                            cm?.setPrimaryClip(ClipData.newPlainText("STORM GRAFX DIAGNOSTICS", diagnosticsText))
                             Toast.makeText(context, context.getString(R.string.about_diagnostics_copied), Toast.LENGTH_SHORT).show()
                         }
                         .padding(vertical = 11.dp, horizontal = 10.dp),
@@ -3500,7 +3500,7 @@ private fun ReportProblemDialog(
                         .background(colors.green)
                         .clickable {
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            cm?.setPrimaryClip(ClipData.newPlainText("STORM GRAFX Diagnostics", diagnosticsText))
+                            cm?.setPrimaryClip(ClipData.newPlainText("STORM GRAFX DIAGNOSTICS", diagnosticsText))
                             runCatching {
                                 context.startActivity(
                                     Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ReiKatari/STORM_GRAFX/issues")),

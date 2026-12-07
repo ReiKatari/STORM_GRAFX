@@ -93,6 +93,8 @@ target_compile_definitions(geargrafx_core PUBLIC
     _7ZIP_ST
 )
 if(NOT MSVC)
+    target_compile_definitions(geargrafx_core PRIVATE LSB_FIRST=1)
+    target_compile_options(geargrafx_core PRIVATE -fsigned-char)
     set_source_files_properties(${GG_DEP_SRC} PROPERTIES COMPILE_OPTIONS "-Wno-unused-function")
 endif()
 
@@ -111,7 +113,8 @@ target_include_directories(pc6001vx_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src
 if(MSVC)
     target_compile_options(pc6001vx_core PRIVATE /vmg)
 else()
-    target_compile_options(pc6001vx_core PRIVATE -Wno-format-security)
+    target_compile_definitions(pc6001vx_core PRIVATE LSB_FIRST=1)
+    target_compile_options(pc6001vx_core PRIVATE -Wno-format-security -fsigned-char)
 endif()
 target_compile_definitions(pc6001vx_core PUBLIC
     NOMONITOR
@@ -315,7 +318,7 @@ target_include_directories(storm_engine_pce PRIVATE
 target_compile_definitions(storm_engine_pce PRIVATE
     MEDNAFEN_VERSION_NUMERIC=931
     __LIBRETRO__
-    MDFN_DISABLE_NO_COMPUTED_GOTO
+    NO_COMPUTED_GOTO
     NEED_CD
     HAVE_CHD
     _7ZIP_ST
@@ -329,10 +332,10 @@ target_compile_definitions(storm_engine_pce PRIVATE
     INLINE=inline
 )
 if(MSVC)
-    target_compile_definitions(storm_engine_pce PRIVATE NO_COMPUTED_GOTO)
     target_compile_options(storm_engine_pce PRIVATE "/FI${STORM_COMPAT_HEADER}")
 else()
-    target_compile_options(storm_engine_pce PRIVATE -Wno-format-security)
+    target_compile_definitions(storm_engine_pce PRIVATE LSB_FIRST=1)
+    target_compile_options(storm_engine_pce PRIVATE -Wno-format-security -fsigned-char)
 endif()
 if(ANDROID)
     # Linked statically into storm_grafx_core below via localized relocatable object
@@ -481,6 +484,7 @@ target_include_directories(storm_engine_pcfx PRIVATE
 target_compile_definitions(storm_engine_pcfx PRIVATE
     MEDNAFEN_VERSION_NUMERIC=9365
     __LIBRETRO__
+    NO_COMPUTED_GOTO
     STORM_V810_COMPILER_HOOK
     NEED_CD
     HAVE_CHD
@@ -495,10 +499,10 @@ target_compile_definitions(storm_engine_pcfx PRIVATE
     INLINE=inline
 )
 if(MSVC)
-    target_compile_definitions(storm_engine_pcfx PRIVATE NO_COMPUTED_GOTO)
     target_compile_options(storm_engine_pcfx PRIVATE "/FI${STORM_COMPAT_HEADER}")
 else()
-    target_compile_options(storm_engine_pcfx PRIVATE -Wno-format-security)
+    target_compile_definitions(storm_engine_pcfx PRIVATE LSB_FIRST=1)
+    target_compile_options(storm_engine_pcfx PRIVATE -Wno-format-security -fsigned-char)
 endif()
 if(ANDROID)
     # Linked statically into storm_grafx_core below via localized relocatable object
@@ -628,7 +632,8 @@ target_compile_definitions(storm_engine_q88 PRIVATE
 if(MSVC)
     target_compile_options(storm_engine_q88 PRIVATE "/FI${STORM_COMPAT_HEADER}")
 else()
-    target_compile_options(storm_engine_q88 PRIVATE -Wno-format-security $<$<COMPILE_LANGUAGE:C>:-Wno-implicit-function-declaration -Wno-incompatible-pointer-types -Wno-int-conversion>)
+    target_compile_definitions(storm_engine_q88 PRIVATE LSB_FIRST=1)
+    target_compile_options(storm_engine_q88 PRIVATE -Wno-format-security -fsigned-char $<$<COMPILE_LANGUAGE:C>:-Wno-implicit-function-declaration -Wno-incompatible-pointer-types -Wno-int-conversion>)
 endif()
 if(ANDROID)
     # Linked statically into storm_grafx_core below via localized relocatable object
@@ -921,8 +926,10 @@ if(MSVC)
     target_compile_definitions(storm_engine_np2 PRIVATE USE_CPU_MODRMPREFETCH USE_CPU_INLINEINST USE_CPU_DIRECTREG USE_CPU_EIPMASK)
     target_compile_options(storm_engine_np2 PRIVATE "/FI${STORM_COMPAT_HEADER}")
 else()
+    target_compile_definitions(storm_engine_np2 PRIVATE LSB_FIRST=1)
     target_compile_options(storm_engine_np2 PRIVATE
         -Wno-format-security
+        -fsigned-char
         $<$<COMPILE_LANGUAGE:C>:-Wno-implicit-function-declaration -Wno-incompatible-pointer-types -Wno-int-conversion>
     )
 endif()
