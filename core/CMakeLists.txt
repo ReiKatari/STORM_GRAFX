@@ -930,8 +930,13 @@ else()
     target_compile_options(storm_engine_np2 PRIVATE
         -Wno-format-security
         -fsigned-char
-        $<$<COMPILE_LANGUAGE:C>:-Wno-implicit-function-declaration -Wno-incompatible-pointer-types -Wno-int-conversion>
+        $<$<COMPILE_LANGUAGE:C>:-Wno-implicit-function-declaration -Wno-incompatible-pointer-types -Wno-int-conversion -fno-math-errno -fno-trapping-math -funroll-loops>
     )
+    if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a" OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
+        target_compile_options(storm_engine_np2 PRIVATE
+            $<$<COMPILE_LANGUAGE:C>:-march=armv8-a+simd>
+        )
+    endif()
 endif()
 if(ANDROID)
     # Partial relocatable merge + symbol localization: statically unify all 4 engines into libstorm_grafx_core.so

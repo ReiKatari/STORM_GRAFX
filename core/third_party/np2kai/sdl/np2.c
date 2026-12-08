@@ -522,6 +522,10 @@ int np2_main(int argc, char *argv[]) {
 		fontmng_setdeffontname(fullpath);
 	}
 	
+	np2_main_cd_images_count = 0;
+	for(i = 0; i < 5; i++) {
+		np2_main_cd_drv[i] = 0xF;
+	}
 	setmedia = drvhddSCSI = HDCount = CDCount = 0;
 #if defined(__LIBRETRO__)
 	if(!lr_uselasthddmount) {

@@ -49,6 +49,7 @@
 #include <common/milstr.h>
 #include <common/strres.h>
 #include <np2.h>
+#include <np2_tickcount.h>
 #include <sound/fmboard.h>
 #include <dosio.h>
 #include "gdc.h"
@@ -248,20 +249,18 @@ static void extract_directory(char *buf, const char *path, size_t size)
 
 void Add_Option(const char* option)
 {
-   static int first=0;
-
-   if(first==0)
-   {
-      PARAMCOUNT=0;
-      first++;
+   if (PARAMCOUNT < 64) {
+      snprintf(XARGV[PARAMCOUNT++], sizeof(XARGV[0]), "%s", option);
    }
-
-   sprintf(XARGV[PARAMCOUNT++],"%s",option);
 }
 
 int pre_main(const char *argv) {
   int i;
 
+  ARGUC = 0;
+  PARAMCOUNT = 0;
+  memset(ARGUV, 0, sizeof(ARGUV));
+  memset(XARGV, 0, sizeof(XARGV));
   CMDFILE[0] = '\0';
   if(strlen(argv) > strlen("cmd")) {
     if(HandleExtension((char*)argv, "cmd") || HandleExtension((char*)argv, "CMD")) {
@@ -579,15 +578,22 @@ void updateInput(){
   int input;
 
   // Combined Joy2Key + Keyboard so NEC KBD overlay & joypad both work simultaneously
+  memset(abJoyStat, 0, sizeof(abJoyStat));
   if(m_tJoyMode == LR_NP2KAI_JOYMODE_KEY) {
     for(i = 0; i < 12; i++) {
       uint16_t rk = j2k_key[i];
-      if(rk < 0x200) {
-        abJoyStat[rk] = input_cb(0, RETRO_DEVICE_JOYPAD, 0, j2k_pad[i]) ? TRUE : FALSE;
+      if(rk < 0x200 && input_cb(0, RETRO_DEVICE_JOYPAD, 0, j2k_pad[i])) {
+        abJoyStat[rk] = TRUE;
       }
     }
-  } else {
-    memset(abJoyStat, 0, sizeof(abJoyStat));
+    if (m_tJoyModeInt == 2 || m_tJoyModeInt == 3) {
+      /* Arrows mode: mirror D-pad to keypad & START to both Return and Space for full PC-98 compatibility */
+      if (input_cb(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_UP))    abJoyStat[RETROK_KP8] = TRUE;
+      if (input_cb(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_DOWN))  abJoyStat[RETROK_KP2] = TRUE;
+      if (input_cb(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_LEFT))  abJoyStat[RETROK_KP4] = TRUE;
+      if (input_cb(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_RIGHT)) abJoyStat[RETROK_KP6] = TRUE;
+      if (input_cb(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_START)) abJoyStat[RETROK_SPACE] = TRUE;
+    }
   }
   for(i = 0; i < keys_needed; i++) {
     uint16_t rk = keys_poll[i].lrkey;
@@ -847,7 +853,24 @@ size_t retro_get_memory_size(unsigned type)
 //dummy functions
 void retro_set_audio_sample(retro_audio_sample_t cb){}
 bool retro_load_game_special(unsigned game_type, const struct retro_game_info *info, size_t num_info){return false;}
-void retro_unload_game (void){}
+static int firstcall = 1;
+static int dyn_skip_budget = 0;
+static int dyn_skip_consec = 0;
+
+void retro_unload_game (void)
+{
+   if (!firstcall) {
+      np2_end();
+      firstcall = 1;
+   }
+   ARGUC = 0;
+   PARAMCOUNT = 0;
+   lr_init = 0;
+   did_reset = false;
+   dyn_skip_budget = 0;
+   dyn_skip_consec = 0;
+   np2_main_disk_images_count = 0;
+}
 
 void retro_set_video_refresh(retro_video_refresh_t cb)
 {
@@ -1682,6 +1705,18 @@ void retro_init (void)
 {
    enum retro_pixel_format rgb;
 
+   firstcall = 1;
+   ARGUC = 0;
+   PARAMCOUNT = 0;
+   lr_init = 0;
+   did_reset = false;
+   dyn_skip_budget = 0;
+   dyn_skip_consec = 0;
+   np2_main_disk_images_count = 0;
+   memset(abKeyStat, 0, sizeof(abKeyStat));
+   memset(abJoyStat, 0, sizeof(abJoyStat));
+   memset(abKbdStat, 0, sizeof(abKbdStat));
+
    scrnmng_initialize();
 
    update_variables();
@@ -1729,12 +1764,19 @@ void retro_init (void)
          log_cb(RETRO_LOG_INFO, "Frontend supports RGB565 (or XRGB8888).\n");
 }
 
-static int firstcall=1;
-
 void retro_deinit(void)
 {
-   if (!firstcall)
+   if (!firstcall) {
       np2_end();
+      firstcall = 1;
+   }
+   ARGUC = 0;
+   PARAMCOUNT = 0;
+   lr_init = 0;
+   did_reset = false;
+   dyn_skip_budget = 0;
+   dyn_skip_consec = 0;
+   np2_main_disk_images_count = 0;
 }
 
 void retro_reset (void)
@@ -1760,6 +1802,8 @@ void retro_run (void)
       pccore_cfgupdate();
       pccore_reset();
       firstcall=0;
+      dyn_skip_budget = 0;
+      dyn_skip_consec = 0;
       printf("INIT done\n");
       return;
    }
@@ -1786,6 +1830,8 @@ void retro_run (void)
       }
       pccore_reset();
       did_reset = false;
+      dyn_skip_budget = 0;
+      dyn_skip_consec = 0;
    }
 
    updateInput();
@@ -1793,17 +1839,47 @@ void retro_run (void)
    if (menuvram != NULL){
       scrnmng_update();
       draw_cross(lastx,lasty);
+      if(draw32bit) {
+         video_cb(FrameBuffer, w, h, w * 4/*Pitch*/);
+      } else {
+         video_cb(FrameBuffer, w, h, w * 2/*Pitch*/);
+      }
    }
    else {
-      //emulate 1 frame
-      pccore_exec(true /*draw*/);
+      BOOL should_draw = TRUE;
+      int64_t t0 = 0, t1 = 0, freq = 0;
+      if (dyn_skip_budget > 0 && dyn_skip_consec < 1) {
+         should_draw = FALSE;
+         --dyn_skip_budget;
+         ++dyn_skip_consec;
+      } else {
+         dyn_skip_consec = 0;
+      }
+#if defined(SUPPORT_NP2_TICKCOUNT)
+      freq = NP2_TickCount_GetFrequency();
+      if (freq > 0) t0 = NP2_TickCount_GetCount();
+#endif
+      //emulate 1 frame (dynamic frame skip if previous frame overran target budget)
+      pccore_exec(should_draw);
       sdlaudio_callback(NULL, NULL,SNDSZ*4);
-   }
-
-   if(draw32bit) {
-      video_cb(FrameBuffer, w, h, w * 4/*Pitch*/);
-   } else {
-      video_cb(FrameBuffer, w, h, w * 2/*Pitch*/);
+#if defined(SUPPORT_NP2_TICKCOUNT)
+      if (freq > 0 && should_draw) {
+         t1 = NP2_TickCount_GetCount();
+         double elapsed_ms = (double)(t1 - t0) * 1000.0 / (double)freq;
+         if (elapsed_ms > 18.5) {
+            dyn_skip_budget = 1;
+         }
+      }
+#endif
+      if (should_draw) {
+         if(draw32bit) {
+            video_cb(FrameBuffer, w, h, w * 4/*Pitch*/);
+         } else {
+            video_cb(FrameBuffer, w, h, w * 2/*Pitch*/);
+         }
+      } else {
+         video_cb(NULL, w, h, 0);
+      }
    }
 
     if (retro_midi_interface && retro_midi_interface->output_enabled())

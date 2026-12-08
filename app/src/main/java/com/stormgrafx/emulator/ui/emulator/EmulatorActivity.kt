@@ -412,8 +412,11 @@ void main() {
     @Volatile private var virtRx: Float = 0f
     @Volatile private var virtRy: Float = 0f
     @Volatile private var nativeMouseCurrentlyEnabled = false
-    private var mouseAccX: Float = 0f
-    private var mouseAccY: Float = 0f
+    @Volatile private var targetFps: Float = 60.0f
+    private var mouseAccumX: Float = 0f
+    private var mouseAccumY: Float = 0f
+    private var trackpadAccumX: Float = 0f
+    private var trackpadAccumY: Float = 0f
     private var rightStickHotkeyLatch: Int = 0
     private val cursorNormXState = mutableFloatStateOf(0.5f)
     private val cursorNormYState = mutableFloatStateOf(0.5f)
@@ -679,14 +682,27 @@ void main() {
 
                     val trackpadModifier = if (currentSystem.isComputer) {
                         Modifier
-                            .pointerInput(currentSystem) {
+                            .pointerInput(currentSystem, screenRect) {
                                 detectDragGestures { change, dragAmount ->
                                     change.consume()
-                                    val dx = dragAmount.x.roundToInt()
-                                    val dy = dragAmount.y.roundToInt()
+                                    val refW = videoWidthState.intValue.coerceAtLeast(256).toFloat()
+                                    val refH = videoHeightState.intValue.coerceAtLeast(200).toFloat()
+                                    val scaleX = refW / screenRect.width.coerceAtLeast(1f)
+                                    val scaleY = refH / screenRect.height.coerceAtLeast(1f)
+                                    val fdx = dragAmount.x * scaleX
+                                    val fdy = dragAmount.y * scaleY
+                                    cursorNormXState.floatValue = (cursorNormXState.floatValue + fdx / refW).coerceIn(0f, 1f)
+                                    cursorNormYState.floatValue = (cursorNormYState.floatValue + fdy / refH).coerceIn(0f, 1f)
+                                    trackpadAccumX += fdx
+                                    trackpadAccumY += fdy
+                                    val dx = trackpadAccumX.toInt()
+                                    val dy = trackpadAccumY.toInt()
+                                    trackpadAccumX -= dx
+                                    trackpadAccumY -= dy
                                     if (dx != 0 || dy != 0) {
                                         sendMouseEvent(dx, dy, mouseButtonsMask)
                                     }
+                                    lastCursorActivityMsState.longValue = System.currentTimeMillis()
                                 }
                             }
                             .pointerInput(currentSystem) {
@@ -1193,7 +1209,7 @@ void main() {
         necMouseEnabledState.value = system.isComputer
         val (defaultW, defaultH) = when (system) {
             ConsoleSystem.PC6001 -> 256 to 192
-            ConsoleSystem.PC8001, ConsoleSystem.PC8801 -> 640 to 200
+            ConsoleSystem.PC8001, ConsoleSystem.PC8801 -> 640 to 400
             ConsoleSystem.PC9801, ConsoleSystem.PC9821 -> 640 to 400
             else -> 256 to 240
         }
@@ -1579,6 +1595,7 @@ void main() {
                         videoWidthState.intValue = vw
                         videoHeightState.intValue = vh
                     }
+                    targetFps = NativeCore.nativeGetTargetFps(h).takeIf { it in 30f..120f } ?: 60.0f
 
                     val infoMeta = parseRomMetadata(NativeCore.nativeGetRomInfo(h))
                     val coreName = infoMeta.activeCore
@@ -1813,21 +1830,26 @@ void main() {
 
                 val ff = fastForward.get()
                 val cfg = GrafxPrefs.coreConfigState.value
-                val mult = if (ff) cfg.fastForwardMultiplier.roundToInt().coerceIn(2, 8) else 1
                 val slowMoSpeed = slowMotionSpeedFactor.coerceIn(0.10f, 1.0f)
                 val slowMo = !ff && slowMotionActiveFlag && !raHardcoreActive.get() && slowMoSpeed < 0.99f
+                val activeFps = targetFps.coerceIn(30f, 120f)
+                val baseFrameDurationNs = (1_000_000_000.0 / activeFps.toDouble()).toLong()
                 val effectiveFrameNs = if (slowMo) {
-                    (FRAME_DURATION_NS.toDouble() / slowMoSpeed.toDouble()).toLong()
+                    (baseFrameDurationNs.toDouble() / slowMoSpeed.toDouble()).toLong()
                 } else {
-                    FRAME_DURATION_NS
+                    baseFrameDurationNs
                 }
 
                 processRightStickFrame()
 
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
-                        for (i in 0 until mult) {
-                            NativeCore.nativeRunFrame(nativeHandle)
+                        NativeCore.nativeRunFrame(nativeHandle)
+                        if ((frameCounter % 60) == 0) {
+                            val latestFps = NativeCore.nativeGetTargetFps(nativeHandle)
+                            if (latestFps in 30f..120f) {
+                                targetFps = latestFps
+                            }
                         }
                     }
                 }
@@ -1943,6 +1965,14 @@ void main() {
         )
         NativeCore.nativeSetPerformance(h, effOverclockPct, cfg.frameSkip)
         NativeCore.nativeSetOptimizationProfile(h, GrafxPrefs.getEffectiveOptimizationProfile())
+        NativeCore.nativeSetFastForwardMute(h, cfg.muteAudioOnFastForward)
+        if (fastForward.get()) {
+            val rawMult = cfg.fastForwardMultiplier
+            val mult = if (hc) rawMult.coerceAtLeast(1.0f) else rawMult
+            NativeCore.nativeSetFastForward(h, mult)
+        } else {
+            NativeCore.nativeSetFastForward(h, 1.0f)
+        }
 
         val infoMeta = parseRomMetadata(NativeCore.nativeGetRomInfo(h))
         val coreName = infoMeta.activeCore.ifBlank { defaultCoreNameFor(activeSystem, NativeCore.CORE_AUTO) }
@@ -2179,13 +2209,17 @@ void main() {
     private fun toggleFastForward(showFeedback: Boolean = true) {
         val next = !fastForward.get()
         fastForward.set(next)
-        val rawMult = if (next) GrafxPrefs.coreConfigState.value.fastForwardMultiplier else 1.0f
+        val cfg = GrafxPrefs.coreConfigState.value
+        val rawMult = if (next) cfg.fastForwardMultiplier else 1.0f
         val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
         coreLock.withLock {
-            if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, mult)
+            if (nativeHandle != 0L) {
+                NativeCore.nativeSetFastForwardMute(nativeHandle, cfg.muteAudioOnFastForward)
+                NativeCore.nativeSetFastForward(nativeHandle, mult)
+            }
         }
         if (showFeedback) {
-            showToast(if (next) getString(R.string.toast_ff_on_fmt, mult.toInt()) else getString(R.string.toast_ff_off))
+            showToast(if (next) getString(R.string.toast_ff_on_fmt, mult.roundToInt()) else getString(R.string.toast_ff_off))
         }
     }
 
@@ -2228,7 +2262,9 @@ void main() {
         }
         coreLock.withLock {
             if (nativeHandle == 0L) return
+            NativeCore.nativeSetRewindActive(nativeHandle, true)
             val rc = NativeCore.nativeRewindStep(nativeHandle)
+            NativeCore.nativeSetRewindActive(nativeHandle, false)
             if (rc == STORM_ERR_HARDCORE_BLOCKED) {
                 showToast(getString(R.string.ra_hardcore_blocked_rewind))
             } else if (rc == 0) {
@@ -2514,8 +2550,10 @@ void main() {
 
     private fun clearRightStickDigitalState() {
         setRightStickDigitalMask(0)
-        mouseAccX = 0f
-        mouseAccY = 0f
+        mouseAccumX = 0f
+        mouseAccumY = 0f
+        trackpadAccumX = 0f
+        trackpadAccumY = 0f
         rightStickHotkeyLatch = 0
         if (rightStickDeflectedState.value) {
             rightStickDeflectedState.value = false
@@ -2573,29 +2611,35 @@ void main() {
                         nativeMouseCurrentlyEnabled = true
                         NativeCore.setMouseEnabled(h, true)
                     }
+                    /* Smooth cubic acceleration curve with Float sub-pixel accumulators */
+                    val curvedMag = (0.35f * mag + 0.65f * mag * mag * mag).coerceIn(0f, 1f)
+                    val dirX = rx / mag
+                    val dirY = ry / mag
                     val speed = 10.0f * profile.rightStickSensitivity.coerceIn(0.25f, 3.5f)
-                    mouseAccX += rx * speed
-                    mouseAccY += ry * speed
-                    val dx = mouseAccX.toInt()
-                    val dy = mouseAccY.toInt()
-                    mouseAccX -= dx
-                    mouseAccY -= dy
+                    val stepX = dirX * curvedMag * speed
+                    val stepY = dirY * curvedMag * speed
+                    val refW = videoWidthState.intValue.coerceAtLeast(256).toFloat()
+                    val refH = videoHeightState.intValue.coerceAtLeast(200).toFloat()
+                    cursorNormXState.floatValue = (cursorNormXState.floatValue + stepX / refW).coerceIn(0f, 1f)
+                    cursorNormYState.floatValue = (cursorNormYState.floatValue + stepY / refH).coerceIn(0f, 1f)
+                    mouseAccumX += stepX
+                    mouseAccumY += stepY
+                    val dx = mouseAccumX.toInt()
+                    val dy = mouseAccumY.toInt()
+                    mouseAccumX -= dx
+                    mouseAccumY -= dy
                     if (dx != 0 || dy != 0) {
                         sendMouseEvent(dx, dy, mouseButtonsMask)
-                        val refW = videoWidthState.intValue.coerceAtLeast(256).toFloat()
-                        val refH = videoHeightState.intValue.coerceAtLeast(200).toFloat()
-                        cursorNormXState.floatValue = (cursorNormXState.floatValue + dx / refW).coerceIn(0f, 1f)
-                        cursorNormYState.floatValue = (cursorNormYState.floatValue + dy / refH).coerceIn(0f, 1f)
                     }
                     lastCursorActivityMsState.longValue = System.currentTimeMillis()
                 } else {
-                    mouseAccX = 0f
-                    mouseAccY = 0f
+                    mouseAccumX = 0f
+                    mouseAccumY = 0f
                 }
             }
             RightStickMode.FACE_BUTTONS -> {
-                mouseAccX = 0f
-                mouseAccY = 0f
+                mouseAccumX = 0f
+                mouseAccumY = 0f
                 rightStickHotkeyLatch = 0
                 val isSixBtn = profile.showSixButtons ||
                     activeSystem == ConsoleSystem.PCFX ||
@@ -2611,8 +2655,8 @@ void main() {
                 setRightStickDigitalMask(mask)
             }
             RightStickMode.DPAD_MIRROR -> {
-                mouseAccX = 0f
-                mouseAccY = 0f
+                mouseAccumX = 0f
+                mouseAccumY = 0f
                 rightStickHotkeyLatch = 0
                 var mask = 0
                 if (rx > 0.35f) mask = mask or NativeCore.KEY_RIGHT
@@ -2622,8 +2666,8 @@ void main() {
                 setRightStickDigitalMask(mask)
             }
             RightStickMode.HOTKEYS -> {
-                mouseAccX = 0f
-                mouseAccY = 0f
+                mouseAccumX = 0f
+                mouseAccumY = 0f
                 setRightStickDigitalMask(0)
                 var curLatch = 0
                 if (rx > 0.65f || (rx > 0.40f && (rightStickHotkeyLatch and 1) != 0)) curLatch = curLatch or 1
@@ -3160,21 +3204,29 @@ void main() {
     private fun handleHotkey(action: PhysicalAction, pressed: Boolean) {
         when (action) {
             PhysicalAction.FAST_FORWARD -> {
-                val hold = GrafxPrefs.coreConfigState.value.fastForwardMode.equals("hold", ignoreCase = true)
+                val cfg = GrafxPrefs.coreConfigState.value
+                val hold = cfg.fastForwardMode.equals("hold", ignoreCase = true)
                 val next = if (hold) pressed else if (pressed) !fastForward.get() else return
                 fastForward.set(next)
-                val rawMult = if (next) GrafxPrefs.coreConfigState.value.fastForwardMultiplier else 1.0f
+                val rawMult = if (next) cfg.fastForwardMultiplier else 1.0f
                 val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
                 coreLock.withLock {
-                    if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, mult)
+                    if (nativeHandle != 0L) {
+                        NativeCore.nativeSetFastForwardMute(nativeHandle, cfg.muteAudioOnFastForward)
+                        NativeCore.nativeSetFastForward(nativeHandle, mult)
+                    }
                 }
             }
             PhysicalAction.HOLD_FAST_FORWARD -> {
+                val cfg = GrafxPrefs.coreConfigState.value
                 fastForward.set(pressed)
-                val rawMult = if (pressed) GrafxPrefs.coreConfigState.value.fastForwardMultiplier else 1.0f
+                val rawMult = if (pressed) cfg.fastForwardMultiplier else 1.0f
                 val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
                 coreLock.withLock {
-                    if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, mult)
+                    if (nativeHandle != 0L) {
+                        NativeCore.nativeSetFastForwardMute(nativeHandle, cfg.muteAudioOnFastForward)
+                        NativeCore.nativeSetFastForward(nativeHandle, mult)
+                    }
                 }
             }
             PhysicalAction.REWIND -> if (pressed) performRewindStep()

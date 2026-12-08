@@ -25,9 +25,9 @@ static StormEngineInstance* q88_create(const StormEngineCallbacks* cb, void* use
     inst->host.user = user;
     inst->host.cfg = {};
     inst->host.options["q88_basic_mode"] = "N88 V2";
-    inst->host.options["q88_cpu_clock"] = "8";
+    inst->host.options["q88_cpu_clock"] = "4";
     inst->host.options["q88_sound_board"] = "OPNA";
-    inst->host.options["q88_pcg-8100"] = "enabled";
+    inst->host.options["q88_pcg-8100"] = "disabled";
     inst->host.options["q88_screen_size"] = "full";
     inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (Z80 OPNA)");
     return reinterpret_cast<StormEngineInstance*>(inst);
@@ -51,13 +51,19 @@ static void q88_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, i
     if (platform == STORM_PLATFORM_PC8001 || cfg->pc88_model == 3) {
         inst->host.options["q88_basic_mode"] = "N";
         inst->host.options["q88_cpu_clock"] = "4";
+        inst->host.options["q88_pcg-8100"] = "enabled";
     } else if (cfg->pc88_model == 1) {
         inst->host.options["q88_basic_mode"] = "N88 V1H";
+        inst->host.options["q88_cpu_clock"] = "4";
+        inst->host.options["q88_pcg-8100"] = "disabled";
     } else if (cfg->pc88_model == 2) {
         inst->host.options["q88_basic_mode"] = "N88 V1S";
+        inst->host.options["q88_cpu_clock"] = "4";
+        inst->host.options["q88_pcg-8100"] = "disabled";
     } else {
         inst->host.options["q88_basic_mode"] = "N88 V2";
-        inst->host.options["q88_cpu_clock"] = "8";
+        inst->host.options["q88_cpu_clock"] = "4";
+        inst->host.options["q88_pcg-8100"] = "disabled";
     }
     inst->host.options_dirty = true;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,

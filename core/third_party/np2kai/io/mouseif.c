@@ -15,17 +15,20 @@ static int mouseif_test = 0;
 
 void mouseif_sync(void) {
 
-	// 前回の分を補正
+	// Flush any pending deltas directly without artificial interpolation lag
 	mouseif.x += mouseif.rx;
 	mouseif.y += mouseif.ry;
+	mouseif.rx = 0;
+	mouseif.ry = 0;
 
-	// 今回の移動量を取得
 	mouseif.b = mousemng_getstat(&mouseif.sx, &mouseif.sy, 1);
 	if (np2cfg.KEY_MODE == 3) {
 		mouseif.b &= keystat_getmouse(&mouseif.sx, &mouseif.sy);
 	}
-	mouseif.rx = mouseif.sx;
-	mouseif.ry = mouseif.sy;
+	mouseif.x += mouseif.sx;
+	mouseif.y += mouseif.sy;
+	mouseif.sx = 0;
+	mouseif.sy = 0;
 
 #if defined(VAEG_FIX)
 	mouseif.lastc = CPU_CLOCK + CPU_BASECLOCK - CPU_REMCLOCK;
@@ -33,7 +36,6 @@ void mouseif_sync(void) {
 	mouseif.lastc = CPU_CLOCK + CPU_BASECLOCK + CPU_REMCLOCK;
 #endif
 	
-	// XXX: 何故かマウスイベントが消えることがあるので復活させる･･･ np21w ver.0.86 rev.79
 	if (!(mouseif.upd8255.portc & 0x10)) {
 		if (!nevent_iswork(NEVENT_MOUSE)) {
 			nevent_set(NEVENT_MOUSE, mouseif.intrclock << mouseif.timing,
@@ -58,48 +60,16 @@ static void calc_mousexy(void) {
 #endif
 	diff = clk - mouseif.lastc;
 	if (diff >= 2000) {
-		SINT32 dx;
-		SINT32 dy;
 #if !defined(VAEG_EXT)
 		mouseif.rapid ^= 0xa0;
 #endif
-		diff /= 1000;
-		dx = mouseif.sx;
-		if (dx > 0) {
-			dx = dx * diff / mouseif.moveclock;
-			if (dx > mouseif.rx) {
-				dx = mouseif.rx;
-			}
+		if (mouseif.rx != 0 || mouseif.ry != 0) {
+			mouseif.x += mouseif.rx;
+			mouseif.y += mouseif.ry;
+			mouseif.rx = 0;
+			mouseif.ry = 0;
 		}
-		else if (dx < 0) {
-			dx *= -1;
-			dx = dx * diff / mouseif.moveclock;
-			dx *= -1;
-			if (dx < mouseif.rx) {
-				dx = mouseif.rx;
-			}
-		}
-		mouseif.x += dx;
-		mouseif.rx -= dx;
-
-		dy = mouseif.sy;
-		if (dy > 0) {
-			dy = dy * diff / mouseif.moveclock;
-			if (dy > mouseif.ry) {
-				dy = mouseif.ry;
-			}
-		}
-		else if (dy < 0) {
-			dy *= -1;
-			dy = dy * diff / mouseif.moveclock;
-			dy *= -1;
-			if (dy < mouseif.ry) {
-				dy = mouseif.ry;
-			}
-		}
-		mouseif.y += dy;
-		mouseif.ry -= dy;
-		mouseif.lastc += diff * 1000;
+		mouseif.lastc += (diff / 1000) * 1000;
 	}
 
 #if defined(VAEG_EXT)
@@ -125,24 +95,23 @@ void mouseint(NEVENTITEM item) {
 static void setportc(REG8 value) {
 
 	if ((value & 0x80) && (!(mouseif.upd8255.portc & 0x80))) {
+		SINT16 lx;
+		SINT16 ly;
+		SINT16 min_step = np2cfg.slowmous ? -16 : -128;
+		SINT16 max_step = np2cfg.slowmous ? +15 : +127;
 		calc_mousexy();
-		mouseif.latch_x = mouseif.x;
-		mouseif.x = 0;
-		mouseif.latch_y = mouseif.y;
-		mouseif.y = 0;
-		mouseif_limitcounter = 4; // XXX: カウンタがオーバーフローしてマウスカーソルが暴走するのを回避。ただし、オーバーフロー前提の物があるのでオーバーフローしっぱなしならそのままの値を渡す。
-		if (mouseif.latch_x > 127) {
-			mouseif.latch_x = 127;
-		}
-		else if (mouseif.latch_x < -128) {
-			mouseif.latch_x = -128;
-		}
-		if (mouseif.latch_y > 127) {
-			mouseif.latch_y = 127;
-		}
-		else if (mouseif.latch_y < -128) {
-			mouseif.latch_y = -128;
-		}
+		lx = mouseif.x;
+		ly = mouseif.y;
+		if (lx > max_step) lx = max_step;
+		else if (lx < min_step) lx = min_step;
+		if (ly > max_step) ly = max_step;
+		else if (ly < min_step) ly = min_step;
+		mouseif.latch_x = lx;
+		mouseif.latch_y = ly;
+		/* Carry over residual delta instead of truncating */
+		mouseif.x -= lx;
+		mouseif.y -= ly;
+		mouseif_limitcounter = 0;
 	}
 	if ((value ^ mouseif.upd8255.portc) & 0x10) {
 		if (!(value & 0x10)) {
@@ -233,20 +202,14 @@ static REG8 IOINPCALL mouseif_i7fd9(UINT port) {
 		if (portc & 0x40) {
 			x = y;
 		}
-		if (mouseif_limitcounter > 0) {
+		if (!(portc & 0x80)) {
 			if (np2cfg.slowmous) {
-				if (x < -16)
-					x = -16;
-				if (x > +15)
-					x = +15;
+				if (x < -16) x = -16;
+				if (x > +15) x = +15;
+			} else {
+				if (x < -128) x = -128;
+				if (x > +127) x = +127;
 			}
-			else {
-				if (x < -128)
-					x = -128;
-				if (x > +127)
-					x = +127;
-			}
-			mouseif_limitcounter--;
 		}
 		if (!(portc & 0x20)) {
 			ret |= x & 0x0f;

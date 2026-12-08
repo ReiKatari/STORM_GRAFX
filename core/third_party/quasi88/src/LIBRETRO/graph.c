@@ -91,7 +91,9 @@ void	graph_exit(void)
 {
     if (buffer) {
 	free(buffer);
+	buffer = NULL;
     }
+    graph_exist = FALSE;
 }
 
 /************************************************************************

@@ -294,6 +294,9 @@ object NativeCore {
 
     @JvmStatic external fun nativeRunFrame(handle: Long): Int
     @JvmStatic external fun nativeSetFastForward(handle: Long, multiplier: Float)
+    @JvmStatic external fun nativeSetFastForwardMute(handle: Long, mute: Boolean)
+    @JvmStatic external fun nativeSetRewindActive(handle: Long, active: Boolean)
+    @JvmStatic external fun nativeGetTargetFps(handle: Long): Float
     @JvmStatic external fun nativeGetVideoInfo(handle: Long, outWH: IntArray): Float
     @JvmStatic external fun nativeCopyFrame(handle: Long, dstPixels: IntArray, dstStridePx: Int, pixelFormat: Int): Int
     @JvmStatic external fun nativeRewindStep(handle: Long): Int

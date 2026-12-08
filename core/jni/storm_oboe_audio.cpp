@@ -40,6 +40,11 @@ public:
         if (got < numFrames) {
             std::fill(dst + got * 2, dst + numFrames * 2, int16_t(0));
         }
+        const int queued = storm_grafx_get_audio_queued_frames(ctx);
+        const int target_frames = std::max<int>(numFrames * 4, 2048);
+        const float fill_ratio = std::clamp(
+            static_cast<float>(queued) / static_cast<float>(target_frames * 2), 0.0f, 1.0f);
+        storm_grafx_set_audio_buffer_level(ctx, fill_ratio);
         return oboe::DataCallbackResult::Continue;
     }
 

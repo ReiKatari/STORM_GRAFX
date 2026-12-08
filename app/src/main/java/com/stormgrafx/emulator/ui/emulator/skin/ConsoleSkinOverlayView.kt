@@ -258,7 +258,7 @@ private fun resolvePalette(id: GrafxSkinId): SkinColors = when (id) {
 fun computeGameViewportRect(
     containerW: Int,
     containerH: Int,
-    @Suppress("UNUSED_PARAMETER") system: ConsoleSystem,
+    system: ConsoleSystem,
     skinId: GrafxSkinId,
     aspectMode: Int,
     nativeW: Int,
@@ -270,7 +270,15 @@ fun computeGameViewportRect(
     val rotated = customScreen != null && (customScreen.rotationDeg == 90 || customScreen.rotationDeg == 270)
     val srcW = (if (rotated) nativeH else nativeW).coerceAtLeast(144).toFloat()
     val srcH = (if (rotated) nativeW else nativeH).coerceAtLeast(144).toFloat()
-    val srcAspect = srcW / srcH
+    val isNecPcCrt = system == ConsoleSystem.PC8001 ||
+        system == ConsoleSystem.PC8801 ||
+        system == ConsoleSystem.PC9801 ||
+        system == ConsoleSystem.PC9821
+    val srcAspect = if (isNecPcCrt) {
+        if (rotated) 3f / 4f else 4f / 3f
+    } else {
+        srcW / srcH
+    }
     val cw = containerW.toFloat().coerceAtLeast(1f)
     val ch = containerH.toFloat().coerceAtLeast(1f)
     val isLandscape = containerW >= containerH

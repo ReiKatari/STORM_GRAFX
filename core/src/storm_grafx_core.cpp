@@ -224,12 +224,37 @@ static bool extract_zip_media(const char* zip_path, const char* save_dir, std::v
     return found;
 }
 
+static bool supports_auto_rewind_platform(int platform) {
+    switch (platform) {
+        case STORM_PLATFORM_TG16:
+        case STORM_PLATFORM_TGCD:
+        case STORM_PLATFORM_SGX:
+        case STORM_PLATFORM_TURBOEXPRESS:
+        case STORM_PLATFORM_PCFX:
+        case STORM_PLATFORM_PC8001:
+        case STORM_PLATFORM_PC8801:
+            return true;
+        case STORM_PLATFORM_PC6001:
+        case STORM_PLATFORM_PC6601:
+        case STORM_PLATFORM_PC9801:
+        case STORM_PLATFORM_PC9821:
+        default:
+            return false;
+    }
+}
+
 static int detect_platform(const char* path_or_name, int hint) {
     std::string low = path_or_name ? to_lower_str(path_or_name) : "";
     std::string ext = to_lower_ext(path_or_name);
     const bool is_cd_ext = (ext == ".chd" || ext == ".cue" || ext == ".ccd" || ext == ".toc" || ext == ".m3u");
+    const bool has_pc66_marker = (low.find("6601") != std::string::npos ||
+                                  low.find("pc-66") != std::string::npos ||
+                                  low.find("pc66") != std::string::npos);
 
     if (hint >= STORM_PLATFORM_TG16 && hint <= STORM_PLATFORM_PC9821) {
+        if (hint == STORM_PLATFORM_PC6001 && has_pc66_marker) {
+            return STORM_PLATFORM_PC6601;
+        }
         if (is_cd_ext &&
             (hint == STORM_PLATFORM_TG16 || hint == STORM_PLATFORM_SGX || hint == STORM_PLATFORM_TURBOEXPRESS)) {
             if (low.find("pc-fx") != std::string::npos || low.find("pcfx") != std::string::npos) {
@@ -252,7 +277,7 @@ static int detect_platform(const char* path_or_name, int hint) {
         return STORM_PLATFORM_TG16;
     }
     if (ext == ".p6" || ext == ".p6t" || ext == ".cas") {
-        if (low.find("6601") != std::string::npos || low.find("pc-66") != std::string::npos) return STORM_PLATFORM_PC6001;
+        if (has_pc66_marker) return STORM_PLATFORM_PC6601;
         return STORM_PLATFORM_PC6001;
     }
     if (ext == ".n80") return STORM_PLATFORM_PC8001;
@@ -263,11 +288,11 @@ static int detect_platform(const char* path_or_name, int hint) {
     if (ext == ".wav") {
         if (low.find("8801") != std::string::npos || low.find("pc-88") != std::string::npos) return STORM_PLATFORM_PC8801;
         if (low.find("8001") != std::string::npos || low.find("pc-80") != std::string::npos) return STORM_PLATFORM_PC8001;
-        if (low.find("6601") != std::string::npos || low.find("pc-66") != std::string::npos) return STORM_PLATFORM_PC6601;
+        if (has_pc66_marker) return STORM_PLATFORM_PC6601;
         return STORM_PLATFORM_PC6001;
     }
     if (ext == ".d88") {
-        if (low.find("6601") != std::string::npos || low.find("pc-66") != std::string::npos) return STORM_PLATFORM_PC6601;
+        if (has_pc66_marker) return STORM_PLATFORM_PC6601;
         if (low.find("6001") != std::string::npos || low.find("pc-60") != std::string::npos) return STORM_PLATFORM_PC6001;
         if (low.find("8001") != std::string::npos || low.find("pc-80") != std::string::npos) return STORM_PLATFORM_PC8001;
         if (low.find("9821") != std::string::npos) return STORM_PLATFORM_PC9821;
@@ -468,6 +493,8 @@ struct StormGrafxContext {
     int16_t analog_ry = 0;
     bool mouse_enabled = false;
     float ff_mult = 1.0f;
+    float ff_step_accum = 0.0f;
+    bool ff_mute = false;
     int upscale_scale = 1;
     int upscale_mode = STORM_UPSCALE_NONE;
     int frame_skip = 0;
@@ -748,8 +775,21 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
 
     ctx->loaded = true;
     ctx->sram_dirty = false;
+    ctx->ff_step_accum = 0.0f;
+    {
+        const int active_eng = ctx->active_mod.vtable ? ctx->active_mod.vtable->engine_id : eng_id;
+        if (active_eng == STORM_CORE_NP2KAI) ctx->fps = 56.4f;
+        else if (active_eng == STORM_CORE_QUASI88) ctx->fps = 55.4f;
+        else if (active_eng == STORM_CORE_BEETLE_PCE || active_eng == STORM_CORE_GEARGRAFX) ctx->fps = 59.826f;
+        else ctx->fps = 60.0f;
+    }
     ctx->rewind.reset();
-    ctx->audio_dsp.reset();
+    {
+        std::lock_guard<std::mutex> alk(ctx->audio_mtx);
+        ctx->audio_dsp.reset();
+        ctx->audio_dsp.set_ff_multiplier(ctx->ff_mult);
+        ctx->audio_dsp.set_ff_mute(ctx->ff_mute);
+    }
     ctx->video_pp.reset();
     if (ctx->active_mod.vtable->set_analog) {
         ctx->active_mod.vtable->set_analog(ctx->engine_inst, ctx->analog_lx, ctx->analog_ly, ctx->analog_rx, ctx->analog_ry);
@@ -906,7 +946,14 @@ STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
 
     ++ctx->frame_counter;
-    const int steps = (ctx->ff_mult >= 1.5f) ? std::clamp(static_cast<int>(ctx->ff_mult), 1, 8) : 1;
+    int steps = 1;
+    if (ctx->ff_mult > 1.01f) {
+        ctx->ff_step_accum += ctx->ff_mult;
+        steps = std::clamp(static_cast<int>(ctx->ff_step_accum), 1, 8);
+        ctx->ff_step_accum -= static_cast<float>(steps);
+    } else {
+        ctx->ff_step_accum = 0.0f;
+    }
     const bool skip_video = (ctx->frame_skip > 0) && ((++ctx->frame_skip_counter % (ctx->frame_skip + 1)) != 0);
 
     int rc = STORM_OK;
@@ -918,8 +965,10 @@ STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
     }
     ctx->suppress_video_this_frame = false;
 
+    const bool fast_in_memory_rewind = supports_auto_rewind_platform(ctx->rom_info.platform);
+
     /* Run-Ahead input latency reduction (only at 1x speed outside Hardcore and outside skip_video) */
-    const int ra_frames = (!ctx->hardcore_mode && steps == 1 && !skip_video)
+    const int ra_frames = (!ctx->hardcore_mode && fast_in_memory_rewind && steps == 1 && !skip_video)
         ? std::clamp(ctx->cfg.run_ahead_frames, 0, 2)
         : 0;
     if (rc == STORM_OK && ra_frames > 0) {
@@ -940,9 +989,9 @@ STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
         }
     }
 
-    if (rc == STORM_OK && !skip_video && ctx->rewind.should_capture_frame()) {
+    if (rc == STORM_OK && !skip_video && fast_in_memory_rewind && ctx->rewind.should_capture_frame()) {
         size_t ssz = ctx->active_mod.vtable->serialize_size(ctx->engine_inst);
-        if (ssz > 0 && ssz <= 16u * 1024u * 1024u) {
+        if (ssz > 0 && ssz <= 4u * 1024u * 1024u) {
             ctx->state_scratch.resize(ssz);
             size_t got = 0;
             if (ctx->active_mod.vtable->serialize(ctx->engine_inst, ctx->state_scratch.data(), ssz, &got) == STORM_OK && got > 0) {
@@ -969,7 +1018,24 @@ STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
 }
 
 STORM_GRAFX_API void storm_grafx_set_fast_forward(StormGrafxContext* ctx, float mult) {
-    if (ctx) ctx->ff_mult = std::clamp(mult, 0.25f, 8.0f);
+    if (!ctx) return;
+    ctx->ff_mult = std::clamp(mult, 0.25f, 8.0f);
+    if (ctx->ff_mult <= 1.01f) ctx->ff_step_accum = 0.0f;
+    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
+    ctx->audio_dsp.set_ff_multiplier(ctx->ff_mult);
+}
+
+STORM_GRAFX_API void storm_grafx_set_fast_forward_mute(StormGrafxContext* ctx, int mute) {
+    if (!ctx) return;
+    ctx->ff_mute = (mute != 0);
+    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
+    ctx->audio_dsp.set_ff_mute(ctx->ff_mute);
+}
+
+STORM_GRAFX_API void storm_grafx_set_rewind_active(StormGrafxContext* ctx, int active) {
+    if (!ctx) return;
+    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
+    ctx->audio_dsp.set_rewind_active(active != 0);
 }
 
 STORM_GRAFX_API int storm_grafx_get_compiler_stats(const StormGrafxContext* ctx, StormCompilerStats* out_stats) {
@@ -990,6 +1056,21 @@ STORM_GRAFX_API int storm_grafx_get_video_info(const StormGrafxContext* ctx, int
     if (out_h) *out_h = ctx->raw_h;
     if (out_fps) *out_fps = ctx->fps;
     return STORM_OK;
+}
+
+STORM_GRAFX_API float storm_grafx_get_target_fps(const StormGrafxContext* ctx) {
+    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable) return 60.0f;
+    const int eng_id = ctx->active_mod.vtable->engine_id;
+    if (eng_id == STORM_CORE_NP2KAI) {
+        return 56.4f;
+    }
+    if (eng_id == STORM_CORE_QUASI88) {
+        return (ctx->fps > 40.0f && ctx->fps < 75.0f) ? ctx->fps : 55.4f;
+    }
+    if (eng_id == STORM_CORE_BEETLE_PCE || eng_id == STORM_CORE_GEARGRAFX) {
+        return (ctx->fps > 40.0f && ctx->fps < 75.0f) ? ctx->fps : 59.826f;
+    }
+    return (ctx->fps > 40.0f && ctx->fps < 75.0f) ? ctx->fps : 60.0f;
 }
 
 STORM_GRAFX_API int storm_grafx_copy_frame(StormGrafxContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format) {
@@ -1014,6 +1095,12 @@ STORM_GRAFX_API int storm_grafx_read_audio(StormGrafxContext* ctx, int16_t* dst_
     if (!ctx || !dst_interleaved || max_frames <= 0) return 0;
     std::lock_guard<std::mutex> alk(ctx->audio_mtx);
     return ctx->audio_dsp.read_frames(dst_interleaved, max_frames);
+}
+
+STORM_GRAFX_API int storm_grafx_get_audio_queued_frames(const StormGrafxContext* ctx) {
+    if (!ctx) return 0;
+    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
+    return static_cast<int>(ctx->audio_dsp.ring_count);
 }
 
 STORM_GRAFX_API void storm_grafx_set_audio_buffer_level(StormGrafxContext* ctx, float fill_ratio) {
@@ -1103,6 +1190,10 @@ STORM_GRAFX_API int storm_grafx_rewind_step(StormGrafxContext* ctx) {
     if (ctx && ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
     if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    {
+        std::lock_guard<std::mutex> alk(ctx->audio_mtx);
+        ctx->audio_dsp.clear_ring();
+    }
     std::vector<uint8_t> state;
     if (!ctx->rewind.pop_state(state)) return STORM_ERR_NOT_LOADED;
     return ctx->active_mod.vtable->unserialize(ctx->engine_inst, state.data(), state.size());

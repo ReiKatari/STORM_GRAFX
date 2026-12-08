@@ -56,7 +56,11 @@ PCKEYsym OSD_ConvertKeyCode(int scode) {
 const P6VPATH& OSD_GetConfigPath() {
     if (storm_p6_osd::g_config_path.empty()) {
         std::error_code ec;
-        storm_p6_osd::g_config_path = fs::temp_directory_path(ec) / "storm_grafx_p6";
+        fs::path sys_tmp = fs::temp_directory_path(ec);
+        if (ec || sys_tmp.empty()) {
+            sys_tmp = fs::current_path(ec);
+        }
+        storm_p6_osd::g_config_path = sys_tmp / "storm_p6_tmp";
         fs::create_directories(storm_p6_osd::g_config_path, ec);
     }
     return storm_p6_osd::g_config_path;
@@ -197,13 +201,14 @@ bool OSD_AudioPlaying() { return true; }
 #ifdef NOCALLBACK
 int OSD_GetQueuedAudioSamples() {
     std::lock_guard<std::mutex> lk(storm_p6_osd::g_mutex);
-    return static_cast<int>(storm_p6_osd::g_audio_samples.size() * sizeof(int16_t));
+    return static_cast<int>(storm_p6_osd::g_audio_samples.size() / 2);
 }
 
 void OSD_WriteAudioStream(BYTE* stream, int len) {
     if (!stream || len <= 0) return;
     std::lock_guard<std::mutex> lk(storm_p6_osd::g_mutex);
-    const int count = len / static_cast<int>(sizeof(int16_t));
+    /* sound.cpp passes mono sample count (stream.size()) rather than byte length */
+    const int count = len;
     const auto* src = reinterpret_cast<const int16_t*>(stream);
     for (int i = 0; i < count; ++i) {
         storm_p6_osd::g_audio_samples.push_back(src[i]);

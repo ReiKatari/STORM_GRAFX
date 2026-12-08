@@ -33,8 +33,9 @@ static StormEngineInstance* np2_create(const StormEngineCallbacks* cb, void* use
     inst->host.options["np2kai_PEGC"] = "OFF";
     inst->host.options["np2kai_SNDboard"] = "PC9801-86";
     inst->host.options["np2kai_cpu_feature"] = "Intel 80386";
-    inst->host.options["np2kai_clk_mult"] = "6";
+    inst->host.options["np2kai_clk_mult"] = "5";
     inst->host.options["np2kai_ExMemory"] = "8";
+    inst->host.options["np2kai_usecdecc"] = "OFF";
     inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (IA32)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
@@ -54,26 +55,27 @@ static void np2_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, i
     if (!inst || !cfg) return;
     inst->host.cfg = *cfg;
     inst->host.platform = platform;
-    std::string clk_mult_86 = "6";
-    std::string clk_mult_21 = "8";
-    if (cfg->pc98_cpu_clock_mhz > 0) {
-        int m = std::clamp(cfg->pc98_cpu_clock_mhz / 2, 4, 20);
+    std::string clk_mult_86 = "5";
+    std::string clk_mult_21 = "6";
+    if (cfg->pc98_cpu_clock_mhz > 0 && cfg->pc98_cpu_clock_mhz != 25) {
+        int m = std::clamp(cfg->pc98_cpu_clock_mhz / 2, 4, 16);
         clk_mult_86 = std::to_string(m);
         clk_mult_21 = std::to_string(m);
     }
     if (platform == STORM_PLATFORM_PC9821) {
         inst->host.options["np2kai_PEGC"] = "ON";
-        inst->host.options["np2kai_cpu_feature"] = "Intel 80486DX";
+        inst->host.options["np2kai_cpu_feature"] = "Intel i486DX";
         inst->host.options["np2kai_clk_mult"] = clk_mult_21;
         inst->host.options["np2kai_SNDboard"] = "PC9801-86";
-        inst->host.options["np2kai_ExMemory"] = "16";
-        inst->host.options["np2kai_usecdecc"] = "ON";
+        inst->host.options["np2kai_ExMemory"] = "8";
+        inst->host.options["np2kai_usecdecc"] = "OFF";
     } else {
         inst->host.options["np2kai_PEGC"] = "OFF";
         inst->host.options["np2kai_cpu_feature"] = "Intel 80386";
         inst->host.options["np2kai_clk_mult"] = clk_mult_86;
         inst->host.options["np2kai_SNDboard"] = "PC9801-86";
         inst->host.options["np2kai_ExMemory"] = "8";
+        inst->host.options["np2kai_usecdecc"] = "OFF";
     }
     inst->host.options["np2kai_usefmgen"] = "OFF";
     inst->host.options["np2kai_async_cpu"] = "OFF";
@@ -107,21 +109,46 @@ static int np2_load_media(StormEngineInstance* h, int platform, const char* file
     std::string sys_base;
     if (bios_dir && bios_dir[0]) {
         sys_base = bios_dir;
+    } else if (!inst->host.save_dir.empty()) {
+        sys_base = (fs::u8path(inst->host.save_dir) / "storm_grafx_np2_sys").u8string();
     } else {
         std::error_code ec;
-        sys_base = (fs::temp_directory_path(ec) / "storm_grafx_np2_sys").u8string();
+        fs::path tmp = fs::temp_directory_path(ec);
+        if (!ec && !tmp.empty()) {
+            sys_base = (tmp / "storm_grafx_np2_sys").u8string();
+        } else {
+            sys_base = (fs::current_path(ec) / "storm_grafx_np2_sys").u8string();
+        }
     }
     {
         std::error_code ec;
+        fs::create_directories(fs::u8path(sys_base), ec);
+        if (!inst->host.save_dir.empty()) {
+            fs::create_directories(fs::u8path(inst->host.save_dir), ec);
+        }
         fs::path np2_sub = fs::u8path(sys_base) / "np2kai";
         fs::create_directories(np2_sub, ec);
-        /* Mirror user BIOS files from pc98/pc9801/pc9821 into np2kai/ if present */
-        for (const char* fname : {"bios.rom", "bios9821.rom", "font.bmp", "font.rom", "sound.rom", "itf.rom"}) {
-            std::string found = storm::resolve_bios_file(bios_dir, {"pc98", "pc9801", "pc9821", "np2kai"}, {fname});
+        /* Mirror user BIOS files from pc98/pc9801/pc9821 into np2kai/ in both lowercase & uppercase */
+        struct BiosPair { const char* lower; const char* upper; };
+        static const BiosPair kBiosPairs[] = {
+            {"bios.rom", "BIOS.ROM"},
+            {"bios9821.rom", "BIOS9821.ROM"},
+            {"font.bmp", "FONT.BMP"},
+            {"font.rom", "FONT.ROM"},
+            {"sound.rom", "SOUND.ROM"},
+            {"itf.rom", "ITF.ROM"},
+        };
+        for (const auto& pair : kBiosPairs) {
+            std::string found = storm::resolve_bios_file(bios_dir, {"pc98", "pc9801", "pc9821", "np2kai"}, {pair.lower, pair.upper});
             if (!found.empty()) {
-                fs::path dst = np2_sub / fname;
-                if (fs::u8path(found) != dst) {
-                    fs::copy_file(fs::u8path(found), dst, fs::copy_options::overwrite_existing, ec);
+                fs::path src = fs::u8path(found);
+                fs::path dst_low = np2_sub / pair.lower;
+                fs::path dst_up = np2_sub / pair.upper;
+                if (src != dst_low) {
+                    fs::copy_file(src, dst_low, fs::copy_options::overwrite_existing, ec);
+                }
+                if (src != dst_up) {
+                    fs::copy_file(src, dst_up, fs::copy_options::overwrite_existing, ec);
                 }
             }
         }

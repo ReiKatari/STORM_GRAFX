@@ -36,6 +36,10 @@ struct VideoPostProcessor {
 struct AudioDsp {
     static constexpr size_t kRingCapFrames = 65536u; /* Power of 2 for O(1) bitmask wrap */
     static constexpr size_t kRingMask = kRingCapFrames - 1u;
+    static constexpr size_t kWsolaWinFrames = 960u;  /* 20 ms at 48 kHz */
+    static constexpr size_t kWsolaOverlap = 480u;    /* 10 ms at 48 kHz */
+    static constexpr size_t kWsolaSearch = 192u;     /* +/- 4 ms correlation search */
+    static constexpr size_t kWsolaInCap = 16384u;
 
     float hp_prev_in_l = 0.0f;
     float hp_prev_in_r = 0.0f;
@@ -49,16 +53,39 @@ struct AudioDsp {
     float frac_pos = 0.0f;
     float buffer_fill_ratio = 0.5f;
 
+    float ff_mult = 1.0f;
+    bool ff_mute = false;
+    bool rewind_active = false;
+    float gain_cur = 1.0f;
+    float gain_target = 1.0f;
+    bool wsola_primed = false;
+
+    std::vector<float> wsola_hann;
+    std::vector<float> wsola_in;
+    size_t wsola_in_count = 0;
+    std::vector<float> wsola_ola;
+    std::vector<float> wsola_ref;
+
     std::vector<int16_t> out_ring;
     size_t ring_read = 0;
     size_t ring_write = 0;
     size_t ring_count = 0;
 
     void reset();
+    void clear_ring();
+    void reset_wsola();
+    void set_ff_multiplier(float mult);
+    void set_ff_mute(bool mute);
+    void set_rewind_active(bool active);
     void ensure_capacity();
     void push_source_frames(const int16_t* src_interleaved, int src_frames,
                             double src_rate, const StormGrafxAudioConfig& cfg);
     int read_frames(int16_t* dst_interleaved, int max_frames);
+
+private:
+    void update_gain_target();
+    void emit_ring_frame(float l, float r);
+    void process_wsola();
 };
 
 class RewindRingBuffer {

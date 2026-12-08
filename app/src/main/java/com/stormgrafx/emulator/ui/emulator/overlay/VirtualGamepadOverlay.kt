@@ -972,8 +972,9 @@ fun VirtualGamepadOverlay(
                 )
             }
             if (profile.showStartBtn) {
+                val startLabel = if (system.isComputer) "START" else "RUN"
                 PillButton(
-                    label = "RUN",
+                    label = startLabel,
                     center = rects.startCenter,
                     widthPx = rects.startPillW,
                     heightPx = rects.startPillH,

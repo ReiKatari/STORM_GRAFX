@@ -152,10 +152,8 @@ static void handle_key(uint8_t key, uint16_t retro_key)
    }
 }
 
-static void handle_pad(uint8_t key, uint16_t retro_button, uint8_t pad)
+static void handle_pad_state(uint8_t key, bool button_on)
 {
-   bool button_on = input_state_cb(pad, RETRO_DEVICE_JOYPAD, 0, retro_button);
-   
    if (!key_buffer[key])
    {
       if (!pad_buffer[key] && button_on)
@@ -169,6 +167,12 @@ static void handle_pad(uint8_t key, uint16_t retro_button, uint8_t pad)
          pad_buffer[key] = false;
       }
    }
+}
+
+static void handle_pad(uint8_t key, uint16_t retro_button, uint8_t pad)
+{
+   bool button_on = input_state_cb(pad, RETRO_DEVICE_JOYPAD, 0, retro_button);
+   handle_pad_state(key, button_on);
 }
 
 /* A game on tape is loaded from the BASIC prompt, as on the machine: by the
@@ -743,15 +747,21 @@ static void handle_input(void)
    if (handle_disk_swap(true, RETRO_DEVICE_ID_JOYPAD_L) || handle_disk_swap(false, RETRO_DEVICE_ID_JOYPAD_R))
       return;
 
-   /* Simple default remappings for joypad, these are temporary and a bit arbitrary */
+   /* Simple default remappings for joypad */
    handle_pad(KEY88_KP_8,    RETRO_DEVICE_ID_JOYPAD_UP,     0);
    handle_pad(KEY88_KP_2,    RETRO_DEVICE_ID_JOYPAD_DOWN,   0);
    handle_pad(KEY88_KP_4,    RETRO_DEVICE_ID_JOYPAD_LEFT,   0);
    handle_pad(KEY88_KP_6,    RETRO_DEVICE_ID_JOYPAD_RIGHT,  0);
+   handle_pad(KEY88_UP,      RETRO_DEVICE_ID_JOYPAD_UP,     0);
+   handle_pad(KEY88_DOWN,    RETRO_DEVICE_ID_JOYPAD_DOWN,   0);
+   handle_pad(KEY88_LEFT,    RETRO_DEVICE_ID_JOYPAD_LEFT,   0);
+   handle_pad(KEY88_RIGHT,   RETRO_DEVICE_ID_JOYPAD_RIGHT,  0);
    handle_pad(KEY88_X,       RETRO_DEVICE_ID_JOYPAD_A,      0);
    handle_pad(KEY88_Z,       RETRO_DEVICE_ID_JOYPAD_B,      0);
    handle_pad(KEY88_SHIFTL,  RETRO_DEVICE_ID_JOYPAD_X,      0);
-   handle_pad(KEY88_SPACE,   RETRO_DEVICE_ID_JOYPAD_Y,      0);
+   handle_pad_state(KEY88_SPACE,
+      input_state_cb(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_Y) ||
+      input_state_cb(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_START));
    handle_pad(KEY88_RETURN,  RETRO_DEVICE_ID_JOYPAD_START,  0);
    handle_pad(KEY88_RETURNL, RETRO_DEVICE_ID_JOYPAD_START,  0);
    handle_pad(KEY88_RETURNR, RETRO_DEVICE_ID_JOYPAD_START,  0);

@@ -381,8 +381,8 @@ static void panic(const char *str, ...) {
 	vsnprintf(buf, sizeof(buf), str, ap);
 	va_end(ap);
 
-	msgbox("ide_panic", buf);
-	exit(1);
+	TRACEOUT(("ide_panic: %s", buf));
+	fprintf(stderr, "ide_panic: %s\n", buf);
 }
 
 
@@ -1262,6 +1262,7 @@ static void IOOUTCALL ideio_o64e(UINT port, REG8 dat) {
 			
 		default:
 			panic("ideio: unknown command %.2x", dat);
+			cmdabort(drv);
 			break;
 	}
 	(void)port;

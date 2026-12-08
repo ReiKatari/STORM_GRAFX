@@ -51,7 +51,10 @@ static void write_bytes_if_missing(const fs::path& dst, const uint8_t* data, siz
     if (fs::exists(dst, ec) && fs::file_size(dst, ec) == len) return;
     fs::create_directories(dst.parent_path(), ec);
     std::ofstream f(dst, std::ios::binary | std::ios::trunc);
-    if (f) f.write(reinterpret_cast<const char*>(data), static_cast<std::streamsize>(len));
+    if (f.is_open()) {
+        f.write(reinterpret_cast<const char*>(data), static_cast<std::streamsize>(len));
+        f.close();
+    }
 }
 
 /* Generate crisp full ASCII 0x20..0x7E 8x8 bitmap font (16-byte MC6847 stride) if real NEC CGROM is absent */
@@ -167,7 +170,10 @@ static void write_fallback_cgrom(const fs::path& dst, size_t size_bytes) {
     }
     fs::create_directories(dst.parent_path(), ec);
     std::ofstream f(dst, std::ios::binary | std::ios::trunc);
-    if (f) f.write(reinterpret_cast<const char*>(cg.data()), static_cast<std::streamsize>(cg.size()));
+    if (f.is_open()) {
+        f.write(reinterpret_cast<const char*>(cg.data()), static_cast<std::streamsize>(cg.size()));
+        f.close();
+    }
 }
 
 } // anonymous namespace
@@ -186,19 +192,11 @@ public:
                 }
             }
         };
-        /* Fast-forward tape load up to 8x internally when CMT load relay is open */
-        int steps = (vm->cpus && vm->cpus->GetCmtStatus() == SUB6::LOADOPEN) ? 8 : 1;
-        for (int s = 0; s < steps; ++s) {
-            pump_autokey();
-            vm->key->ScanMatrix();
-            EmuVSYNC();
-            if (vm->evsc) vm->evsc->ReVSYNC();
-            SoundUpdate(0);
-            if (steps > 1 && s + 1 < steps) {
-                std::lock_guard<std::mutex> lk(storm_p6_osd::g_mutex);
-                storm_p6_osd::g_audio_samples.clear();
-            }
-        }
+        pump_autokey();
+        vm->key->ScanMatrix();
+        EmuVSYNC();
+        if (vm->evsc) vm->evsc->ReVSYNC();
+        SoundUpdate(0);
         vm->vdg->UpdateBackBuf();
         graph->DrawScreen();
         return true;
@@ -208,7 +206,7 @@ public:
         if (!vm || !vm->cmtl) return;
         if (vm->cmtl->IsMount() && !IsAutoKey()) {
             /* Answer "How Many Pages?" -> "2" (32KB RAM with EXC6006), then "CLOAD", then "RUN" */
-            std::string seq = "\x17\x1e" "2\x0d\x17\x28" "CLOAD\x0a\x17\x14RUN\x0d";
+            std::string seq = "\x17\x1e" "2\x0d\x17\x28" "CLOAD\x0d\x17\x28" "RUN\x0d";
             SetAutoKey(seq, 20, 0);
         }
     }
@@ -310,10 +308,24 @@ struct Pc6001Instance {
     bool loaded = false;
     uint32_t last_keys = 0;
 
-    void prepare_rom_dir(int plat, const char* bios_dir) {
+    void prepare_rom_dir(int plat, const char* bios_dir, const char* save_dir) {
         std::error_code ec;
-        temp_rom_dir = fs::temp_directory_path(ec) / "storm_grafx_p6" / (plat == STORM_PLATFORM_PC6601 ? "roms66" : "roms60");
-        storm_p6_osd::g_config_path = fs::temp_directory_path(ec) / "storm_grafx_p6";
+        fs::path base_dir;
+        if (save_dir && save_dir[0]) {
+            base_dir = fs::u8path(save_dir) / "storm_p6_tmp";
+        } else if (bios_dir && bios_dir[0]) {
+            base_dir = fs::u8path(bios_dir) / "storm_p6_tmp";
+        } else {
+            fs::path sys_tmp = fs::temp_directory_path(ec);
+            if (!ec && !sys_tmp.empty()) {
+                base_dir = sys_tmp / "storm_grafx_p6";
+            } else {
+                base_dir = fs::current_path(ec) / "storm_p6_tmp";
+            }
+        }
+        fs::create_directories(base_dir, ec);
+        temp_rom_dir = base_dir / (plat == STORM_PLATFORM_PC6601 ? "roms66" : "roms60");
+        storm_p6_osd::g_config_path = base_dir;
         fs::create_directories(temp_rom_dir, ec);
 
         auto copy_user_or_compat = [&](const char* fname, const uint8_t* fallback, size_t fallback_sz, const std::vector<std::string>& subdirs) {
@@ -386,7 +398,7 @@ static int p6_load_media(StormEngineInstance* h, int platform, const char* file_
     if (!inst) return STORM_ERR_INVALID_ARG;
     inst->platform = platform;
     inst->compiler.reset();
-    inst->prepare_rom_dir(platform, bios_dir);
+    inst->prepare_rom_dir(platform, bios_dir, inst->cfg.save_dir);
 
     inst->p6cfg = std::make_shared<CFG6>();
     inst->p6cfg->SetValue(CV_Model, (platform == STORM_PLATFORM_PC6601) ? 66 : 60);
@@ -402,10 +414,16 @@ static int p6_load_media(StormEngineInstance* h, int platform, const char* file_
     if (file_path && file_path[0]) {
         media_path = file_path;
     } else if (buffer && buffer_size > 0) {
+        std::error_code ec;
+        fs::create_directories(inst->temp_rom_dir, ec);
         fs::path tmp_media = inst->temp_rom_dir / "boot_media.p6";
         std::ofstream f(tmp_media, std::ios::binary | std::ios::trunc);
-        f.write(reinterpret_cast<const char*>(buffer), static_cast<std::streamsize>(buffer_size));
-        media_path = tmp_media.u8string();
+        if (f.is_open()) {
+            f.write(reinterpret_cast<const char*>(buffer), static_cast<std::streamsize>(buffer_size));
+            f.flush();
+            f.close();
+            media_path = tmp_media.u8string();
+        }
     }
 
     if (!media_path.empty()) {

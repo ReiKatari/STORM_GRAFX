@@ -1,3 +1,66 @@
+# STORM GRAFX 1.6.5
+
+## Русский (RU)
+- **Производительность и стабильность NEC PC-9801 / PC-9821 / PC-6001 / PC-6601:** отключён дисковый автоснимок перемотки на каждый кадр, исправлены первый и повторный запуски NP2kai, ускорена эмуляция ARM64 и добавлен динамический пропуск кадров при перегрузке.
+- **NEC PC-6001 / PC-6601 и PC-8801:** исправлен звук и загрузка кассет PC-6001, активирован режим PC-6601 (`VM66`), устранены искажения графики PC-8801, включено соотношение 4:3 для мониторов NEC PC и кнопка `START`.
+- **Плавная ускоренная перемотка звука и мышь NEC:** добавлен алгоритм WSOLA без изменения высоты тона для 1.03x-4.0x, плавное затухание звука при обратной перемотке, точное кадровое время по частоте системы и плавный курсор с нулевой задержкой.
+
+## English (EN)
+- **NEC PC-9801 / PC-9821 / PC-6001 / PC-6601 Performance & Stability:** disabled per-frame disk rewind snapshots, fixed NP2kai first-launch and relaunch lifecycle, boosted ARM64 optimization, and added dynamic frame skip on frame overrun.
+- **NEC PC-6001 / PC-6601 & PC-8801 Fixes:** fixed PC-6001 temp paths, tape boot deadlock, and audio sample count, enabled PC-6601 (`VM66`) auto-detection, fixed PC-8801 VRAM timing/reload glitches, 4:3 CRT aspect ratio, and `START` button mapping.
+- **Smooth WSOLA Fast-Forward Audio & Zero-Lag Pointer:** added pitch-preserving WSOLA audio time-stretching for 1.03x-4.0x, clean rewind mute/fade, target-FPS frame pacing, and sub-pixel crosshair tracking.
+
+## Español (ES)
+- **Rendimiento y estabilidad en NEC PC-9801 / PC-9821 / PC-6001 / PC-6601:** desactivadas las capturas en disco por fotograma para rebobinado, corregido el ciclo de inicio de NP2kai, optimización ARM64 y salto dinámico de fotogramas.
+- **Correcciones para NEC PC-6001 / PC-6601 y PC-8801:** corregido el audio y arranque de cinta en PC-6001, detección automática de PC-6601 (`VM66`), corrección gráfica de PC-8801, relación 4:3 CRT y botón `START`.
+- **Audio WSOLA fluido en avance rápido y puntero sin latencia:** estiramiento temporal WSOLA sin cambio de tono (1.03x-4.0x), silencio limpio al rebobinar y seguimiento subpíxel del cursor.
+
+## Français (FR)
+- **Performance et stabilité NEC PC-9801 / PC-9821 / PC-6001 / PC-6601 :** désactivation des instantanés disque par image, correction du cycle de démarrage NP2kai, optimisation ARM64 et saut d'image dynamique.
+- **Correctifs NEC PC-6001 / PC-6601 et PC-8801 :** audio et démarrage cassette PC-6001 corrigés, détection PC-6601 (`VM66`), correction VRAM PC-8801, ratio CRT 4:3 et bouton `START`.
+- **Audio WSOLA fluide en avance rapide et pointeur sans latence :** étirement temporel WSOLA sans altération de hauteur (1.03x-4.0x), coupure douce au rembobinage et suivi sous-pixel du curseur.
+
+## Deutsch (DE)
+- **Leistung & Stabilität für NEC PC-9801 / PC-9821 / PC-6001 / PC-6601:** Disk-Snapshots pro Frame für Rückspulen deaktiviert, NP2kai-Startzyklus korrigiert, ARM64-Optimierung und dynamisches Frame-Skipping ergänzt.
+- **NEC PC-6001 / PC-6601 & PC-8801 Verbesserungen:** PC-6001 Audio und Kassettenstart behoben, PC-6601 (`VM66`) erkannt, PC-8801 VRAM-Timing und Reload korrigiert, 4:3-CRT-Seitenverhältnis und `START`-Taste aktiviert.
+- **Flüssiges WSOLA-Fast-Forward-Audio & verzögerungsfreier Zeiger:** Tonhöhen-erhaltendes WSOLA für 1.03x-4.0x, saubere Rückspul-Stummschaltung und Subpixel-Cursorverfolgung.
+
+## Italiano (IT)
+- **Prestazioni e stabilità NEC PC-9801 / PC-9821 / PC-6001 / PC-6601:** disattivati gli snapshot su disco per fotogramma, corretto il ciclo di avvio NP2kai, ottimizzazione ARM64 e frame skip dinamico.
+- **Correzioni NEC PC-6001 / PC-6601 e PC-8801:** audio e avvio cassetta PC-6001 corretti, rilevamento PC-6601 (`VM66`), correzione grafica PC-8801, formato 4:3 CRT e pulsante `START`.
+- **Audio WSOLA fluido in avanzamento rapido e puntatore senza ritardi:** time-stretching WSOLA a intonazione invariata (1.03x-4.0x), dissolvenza pulita in riavvolgimento e tracciamento sub-pixel del cursore.
+
+## Português (Brasil) (PT-BR)
+- **Desempenho e estabilidade NEC PC-9801 / PC-9821 / PC-6001 / PC-6601:** snapshots em disco por quadro desativados, ciclo de inicialização do NP2kai corrigido, otimização ARM64 e pulo dinâmico de quadros.
+- **Correções NEC PC-6001 / PC-6601 e PC-8801:** áudio e boot de fita do PC-6001 corrigidos, detecção PC-6601 (`VM66`), correção de VRAM do PC-8801, proporção 4:3 CRT e botão `START`.
+- **Áudio WSOLA suave em avanço rápido e ponteiro sem atraso:** time-stretching WSOLA com preservação de tom (1.03x-4.0x), mudo limpo ao retroceder e rastreamento subpixel do cursor.
+
+## Bahasa Indonesia (ID)
+- **Performa & Stabilitas NEC PC-9801 / PC-9821 / PC-6001 / PC-6601:** menonaktifkan snapshot disk per frame, memperbaiki siklus peluncuran NP2kai, optimasi ARM64, dan frame skip dinamis.
+- **Perbaikan NEC PC-6001 / PC-6601 & PC-8801:** memperbaiki audio dan boot kaset PC-6001, deteksi otomatis PC-6601 (`VM66`), perbaikan VRAM PC-8801, rasio 4:3 CRT, dan tombol `START`.
+- **Audio WSOLA Cepat Halus & Kursor Tanpa Jeda:** menambahkan time-stretching WSOLA tanpa ubah nada untuk 1.03x-4.0x, bisu halus saat mundur, dan pelacakan kursor sub-piksel.
+
+## 日本語 (JA)
+- **NEC PC-9801 / PC-9821 / PC-6001 / PC-6601 の性能・安定性向上:** 毎フレームのディスク巻き戻しスナップショットを無効化し、NP2kai の起動・再起動処理、ARM64 最適化、動的フレームスキップを改善しました。
+- **NEC PC-6001 / PC-6601・PC-8801 修正:** PC-6001 の音声出力・テープ起動不具合を修正し、PC-6601 (`VM66`) 判定、PC-8801 の VRAM 描画と再読込、4:3 CRT アスペクト比、`START` ボタン表示に対応しました。
+- **滑らかな WSOLA 早送り音声と低遅延ポインタ:** 1.03x-4.0x 向けのピッチ維持 WSOLA、巻き戻し時のクリーンなフェード処理、機種別目標 FPS 同期、サブピクセル精度のカーソル追従を実装しました。
+
+## 한국어 (KO)
+- **NEC PC-9801 / PC-9821 / PC-6001 / PC-6601 성능 및 안정성 개선:** 프레임별 디스크 되감기 스냅샷을 비활성화하고 NP2kai 초기 실행 및 재실행 안정화, ARM64 최적화, 동적 프레임 스킵을 적용했습니다.
+- **NEC PC-6001 / PC-6601 및 PC-8801 수정:** PC-6001 오디오 및 테이프 부팅 오류 수정, PC-6601 (`VM66`) 자동 감지, PC-8801 VRAM 및 재실행 오류 수정, 4:3 CRT 화면비, `START` 버튼 표시를 지원합니다.
+- **부드러운 WSOLA 빨리감기 오디오 및 무지연 포인터:** 1.03x-4.0x 피치 유지 WSOLA 타임 스트레칭, 되감기 음소거/페이드, 타겟 FPS 프레임 페이싱, 서브픽셀 커서 추적을 구현했습니다.
+
+## 简体中文 (ZH-Hans)
+- **NEC PC-9801 / PC-9821 / PC-6001 / PC-6601 性能与稳定性修复:** 禁用逐帧磁盘回溯快照，修复 NP2kai 首次与重复启动崩溃，强化 ARM64 编译优化并加入超帧动态跳帧。
+- **NEC PC-6001 / PC-6601 与 PC-8801 修复:** 修复 PC-6001 临时路径、磁带引导卡死与音频采样计数，支持 PC-6601 (`VM66`) 自动识别，修复 PC-8801 显存时序与重载故障，启用 4:3 CRT 比例与 `START` 按键。
+- **平滑 WSOLA 快进音频与零延迟指针:** 为 1.03x-4.0x 快进引入保持音调的 WSOLA 时间拉伸，完善倒带静音淡入淡出、目标帧率同步及亚像素准星跟踪。
+
+## हिन्दी (HI)
+- **NEC PC-9801 / PC-9821 / PC-6001 / PC-6601 प्रदर्शन और स्थिरता:** प्रति-फ्रेम डिस्क रिवाइंड स्नैपशॉट बंद किए गए, NP2kai प्रथम-लॉन्च और री-लॉन्च क्रैश ठीक किए गए, ARM64 अनुकूलन और डायनामिक फ्रेम स्किप जोड़ा गया।
+- **NEC PC-6001 / PC-6601 और PC-8801 सुधार:** PC-6001 ऑडियो व टेप बूट ठीक किया गया, PC-6601 (`VM66`) ऑटो-डिटेक्शन, PC-8801 VRAM और रीलोड सुधार, 4:3 CRT अनुपात व `START` बटन जोड़ा गया।
+- **स्मूथ WSOLA फास्ट-फॉरवर्ड ऑडियो और जीरो-लैग पॉइंटर:** 1.03x-4.0x के लिए पिच-सुरक्षित WSOLA टाइम-स्ट्रेचिंग, रिवाइंड म्यूट/फेड, लक्ष्य FPS सिंक और सब-पिक्सल कर्सर ट्रैकिंग लागू की गई।
+---
+
 # STORM GRAFX 1.6.4
 
 ## Русский (RU)

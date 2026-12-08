@@ -373,6 +373,21 @@ Java_ru_stormgames_grafx_NativeCore_nativeSetFastForward(JNIEnv*, jclass, jlong 
     storm_grafx_set_fast_forward(reinterpret_cast<StormGrafxContext*>(handle), mult);
 }
 
+JNIEXPORT void JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeSetFastForwardMute(JNIEnv*, jclass, jlong handle, jboolean mute) {
+    storm_grafx_set_fast_forward_mute(reinterpret_cast<StormGrafxContext*>(handle), mute == JNI_TRUE ? 1 : 0);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeSetRewindActive(JNIEnv*, jclass, jlong handle, jboolean active) {
+    storm_grafx_set_rewind_active(reinterpret_cast<StormGrafxContext*>(handle), active == JNI_TRUE ? 1 : 0);
+}
+
+JNIEXPORT jfloat JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeGetTargetFps(JNIEnv*, jclass, jlong handle) {
+    return storm_grafx_get_target_fps(reinterpret_cast<StormGrafxContext*>(handle));
+}
+
 JNIEXPORT jfloat JNICALL
 Java_ru_stormgames_grafx_NativeCore_nativeGetVideoInfo(JNIEnv* env, jclass, jlong handle, jintArray outWH) {
     auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);

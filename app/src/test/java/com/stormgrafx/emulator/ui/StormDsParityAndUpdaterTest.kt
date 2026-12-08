@@ -330,4 +330,37 @@ class StormDsParityAndUpdaterTest {
         assertTrue(ruStrings.contains(">Переводчик, читы и достижения<"))
         assertTrue(ruStrings.contains(">Обновить<"))
     }
+
+    @Test
+    fun grafx165Fixes_versionBump_rewindGuard_pc66Detection_np2Fixes_andWsolaHold() {
+        val root = findRepoRoot()
+        val gradle = File(root, "app/build.gradle.kts").readText()
+        assertTrue(gradle.contains("versionCode = 10605"))
+        assertTrue(gradle.contains("versionName = \"1.6.5\""))
+
+        val header = File(root, "core/include/storm_grafx_core.h").readText()
+        assertTrue(header.contains("#define STORM_GRAFX_VERSION_STRING \"1.6.5\""))
+        assertTrue(header.contains("storm_grafx_get_target_fps"))
+
+        val notes = File(root, "RELEASE_NOTES.md").readText()
+        assertTrue(notes.contains("1.6.5"))
+        assertFalse(notes.contains("v1.6.5", ignoreCase = true))
+
+        val coreCpp = File(root, "core/src/storm_grafx_core.cpp").readText()
+        assertTrue(coreCpp.contains("supports_auto_rewind_platform"))
+        assertTrue(coreCpp.contains("4u * 1024u * 1024u"))
+        assertTrue(coreCpp.contains("STORM_PLATFORM_PC6601"))
+
+        val np2Bridge = File(root, "core/src/bridges/storm_engine_np2.cpp").readText()
+        assertTrue(np2Bridge.contains("\"Intel i486DX\""))
+        assertFalse(np2Bridge.contains("\"Intel 80486DX\""))
+        assertTrue(np2Bridge.contains("FONT.ROM"))
+
+        val dspCpp = File(root, "core/src/storm_audio_dsp.cpp").readText()
+        assertTrue(dspCpp.contains("process_wsola"))
+        assertTrue(dspCpp.contains("set_rewind_active"))
+
+        val q88Bridge = File(root, "core/src/bridges/storm_engine_q88.cpp").readText()
+        assertTrue(q88Bridge.contains("\"q88_pcg-8100\"] = \"disabled\""))
+    }
 }

@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GRAFX_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GRAFX_VERSION_STRING "1.6.4"
+#define STORM_GRAFX_VERSION_STRING "1.6.5"
 
 /* Structured error codes */
 #define STORM_OK                   0
@@ -340,17 +340,21 @@ STORM_GRAFX_API void storm_grafx_send_key(StormGrafxContext* ctx, int nec_scanco
 STORM_GRAFX_API void storm_grafx_send_mouse(StormGrafxContext* ctx, int dx, int dy, uint32_t buttons_mask);
 STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx);
 STORM_GRAFX_API void storm_grafx_set_fast_forward(StormGrafxContext* ctx, float mult);
+STORM_GRAFX_API void storm_grafx_set_fast_forward_mute(StormGrafxContext* ctx, int mute);
+STORM_GRAFX_API void storm_grafx_set_rewind_active(StormGrafxContext* ctx, int active);
 
 /* STORM Compiler telemetry */
 STORM_GRAFX_API int storm_grafx_get_compiler_stats(const StormGrafxContext* ctx, StormCompilerStats* out_stats);
 
 /* Video */
 STORM_GRAFX_API int storm_grafx_get_video_info(const StormGrafxContext* ctx, int* out_w, int* out_h, float* out_fps);
+STORM_GRAFX_API float storm_grafx_get_target_fps(const StormGrafxContext* ctx);
 STORM_GRAFX_API int storm_grafx_copy_frame(StormGrafxContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format);
 STORM_GRAFX_API int storm_grafx_get_raw_frame_rgba(const StormGrafxContext* ctx, const uint32_t** out_ptr, int* out_w, int* out_h);
 
 /* Audio */
 STORM_GRAFX_API int storm_grafx_read_audio(StormGrafxContext* ctx, int16_t* dst_interleaved, int max_frames);
+STORM_GRAFX_API int storm_grafx_get_audio_queued_frames(const StormGrafxContext* ctx);
 STORM_GRAFX_API void storm_grafx_set_audio_buffer_level(StormGrafxContext* ctx, float fill_ratio);
 
 /* Savestates & BRAM/SRAM */
