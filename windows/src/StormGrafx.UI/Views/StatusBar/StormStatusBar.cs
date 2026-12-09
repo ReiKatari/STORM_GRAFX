@@ -171,7 +171,7 @@ public class StormStatusBar : Border
         string biosTag = bios.LaunchBlocked
             ? "BIOS!"
             : (bios.Policy == BiosPolicy.NotRequired ? "BIOS: N/A" : "BIOS: OK");
-        string compTag = s.EnableStormCompiler ? $"JIT M{Math.Clamp(s.StormCompilerMode, 0, 3)}" : "INT";
+        string compTag = s.EnableStormCompiler ? $"JIT M{Math.Clamp(s.StormCompilerMode, 0, 4)}" : "INT";
         string kbTag = s.NecKeyboardPassThrough ? "KB: ON" : "KB: OFF";
         return $"{GrafxRomRecord.GetPlatformFullName(plat)} | {biosTag} | {compTag} | {kbTag}";
     }

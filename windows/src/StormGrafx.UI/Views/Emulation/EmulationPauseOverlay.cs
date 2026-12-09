@@ -1482,9 +1482,12 @@ public class EmulationPauseOverlay : Border
         };
         _bodyPanel.Children.Add(compChk);
 
+        int[] modeOrder = [4, 0, 1, 2, 3];
+        int currentMode = Math.Clamp(s.StormCompilerMode, 0, 4);
+        int selectedModeIdx = Math.Max(0, Array.IndexOf(modeOrder, currentMode));
         var compilerModeDesc = new TextBlock
         {
-            Text = GrafxLoc.T($"CompilerMode{Math.Clamp(s.StormCompilerMode, 0, 3)}Desc"),
+            Text = GrafxLoc.T($"CompilerMode{currentMode}Desc"),
             FontSize = 10.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap,
@@ -1492,14 +1495,24 @@ public class EmulationPauseOverlay : Border
         };
         _bodyPanel.Children.Add(CreateCombo(GrafxLoc.T("CompilerModeLabel"),
         [
+            GrafxLoc.T("CompilerMode4"),
             GrafxLoc.T("CompilerMode0"),
             GrafxLoc.T("CompilerMode1"),
             GrafxLoc.T("CompilerMode2"),
             GrafxLoc.T("CompilerMode3")
-        ], Math.Clamp(s.StormCompilerMode, 0, 3), idx =>
+        ], selectedModeIdx, idx =>
         {
-            s.StormCompilerMode = idx;
-            compilerModeDesc.Text = GrafxLoc.T($"CompilerMode{Math.Clamp(idx, 0, 3)}Desc");
+            int chosenMode = modeOrder[Math.Clamp(idx, 0, modeOrder.Length - 1)];
+            s.StormCompilerMode = chosenMode;
+            s.StormCompilerProfile = chosenMode switch
+            {
+                0 => "compatibility",
+                1 => "balanced",
+                2 => "performance",
+                3 => "ultra",
+                _ => "auto",
+            };
+            compilerModeDesc.Text = GrafxLoc.T($"CompilerMode{chosenMode}Desc");
             StormGrafxUiState.Instance.SaveSettings();
         }));
         _bodyPanel.Children.Add(compilerModeDesc);

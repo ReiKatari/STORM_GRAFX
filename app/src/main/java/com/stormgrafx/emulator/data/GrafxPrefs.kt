@@ -72,7 +72,7 @@ object GrafxPrefs {
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when {
         system == ConsoleSystem.PCFX -> SystemOverlayProfile(
-            layoutVersion = 9,
+            layoutVersion = 10,
             layoutPreset = OverlayLayoutPreset.FX_PAD.key,
             buttonStyle = "pcfx_ceramic",
             skinId = GrafxSkinId.NONE.key,
@@ -83,6 +83,7 @@ object GrafxPrefs {
             showKeyboardBtn = false,
             showMediaBtn = true,
             showScreenshotBtn = true,
+            showTranslateBtn = false,
             showSixBtnToggle = false,
             showMouseToggle = true,
             showRightStick = true,
@@ -90,7 +91,7 @@ object GrafxPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         system.isComputer -> SystemOverlayProfile(
-            layoutVersion = 9,
+            layoutVersion = 10,
             layoutPreset = OverlayLayoutPreset.NEC_COMPUTER_HYBRID.key,
             buttonStyle = if (system == ConsoleSystem.PC9801 || system == ConsoleSystem.PC9821) "pc98_ivory" else "amber_crt",
             skinId = GrafxSkinId.NONE.key,
@@ -101,14 +102,15 @@ object GrafxPrefs {
             showKeyboardBtn = true,
             showMediaBtn = true,
             showScreenshotBtn = true,
+            showTranslateBtn = false,
             showSixBtnToggle = false,
-            showMouseToggle = true,
+            showMouseToggle = (system == ConsoleSystem.PC8801 || system == ConsoleSystem.PC9801 || system == ConsoleSystem.PC9821),
             showRightStick = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = false),
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         system == ConsoleSystem.SGFX -> SystemOverlayProfile(
-            layoutVersion = 9,
+            layoutVersion = 10,
             layoutPreset = OverlayLayoutPreset.TURBOPAD.key,
             buttonStyle = "supergrafx_neon",
             skinId = GrafxSkinId.NONE.key,
@@ -119,6 +121,7 @@ object GrafxPrefs {
             showKeyboardBtn = false,
             showMediaBtn = false,
             showScreenshotBtn = true,
+            showTranslateBtn = false,
             showSixBtnToggle = true,
             showMouseToggle = false,
             showRightStick = true,
@@ -126,7 +129,7 @@ object GrafxPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         else -> SystemOverlayProfile(
-            layoutVersion = 9,
+            layoutVersion = 10,
             layoutPreset = OverlayLayoutPreset.TURBOPAD.key,
             buttonStyle = "pce_crimson",
             skinId = GrafxSkinId.NONE.key,
@@ -137,6 +140,7 @@ object GrafxPrefs {
             showKeyboardBtn = false,
             showMediaBtn = (system == ConsoleSystem.TGCD),
             showScreenshotBtn = true,
+            showTranslateBtn = false,
             showSixBtnToggle = true,
             showMouseToggle = (system == ConsoleSystem.TGCD),
             showRightStick = true,
@@ -240,11 +244,13 @@ object GrafxPrefs {
             cfg.depth3dStrength <= 87 -> 75
             else -> 100
         }
+        val compilerMode = cfg.stormCompilerMode.coerceIn(0, 4)
         return cfg.copy(
             fsrQualityMode = cfg.fsrQualityMode.coerceIn(0, 3),
             depth3dMode = cfg.depth3dMode.coerceIn(0, 3),
             depth3dStrength = allowedStrength,
-            stormCompilerMode = cfg.stormCompilerMode.coerceIn(0, 3),
+            stormCompilerMode = compilerMode,
+            stormCompilerProfile = NativeCore.stormCompilerProfileFromMode(compilerMode),
             stormCompilerCacheMb = cfg.stormCompilerCacheMb.coerceIn(4, 128),
         )
     }
@@ -373,7 +379,7 @@ object GrafxPrefs {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                if (decoded.layoutVersion < 9) {
+                if (decoded.layoutVersion < 10) {
                     val migratedPortraitScreen = if (decoded.layoutVersion < 7 && decoded.portraitScreen.screenPreset == 0) {
                         decoded.portraitScreen.copy(screenPreset = 1)
                     } else {
@@ -416,13 +422,21 @@ object GrafxPrefs {
                             },
                         )
                     }
+                    val migratedLandscapeControls = if (!decoded.layoutPreset.equals("custom", ignoreCase = true) ||
+                        !decoded.useCustomPositionsForAux
+                    ) {
+                        OrientationControlsLayout.defaultLandscape()
+                    } else {
+                        decoded.landscapeControls
+                    }
                     val migrated = decoded.copy(
-                        layoutVersion = 9,
+                        layoutVersion = 10,
                         enable3dShell = if (decoded.layoutVersion < 7) false else decoded.enable3dShell,
                         skinId = if (decoded.layoutVersion < 7) GrafxSkinId.NONE.key else decoded.skinId,
                         portraitScreen = migratedPortraitScreen,
                         landscapeScreen = migratedLandscapeScreen,
                         portraitControls = migratedPortraitControls,
+                        landscapeControls = migratedLandscapeControls,
                     )
                     val editor = prefs.edit().putString(overlayPrefKey(system), json.encodeToString(migrated))
                     if (decoded.layoutVersion < 7) {

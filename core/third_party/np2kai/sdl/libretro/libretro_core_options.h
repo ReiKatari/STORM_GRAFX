@@ -904,7 +904,7 @@ struct retro_core_option_definition option_defs_us[] = {
       {"Select", NULL},
       {NULL, NULL},
     },
-    "L2"
+    "OFF"
   },
   {NULL, NULL, NULL, {{0}}, NULL},
 };
@@ -1789,7 +1789,7 @@ struct retro_core_option_definition option_defs_ja[] = {
       {"Select", NULL},
       {NULL, NULL},
     },
-    "L2"
+    "OFF"
   },
   {NULL, NULL, NULL, {{0}}, NULL},
 };

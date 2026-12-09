@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-GRAFX/1.6.2 (Android)"
+    private const val USER_AGENT = "STORM-GRAFX/1.6.7 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_TG16 = "NEC_-_PC_Engine_-_TurboGrafx_16"
@@ -504,7 +504,7 @@ object BoxArtRepository {
                         }
                     }
                 }
-                if (names.size < 50) null else names.sorted().joinToString("\n")
+                if (names.isEmpty()) null else names.sorted().joinToString("\n")
             }
         }.onFailure { Log.w(TAG, "GitHub tree fetch failed for $system: ${it.message}") }.getOrNull()
     }

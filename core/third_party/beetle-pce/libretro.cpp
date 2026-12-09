@@ -1563,7 +1563,7 @@ static void update_input(void)
                else
                   turbo_toggle_down[j][i] = 0;
             }
-            else if(i == RETRO_DEVICE_ID_JOYPAD_L2)
+            else if(map[i] == RETRO_DEVICE_ID_JOYPAD_L2)
             {
                if(input_state_cb(j, RETRO_DEVICE_JOYPAD, 0, map[i]))
                {

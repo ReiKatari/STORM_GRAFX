@@ -57,10 +57,11 @@ public enum StormCoreBackend : int
 
 public enum StormCompilerMode : int
 {
-    Interpreter = 0,
+    Compatibility = 0,
     Balanced = 1,
-    Turbo = 2,
-    Max = 3,
+    Performance = 2,
+    Ultra = 3,
+    Auto = 4,
 }
 
 public enum StormPixelFormat : int

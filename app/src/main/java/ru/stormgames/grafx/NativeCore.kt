@@ -135,11 +135,34 @@ object NativeCore {
     const val INTERP_LINEAR = 1
     const val INTERP_HERMITE = 2
 
-    // STORM COMPILER modes
-    const val COMPILER_INTERPRETER = 0
-    const val COMPILER_FAST_DISPATCH = 1
-    const val COMPILER_SUPERBLOCK = 2
-    const val COMPILER_NATIVE_JIT = 3
+    // STORM COMPILER unified 5-profile modes
+    const val COMPILER_COMPATIBILITY = 0
+    const val COMPILER_BALANCED = 1
+    const val COMPILER_PERFORMANCE = 2
+    const val COMPILER_ULTRA = 3
+    const val COMPILER_AUTO = 4
+
+    // Compatibility aliases
+    const val COMPILER_INTERPRETER = COMPILER_COMPATIBILITY
+    const val COMPILER_FAST_DISPATCH = COMPILER_BALANCED
+    const val COMPILER_SUPERBLOCK = COMPILER_PERFORMANCE
+    const val COMPILER_NATIVE_JIT = COMPILER_ULTRA
+
+    fun stormCompilerProfileFromMode(mode: Int): String = when (mode) {
+        COMPILER_COMPATIBILITY -> "compatibility"
+        COMPILER_BALANCED -> "balanced"
+        COMPILER_PERFORMANCE -> "performance"
+        COMPILER_ULTRA -> "ultra"
+        else -> "auto"
+    }
+
+    fun stormCompilerModeFromProfile(profile: String?): Int = when (profile?.trim()?.lowercase()) {
+        "compatibility", "interpreter", "safe" -> COMPILER_COMPATIBILITY
+        "balanced", "fast_dispatch" -> COMPILER_BALANCED
+        "performance", "superblock", "turbo" -> COMPILER_PERFORMANCE
+        "ultra", "native_jit", "max" -> COMPILER_ULTRA
+        else -> COMPILER_AUTO
+    }
 
     // Memory regions matching STORM_MEM_*
     const val MEM_CART_ROM = 0

@@ -374,7 +374,7 @@ static StormEngineInstance* p6_create(const StormEngineCallbacks* cb, void* user
     if (cb) inst->cb = *cb;
     inst->user = user;
     storm_grafx_get_default_config(&inst->cfg);
-    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (Z80 P6)");
+    inst->compiler.configure(1, STORM_COMPILER_AUTO, 128, "STORM COMPILER (Z80 P6)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -388,7 +388,7 @@ static void p6_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, in
     inst->cfg = *cfg;
     inst->platform = platform;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
-                             cfg->storm_compiler_cache_mb, "STORM COMPILER (Z80 P6)");
+                             cfg->storm_compiler_cache_mb, "STORM COMPILER (Z80 P6)", platform);
 }
 
 static int p6_load_media(StormEngineInstance* h, int platform, const char* file_path,
@@ -444,7 +444,7 @@ static int p6_load_media(StormEngineInstance* h, int platform, const char* file_
     if (!inst->el->Init(inst->p6cfg)) {
         inst->el.reset();
         if (out_err && err_cap > 0) {
-            std::snprintf(out_err, err_cap, "PC6001VX initialization failed.");
+            std::snprintf(out_err, err_cap, "STORM CORE PC-6001 initialization failed.");
         }
         return STORM_ERR_LOAD_FAILED;
     }

@@ -78,7 +78,7 @@ static StormEngineInstance* pcfx_create(const StormEngineCallbacks* cb, void* us
     inst->host.cfg = {};
     inst->host.options["pcfx_nospritelimit"] = "enabled";
     inst->host.options["pcfx_rainbow_chromaip"] = "enabled";
-    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (V810 Native JIT)");
+    inst->compiler.configure(1, STORM_COMPILER_AUTO, 128, "STORM COMPILER (V810 Native JIT)");
     inst->jit.init(inst->compiler.cache_budget_bytes());
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
@@ -103,7 +103,7 @@ static void pcfx_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, 
     inst->host.cfg = *cfg;
     inst->host.platform = platform;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
-                             cfg->storm_compiler_cache_mb, "STORM COMPILER (V810 Native JIT)");
+                             cfg->storm_compiler_cache_mb, "STORM COMPILER (V810 Native JIT)", platform);
     inst->jit.init(inst->compiler.cache_budget_bytes());
 }
 
@@ -155,7 +155,7 @@ static int pcfx_load_media(StormEngineInstance* h, int platform, const char* fil
     gi.path = file_path;
     if (!retro_load_game(&gi)) {
         PCFX_LOG("pcfx_load_media: retro_load_game FAILED for '%s'", file_path);
-        if (out_err && err_cap > 0) std::snprintf(out_err, err_cap, "Beetle PC-FX failed to load disc or BIOS.");
+        if (out_err && err_cap > 0) std::snprintf(out_err, err_cap, "STORM CORE failed to load PC-FX disc or BIOS.");
         storm_lr::active_host() = nullptr;
         return STORM_ERR_LOAD_FAILED;
     }

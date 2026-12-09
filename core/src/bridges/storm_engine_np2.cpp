@@ -25,9 +25,11 @@ static StormEngineInstance* np2_create(const StormEngineCallbacks* cb, void* use
     inst->host.user = user;
     inst->host.cfg = {};
     inst->host.options["np2kai_model"] = "PC-9801VX";
+    inst->host.options["np2kai_keyboard"] = "Us";
     inst->host.options["np2kai_async_cpu"] = "OFF";
     inst->host.options["np2kai_usefmgen"] = "OFF";
     inst->host.options["np2kai_joymode"] = "Arrows";
+    inst->host.options["np2kai_joynp2menu"] = "OFF";
     inst->host.options["np2kai_inputmouse"] = "ON";
     inst->host.options["np2kai_stick2mouse"] = "OFF";
     inst->host.options["np2kai_PEGC"] = "OFF";
@@ -36,7 +38,8 @@ static StormEngineInstance* np2_create(const StormEngineCallbacks* cb, void* use
     inst->host.options["np2kai_clk_mult"] = "5";
     inst->host.options["np2kai_ExMemory"] = "8";
     inst->host.options["np2kai_usecdecc"] = "OFF";
-    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (IA32)");
+    inst->host.options["np2kai_FastMC"] = "ON";
+    inst->compiler.configure(1, STORM_COMPILER_AUTO, 128, "STORM COMPILER (IA32)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -77,16 +80,21 @@ static void np2_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, i
         inst->host.options["np2kai_ExMemory"] = "8";
         inst->host.options["np2kai_usecdecc"] = "OFF";
     }
+    inst->host.options["np2kai_keyboard"] = "Us";
+    inst->host.options["np2kai_joymode"] = "Arrows";
+    inst->host.options["np2kai_joynp2menu"] = "OFF";
     inst->host.options["np2kai_usefmgen"] = "OFF";
     inst->host.options["np2kai_async_cpu"] = "OFF";
     inst->host.options["np2kai_inputmouse"] = "ON";
     inst->host.options["np2kai_stick2mouse"] = "OFF";
+    inst->host.options["np2kai_FastMC"] = "ON";
     inst->host.options_dirty = true;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
                              cfg->storm_compiler_cache_mb,
                              (platform == STORM_PLATFORM_PC9821)
                                  ? "STORM COMPILER (IA32 PEGC)"
-                                 : "STORM COMPILER (IA32)");
+                                 : "STORM COMPILER (IA32)",
+                             platform);
 }
 
 static int np2_load_media(StormEngineInstance* h, int platform, const char* file_path,
@@ -171,7 +179,7 @@ static int np2_load_media(StormEngineInstance* h, int platform, const char* file
     struct retro_game_info gi{};
     gi.path = (file_path && file_path[0]) ? file_path : nullptr;
     if (!retro_load_game(gi.path ? &gi : nullptr)) {
-        if (out_err && err_cap > 0) std::snprintf(out_err, err_cap, "NP2kai failed to load PC-98 media.");
+        if (out_err && err_cap > 0) std::snprintf(out_err, err_cap, "STORM CORE failed to load PC-98 media.");
         storm_lr::active_host() = nullptr;
         return STORM_ERR_LOAD_FAILED;
     }

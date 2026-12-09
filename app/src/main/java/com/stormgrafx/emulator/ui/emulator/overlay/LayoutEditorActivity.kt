@@ -20,11 +20,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -76,9 +78,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -175,6 +180,7 @@ private enum class EditableControlId(
     QUICK_SAVE(labelRes = R.string.qbtn_qsave),
     QUICK_LOAD(labelRes = R.string.qbtn_qload),
     SCREENSHOT(labelRes = R.string.qbtn_screenshot),
+    TRANSLATE(labelRes = R.string.qbtn_translate),
     MENU(labelRes = R.string.qbtn_menu),
     ;
 
@@ -327,6 +333,11 @@ private fun LayoutEditorScreen(
         }
         val effectiveSkinId = if (hideSkinNow) GrafxSkinId.NONE else baseSkinId
         val statusTopSafePx = stormTopSystemBarInsets().getTop(density).toFloat()
+        val safeDrawing = WindowInsets.safeDrawing
+        val layoutDirection = LocalLayoutDirection.current
+        val safeLeftPx = safeDrawing.getLeft(density, layoutDirection).toFloat()
+        val safeRightPx = safeDrawing.getRight(density, layoutDirection).toFloat()
+        val safeBottomPx = safeDrawing.getBottom(density).toFloat()
         val viewportRect = computeGameViewportRect(
             containerW = w.roundToInt(),
             containerH = h.roundToInt(),
@@ -338,6 +349,11 @@ private fun LayoutEditorScreen(
             customScreen = currentScreenCfg,
             skinKey = effectiveSkinKey,
             statusTopSafePx = statusTopSafePx,
+            safeLeftPx = safeLeftPx,
+            safeRightPx = safeRightPx,
+            safeBottomPx = safeBottomPx,
+            reserveLandscapeSideRails = true,
+            reserveTopHotkeyBar = true,
         )
 
         if (effectiveSkinId != GrafxSkinId.NONE || BezelRepository.isImageBezelKey(effectiveSkinKey)) {
@@ -896,6 +912,28 @@ private fun LayoutEditorScreen(
                 onMove = { next -> updateControls(recordUndo = false, markAuxCustom = true) { it.copy(screenshotBtnPos = next) } },
             )
         }
+        val translateLbl = stringResource(R.string.qbtn_translate)
+        if (profile.showQuickStrip && profile.showTranslateBtn) {
+            DraggableIconNode(
+                icon = null,
+                iconPainter = painterResource(R.drawable.ic_translate),
+                label = translateLbl,
+                pos = currentControls.translateBtnPos,
+                containerW = w,
+                containerH = h,
+                accent = Color(0xFF00E5FF),
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == translateLbl,
+                isSelected = selectedControl == EditableControlId.TRANSLATE,
+                onSelect = { selectedControl = EditableControlId.TRANSLATE },
+                onLivePressChange = { pressed ->
+                    livePressedLabel = if (pressed) translateLbl else if (livePressedLabel == translateLbl) null else livePressedLabel
+                },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(recordUndo = false, markAuxCustom = true) { it.copy(translateBtnPos = next) } },
+            )
+        }
         val menuLbl = stringResource(R.string.qbtn_menu)
         if (profile.showMenuBtn || !profile.showQuickStrip) {
             DraggableIconNode(
@@ -1118,6 +1156,7 @@ private fun LayoutEditorScreen(
                 EditableControlId.QUICK_SAVE -> ctrl.quickSaveBtnPos
                 EditableControlId.QUICK_LOAD -> ctrl.quickLoadBtnPos
                 EditableControlId.SCREENSHOT -> ctrl.screenshotBtnPos
+                EditableControlId.TRANSLATE -> ctrl.translateBtnPos
                 EditableControlId.MENU -> ctrl.menuBtnPos
             }
             fun writePos(ctrl: OrientationControlsLayout, next: CustomControlPos): OrientationControlsLayout = when (selId) {
@@ -1139,6 +1178,7 @@ private fun LayoutEditorScreen(
                 EditableControlId.QUICK_SAVE -> ctrl.copy(quickSaveBtnPos = next)
                 EditableControlId.QUICK_LOAD -> ctrl.copy(quickLoadBtnPos = next)
                 EditableControlId.SCREENSHOT -> ctrl.copy(screenshotBtnPos = next)
+                EditableControlId.TRANSLATE -> ctrl.copy(translateBtnPos = next)
                 EditableControlId.MENU -> ctrl.copy(menuBtnPos = next)
             }
             val selPos = readPos(currentControls)
@@ -1237,6 +1277,7 @@ private fun LayoutEditorScreen(
                                     EditableControlId.QUICK_SAVE -> profile.copy(showQuickSaveBtn = false)
                                     EditableControlId.QUICK_LOAD -> profile.copy(showQuickLoadBtn = false)
                                     EditableControlId.SCREENSHOT -> profile.copy(showScreenshotBtn = false)
+                                    EditableControlId.TRANSLATE -> profile.copy(showTranslateBtn = false)
                                     EditableControlId.MENU -> profile.copy(showMenuBtn = false)
                                 }
                                 setDraftProfile(hidden, recordUndo = true)
@@ -1689,6 +1730,7 @@ private fun LayoutEditorScreen(
                     Triple(R.string.qbtn_qsave, profile.showQuickSaveBtn) { setDraftProfile(profile.copy(showQuickSaveBtn = !profile.showQuickSaveBtn)) },
                     Triple(R.string.qbtn_qload, profile.showQuickLoadBtn) { setDraftProfile(profile.copy(showQuickLoadBtn = !profile.showQuickLoadBtn)) },
                     Triple(R.string.qbtn_screenshot, profile.showScreenshotBtn) { setDraftProfile(profile.copy(showScreenshotBtn = !profile.showScreenshotBtn)) },
+                    Triple(R.string.qbtn_translate, profile.showTranslateBtn) { setDraftProfile(profile.copy(showTranslateBtn = !profile.showTranslateBtn)) },
                     Triple(R.string.qbtn_keyboard, profile.showKeyboardBtn) { setDraftProfile(profile.copy(showKeyboardBtn = !profile.showKeyboardBtn)) },
                     Triple(R.string.qbtn_media, profile.showMediaBtn) { setDraftProfile(profile.copy(showMediaBtn = !profile.showMediaBtn)) },
                     Triple(R.string.qbtn_six_btn, profile.showSixBtnToggle) { setDraftProfile(profile.copy(showSixBtnToggle = !profile.showSixBtnToggle)) },
@@ -1932,7 +1974,8 @@ private fun DraggableNode(
 
 @Composable
 private fun DraggableIconNode(
-    icon: ImageVector,
+    icon: ImageVector? = null,
+    iconPainter: Painter? = null,
     label: String,
     pos: CustomControlPos,
     containerW: Float,
@@ -2004,6 +2047,10 @@ private fun DraggableIconNode(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size((sizeDp * 0.45f).dp))
+        if (iconPainter != null) {
+            Icon(painter = iconPainter, contentDescription = null, tint = accent, modifier = Modifier.size((sizeDp * 0.45f).dp))
+        } else if (icon != null) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size((sizeDp * 0.45f).dp))
+        }
     }
 }

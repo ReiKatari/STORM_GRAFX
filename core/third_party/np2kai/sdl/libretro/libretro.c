@@ -424,8 +424,8 @@ static int menu_active = 0;
 static double j2m_axel = 1.0;
 static int j2m_movebtn = 0;
 static int j2m_l_down = 0, j2m_r_down = 0;
-static BOOL joyNP2menu;
-static int joyNP2menubtn;
+static BOOL joyNP2menu = FALSE;
+static int joyNP2menubtn = -1;
 static int s2m;
 static int s2m_no;
 static uint8_t s2m_shift;
@@ -548,33 +548,44 @@ void updateInput(){
 
   poll_cb();
 
-  // --- input ATARI joypad
-  if(m_tJoyMode == LR_NP2KAI_JOYMODE_ATARI) {
+  // --- input ATARI/OPNA joypad (keep joymng synced in both Atari & Arrows modes)
+  if(m_tJoyMode == LR_NP2KAI_JOYMODE_ATARI || m_tJoyMode == LR_NP2KAI_JOYMODE_KEY) {
     joymng_sync();
   }
 
-  // --- input NP2 menu
-  int menu_key_f12 = input_cb(0, RETRO_DEVICE_KEYBOARD, 0, RETROK_F12);
-  int menu_mouse_m = input_cb(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_MIDDLE);
-  int menu_joy_menu = input_cb(0, RETRO_DEVICE_JOYPAD, 0, joyNP2menubtn);
+  // --- input NP2 menu (joypad menu disabled so Button II never opens NP2 system menu)
+  int menu_key_f12 = 0;
+  int menu_mouse_m = 0;
+  int menu_joy_menu = 0;
+  (void)joyNP2menu;
+  (void)joyNP2menubtn;
 
-  if((menu_key_f12 || menu_joy_menu || menu_mouse_m) && menukey == 0) {
+  if (0 && (menu_key_f12 || menu_joy_menu || menu_mouse_m) && menukey == 0) {
     menukey = 1;
-    if(menuvram == NULL) {
+    if (menuvram == NULL) {
       sysmenu_menuopen(0, 0, 0);
-      mposx=0;mposy = 0;
-      lastx=0;lasty = 0;
+      mposx = 0; mposy = 0;
+      lastx = 0; lasty = 0;
       menu_active = 1;
     } else {
       menubase_close();
       scrndraw_redraw();
       menu_active = 0;
     }
-  } else if(!(menu_key_f12 || menu_joy_menu || menu_mouse_m) && menukey == 1) {
+  } else if (!(menu_key_f12 || menu_joy_menu || menu_mouse_m) && menukey == 1) {
     menukey = 0;
   }
 
   // --- input key
+  if (keys_needed == 0 || !keys_poll) {
+    np2oscfg.KEYBOARD = KEY_KEY101;
+    init_lrkey_to_pc98();
+  }
+  if (m_tJoyMode == LR_NP2KAI_JOYMODE_NONE) {
+    m_tJoyMode = LR_NP2KAI_JOYMODE_KEY;
+    memcpy(j2k_key, j2k_key_arrow, sizeof(uint16_t) * 12);
+    m_tJoyModeInt = 2;
+  }
   int input;
 
   // Combined Joy2Key + Keyboard so NEC KBD overlay & joypad both work simultaneously
@@ -987,6 +998,16 @@ static void update_variables(void)
          np2oscfg.KEYBOARD = KEY_KEY101;
       else
          np2oscfg.KEYBOARD = KEY_KEY106;
+      init_lrkey_to_pc98();
+   }
+   else
+   {
+      np2oscfg.KEYBOARD = KEY_KEY101;
+      init_lrkey_to_pc98();
+   }
+   if (keys_needed == 0 || !keys_poll)
+   {
+      np2oscfg.KEYBOARD = KEY_KEY101;
       init_lrkey_to_pc98();
    }
 
@@ -1604,47 +1625,9 @@ static void update_variables(void)
 
   var.key = "np2kai_joynp2menu";
   var.value = NULL;
-  if(environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value) {
-    if(strcmp(var.value, "A") == 0) {
-      joyNP2menu = TRUE;
-      joyNP2menubtn = RETRO_DEVICE_ID_JOYPAD_A;
-    } else if(strcmp(var.value, "B") == 0) {
-      joyNP2menu = TRUE;
-      joyNP2menubtn = RETRO_DEVICE_ID_JOYPAD_B;
-    } else if(strcmp(var.value, "X") == 0) {
-      joyNP2menu = TRUE;
-      joyNP2menubtn = RETRO_DEVICE_ID_JOYPAD_X;
-    } else if(strcmp(var.value, "Y") == 0) {
-      joyNP2menu = TRUE;
-      joyNP2menubtn = RETRO_DEVICE_ID_JOYPAD_Y;
-    } else if(strcmp(var.value, "L1") == 0) {
-      joyNP2menu = TRUE;
-      joyNP2menubtn = RETRO_DEVICE_ID_JOYPAD_L;
-    } else if(strcmp(var.value, "L2") == 0) {
-      joyNP2menu = TRUE;
-      joyNP2menubtn = RETRO_DEVICE_ID_JOYPAD_L2;
-    } else if(strcmp(var.value, "R1") == 0) {
-      joyNP2menu = TRUE;
-      joyNP2menubtn = RETRO_DEVICE_ID_JOYPAD_R;
-    } else if(strcmp(var.value, "R2") == 0) {
-      joyNP2menu = TRUE;
-      joyNP2menubtn = RETRO_DEVICE_ID_JOYPAD_R2;
-    } else if(strcmp(var.value, "L3") == 0) {
-      joyNP2menu = TRUE;
-      joyNP2menubtn = RETRO_DEVICE_ID_JOYPAD_L3;
-    } else if(strcmp(var.value, "R3") == 0) {
-      joyNP2menu = TRUE;
-      joyNP2menubtn = RETRO_DEVICE_ID_JOYPAD_R3;
-    } else if(strcmp(var.value, "Start") == 0) {
-      joyNP2menu = TRUE;
-      joyNP2menubtn = RETRO_DEVICE_ID_JOYPAD_START;
-    } else if(strcmp(var.value, "Select") == 0) {
-      joyNP2menu = TRUE;
-      joyNP2menubtn = RETRO_DEVICE_ID_JOYPAD_SELECT;
-    } else {
-      joyNP2menu = FALSE;
-    }
-  }
+  (void)environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var);
+  joyNP2menu = FALSE;
+  joyNP2menubtn = -1;
 
    var.key = "np2kai_lcd";
    var.value = NULL;

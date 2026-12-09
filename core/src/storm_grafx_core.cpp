@@ -561,7 +561,7 @@ STORM_GRAFX_API void storm_grafx_get_default_config(StormGrafxConfig* out_cfg) {
     out_cfg->preferred_core_pce = STORM_CORE_AUTO;
     out_cfg->preferred_platform_hint = STORM_PLATFORM_NONE;
     out_cfg->enable_storm_compiler = 1;
-    out_cfg->storm_compiler_mode = STORM_COMPILER_MAX;
+    out_cfg->storm_compiler_mode = STORM_COMPILER_AUTO;
     out_cfg->storm_compiler_cache_mb = 128;
     out_cfg->six_button_pad = 0;
     out_cfg->arcade_card_enabled = 1;
@@ -844,6 +844,25 @@ STORM_GRAFX_API int storm_grafx_inspect_rom_file(const char* rom_path, int platf
     std::error_code ec;
     auto fsz = fs::file_size(fs::u8path(rom_path), ec);
     if (!ec) out_info->rom_size = fsz;
+    const std::string ext = to_lower_ext(rom_path);
+    const bool small_or_meta = (!ec && fsz > 0 && fsz <= 16u * 1024u * 1024u) ||
+                               (ext == ".cue" || ext == ".chd" || ext == ".ccd" || ext == ".toc" || ext == ".m3u");
+    if (small_or_meta) {
+        char rah[33] = {};
+        if (rc_hash_generate_from_file(rah, map_ra_console_id(plat), rom_path)) {
+            std::snprintf(out_info->md5, sizeof(out_info->md5), "%s", rah);
+        }
+        if (!ec && fsz > 0 && fsz <= 16u * 1024u * 1024u) {
+            std::vector<uint8_t> buf;
+            if (read_file_bytes(rom_path, buf) && !buf.empty()) {
+                out_info->crc32 = storm::calc_crc32(buf.data(), buf.size());
+                if (!out_info->md5[0]) {
+                    std::string md5 = storm::compute_md5_hex(buf.data(), buf.size());
+                    std::snprintf(out_info->md5, sizeof(out_info->md5), "%s", md5.c_str());
+                }
+            }
+        }
+    }
     return STORM_OK;
 }
 
@@ -1045,7 +1064,9 @@ STORM_GRAFX_API int storm_grafx_get_compiler_stats(const StormGrafxContext* ctx,
         ctx->active_mod.vtable->get_compiler_stats(ctx->engine_inst, out_stats);
         return STORM_OK;
     }
-    out_stats->active_mode = ctx->cfg.enable_storm_compiler ? ctx->cfg.storm_compiler_mode : 0;
+    out_stats->active_mode = ctx->cfg.enable_storm_compiler
+        ? storm::resolve_compiler_mode(ctx->cfg.storm_compiler_mode, ctx->rom_info.platform)
+        : STORM_COMPILER_COMPATIBILITY;
     std::snprintf(out_stats->backend_name, sizeof(out_stats->backend_name), "STORM COMPILER");
     return STORM_OK;
 }
@@ -1294,7 +1315,12 @@ STORM_GRAFX_API void storm_grafx_set_performance(StormGrafxContext* ctx, int /*c
 STORM_GRAFX_API void storm_grafx_set_optimization_profile(StormGrafxContext* ctx, int profile) {
     if (!ctx) return;
     if (profile == STORM_OPT_LITE) ctx->cfg.storm_compiler_mode = STORM_COMPILER_BALANCED;
-    else if (profile == STORM_OPT_PERFORMANCE || profile == STORM_OPT_HIGH_ACCURACY) ctx->cfg.storm_compiler_mode = STORM_COMPILER_MAX;
+    else if (profile == STORM_OPT_BALANCED) ctx->cfg.storm_compiler_mode = STORM_COMPILER_AUTO;
+    else if (profile == STORM_OPT_PERFORMANCE || profile == STORM_OPT_HIGH_ACCURACY) ctx->cfg.storm_compiler_mode = STORM_COMPILER_ULTRA;
+}
+
+STORM_GRAFX_API int storm_grafx_resolve_compiler_mode(int requested_mode, int platform) {
+    return storm::resolve_compiler_mode(requested_mode, platform);
 }
 
 STORM_GRAFX_API int storm_grafx_mem_search_reset(StormGrafxContext* ctx, int region, int value_size_bytes) {

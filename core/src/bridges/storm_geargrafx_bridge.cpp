@@ -107,7 +107,7 @@ static StormEngineInstance* gg_create(const StormEngineCallbacks* cb, void* user
     inst->core->Init(nullptr, GG_PIXEL_RGBA8888);
     inst->frame_rgba.resize(1024 * 512, 0xFF000000u);
     inst->audio_buf.resize(8192 * 2, 0);
-    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (HuC6280)");
+    inst->compiler.configure(1, STORM_COMPILER_AUTO, 128, "STORM COMPILER (HuC6280)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -121,7 +121,7 @@ static void gg_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, in
     inst->cfg = *cfg;
     inst->platform = platform;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
-                             cfg->storm_compiler_cache_mb, "STORM COMPILER (HuC6280)");
+                             cfg->storm_compiler_cache_mb, "STORM COMPILER (HuC6280)", platform);
     if (inst->core && inst->core->GetInput()) {
         auto base_ctype = cfg->six_button_pad ? GG_CONTROLLER_AVENUE_PAD_6 : GG_CONTROLLER_STANDARD;
         inst->core->GetInput()->SetControllerType(GG_CONTROLLER_1, inst->mouse_enabled ? GG_CONTROLLER_MOUSE : base_ctype);
@@ -194,7 +194,7 @@ static int gg_load_media(StormEngineInstance* h, int platform, const char* file_
     if (!ok) {
         GG_LOG("gg_load_media: load FAILED for '%s'", file_path ? file_path : "(null)");
         if (out_err && err_cap > 0) {
-            std::snprintf(out_err, err_cap, "Geargrafx failed to load media.");
+            std::snprintf(out_err, err_cap, "STORM CORE failed to load media.");
         }
         return STORM_ERR_LOAD_FAILED;
     }

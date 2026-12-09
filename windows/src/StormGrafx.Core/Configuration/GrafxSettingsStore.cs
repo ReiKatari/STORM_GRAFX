@@ -19,26 +19,93 @@ public enum NecConsoleSkin
     PceWhite = 2,
     CoreGrafxBlue = 3,
     CoreGrafx2Orange = 4,
-    TurboDuoPro = 5,
-    PceDuoRx = 6,
-    SuperGrafxCyber = 7,
-    TurboExpressHandheld = 8,
-    PceGtCarbon = 9,
-    NecStormAurora = 10,
-    PcfxTowerWhite = 11,
-    PcfxDarkEdition = 12,
-    Pc6001Classic = 13,
-    Pc6001Mk2 = 14,
-    Pc6601Sr = 15,
-    Pc8001Beige = 16,
-    Pc8001Mk2 = 17,
-    Pc8801Mk2Sr = 18,
-    Pc8801Ma2 = 19,
-    Pc9801Vm = 20,
-    Pc9801AmberCrt = 21,
-    Pc9801GreenCrt = 22,
-    Pc9821Ra = 23,
-    TrinitronCrt = 24,
+    PceShuttleGrey = 5,
+    PceLtPortable = 6,
+    TurboExpressHandheld = 7,
+    PceGtCarbon = 8,
+    NecStormAurora = 9,
+    Tg16StormCrimson = 10,
+    TurboDuoPro = 11,
+    PceDuoRx = 12,
+    PceCdrom2Unit = 13,
+    PceDuoBlack = 14,
+    PceDuoRWhite = 15,
+    TurboDuoGold = 16,
+    LaserActivePacN1 = 17,
+    PceCdSuper = 18,
+    TgcdStormAzure = 19,
+    TgcdStormObsidian = 20,
+    SuperGrafxCyber = 21,
+    SgfxTitanium = 22,
+    SgfxStealthBlk = 23,
+    SgfxNeonViolet = 24,
+    SgfxSuperCd = 25,
+    SgfxDevUnit = 26,
+    SgfxArcadia = 27,
+    SgfxBronzePro = 28,
+    SgfxStormPlasma = 29,
+    SgfxStormPrism = 30,
+    PcfxTowerWhite = 31,
+    PcfxDarkEdition = 32,
+    PcfxGaBoard = 33,
+    PcfxPearlSilver = 34,
+    PcfxMidnightBlue = 35,
+    PcfxChampagnePro = 36,
+    PcfxRubyLimited = 37,
+    PcfxCrystalIce = 38,
+    PcfxStormQuantum = 39,
+    PcfxStormViolet = 40,
+    Pc6001Classic = 41,
+    Pc6001Mk2 = 42,
+    Pc6001Mk2Sr = 43,
+    Pc6601Classic = 44,
+    Pc6601Sr = 45,
+    Pc6001GreenCrt = 46,
+    Pc6001AmberCrt = 47,
+    Pc6001SmokeGray = 48,
+    Pc6001StormEmerald = 49,
+    Pc6001StormNeon = 50,
+    Pc8001Beige = 51,
+    Pc8001Mk2 = 52,
+    Pc8001Mk2Sr = 53,
+    Pc8001ProGray = 54,
+    Pc8001GreenCrt = 55,
+    Pc8001AmberCrt = 56,
+    Pc8001MonoCrt = 57,
+    Pc8001OnyxDev = 58,
+    Pc8001StormMagenta = 59,
+    Pc8001StormCobalt = 60,
+    Pc8801Mk2Sr = 61,
+    Pc8801Ma2 = 62,
+    Pc8801Fh = 63,
+    Pc8801Mh = 64,
+    Pc8801Fa = 65,
+    Pc8801Va = 66,
+    Pc8801Mc = 67,
+    Pc8801GreenCrt = 68,
+    Pc8801StormRuby = 69,
+    Pc8801StormOnyx = 70,
+    Pc9801Vm = 71,
+    Pc9801AmberCrt = 72,
+    Pc9801GreenCrt = 73,
+    Pc9801Vx = 74,
+    Pc9801Ux = 75,
+    Pc9801Rx = 76,
+    Pc9801Dx = 77,
+    Pc9801DoPlus = 78,
+    Pc9801StormGold = 79,
+    Pc9801StormCarbon = 80,
+    Pc9821Ra = 81,
+    Pc9821Ap = 82,
+    Pc9821As = 83,
+    Pc9821Ce = 84,
+    Pc9821Na = 85,
+    Pc9821V13 = 86,
+    Pc9821Valuestar = 87,
+    Pc9821MatteBlack = 88,
+    Pc9821StormIce = 89,
+    Pc9821StormTitan = 90,
+    TrinitronCrt = 91,
 }
 
 public enum OverlayBezelStyle
@@ -175,7 +242,8 @@ public sealed class GrafxAppSettings
     public StormCoreBackend PreferredCorePce { get; set; } = StormCoreBackend.Auto;
     public StormPlatform PreferredPlatformHint { get; set; } = StormPlatform.None;
     public bool EnableStormCompiler { get; set; } = true;
-    public int StormCompilerMode { get; set; } = (int)Native.StormCompilerMode.Max;
+    public int StormCompilerMode { get; set; } = (int)Native.StormCompilerMode.Auto;
+    public string StormCompilerProfile { get; set; } = "auto";
     public int StormCompilerCacheMb { get; set; } = 128;
     public bool SixButtonPad { get; set; } = true;
     public bool ArcadeCardEnabled { get; set; } = true;
@@ -231,6 +299,7 @@ public sealed class GrafxAppSettings
     public bool RumbleToXInput { get; set; } = true;
     public bool NecKeyboardPassThrough { get; set; } = true;
     public bool MouseCaptureEnabled { get; set; } = true;
+    public bool ShowTouchMouseCrosshair { get; set; } = false;
     public RightStickMode RightStickMode { get; set; } = RightStickMode.Auto;
     public int RightStickDeadzonePercent { get; set; } = 20;
     public float RightStickSensitivity { get; set; } = 1.2f;
@@ -405,24 +474,27 @@ public sealed class GrafxAppSettings
 
     public static IReadOnlyList<NecConsoleSkin> GetSkinsForPlatform(StormPlatform platform)
     {
-        var dedicated = platform switch
+        NecConsoleSkin[] dedicated = platform switch
         {
-            StormPlatform.Tg16 => new[] { NecConsoleSkin.Tg16Charcoal, NecConsoleSkin.PceWhite, NecConsoleSkin.CoreGrafxBlue, NecConsoleSkin.CoreGrafx2Orange },
-            StormPlatform.TgCd => new[] { NecConsoleSkin.TurboDuoPro, NecConsoleSkin.PceDuoRx },
-            StormPlatform.Sgx => new[] { NecConsoleSkin.SuperGrafxCyber },
-            StormPlatform.TurboExpress => new[] { NecConsoleSkin.TurboExpressHandheld, NecConsoleSkin.PceGtCarbon },
-            StormPlatform.Pcfx => new[] { NecConsoleSkin.PcfxTowerWhite, NecConsoleSkin.PcfxDarkEdition },
-            StormPlatform.Pc6001 => new[] { NecConsoleSkin.Pc6001Classic, NecConsoleSkin.Pc6001Mk2 },
-            StormPlatform.Pc6601 => new[] { NecConsoleSkin.Pc6601Sr },
-            StormPlatform.Pc8001 => new[] { NecConsoleSkin.Pc8001Beige, NecConsoleSkin.Pc8001Mk2 },
-            StormPlatform.Pc8801 => new[] { NecConsoleSkin.Pc8801Mk2Sr, NecConsoleSkin.Pc8801Ma2 },
-            StormPlatform.Pc9801 => new[] { NecConsoleSkin.Pc9801Vm, NecConsoleSkin.Pc9801AmberCrt, NecConsoleSkin.Pc9801GreenCrt },
-            StormPlatform.Pc9821 => new[] { NecConsoleSkin.Pc9821Ra },
-            _ => new[] { NecConsoleSkin.Tg16Charcoal },
+            StormPlatform.Tg16 => new[] { NecConsoleSkin.Tg16Charcoal, NecConsoleSkin.PceWhite, NecConsoleSkin.CoreGrafxBlue, NecConsoleSkin.CoreGrafx2Orange, NecConsoleSkin.PceShuttleGrey, NecConsoleSkin.PceLtPortable, NecConsoleSkin.TurboExpressHandheld, NecConsoleSkin.PceGtCarbon, NecConsoleSkin.NecStormAurora, NecConsoleSkin.Tg16StormCrimson },
+            StormPlatform.TgCd => new[] { NecConsoleSkin.TurboDuoPro, NecConsoleSkin.PceDuoRx, NecConsoleSkin.PceCdrom2Unit, NecConsoleSkin.PceDuoBlack, NecConsoleSkin.PceDuoRWhite, NecConsoleSkin.TurboDuoGold, NecConsoleSkin.LaserActivePacN1, NecConsoleSkin.PceCdSuper, NecConsoleSkin.TgcdStormAzure, NecConsoleSkin.TgcdStormObsidian },
+            StormPlatform.Sgx => new[] { NecConsoleSkin.SuperGrafxCyber, NecConsoleSkin.SgfxTitanium, NecConsoleSkin.SgfxStealthBlk, NecConsoleSkin.SgfxNeonViolet, NecConsoleSkin.SgfxSuperCd, NecConsoleSkin.SgfxDevUnit, NecConsoleSkin.SgfxArcadia, NecConsoleSkin.SgfxBronzePro, NecConsoleSkin.SgfxStormPlasma, NecConsoleSkin.SgfxStormPrism },
+            StormPlatform.TurboExpress => new[] { NecConsoleSkin.TurboExpressHandheld, NecConsoleSkin.PceGtCarbon, NecConsoleSkin.PceLtPortable, NecConsoleSkin.PceShuttleGrey, NecConsoleSkin.Tg16Charcoal, NecConsoleSkin.PceWhite, NecConsoleSkin.CoreGrafxBlue, NecConsoleSkin.CoreGrafx2Orange, NecConsoleSkin.NecStormAurora, NecConsoleSkin.Tg16StormCrimson },
+            StormPlatform.Pcfx => new[] { NecConsoleSkin.PcfxTowerWhite, NecConsoleSkin.PcfxDarkEdition, NecConsoleSkin.PcfxGaBoard, NecConsoleSkin.PcfxPearlSilver, NecConsoleSkin.PcfxMidnightBlue, NecConsoleSkin.PcfxChampagnePro, NecConsoleSkin.PcfxRubyLimited, NecConsoleSkin.PcfxCrystalIce, NecConsoleSkin.PcfxStormQuantum, NecConsoleSkin.PcfxStormViolet },
+            StormPlatform.Pc6001 => new[] { NecConsoleSkin.Pc6001Classic, NecConsoleSkin.Pc6001Mk2, NecConsoleSkin.Pc6001Mk2Sr, NecConsoleSkin.Pc6601Classic, NecConsoleSkin.Pc6601Sr, NecConsoleSkin.Pc6001GreenCrt, NecConsoleSkin.Pc6001AmberCrt, NecConsoleSkin.Pc6001SmokeGray, NecConsoleSkin.Pc6001StormEmerald, NecConsoleSkin.Pc6001StormNeon },
+            StormPlatform.Pc6601 => new[] { NecConsoleSkin.Pc6601Sr, NecConsoleSkin.Pc6601Classic, NecConsoleSkin.Pc6001Classic, NecConsoleSkin.Pc6001Mk2, NecConsoleSkin.Pc6001Mk2Sr, NecConsoleSkin.Pc6001GreenCrt, NecConsoleSkin.Pc6001AmberCrt, NecConsoleSkin.Pc6001SmokeGray, NecConsoleSkin.Pc6001StormEmerald, NecConsoleSkin.Pc6001StormNeon },
+            StormPlatform.Pc8001 => new[] { NecConsoleSkin.Pc8001Beige, NecConsoleSkin.Pc8001Mk2, NecConsoleSkin.Pc8001Mk2Sr, NecConsoleSkin.Pc8001ProGray, NecConsoleSkin.Pc8001GreenCrt, NecConsoleSkin.Pc8001AmberCrt, NecConsoleSkin.Pc8001MonoCrt, NecConsoleSkin.Pc8001OnyxDev, NecConsoleSkin.Pc8001StormMagenta, NecConsoleSkin.Pc8001StormCobalt },
+            StormPlatform.Pc8801 => new[] { NecConsoleSkin.Pc8801Mk2Sr, NecConsoleSkin.Pc8801Ma2, NecConsoleSkin.Pc8801Fh, NecConsoleSkin.Pc8801Mh, NecConsoleSkin.Pc8801Fa, NecConsoleSkin.Pc8801Va, NecConsoleSkin.Pc8801Mc, NecConsoleSkin.Pc8801GreenCrt, NecConsoleSkin.Pc8801StormRuby, NecConsoleSkin.Pc8801StormOnyx },
+            StormPlatform.Pc9801 => new[] { NecConsoleSkin.Pc9801Vm, NecConsoleSkin.Pc9801AmberCrt, NecConsoleSkin.Pc9801GreenCrt, NecConsoleSkin.Pc9801Vx, NecConsoleSkin.Pc9801Ux, NecConsoleSkin.Pc9801Rx, NecConsoleSkin.Pc9801Dx, NecConsoleSkin.Pc9801DoPlus, NecConsoleSkin.Pc9801StormGold, NecConsoleSkin.Pc9801StormCarbon },
+            StormPlatform.Pc9821 => new[] { NecConsoleSkin.Pc9821Ra, NecConsoleSkin.Pc9821Ap, NecConsoleSkin.Pc9821As, NecConsoleSkin.Pc9821Ce, NecConsoleSkin.Pc9821Na, NecConsoleSkin.Pc9821V13, NecConsoleSkin.Pc9821Valuestar, NecConsoleSkin.Pc9821MatteBlack, NecConsoleSkin.Pc9821StormIce, NecConsoleSkin.Pc9821StormTitan },
+            _ => new[] { NecConsoleSkin.Tg16Charcoal, NecConsoleSkin.PceWhite, NecConsoleSkin.CoreGrafxBlue, NecConsoleSkin.CoreGrafx2Orange, NecConsoleSkin.PceShuttleGrey, NecConsoleSkin.PceLtPortable, NecConsoleSkin.TurboExpressHandheld, NecConsoleSkin.PceGtCarbon, NecConsoleSkin.NecStormAurora, NecConsoleSkin.Tg16StormCrimson },
         };
+        if (dedicated.Contains(NecConsoleSkin.NecStormAurora))
+        {
+            return [.. dedicated, NecConsoleSkin.TrinitronCrt, NecConsoleSkin.None];
+        }
         return [.. dedicated, NecConsoleSkin.TrinitronCrt, NecConsoleSkin.NecStormAurora, NecConsoleSkin.None];
     }
-
     public NecConsoleSkin GetSkinForPlatform(StormPlatform platform)
     {
         string key = platform.ToString();
@@ -793,7 +865,15 @@ public static class GrafxSettingsStore
             s.PreferredCorePce = StormCoreBackend.Auto;
         }
 
-        s.StormCompilerMode = Math.Clamp(s.StormCompilerMode, 0, 3);
+        s.StormCompilerMode = Math.Clamp(s.StormCompilerMode, 0, 4);
+        s.StormCompilerProfile = s.StormCompilerMode switch
+        {
+            0 => "compatibility",
+            1 => "balanced",
+            2 => "performance",
+            3 => "ultra",
+            _ => "auto",
+        };
         s.StormCompilerCacheMb = Math.Clamp(s.StormCompilerCacheMb, 32, 512);
         s.Pc88Model = Math.Clamp(s.Pc88Model, 0, 3);
         s.Pc98CpuClockMhz = s.Pc98CpuClockMhz == 0 ? 0 : Math.Clamp(s.Pc98CpuClockMhz, 8, 200);

@@ -663,6 +663,10 @@ fun OverlayPickerDialog(
                                 Text(stringResource(R.string.overlay_show_screenshot_btn), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
                                 StormDsSwitch(checked = profile.showScreenshotBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showScreenshotBtn = c) } })
                             }
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.qbtn_translate), color = colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                                StormDsSwitch(checked = profile.showTranslateBtn, onCheckedChange = { c -> GrafxPrefs.updateOverlayProfile(activeTab) { it.copy(showTranslateBtn = c) } })
+                            }
                         }
                     }
 

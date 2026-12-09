@@ -29,7 +29,7 @@ static StormEngineInstance* q88_create(const StormEngineCallbacks* cb, void* use
     inst->host.options["q88_sound_board"] = "OPNA";
     inst->host.options["q88_pcg-8100"] = "disabled";
     inst->host.options["q88_screen_size"] = "full";
-    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (Z80 OPNA)");
+    inst->compiler.configure(1, STORM_COMPILER_AUTO, 128, "STORM COMPILER (Z80 OPNA)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -67,7 +67,7 @@ static void q88_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, i
     }
     inst->host.options_dirty = true;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
-                             cfg->storm_compiler_cache_mb, "STORM COMPILER (Z80 OPNA)");
+                             cfg->storm_compiler_cache_mb, "STORM COMPILER (Z80 OPNA)", platform);
 }
 
 static int q88_load_media(StormEngineInstance* h, int platform, const char* file_path,
@@ -119,7 +119,7 @@ static int q88_load_media(StormEngineInstance* h, int platform, const char* file
     struct retro_game_info gi{};
     gi.path = (file_path && file_path[0]) ? file_path : nullptr;
     if (!retro_load_game(gi.path ? &gi : nullptr)) {
-        if (out_err && err_cap > 0) std::snprintf(out_err, err_cap, "QUASI88 failed to load media or BIOS.");
+        if (out_err && err_cap > 0) std::snprintf(out_err, err_cap, "STORM CORE failed to load PC-8001/PC-8801 media or BIOS.");
         storm_lr::active_host() = nullptr;
         return STORM_ERR_LOAD_FAILED;
     }

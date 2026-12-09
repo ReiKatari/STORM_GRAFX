@@ -4,14 +4,31 @@
 
 namespace storm {
 
-void StormCompilerEngine::configure(int enabled, int mode, int cache_mb, const char* backend_name) {
+int resolve_compiler_mode(int requested_mode, int platform) {
+    const int clamped = std::clamp<int>(requested_mode, STORM_COMPILER_COMPATIBILITY, STORM_COMPILER_AUTO);
+    if (clamped != STORM_COMPILER_AUTO) {
+        return clamped;
+    }
+#if defined(__aarch64__) || defined(_M_ARM64) || defined(__x86_64__) || defined(_M_X64)
+    (void)platform;
+    return STORM_COMPILER_ULTRA;
+#else
+    if (platform == STORM_PLATFORM_PCFX || platform == STORM_PLATFORM_PC9821 || platform == STORM_PLATFORM_PC9801) {
+        return STORM_COMPILER_PERFORMANCE;
+    }
+    return STORM_COMPILER_BALANCED;
+#endif
+}
+
+void StormCompilerEngine::configure(int enabled, int mode, int cache_mb, const char* backend_name, int platform) {
     enabled_ = enabled ? 1 : 0;
-    mode_ = std::clamp<int>(mode, 0, STORM_COMPILER_MAX);
+    requested_mode_ = std::clamp<int>(mode, STORM_COMPILER_COMPATIBILITY, STORM_COMPILER_AUTO);
+    mode_ = resolve_compiler_mode(requested_mode_, platform);
     cache_mb_ = std::clamp<int>(cache_mb, 32, 512);
     if (fast_buckets_.size() != kFastDispatchSize) {
         fast_buckets_.resize(kFastDispatchSize);
     }
-    stats_.active_mode = enabled_ ? mode_ : STORM_COMPILER_INTERPRETER;
+    stats_.active_mode = enabled_ ? mode_ : STORM_COMPILER_COMPATIBILITY;
     if (backend_name && backend_name[0]) {
         std::snprintf(stats_.backend_name, sizeof(stats_.backend_name), "%s", backend_name);
     } else {

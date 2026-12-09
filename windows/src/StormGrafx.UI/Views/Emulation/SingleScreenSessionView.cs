@@ -875,7 +875,7 @@ public class SingleScreenSessionView : Grid
             _rightStickBadge.IsVisible = false;
         }
 
-        if (emu.IsRightStickMouseRecentlyActive && _lastViewportRect.Width > 4 && _lastViewportRect.Height > 4)
+        if ((StormGrafxUiState.Instance.Settings.ShowTouchMouseCrosshair || emu.IsRightStickMouseRecentlyActive) && _lastViewportRect.Width > 4 && _lastViewportRect.Height > 4)
         {
             double cx = _lastViewportRect.X + Math.Clamp(emu.CursorX, 0f, 1f) * _lastViewportRect.Width;
             double cy = _lastViewportRect.Y + Math.Clamp(emu.CursorY, 0f, 1f) * _lastViewportRect.Height;
@@ -1224,8 +1224,13 @@ public class SingleScreenSessionView : Grid
         {
             if (_lastMousePos.HasValue)
             {
-                int dx = (int)Math.Round(pt.Position.X - _lastMousePos.Value.X);
-                int dy = (int)Math.Round(pt.Position.Y - _lastMousePos.Value.Y);
+                double vw = Math.Max(1.0, _lastViewportRect.Width);
+                double vh = Math.Max(1.0, _lastViewportRect.Height);
+                var m = StormGrafxUiState.Instance.LastMetrics;
+                double refW = Math.Max(256.0, m.Width);
+                double refH = Math.Max(200.0, m.Height);
+                int dx = (int)Math.Round((pt.Position.X - _lastMousePos.Value.X) * (refW / vw));
+                int dy = (int)Math.Round((pt.Position.Y - _lastMousePos.Value.Y) * (refH / vh));
                 if (dx != 0 || dy != 0)
                 {
                     StormGrafxUiState.Instance.Emulator.SendMouse(dx, dy, GetMouseButtonsMask(pt.Properties));

@@ -955,9 +955,12 @@ public class SettingsView : Grid
         };
         var col = new StackPanel { Spacing = 8 };
         col.Children.Add(CreateCheck(GrafxLoc.T("CompilerEnableLabel"), s.EnableStormCompiler, v => s.EnableStormCompiler = v));
+        int[] modeOrder = [4, 0, 1, 2, 3];
+        int currentMode = Math.Clamp(s.StormCompilerMode, 0, 4);
+        int selectedModeIdx = Math.Max(0, Array.IndexOf(modeOrder, currentMode));
         var compilerDescBlock = new TextBlock
         {
-            Text = GrafxLoc.T($"CompilerMode{Math.Clamp(s.StormCompilerMode, 0, 3)}Desc"),
+            Text = GrafxLoc.T($"CompilerMode{currentMode}Desc"),
             FontSize = 11,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap,
@@ -965,12 +968,27 @@ public class SettingsView : Grid
         };
         col.Children.Add(CreateCombo(
             GrafxLoc.T("CompilerModeLabel"),
-            [GrafxLoc.T("CompilerMode0"), GrafxLoc.T("CompilerMode1"), GrafxLoc.T("CompilerMode2"), GrafxLoc.T("CompilerMode3")],
-            Math.Clamp(s.StormCompilerMode, 0, 3),
+            [
+                GrafxLoc.T("CompilerMode4"),
+                GrafxLoc.T("CompilerMode0"),
+                GrafxLoc.T("CompilerMode1"),
+                GrafxLoc.T("CompilerMode2"),
+                GrafxLoc.T("CompilerMode3"),
+            ],
+            selectedModeIdx,
             i =>
             {
-                s.StormCompilerMode = Math.Clamp(i, 0, 3);
-                compilerDescBlock.Text = GrafxLoc.T($"CompilerMode{s.StormCompilerMode}Desc");
+                int chosenMode = modeOrder[Math.Clamp(i, 0, modeOrder.Length - 1)];
+                s.StormCompilerMode = chosenMode;
+                s.StormCompilerProfile = chosenMode switch
+                {
+                    0 => "compatibility",
+                    1 => "balanced",
+                    2 => "performance",
+                    3 => "ultra",
+                    _ => "auto",
+                };
+                compilerDescBlock.Text = GrafxLoc.T($"CompilerMode{chosenMode}Desc");
             }));
         col.Children.Add(compilerDescBlock);
         col.Children.Add(CreateSlider(
@@ -2435,6 +2453,7 @@ public class SettingsView : Grid
             string.Equals(s.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase) ? 1 : 0,
             i => s.FastForwardMode = i == 1 ? "toggle" : "hold"));
         p.Children.Add(CreateCheck(GrafxLoc.T("NecMouseCaptureLabel"), s.MouseCaptureEnabled, v => s.MouseCaptureEnabled = v));
+            p.Children.Add(CreateCheck(GrafxLoc.T("SetTouchMouseCrosshair"), s.ShowTouchMouseCrosshair, v => s.ShowTouchMouseCrosshair = v));
 
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("MediaSwapTitle")));
         for (int slotIdx = 0; slotIdx < 4; slotIdx++)
@@ -2860,6 +2879,7 @@ public class SettingsView : Grid
         p.Children.Add(CreateCheck(GrafxLoc.T("SetXinputRumble"), s.SixButtonPad, v => s.SixButtonPad = v));
         p.Children.Add(CreateCheck(GrafxLoc.T("SetRtcSync"), s.NecKeyboardPassThrough, v => s.NecKeyboardPassThrough = v));
         p.Children.Add(CreateCheck(GrafxLoc.T("NecMouseCaptureLabel"), s.MouseCaptureEnabled, v => s.MouseCaptureEnabled = v));
+            p.Children.Add(CreateCheck(GrafxLoc.T("SetTouchMouseCrosshair"), s.ShowTouchMouseCrosshair, v => s.ShowTouchMouseCrosshair = v));
 
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("SetRightStickTitle")));
         var rsCard = new Border

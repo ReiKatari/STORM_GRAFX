@@ -261,7 +261,7 @@ fun PauseMenuOverlay(
     slowMotionActive: Boolean = false,
     slowMotionSpeed: Float = 0.5f,
     rightStickMode: Int = 0,
-    necMouseEnabled: Boolean = system.isComputer,
+    necMouseEnabled: Boolean = false,
     onResume: () -> Unit,
     onQuickSave: (Int) -> Unit,
     onQuickLoad: (Int) -> Unit,
@@ -1590,6 +1590,18 @@ private fun NecHardwareDialog(
                 },
             )
 
+            if (system.isComputer || necMouseEnabled) {
+                StormDsSwitchPreferenceCard(
+                    title = stringResource(R.string.set_touch_mouse_crosshair),
+                    summary = stringResource(R.string.set_touch_mouse_crosshair_sub),
+                    checked = cfg.showTouchMouseCrosshair,
+                    icon = Icons.Filled.Mouse,
+                    onCheckedChange = { checked ->
+                        GrafxPrefs.updateCoreConfig { it.copy(showTouchMouseCrosshair = checked) }
+                    },
+                )
+            }
+
             val activeStickRes = rightStickModes.firstOrNull { it.first == rightStickMode }?.second
                 ?: R.string.nec_hw_right_stick_off
             StormPreferenceCardRow(
@@ -2411,10 +2423,11 @@ private fun CompilerStatsPill(
     val colors = watermelon
     val modeLabel = when {
         !enabled -> stringResource(R.string.compiler_mode_off)
-        mode == NativeCore.COMPILER_INTERPRETER -> stringResource(R.string.compiler_mode_interpreter)
-        mode == NativeCore.COMPILER_FAST_DISPATCH -> stringResource(R.string.compiler_mode_fast_dispatch)
-        mode == NativeCore.COMPILER_SUPERBLOCK -> stringResource(R.string.compiler_mode_superblock)
-        else -> stringResource(R.string.compiler_mode_native_jit)
+        mode == NativeCore.COMPILER_AUTO -> stringResource(R.string.compiler_profile_auto)
+        mode == NativeCore.COMPILER_COMPATIBILITY -> stringResource(R.string.compiler_profile_compatibility)
+        mode == NativeCore.COMPILER_BALANCED -> stringResource(R.string.compiler_profile_balanced)
+        mode == NativeCore.COMPILER_PERFORMANCE -> stringResource(R.string.compiler_profile_performance)
+        else -> stringResource(R.string.compiler_profile_ultra)
     }
     val detailText = stats.trim().ifBlank { modeLabel }
     Row(
@@ -2458,10 +2471,11 @@ private fun CoreEngineDialog(
         }
     }
     val compilerModes = listOf(
-        NativeCore.COMPILER_INTERPRETER to R.string.compiler_mode_interpreter,
-        NativeCore.COMPILER_FAST_DISPATCH to R.string.compiler_mode_fast_dispatch,
-        NativeCore.COMPILER_SUPERBLOCK to R.string.compiler_mode_superblock,
-        NativeCore.COMPILER_NATIVE_JIT to R.string.compiler_mode_native_jit,
+        Triple(NativeCore.COMPILER_AUTO, R.string.compiler_profile_auto, R.string.compiler_profile_auto_desc),
+        Triple(NativeCore.COMPILER_COMPATIBILITY, R.string.compiler_profile_compatibility, R.string.compiler_profile_compatibility_desc),
+        Triple(NativeCore.COMPILER_BALANCED, R.string.compiler_profile_balanced, R.string.compiler_profile_balanced_desc),
+        Triple(NativeCore.COMPILER_PERFORMANCE, R.string.compiler_profile_performance, R.string.compiler_profile_performance_desc),
+        Triple(NativeCore.COMPILER_ULTRA, R.string.compiler_profile_ultra, R.string.compiler_profile_ultra_desc),
     )
 
     StormDsDialogScaffold(
@@ -2517,25 +2531,42 @@ private fun CoreEngineDialog(
             }
 
             if (cfg.enableStormCompiler) {
-                compilerModes.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        pair.forEach { (modeId, titleRes) ->
-                            val sel = cfg.stormCompilerMode == modeId
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(if (sel) colors.greenDim else colors.surface2)
-                                    .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                                    .clickable {
-                                        GrafxPrefs.updateCoreConfig { it.copy(stormCompilerMode = modeId) }
-                                        onConfigApplied()
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    compilerModes.forEach { (modeId, titleRes, descRes) ->
+                        val sel = cfg.stormCompilerMode == modeId
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (sel) colors.greenDim else colors.surface2)
+                                .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                .clickable {
+                                    GrafxPrefs.updateCoreConfig {
+                                        it.copy(
+                                            stormCompilerMode = modeId,
+                                            stormCompilerProfile = NativeCore.stormCompilerProfileFromMode(modeId),
+                                        )
                                     }
-                                    .padding(vertical = 8.dp, horizontal = 6.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(stringResource(titleRes), color = if (sel) colors.green else colors.text, fontFamily = Manrope, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                            }
+                                    onConfigApplied()
+                                }
+                                .padding(vertical = 8.dp, horizontal = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(titleRes),
+                                color = if (sel) colors.green else colors.text,
+                                fontFamily = Manrope,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = stringResource(descRes),
+                                color = colors.text2,
+                                fontFamily = Manrope,
+                                fontSize = 10.sp,
+                            )
                         }
                     }
                 }

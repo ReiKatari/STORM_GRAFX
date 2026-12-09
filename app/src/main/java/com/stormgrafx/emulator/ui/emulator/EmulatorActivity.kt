@@ -33,22 +33,24 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,7 +70,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -78,8 +79,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.hypot
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -417,10 +420,9 @@ void main() {
     private var mouseAccumY: Float = 0f
     private var trackpadAccumX: Float = 0f
     private var trackpadAccumY: Float = 0f
-    private var rightStickHotkeyLatch: Int = 0
     private val cursorNormXState = mutableFloatStateOf(0.5f)
     private val cursorNormYState = mutableFloatStateOf(0.5f)
-    private val lastCursorActivityMsState = mutableLongStateOf(0L)
+    private var rightStickHotkeyLatch: Int = 0
     @Volatile private var mouseButtonsMask: Int = 0
     private var lastMouseX: Float = Float.NaN
     private var lastMouseY: Float = Float.NaN
@@ -650,11 +652,25 @@ void main() {
                             GrafxSkinId.NONE
                         }
                     }
-                    val statusTopSafePx = stormTopSystemBarInsets().getTop(density).toFloat()
+                    val layoutDirection = LocalLayoutDirection.current
+                    val safeDrawingInsets = WindowInsets.safeDrawing
+                    val statusTopSafePx = safeDrawingInsets.getTop(density).toFloat()
+                        .coerceAtLeast(stormTopSystemBarInsets().getTop(density).toFloat())
+                    val safeLeftPx = safeDrawingInsets.getLeft(density, layoutDirection).toFloat()
+                    val safeRightPx = safeDrawingInsets.getRight(density, layoutDirection).toFloat()
+                    val safeBottomPx = safeDrawingInsets.getBottom(density).toFloat()
+
+                    val coreCfgNow = GrafxPrefs.coreConfigState.value
+                    val hideGameplayForGamepad = coreCfgNow.hideTouchOnGamepad && isGamepadConnectedState.value
+                    val touchVisible = coreCfgNow.showTouchControls &&
+                        (!hideGameplayForGamepad || coreCfgNow.keepHotkeysOnGamepad)
+                    val showGameplayControls = !hideGameplayForGamepad
 
                     val screenRect = remember(
                         wPx, hPx, currentSystem, effectiveSkinId, effectiveSkinKey, aspectMode,
-                        videoWidthState.intValue, videoHeightState.intValue, activeScreenCfg, statusTopSafePx,
+                        videoWidthState.intValue, videoHeightState.intValue, activeScreenCfg,
+                        statusTopSafePx, safeLeftPx, safeRightPx, safeBottomPx,
+                        touchVisible, showGameplayControls,
                     ) {
                         computeGameViewportRect(
                             containerW = wPx,
@@ -667,6 +683,11 @@ void main() {
                             customScreen = activeScreenCfg,
                             skinKey = effectiveSkinKey,
                             statusTopSafePx = statusTopSafePx,
+                            safeLeftPx = safeLeftPx,
+                            safeRightPx = safeRightPx,
+                            safeBottomPx = safeBottomPx,
+                            reserveLandscapeSideRails = touchVisible && showGameplayControls,
+                            reserveTopHotkeyBar = touchVisible,
                         )
                     }
 
@@ -680,38 +701,52 @@ void main() {
                         requestVideoRender()
                     }
 
-                    val trackpadModifier = if (currentSystem.isComputer) {
-                        Modifier
-                            .pointerInput(currentSystem, screenRect) {
-                                detectDragGestures { change, dragAmount ->
-                                    change.consume()
-                                    val refW = videoWidthState.intValue.coerceAtLeast(256).toFloat()
-                                    val refH = videoHeightState.intValue.coerceAtLeast(200).toFloat()
-                                    val scaleX = refW / screenRect.width.coerceAtLeast(1f)
-                                    val scaleY = refH / screenRect.height.coerceAtLeast(1f)
-                                    val fdx = dragAmount.x * scaleX
-                                    val fdy = dragAmount.y * scaleY
-                                    cursorNormXState.floatValue = (cursorNormXState.floatValue + fdx / refW).coerceIn(0f, 1f)
-                                    cursorNormYState.floatValue = (cursorNormYState.floatValue + fdy / refH).coerceIn(0f, 1f)
-                                    trackpadAccumX += fdx
-                                    trackpadAccumY += fdy
-                                    val dx = trackpadAccumX.toInt()
-                                    val dy = trackpadAccumY.toInt()
-                                    trackpadAccumX -= dx
-                                    trackpadAccumY -= dy
-                                    if (dx != 0 || dy != 0) {
-                                        sendMouseEvent(dx, dy, mouseButtonsMask)
+                    val trackpadModifier = if (currentSystem.isComputer && necMouseEnabledState.value) {
+                        Modifier.pointerInput(currentSystem, screenRect, necMouseEnabledState.value) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val downPos = down.position
+                                var lastPos = downPos
+                                var totalMoved = 0f
+                                val downTimeMs = System.currentTimeMillis()
+                                val vw = screenRect.width.coerceAtLeast(1f)
+                                val vh = screenRect.height.coerceAtLeast(1f)
+                                cursorNormXState.floatValue = ((downPos.x - screenRect.left) / vw).coerceIn(0f, 1f)
+                                cursorNormYState.floatValue = ((downPos.y - screenRect.top) / vh).coerceIn(0f, 1f)
+                                do {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull()
+                                    if (change == null || !change.pressed) break
+                                    val curPos = change.position
+                                    val deltaX = curPos.x - lastPos.x
+                                    val deltaY = curPos.y - lastPos.y
+                                    lastPos = curPos
+                                    totalMoved += hypot(deltaX, deltaY)
+                                    cursorNormXState.floatValue = ((curPos.x - screenRect.left) / vw).coerceIn(0f, 1f)
+                                    cursorNormYState.floatValue = ((curPos.y - screenRect.top) / vh).coerceIn(0f, 1f)
+                                    if (deltaX != 0f || deltaY != 0f) {
+                                        change.consume()
+                                        val refW = videoWidthState.intValue.coerceAtLeast(256).toFloat()
+                                        val refH = videoHeightState.intValue.coerceAtLeast(200).toFloat()
+                                        trackpadAccumX += deltaX * (refW / vw)
+                                        trackpadAccumY += deltaY * (refH / vh)
+                                        val dx = trackpadAccumX.toInt()
+                                        val dy = trackpadAccumY.toInt()
+                                        trackpadAccumX -= dx
+                                        trackpadAccumY -= dy
+                                        if (dx != 0 || dy != 0) {
+                                            sendMouseEvent(dx, dy, mouseButtonsMask)
+                                        }
                                     }
-                                    lastCursorActivityMsState.longValue = System.currentTimeMillis()
-                                }
-                            }
-                            .pointerInput(currentSystem) {
-                                detectTapGestures {
+                                } while (true)
+                                val elapsedMs = System.currentTimeMillis() - downTimeMs
+                                if (totalMoved < viewConfiguration.touchSlop && elapsedMs <= 280L) {
                                     activityScope.launch {
                                         sendMouseClick(buttonBit = 1)
                                     }
                                 }
                             }
+                        }
                     } else {
                         Modifier
                     }
@@ -728,6 +763,33 @@ void main() {
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
+                        if (currentSystem.isComputer &&
+                            necMouseEnabledState.value &&
+                            coreCfg.showTouchMouseCrosshair &&
+                            screenRect.width > 4f &&
+                            screenRect.height > 4f
+                        ) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val cx = screenRect.left + cursorNormXState.floatValue.coerceIn(0f, 1f) * screenRect.width
+                                val cy = screenRect.top + cursorNormYState.floatValue.coerceIn(0f, 1f) * screenRect.height
+                                val reticleCenter = Offset(cx, cy)
+                                drawCircle(
+                                    color = Color(0xFF00E5FF),
+                                    radius = 12f,
+                                    center = reticleCenter,
+                                    style = Stroke(width = 2.2f),
+                                )
+                                drawCircle(
+                                    color = Color.White,
+                                    radius = 2.6f,
+                                    center = reticleCenter,
+                                )
+                                drawLine(Color.White.copy(alpha = 0.85f), Offset(cx, cy - 16f), Offset(cx, cy - 8f), strokeWidth = 1.6f)
+                                drawLine(Color.White.copy(alpha = 0.85f), Offset(cx, cy + 8f), Offset(cx, cy + 16f), strokeWidth = 1.6f)
+                                drawLine(Color.White.copy(alpha = 0.85f), Offset(cx - 16f, cy), Offset(cx - 8f, cy), strokeWidth = 1.6f)
+                                drawLine(Color.White.copy(alpha = 0.85f), Offset(cx + 8f, cy), Offset(cx + 16f, cy), strokeWidth = 1.6f)
+                            }
+                        }
                     }
 
                     if (effectiveSkinId != GrafxSkinId.NONE || BezelRepository.isImageBezelKey(effectiveSkinKey)) {
@@ -741,55 +803,6 @@ void main() {
                     }
 
                     val effectiveRightStickMode = resolveEffectiveRightStickMode(overlayProfile, currentSystem)
-                    val isMouseCursorMode = effectiveRightStickMode == RightStickMode.NEC_MOUSE || necMouseEnabledState.value
-                    var showCursorReticle by remember { mutableStateOf(false) }
-                    val lastCursorActivityMs = lastCursorActivityMsState.longValue
-                    LaunchedEffect(lastCursorActivityMs, isMouseCursorMode) {
-                        if (isMouseCursorMode && lastCursorActivityMs > 0L) {
-                            val remaining = 2500L - (System.currentTimeMillis() - lastCursorActivityMs)
-                            if (remaining > 0L) {
-                                showCursorReticle = true
-                                delay(remaining)
-                                showCursorReticle = false
-                            } else {
-                                showCursorReticle = false
-                            }
-                        } else {
-                            showCursorReticle = false
-                        }
-                    }
-
-                    if (showCursorReticle && screenRect.width > 0f && screenRect.height > 0f && !showPauseMenuState.value) {
-                        val normX = cursorNormXState.floatValue.coerceIn(0f, 1f)
-                        val normY = cursorNormYState.floatValue.coerceIn(0f, 1f)
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val cx = screenRect.left + normX * screenRect.width
-                            val cy = screenRect.top + normY * screenRect.height
-                            val center = Offset(cx, cy)
-                            val r = 13.dp.toPx()
-                            val innerGap = 5.dp.toPx()
-                            val outerTick = 18.dp.toPx()
-                            val cyan = Color(0xFF00E5FF)
-                            val darkHalo = Color.Black.copy(alpha = 0.72f)
-                            drawCircle(color = darkHalo, radius = r, center = center, style = Stroke(width = 3.5.dp.toPx()))
-                            drawCircle(color = cyan, radius = r, center = center, style = Stroke(width = 1.8.dp.toPx()))
-                            val dirs = listOf(Offset(1f, 0f), Offset(-1f, 0f), Offset(0f, 1f), Offset(0f, -1f))
-                            for (d in dirs) {
-                                val p1 = Offset(cx + d.x * innerGap, cy + d.y * innerGap)
-                                val p2 = Offset(cx + d.x * outerTick, cy + d.y * outerTick)
-                                drawLine(color = darkHalo, start = p1, end = p2, strokeWidth = 3.2.dp.toPx())
-                                drawLine(color = cyan, start = p1, end = p2, strokeWidth = 1.6.dp.toPx())
-                            }
-                            drawCircle(color = darkHalo, radius = 3.4.dp.toPx(), center = center)
-                            drawCircle(color = cyan, radius = 2.2.dp.toPx(), center = center)
-                        }
-                    }
-
-                    val coreCfgNow = GrafxPrefs.coreConfigState.value
-                    val hideGameplayForGamepad = coreCfgNow.hideTouchOnGamepad && isGamepadConnectedState.value
-                    val touchVisible = coreCfgNow.showTouchControls &&
-                        (!hideGameplayForGamepad || coreCfgNow.keepHotkeysOnGamepad)
-                    val showGameplayControls = !hideGameplayForGamepad
                     if (touchVisible) VirtualGamepadOverlay(
                         system = currentSystem,
                         profile = overlayProfile,
@@ -812,6 +825,7 @@ void main() {
                         onRightStickChanged = { rx, ry -> updateVirtualRightStick(rx, ry) },
                         onRightStickClick = { handleRightStickClick(pressed = true, momentary = true) },
                         onScreenshotClick = { captureAndSaveScreenshot() },
+                        onTranslateClick = { triggerAutoTranslator() },
                         onToggleSixButtons = { toggleSixButtonMode(currentSystem) },
                         onToggleMouseMode = { toggleNecMouseMode() },
                         isMouseModeActive = necMouseEnabledState.value,
@@ -1206,7 +1220,7 @@ void main() {
     private fun updateActiveSystem(system: ConsoleSystem) {
         activeSystem = system
         activeSystemState.value = system
-        necMouseEnabledState.value = system.isComputer
+        necMouseEnabledState.value = false
         val (defaultW, defaultH) = when (system) {
             ConsoleSystem.PC6001 -> 256 to 192
             ConsoleSystem.PC8001, ConsoleSystem.PC8801 -> 640 to 400
@@ -1615,7 +1629,7 @@ void main() {
                     val shaderPreset = GrafxPrefs.getOverlayProfile(activeSystem).retroArchShaderPath.ifBlank { null }
                     applyRetroArchShaderWithParams(shaderPreset)
 
-                    val initMouse = activeSystem.isComputer
+                    val initMouse = false
                     necMouseEnabledState.value = initMouse
                     nativeMouseCurrentlyEnabled = initMouse
                     NativeCore.setMouseEnabled(h, initMouse)
@@ -1926,7 +1940,7 @@ void main() {
         val effUpscaleMode = if (thermalThrottle) NativeCore.UPSCALE_NONE else cfg.upscaleMode
         val effRewindEnabled = if (hc) false else cfg.rewindEnabled
         val effOverclockPct = if (hc) 100 else cfg.cpuOverclockPct
-        val effCompilerMode = if (thermalThrottle) NativeCore.COMPILER_INTERPRETER else cfg.stormCompilerMode
+        val effCompilerMode = if (thermalThrottle) NativeCore.COMPILER_COMPATIBILITY else cfg.stormCompilerMode
         val effSixButton = overlayProf.showSixButtons || activeSystem == ConsoleSystem.PCFX
         val effMasterVol = if (cfg.audioMuted) 0f else cfg.masterVolume
         val biosDir = BiosRepository.effectiveBiosDir(this).absolutePath
@@ -2431,10 +2445,11 @@ void main() {
             mouseButtonsMask = 0
             sendMouseEvent(0, 0, 0)
         }
-        if (next) {
-            lastCursorActivityMsState.longValue = System.currentTimeMillis()
-        }
         showToast("NEC Mouse: ${getString(if (next) R.string.enabled else R.string.disabled)}")
+    }
+
+    private fun triggerAutoTranslator() {
+        showToast(getString(R.string.toast_translator_ready))
     }
 
     private fun setMouseButton(buttonBit: Int, pressed: Boolean) {
@@ -2449,7 +2464,6 @@ void main() {
         } else if (pressed) {
             sendMouseEvent(0, 0, next)
         }
-        lastCursorActivityMsState.longValue = System.currentTimeMillis()
     }
 
     private fun overlayModeToPauseInt(mode: RightStickMode, system: ConsoleSystem): Int = when (mode) {
@@ -2571,7 +2585,6 @@ void main() {
                 }
                 if (momentary) {
                     if (pressed) {
-                        lastCursorActivityMsState.longValue = System.currentTimeMillis()
                         activityScope.launch { sendMouseClick(buttonBit = 1) }
                     }
                 } else {
@@ -2618,10 +2631,6 @@ void main() {
                     val speed = 10.0f * profile.rightStickSensitivity.coerceIn(0.25f, 3.5f)
                     val stepX = dirX * curvedMag * speed
                     val stepY = dirY * curvedMag * speed
-                    val refW = videoWidthState.intValue.coerceAtLeast(256).toFloat()
-                    val refH = videoHeightState.intValue.coerceAtLeast(200).toFloat()
-                    cursorNormXState.floatValue = (cursorNormXState.floatValue + stepX / refW).coerceIn(0f, 1f)
-                    cursorNormYState.floatValue = (cursorNormYState.floatValue + stepY / refH).coerceIn(0f, 1f)
                     mouseAccumX += stepX
                     mouseAccumY += stepY
                     val dx = mouseAccumX.toInt()
@@ -2630,8 +2639,11 @@ void main() {
                     mouseAccumY -= dy
                     if (dx != 0 || dy != 0) {
                         sendMouseEvent(dx, dy, mouseButtonsMask)
+                        val refW = videoWidthState.intValue.coerceAtLeast(256).toFloat()
+                        val refH = videoHeightState.intValue.coerceAtLeast(200).toFloat()
+                        cursorNormXState.floatValue = (cursorNormXState.floatValue + dx / refW).coerceIn(0f, 1f)
+                        cursorNormYState.floatValue = (cursorNormYState.floatValue + dy / refH).coerceIn(0f, 1f)
                     }
-                    lastCursorActivityMsState.longValue = System.currentTimeMillis()
                 } else {
                     mouseAccumX = 0f
                     mouseAccumY = 0f
@@ -3062,6 +3074,14 @@ void main() {
             }
             return true
         }
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_B &&
+            !showPauseMenuState.value &&
+            missingBiosInfoState.value == null
+        ) {
+            physicalKeyMask.updateAndGet { it or NativeCore.KEY_II }
+            pushCombinedKeys()
+            return true
+        }
         if (activeSystem.isComputer &&
             !showPauseMenuState.value &&
             missingBiosInfoState.value == null &&
@@ -3098,6 +3118,14 @@ void main() {
             } else {
                 handleHotkey(matched, pressed = false)
             }
+            return true
+        }
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_B &&
+            !showPauseMenuState.value &&
+            missingBiosInfoState.value == null
+        ) {
+            physicalKeyMask.updateAndGet { it and NativeCore.KEY_II.inv() }
+            pushCombinedKeys()
             return true
         }
         if (activeSystem.isComputer &&
@@ -3234,6 +3262,7 @@ void main() {
             PhysicalAction.QUICK_LOAD -> if (pressed) loadStateSlot(0)
             PhysicalAction.TOGGLE_KEYBOARD -> if (pressed) toggleNecKeyboard()
             PhysicalAction.OPEN_MENU -> if (pressed) togglePauseMenu()
+            PhysicalAction.TRANSLATE -> if (pressed) triggerAutoTranslator()
             else -> {}
         }
     }

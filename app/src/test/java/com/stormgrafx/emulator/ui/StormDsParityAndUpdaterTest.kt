@@ -133,7 +133,7 @@ class StormDsParityAndUpdaterTest {
         assertFalse("RELEASE_NOTES.md must not prefix version with v1.2.0", notes.contains("v1.2.0", ignoreCase = true))
         assertFalse("RELEASE_NOTES.md must not prefix version with v1.1.0", notes.contains("v1.1.0", ignoreCase = true))
         assertTrue("RELEASE_NOTES.md must document 1.4.0", notes.contains("1.4.0"))
-        assertEquals("Expected 1408 string keys", 1408, baseKeys?.size)
+        assertEquals("Expected 1490 string keys", 1490, baseKeys?.size)
     }
 
     @Test
@@ -304,9 +304,9 @@ class StormDsParityAndUpdaterTest {
         assertEquals(0.618f, portrait.mediaBtnPos.yFraction, 0.0001f)
         assertEquals(0.455f, portrait.screenshotBtnPos.xFraction, 0.0001f)
         assertEquals(0.625f, portrait.screenshotBtnPos.yFraction, 0.0001f)
-        assertEquals(9, com.stormgrafx.emulator.model.SystemOverlayProfile().layoutVersion)
+        assertEquals(10, com.stormgrafx.emulator.model.SystemOverlayProfile().layoutVersion)
         ConsoleSystem.entries.forEach { sys ->
-            assertEquals(9, GrafxPrefs.defaultOverlayFor(sys).layoutVersion)
+            assertEquals(10, GrafxPrefs.defaultOverlayFor(sys).layoutVersion)
         }
 
         assertEquals(9, com.stormgrafx.emulator.data.RomRepository.AUTO_DISCOVERED_PLATFORM_FOLDERS.size)
@@ -332,19 +332,20 @@ class StormDsParityAndUpdaterTest {
     }
 
     @Test
-    fun grafx165Fixes_versionBump_rewindGuard_pc66Detection_np2Fixes_andWsolaHold() {
+    fun grafx166Fixes_versionBump_np2Input_safeLandscapeLayout_andUnifiedCompiler() {
         val root = findRepoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 10605"))
-        assertTrue(gradle.contains("versionName = \"1.6.5\""))
+        assertTrue(gradle.contains("versionCode = 10607"))
+        assertTrue(gradle.contains("versionName = \"1.6.7\""))
 
         val header = File(root, "core/include/storm_grafx_core.h").readText()
-        assertTrue(header.contains("#define STORM_GRAFX_VERSION_STRING \"1.6.5\""))
+        assertTrue(header.contains("#define STORM_GRAFX_VERSION_STRING \"1.6.7\""))
         assertTrue(header.contains("storm_grafx_get_target_fps"))
+        assertTrue(header.contains("STORM_COMPILER_AUTO"))
 
         val notes = File(root, "RELEASE_NOTES.md").readText()
-        assertTrue(notes.contains("1.6.5"))
-        assertFalse(notes.contains("v1.6.5", ignoreCase = true))
+        assertTrue(notes.contains("1.6.7"))
+        assertFalse(notes.contains("v1.6.7", ignoreCase = true))
 
         val coreCpp = File(root, "core/src/storm_grafx_core.cpp").readText()
         assertTrue(coreCpp.contains("supports_auto_rewind_platform"))
@@ -355,6 +356,8 @@ class StormDsParityAndUpdaterTest {
         assertTrue(np2Bridge.contains("\"Intel i486DX\""))
         assertFalse(np2Bridge.contains("\"Intel 80486DX\""))
         assertTrue(np2Bridge.contains("FONT.ROM"))
+        assertTrue(np2Bridge.contains("np2kai_joynp2menu"))
+        assertTrue(np2Bridge.contains("np2kai_keyboard"))
 
         val dspCpp = File(root, "core/src/storm_audio_dsp.cpp").readText()
         assertTrue(dspCpp.contains("process_wsola"))

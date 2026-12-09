@@ -164,7 +164,7 @@ object RomRepository {
             val uriStr = uri.toString()
             val prev = existingByUri[uriStr]
             val childSize = child.length()
-            if (!forceRescan && prev != null && prev.md5.isNotBlank() && (ext in ARCHIVE_EXTENSIONS || childSize <= 0L || prev.romSize == childSize)) {
+            if (!forceRescan && prev != null && prev.md5.isNotBlank() && (prev.crc32 != 0L || ext in DISC_OR_LARGE_EXTENSIONS) && (ext in ARCHIVE_EXTENSIONS || childSize <= 0L || prev.romSize == childSize)) {
                 out.add(prev)
                 continue
             }
@@ -210,7 +210,7 @@ object RomRepository {
             val uriStr = child.uri.toString()
             val prev = existingByUri[uriStr]
             val childSize = child.length()
-            if (!forceRescan && prev != null && prev.md5.isNotBlank() && (ext in ARCHIVE_EXTENSIONS || childSize <= 0L || prev.romSize == childSize)) {
+            if (!forceRescan && prev != null && prev.md5.isNotBlank() && (prev.crc32 != 0L || ext in DISC_OR_LARGE_EXTENSIONS) && (ext in ARCHIVE_EXTENSIONS || childSize <= 0L || prev.romSize == childSize)) {
                 out.add(prev)
                 continue
             }

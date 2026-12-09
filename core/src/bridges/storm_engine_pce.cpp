@@ -51,7 +51,7 @@ static StormEngineInstance* bpce_create(const StormEngineCallbacks* cb, void* us
     inst->host.options["pce_cddavolume"] = "100";
     inst->host.options["pce_adpcmvolume"] = "100";
     inst->host.options["pce_cdpsgvolume"] = "100";
-    inst->compiler.configure(1, STORM_COMPILER_MAX, 128, "STORM COMPILER (HuC6280-CD)");
+    inst->compiler.configure(1, STORM_COMPILER_AUTO, 128, "STORM COMPILER (HuC6280-CD)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -75,7 +75,7 @@ static void bpce_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, 
     inst->host.options["pce_default_joypad_type_p2"] = cfg->six_button_pad ? "6 Buttons" : "2 Buttons";
     inst->host.options_dirty = true;
     inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
-                             cfg->storm_compiler_cache_mb, "STORM COMPILER (HuC6280-CD)");
+                             cfg->storm_compiler_cache_mb, "STORM COMPILER (HuC6280-CD)", platform);
 }
 
 static int bpce_load_media(StormEngineInstance* h, int platform, const char* file_path,
@@ -135,7 +135,7 @@ static int bpce_load_media(StormEngineInstance* h, int platform, const char* fil
 
     if (!retro_load_game(&gi)) {
         BPCE_LOG("bpce_load_media: retro_load_game FAILED for '%s'", file_path ? file_path : "(null)");
-        if (out_err && err_cap > 0) std::snprintf(out_err, err_cap, "Beetle PCE failed to load media.");
+        if (out_err && err_cap > 0) std::snprintf(out_err, err_cap, "STORM CORE failed to load PC Engine media.");
         storm_lr::active_host() = nullptr;
         return STORM_ERR_LOAD_FAILED;
     }

@@ -168,7 +168,7 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         cfg.preferred_core_pce = (int)StormCoreBackend.Auto;
         cfg.preferred_platform_hint = (int)settings.PreferredPlatformHint;
         cfg.enable_storm_compiler = settings.EnableStormCompiler ? 1 : 0;
-        cfg.storm_compiler_mode = Math.Clamp(settings.StormCompilerMode, 0, 3);
+        cfg.storm_compiler_mode = Math.Clamp(settings.StormCompilerMode, 0, 4);
         cfg.storm_compiler_cache_mb = Math.Clamp(settings.StormCompilerCacheMb, 32, 512);
         cfg.six_button_pad = settings.SixButtonPad ? 1 : 0;
         cfg.arcade_card_enabled = settings.ArcadeCardEnabled ? 1 : 0;

@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GRAFX_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GRAFX_VERSION_STRING "1.6.5"
+#define STORM_GRAFX_VERSION_STRING "1.6.7"
 
 /* Structured error codes */
 #define STORM_OK                   0
@@ -78,13 +78,18 @@ enum {
     STORM_CORE_NP2KAI      = 6, /* Internal IA32 + PEGC pipeline (PC-9801 / PC-9821) */
 };
 
-/* STORM COMPILER optimization modes (aligned with STORM DS / STORM 3DS) */
+/* Unified STORM COMPILER 5-profile execution modes (aligned with STORM DS) */
 enum {
-    STORM_COMPILER_INTERPRETER = 0,
-    STORM_COMPILER_BALANCED    = 1,
-    STORM_COMPILER_TURBO       = 2,
-    STORM_COMPILER_MAX         = 3, /* Default: 2-Way FastDispatch + SuperBlock/JIT + IdleSkip */
+    STORM_COMPILER_COMPATIBILITY = 0, /* Pure cycle-safe interpreter */
+    STORM_COMPILER_BALANCED      = 1, /* 2-Way FastDispatch */
+    STORM_COMPILER_PERFORMANCE   = 2, /* STORM TURBO SuperBlock JIT */
+    STORM_COMPILER_ULTRA         = 3, /* Full Native JIT + IdleSkip */
+    STORM_COMPILER_AUTO          = 4, /* Auto-select optimal profile per device/platform */
 };
+/* Legacy aliases */
+#define STORM_COMPILER_INTERPRETER STORM_COMPILER_COMPATIBILITY
+#define STORM_COMPILER_TURBO       STORM_COMPILER_PERFORMANCE
+#define STORM_COMPILER_MAX         STORM_COMPILER_ULTRA
 
 /* Pixel output formats for storm_grafx_copy_frame */
 enum {
@@ -270,7 +275,7 @@ typedef struct StormGrafxConfig {
     int      preferred_core_pce;       /* GEARGRAFX (1) or BEETLE_PCE (2) for TG16/CD/SGX/TE */
     int      preferred_platform_hint;  /* Optional explicit platform override (0 = auto) */
     int      enable_storm_compiler;    /* 1 = enabled (default) */
-    int      storm_compiler_mode;      /* 0..3 (default 3 = STORM_COMPILER_MAX) */
+    int      storm_compiler_mode;      /* 0..4 (default 4 = STORM_COMPILER_AUTO) */
     int      storm_compiler_cache_mb;  /* 64..256 (default 128/256) */
     int      six_button_pad;           /* 0 = 2-btn, 1 = 6-btn Avenue Pad / FX-PAD */
     int      arcade_card_enabled;      /* 1 = enabled */
@@ -387,6 +392,7 @@ STORM_GRAFX_API int storm_grafx_get_upscaled_size(const StormGrafxContext* ctx, 
 STORM_GRAFX_API int storm_grafx_copy_upscaled_frame(StormGrafxContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format, int* out_w, int* out_h);
 STORM_GRAFX_API void storm_grafx_set_performance(StormGrafxContext* ctx, int cpu_overclock_pct, int frame_skip);
 STORM_GRAFX_API void storm_grafx_set_optimization_profile(StormGrafxContext* ctx, int profile);
+STORM_GRAFX_API int  storm_grafx_resolve_compiler_mode(int requested_mode, int platform);
 
 /* RAM Cheat Finder */
 STORM_GRAFX_API int storm_grafx_mem_search_reset(StormGrafxContext* ctx, int region, int value_size_bytes);

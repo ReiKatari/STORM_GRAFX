@@ -44,6 +44,7 @@ struct HostState {
     int16_t polled_mouse_dx = 0;
     int16_t polled_mouse_dy = 0;
     uint32_t mouse_buttons = 0;
+    uint64_t frame_count = 0;
 
     std::vector<uint32_t> frame_rgba;
     int frame_w = 256;
@@ -269,6 +270,7 @@ inline size_t lr_audio_sample_batch(const int16_t* data, size_t frames) {
 inline void lr_input_poll(void) {
     HostState* st = active_host();
     if (!st) return;
+    ++st->frame_count;
     int dx = std::clamp(st->mouse_dx, -32767, 32767);
     int dy = std::clamp(st->mouse_dy, -32767, 32767);
     st->polled_mouse_dx = static_cast<int16_t>(dx);
@@ -307,6 +309,8 @@ inline int16_t lr_input_state(unsigned port, unsigned device, unsigned index, un
 
     if (device == RETRO_DEVICE_JOYPAD && port < 2) {
         uint32_t m = st->joy_masks[port];
+        if ((m & STORM_KEY_TURBO_I) && ((st->frame_count & 2u) == 0)) m |= STORM_KEY_I;
+        if ((m & STORM_KEY_TURBO_II) && ((st->frame_count & 2u) == 0)) m |= STORM_KEY_II;
 #ifdef RETRO_DEVICE_ID_JOYPAD_MASK
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK) {
             int16_t bits = 0;

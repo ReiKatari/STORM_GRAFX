@@ -113,10 +113,13 @@ struct V810SuperBlock {
     uint32_t chained_gen = 0;
 };
 
+/* Resolve 5-profile STORM COMPILER mode (auto/compatibility/balanced/performance/ultra) */
+int resolve_compiler_mode(int requested_mode, int platform = STORM_PLATFORM_NONE);
+
 /* Unified STORM COMPILER State, 2-Way FastDispatch & Telemetry Tracker */
 class StormCompilerEngine {
 public:
-    void configure(int enabled, int mode, int cache_mb, const char* backend_name);
+    void configure(int enabled, int mode, int cache_mb, const char* backend_name, int platform = STORM_PLATFORM_NONE);
     void reset();
 
     void on_block_compile(uint64_t code_bytes = 64);
@@ -126,8 +129,9 @@ public:
     void on_native_jit_block(uint64_t code_bytes = 96);
     void on_smc_invalidation(uint32_t addr);
 
-    bool is_enabled() const { return enabled_ != 0 && mode_ > 0; }
+    bool is_enabled() const { return enabled_ != 0 && mode_ > STORM_COMPILER_COMPATIBILITY; }
     int  mode() const { return mode_; }
+    int  requested_mode() const { return requested_mode_; }
     size_t cache_budget_bytes() const { return static_cast<size_t>(cache_mb_) * 1024u * 1024u; }
 
     /* 2-way set-associative FastDispatch PC cache for HuC6280 / Z80 / IA32 */
@@ -154,10 +158,11 @@ public:
             if (bucket.ways[0].exec_count < 0xFFFFu) ++bucket.ways[0].exec_count;
             bucket.lru_way = 1;
             if (out_flags) *out_flags = bucket.ways[0].flags;
-            if (bucket.ways[0].pc_tag == last_idle_pc_ && bucket.ways[0].bank_tag == last_idle_bank_) {
+            if (mode_ >= STORM_COMPILER_ULTRA &&
+                bucket.ways[0].pc_tag == last_idle_pc_ && bucket.ways[0].bank_tag == last_idle_bank_) {
                 ++idle_streak_;
                 if ((idle_streak_ & 7u) == 0u) ++stats_.idle_skips;
-            } else {
+            } else if (mode_ >= STORM_COMPILER_ULTRA) {
                 last_idle_pc_ = pc;
                 last_idle_bank_ = bank;
                 idle_streak_ = 1;
@@ -169,10 +174,11 @@ public:
             if (bucket.ways[1].exec_count < 0xFFFFu) ++bucket.ways[1].exec_count;
             bucket.lru_way = 0;
             if (out_flags) *out_flags = bucket.ways[1].flags;
-            if (bucket.ways[1].pc_tag == last_idle_pc_ && bucket.ways[1].bank_tag == last_idle_bank_) {
+            if (mode_ >= STORM_COMPILER_ULTRA &&
+                bucket.ways[1].pc_tag == last_idle_pc_ && bucket.ways[1].bank_tag == last_idle_bank_) {
                 ++idle_streak_;
                 if ((idle_streak_ & 7u) == 0u) ++stats_.idle_skips;
-            } else {
+            } else if (mode_ >= STORM_COMPILER_ULTRA) {
                 last_idle_pc_ = pc;
                 last_idle_bank_ = bank;
                 idle_streak_ = 1;
@@ -202,7 +208,8 @@ public:
 
 private:
     int enabled_ = 1;
-    int mode_ = STORM_COMPILER_MAX;
+    int requested_mode_ = STORM_COMPILER_AUTO;
+    int mode_ = STORM_COMPILER_ULTRA;
     int cache_mb_ = 128;
     uint32_t generation_ = 1;
     uint32_t last_idle_pc_ = 0xFFFFFFFFu;

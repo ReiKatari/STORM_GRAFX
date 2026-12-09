@@ -93,6 +93,25 @@ fun platformBadgeColors(platform: Int): Pair<Color, Color> = when (platform) {
     else -> Color(0xFF059669) to Color.White
 }
 
+private val GrafxDiscBadgeRegex = Regex(
+    """(?i)(?:^|[^A-Z0-9])(DISC|CD|DISK|SIDE)\s*[-_.]?\s*([A-Z0-9]{1,2})(?=$|[^A-Z0-9])"""
+)
+
+fun resolveRomDiscBadge(vararg candidates: String): String? {
+    for (raw in candidates) {
+        if (raw.isBlank()) continue
+        val m = GrafxDiscBadgeRegex.find(raw) ?: continue
+        val kind = m.groupValues[1].uppercase()
+        val num = m.groupValues[2].uppercase()
+        val label = when (kind) {
+            "CD", "DISK" -> "DISC"
+            else -> kind
+        }
+        return "$label $num"
+    }
+    return null
+}
+
 fun resolveRomRegionBadge(rom: RomEntry): Pair<String, String> {
     val regions = SgwVersionMatcher.extractRegionsFromRom(rom.gameCode, rom.fileName, rom.displayTitle)
     val candidate = regions.firstOrNull() ?: rom.region
@@ -327,9 +346,13 @@ fun RomGridCard(
     val modLabel = remember(rom.fileName, rom.displayTitle, rom.internalTitle) {
         RomModTagExtractor.primaryModTag(rom)
     }
+    val discBadge = remember(rom.fileName, rom.displayTitle, rom.internalTitle) {
+        resolveRomDiscBadge(rom.fileName, rom.displayTitle, rom.internalTitle)
+    }
     val showLegacyRus = isTranslated && modLabel == null
-    val hwTags = remember(rom.platform, rom.hwFlags) {
+    val hwTags = remember(rom.platform, rom.hwFlags, discBadge) {
         buildList {
+            if (discBadge != null) add(discBadge)
             if (rom.hasCdAudio) add("CD")
             if (rom.hasSixButton) add("6-BTN")
             if (rom.requiresBios) add("BIOS")
@@ -357,6 +380,18 @@ fun RomGridCard(
                 onLongClick = onLongPress,
             ),
     ) {
+        if (boxArtPath.isNullOrBlank() || !artLoaded) {
+            val initials = title.split(' ', '-', '_').filter { it.isNotBlank() }.take(2)
+                .joinToString("") { it.take(1).uppercase() }.ifBlank { rom.platformLabel }
+            Text(
+                text = initials,
+                color = Color.White.copy(alpha = 0.28f),
+                fontFamily = SpaceGrotesk,
+                fontSize = 36.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
         if (!boxArtPath.isNullOrBlank()) {
             val imageRequest = remember(boxArtPath) {
                 ImageRequest.Builder(context)
@@ -373,17 +408,6 @@ fun RomGridCard(
                 onSuccess = { artLoaded = true },
                 onError = { artLoaded = false },
                 modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            val initials = title.split(' ', '-', '_').filter { it.isNotBlank() }.take(2)
-                .joinToString("") { it.take(1).uppercase() }.ifBlank { rom.platformLabel }
-            Text(
-                text = initials,
-                color = Color.White.copy(alpha = 0.28f),
-                fontFamily = SpaceGrotesk,
-                fontSize = 36.sp,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.align(Alignment.Center),
             )
         }
 
@@ -683,8 +707,12 @@ fun RomListRow(
     val modLabel = remember(rom.fileName, rom.displayTitle, rom.internalTitle) {
         RomModTagExtractor.primaryModTag(rom)
     }
-    val hwTags = remember(rom.platform, rom.hwFlags) {
+    val discBadge = remember(rom.fileName, rom.displayTitle, rom.internalTitle) {
+        resolveRomDiscBadge(rom.fileName, rom.displayTitle, rom.internalTitle)
+    }
+    val hwTags = remember(rom.platform, rom.hwFlags, discBadge) {
         buildList {
+            if (discBadge != null) add(discBadge)
             if (rom.hasCdAudio) add("CD")
             if (rom.hasSixButton) add("6-BTN")
             if (rom.requiresBios) add("BIOS")

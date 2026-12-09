@@ -681,6 +681,7 @@ private fun SettingsScreen(
         SettingsSearchEntry(stringResource(R.string.right_stick_mode_title), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Gamepad),
         SettingsSearchEntry(stringResource(R.string.right_stick_deadzone), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Gamepad),
         SettingsSearchEntry(stringResource(R.string.right_stick_sensitivity), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Gamepad),
+        SettingsSearchEntry(stringResource(R.string.set_touch_mouse_crosshair), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Gamepad),
         SettingsSearchEntry(stringResource(R.string.save_auto_exit_title), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
         SettingsSearchEntry(stringResource(R.string.save_auto_load_title), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
         SettingsSearchEntry(stringResource(R.string.save_periodic_title), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
@@ -1037,6 +1038,12 @@ private fun SettingsScreen(
                         checked = cfg.screenViewLocked,
                         onCheckedChange = { c -> GrafxPrefs.updateCoreConfig { it.copy(screenViewLocked = c) } },
                     )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.set_touch_mouse_crosshair),
+                        summary = stringResource(R.string.set_touch_mouse_crosshair_sub),
+                        checked = cfg.showTouchMouseCrosshair,
+                        onCheckedChange = { c -> GrafxPrefs.updateCoreConfig { it.copy(showTouchMouseCrosshair = c) } },
+                    )
 
                     StormDsPreferenceCategory(stringResource(R.string.ctrl_cat_right_stick))
                     StormDsSwitchPreferenceCard(
@@ -1186,7 +1193,7 @@ private fun SettingsScreen(
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.clear_cover_cache),
-                        summary = "Libretro + RetroAchievements",
+                        summary = "BoxArt + RetroAchievements",
                         onClick = {
                             val removed = BoxArtRepository.clearAllCachedCovers(context)
                             GrafxPrefs.coverCacheGenState.value++
@@ -1439,8 +1446,8 @@ private fun SettingsScreen(
                     // 3. CREDITS section (matching pref_about.xml credits category)
                     StormDsPreferenceCategory(stringResource(R.string.about_cat_credits))
                     val creditsList = listOf(
-                        "GearGrafx / Beetle PCE / PC-FX" to "GPL-3.0/GPL-2.0 - Ignacio Sanchez, Mednafen & Libretro NEC console emulation modules",
-                        "PC6001VX / QUASI88 / NP2kai" to "GPL-2.0/BSD/MIT - eighttails, Yumitaro, Showzoh Fukunaga, Yui & AZO234 NEC computer modules",
+                        "STORM CORE Console Modules" to "GPL-3.0/GPL-2.0 - Ignacio Sanchez & NEC console emulation architecture",
+                        "STORM CORE Computer Modules" to "GPL-2.0/BSD/MIT - eighttails, Yumitaro, Showzoh Fukunaga, Yui & AZO234 NEC computer architecture",
                         "rcheevos" to "MIT - RetroAchievements runtime & memory evaluation",
                         "AMD FidelityFX FSR" to "MIT - FidelityFX Super Resolution spatial/temporal upscaling",
                         "Oboe" to "Apache-2.0 - Low-latency Android C++ audio engine",
@@ -1676,13 +1683,14 @@ private fun SettingsSystemPageContent(
         onCheckedChange = { c -> GrafxPrefs.updateCoreConfig { it.copy(enableStormCompiler = c) } },
     )
     val compilerModes = listOf(
-        Triple(NativeCore.COMPILER_INTERPRETER, R.string.sys_compiler_mode_off, R.string.sys_compiler_mode_off_desc),
-        Triple(NativeCore.COMPILER_FAST_DISPATCH, R.string.sys_compiler_mode_fast_dispatch, R.string.sys_compiler_mode_fast_dispatch_desc),
-        Triple(NativeCore.COMPILER_SUPERBLOCK, R.string.sys_compiler_mode_superblock, R.string.sys_compiler_mode_superblock_desc),
-        Triple(NativeCore.COMPILER_NATIVE_JIT, R.string.sys_compiler_mode_aggressive, R.string.sys_compiler_mode_aggressive_desc),
+        Triple(NativeCore.COMPILER_AUTO, R.string.compiler_profile_auto, R.string.compiler_profile_auto_desc),
+        Triple(NativeCore.COMPILER_COMPATIBILITY, R.string.compiler_profile_compatibility, R.string.compiler_profile_compatibility_desc),
+        Triple(NativeCore.COMPILER_BALANCED, R.string.compiler_profile_balanced, R.string.compiler_profile_balanced_desc),
+        Triple(NativeCore.COMPILER_PERFORMANCE, R.string.compiler_profile_performance, R.string.compiler_profile_performance_desc),
+        Triple(NativeCore.COMPILER_ULTRA, R.string.compiler_profile_ultra, R.string.compiler_profile_ultra_desc),
     )
     val activeCompMode = compilerModes.firstOrNull { it.first == cfg.stormCompilerMode }
-        ?: compilerModes.last()
+        ?: compilerModes.first()
     StormDsPreferenceCard(
         title = stringResource(R.string.sys_storm_compiler_mode),
         summary = "${stringResource(activeCompMode.second)}\n${stringResource(activeCompMode.third)}",
@@ -2340,10 +2348,11 @@ private fun SettingsChoiceModalsPart1(
 
     if (dlg.showCompilerModeChoice) {
         val compModes = listOf(
-            Triple(NativeCore.COMPILER_INTERPRETER, R.string.sys_compiler_mode_off, R.string.sys_compiler_mode_off_desc),
-            Triple(NativeCore.COMPILER_FAST_DISPATCH, R.string.sys_compiler_mode_fast_dispatch, R.string.sys_compiler_mode_fast_dispatch_desc),
-            Triple(NativeCore.COMPILER_SUPERBLOCK, R.string.sys_compiler_mode_superblock, R.string.sys_compiler_mode_superblock_desc),
-            Triple(NativeCore.COMPILER_NATIVE_JIT, R.string.sys_compiler_mode_aggressive, R.string.sys_compiler_mode_aggressive_desc),
+            Triple(NativeCore.COMPILER_AUTO, R.string.compiler_profile_auto, R.string.compiler_profile_auto_desc),
+            Triple(NativeCore.COMPILER_COMPATIBILITY, R.string.compiler_profile_compatibility, R.string.compiler_profile_compatibility_desc),
+            Triple(NativeCore.COMPILER_BALANCED, R.string.compiler_profile_balanced, R.string.compiler_profile_balanced_desc),
+            Triple(NativeCore.COMPILER_PERFORMANCE, R.string.compiler_profile_performance, R.string.compiler_profile_performance_desc),
+            Triple(NativeCore.COMPILER_ULTRA, R.string.compiler_profile_ultra, R.string.compiler_profile_ultra_desc),
         )
         val selIdx = compModes.indexOfFirst { it.first == cfg.stormCompilerMode }.coerceAtLeast(0)
         val opts = compModes.map { (_, resId, descRes) ->
@@ -2359,8 +2368,13 @@ private fun SettingsChoiceModalsPart1(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                val chosen = compModes.getOrElse(idx) { compModes.last() }.first
-                GrafxPrefs.updateCoreConfig { it.copy(stormCompilerMode = chosen) }
+                val chosen = compModes.getOrElse(idx) { compModes.first() }.first
+                GrafxPrefs.updateCoreConfig {
+                    it.copy(
+                        stormCompilerMode = chosen,
+                        stormCompilerProfile = NativeCore.stormCompilerProfileFromMode(chosen),
+                    )
+                }
             },
             onDismiss = { dlg.showCompilerModeChoice = false },
         )
@@ -3422,6 +3436,7 @@ private fun actionLabelRes(action: PhysicalAction): Int = when (action) {
     PhysicalAction.TOGGLE_KEYBOARD -> R.string.key_toggle_keyboard
     PhysicalAction.HOLD_FAST_FORWARD -> R.string.key_hold_fast_forward
     PhysicalAction.OPEN_MENU -> R.string.key_open_menu
+    PhysicalAction.TRANSLATE -> R.string.qbtn_translate
 }
 
 private fun formatSafFolderLabel(

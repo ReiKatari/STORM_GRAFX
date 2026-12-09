@@ -359,7 +359,7 @@ public class CustomTitleBar : Grid
     private static string FormatIdleCoreSummary()
     {
         var s = StormGrafxUiState.Instance.Settings;
-        string compTag = s.EnableStormCompiler ? $"JIT M{Math.Clamp(s.StormCompilerMode, 0, 3)}" : "Interpreter";
+        string compTag = s.EnableStormCompiler ? $"JIT M{Math.Clamp(s.StormCompilerMode, 0, 4)}" : "Interpreter";
         string kbTag = s.NecKeyboardPassThrough ? "KB" : "Pad";
         return $"NEC 11-Sys | {compTag} | {kbTag}";
     }

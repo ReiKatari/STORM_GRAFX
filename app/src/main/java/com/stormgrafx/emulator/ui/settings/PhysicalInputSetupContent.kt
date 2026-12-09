@@ -485,6 +485,7 @@ private fun ConsoleButtonCap3D(
         PhysicalAction.QUICK_LOAD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FolderOpen)
         PhysicalAction.TOGGLE_KEYBOARD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), "KBD", null)
         PhysicalAction.OPEN_MENU -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Menu)
+        PhysicalAction.TRANSLATE -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), "TRN", null)
     }
 
     val isConsole = action in CONSOLE_ACTIONS
@@ -752,4 +753,5 @@ private fun actionLabel(action: PhysicalAction): String = when (action) {
     PhysicalAction.QUICK_LOAD -> stringResource(R.string.key_qload)
     PhysicalAction.TOGGLE_KEYBOARD -> stringResource(R.string.key_toggle_keyboard)
     PhysicalAction.OPEN_MENU -> stringResource(R.string.key_open_menu)
+    PhysicalAction.TRANSLATE -> stringResource(R.string.qbtn_translate)
 }
