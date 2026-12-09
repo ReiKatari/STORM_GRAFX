@@ -381,9 +381,11 @@ object SgwApiClient {
         return when {
             n.contains("supergrafx") -> SgwPlatform.SGFX
             n.contains("turbografx-cd") || n.contains("pc engine cd") || n.contains("cd-rom2") -> SgwPlatform.TGCD
-            n.contains("turbografx") || n.contains("pc engine") || n.contains("turboexpress") -> SgwPlatform.TG16
+            n.contains("turboexpress") || n.contains("pc engine gt") -> SgwPlatform.TURBOEXPRESS
+            n.contains("turbografx") || n.contains("pc engine") -> SgwPlatform.TG16
             n.contains("pc-fx") || n.contains("pcfx") -> SgwPlatform.PCFX
-            n.contains("pc-6001") || n.contains("pc6001") || n.contains("pc-6601") || n.contains("pc6601") -> SgwPlatform.PC6001
+            n.contains("pc-6601") || n.contains("pc6601") -> SgwPlatform.PC6601
+            n.contains("pc-6001") || n.contains("pc6001") -> SgwPlatform.PC6001
             n.contains("pc-8001") || n.contains("pc8001") -> SgwPlatform.PC8001
             n.contains("pc-8801") || n.contains("pc8801") -> SgwPlatform.PC8801
             n.contains("pc-9821") || n.contains("pc9821") -> SgwPlatform.PC9821
@@ -1139,10 +1141,10 @@ object SgwApiClient {
         }
         val safeBase = entry.title.replace(Regex("""[\\/:*?"<>|]"""), "_").trim().ifBlank { "game_${entry.id}" }
         val ext = when (entry.platform) {
-            SgwPlatform.TG16 -> "pce"
+            SgwPlatform.TG16, SgwPlatform.TURBOEXPRESS -> "pce"
             SgwPlatform.SGFX -> "sgx"
             SgwPlatform.TGCD, SgwPlatform.PCFX -> "chd"
-            SgwPlatform.PC6001 -> "p6"
+            SgwPlatform.PC6001, SgwPlatform.PC6601 -> "p6"
             SgwPlatform.PC8001, SgwPlatform.PC8801 -> "d88"
             SgwPlatform.PC9801, SgwPlatform.PC9821 -> "hdi"
         }

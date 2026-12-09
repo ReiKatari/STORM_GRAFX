@@ -951,8 +951,13 @@ public:
 
     void resize(int w, int h) {
         std::lock_guard<std::mutex> lock(mu_);
-        if (!ready_ || w <= 0 || h <= 0) return;
-        need_recreate_ = true;
+        if (w <= 0 || h <= 0) return;
+        surface_w_ = w;
+        surface_h_ = h;
+        if (!ready_) return;
+        if (static_cast<uint32_t>(w) != swap_extent_.width || static_cast<uint32_t>(h) != swap_extent_.height) {
+            need_recreate_ = true;
+        }
     }
 
     bool render(const uint32_t* rgba, int w, int h,
@@ -1453,8 +1458,22 @@ public:
             ready_ = false;
             return false;
         }
-        if (pr == VK_ERROR_OUT_OF_DATE_KHR || pr == VK_SUBOPTIMAL_KHR || acq_suboptimal) {
+        if (pr == VK_ERROR_OUT_OF_DATE_KHR) {
             need_recreate_ = true;
+        } else if (pr == VK_SUBOPTIMAL_KHR || acq_suboptimal) {
+            // Android SurfaceFlinger reports VK_SUBOPTIMAL_KHR whenever preTransform != currentTransform
+            // (e.g. IDENTITY vs ROTATE_90/270 in landscape). Ignore SUBOPTIMAL unless surface size changed.
+            if (swap_pre_transform_ == surface_current_transform_) {
+                need_recreate_ = true;
+            } else {
+                const int aw = window_ ? ANativeWindow_getWidth(window_) : surface_w_;
+                const int ah = window_ ? ANativeWindow_getHeight(window_) : surface_h_;
+                if (aw > 0 && ah > 0 &&
+                    (static_cast<uint32_t>(aw) != swap_extent_.width ||
+                     static_cast<uint32_t>(ah) != swap_extent_.height)) {
+                    need_recreate_ = true;
+                }
+            }
         } else if (pr != VK_SUCCESS) {
             need_recreate_ = true;
             if (++consecutive_failures_ >= 3) {
@@ -2121,25 +2140,40 @@ private:
 
         VkSurfaceCapabilitiesKHR caps{};
         if (vk_.getPhysicalDeviceSurfaceCapabilitiesKHR(phys_, surface_, &caps) != VK_SUCCESS) return false;
+
+        const VkSurfaceTransformFlagBitsKHR pre_transform =
+            (caps.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
+                ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR : caps.currentTransform;
+        swap_pre_transform_ = pre_transform;
+        surface_current_transform_ = caps.currentTransform;
+
         swap_extent_ = caps.currentExtent;
-        if (swap_extent_.width == 0 || swap_extent_.height == 0 || swap_extent_.width == UINT32_MAX) {
-            const int aw = window_ ? ANativeWindow_getWidth(window_) : 0;
-            const int ah = window_ ? ANativeWindow_getHeight(window_) : 0;
+        if (pre_transform != caps.currentTransform ||
+            swap_extent_.width == 0 || swap_extent_.height == 0 || swap_extent_.width == UINT32_MAX) {
+            int aw = window_ ? ANativeWindow_getWidth(window_) : 0;
+            int ah = window_ ? ANativeWindow_getHeight(window_) : 0;
+            if ((aw <= 0 || ah <= 0) && surface_w_ > 0 && surface_h_ > 0) {
+                aw = surface_w_;
+                ah = surface_h_;
+            }
             if (aw <= 0 || ah <= 0) {
-                return false;
+                if (swap_extent_.width == 0 || swap_extent_.height == 0 || swap_extent_.width == UINT32_MAX) {
+                    return false;
+                }
+            } else {
+                uint32_t w_clamped = static_cast<uint32_t>(aw);
+                uint32_t h_clamped = static_cast<uint32_t>(ah);
+                if (caps.minImageExtent.width > 0) w_clamped = std::max(w_clamped, caps.minImageExtent.width);
+                if (caps.minImageExtent.height > 0) h_clamped = std::max(h_clamped, caps.minImageExtent.height);
+                if (caps.maxImageExtent.width > 0 && caps.maxImageExtent.width != UINT32_MAX) {
+                    w_clamped = std::min(w_clamped, caps.maxImageExtent.width);
+                }
+                if (caps.maxImageExtent.height > 0 && caps.maxImageExtent.height != UINT32_MAX) {
+                    h_clamped = std::min(h_clamped, caps.maxImageExtent.height);
+                }
+                swap_extent_.width = w_clamped;
+                swap_extent_.height = h_clamped;
             }
-            uint32_t w_clamped = static_cast<uint32_t>(aw);
-            uint32_t h_clamped = static_cast<uint32_t>(ah);
-            if (caps.minImageExtent.width > 0) w_clamped = std::max(w_clamped, caps.minImageExtent.width);
-            if (caps.minImageExtent.height > 0) h_clamped = std::max(h_clamped, caps.minImageExtent.height);
-            if (caps.maxImageExtent.width > 0 && caps.maxImageExtent.width != UINT32_MAX) {
-                w_clamped = std::min(w_clamped, caps.maxImageExtent.width);
-            }
-            if (caps.maxImageExtent.height > 0 && caps.maxImageExtent.height != UINT32_MAX) {
-                h_clamped = std::min(h_clamped, caps.maxImageExtent.height);
-            }
-            swap_extent_.width = w_clamped;
-            swap_extent_.height = h_clamped;
         }
         if (swap_extent_.width == 0 || swap_extent_.height == 0) {
             return false;
@@ -2241,8 +2275,7 @@ private:
                 sci.imageArrayLayers = 1;
                 sci.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
                 sci.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
-                sci.preTransform = (caps.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
-                                       ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR : caps.currentTransform;
+                sci.preTransform = pre_transform;
                 sci.compositeAlpha = comp_alpha;
                 sci.presentMode = mode_cand;
                 sci.clipped = VK_TRUE;
@@ -2471,6 +2504,10 @@ private:
 
     bool ready_ = false;
     bool need_recreate_ = false;
+    int surface_w_ = 0;
+    int surface_h_ = 0;
+    VkSurfaceTransformFlagBitsKHR swap_pre_transform_ = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+    VkSurfaceTransformFlagBitsKHR surface_current_transform_ = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
     bool probed_once_ = false;
     bool probe_ok_ = false;
     std::string device_name_;

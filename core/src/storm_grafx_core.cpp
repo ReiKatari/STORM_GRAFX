@@ -1281,7 +1281,7 @@ STORM_GRAFX_API void storm_grafx_set_upscale(StormGrafxContext* ctx, int scale_1
 
 STORM_GRAFX_API int storm_grafx_get_upscaled_size(const StormGrafxContext* ctx, int* out_w, int* out_h) {
     if (!ctx) return STORM_ERR_INVALID_ARG;
-    int s = (ctx->upscale_mode != STORM_UPSCALE_NONE) ? ctx->upscale_scale : 1;
+    int s = std::clamp(ctx->upscale_scale, 1, 4);
     if (out_w) *out_w = ctx->raw_w * s;
     if (out_h) *out_h = ctx->raw_h * s;
     return STORM_OK;
@@ -1290,7 +1290,7 @@ STORM_GRAFX_API int storm_grafx_get_upscaled_size(const StormGrafxContext* ctx, 
 STORM_GRAFX_API int storm_grafx_copy_upscaled_frame(StormGrafxContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format, int* out_w, int* out_h) {
     if (!ctx || !dst || ctx->raw_frame_rgba.empty()) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
-    if (ctx->upscale_mode == STORM_UPSCALE_NONE || ctx->upscale_scale <= 1) {
+    if (ctx->upscale_scale <= 1) {
         if (out_w) *out_w = ctx->raw_w;
         if (out_h) *out_h = ctx->raw_h;
         return storm_grafx_copy_frame(ctx, dst, dst_stride_px, pixel_format);

@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-GRAFX/1.6.7 (Android)"
+    private const val USER_AGENT = "STORM-GRAFX/1.6.9 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_TG16 = "NEC_-_PC_Engine_-_TurboGrafx_16"
@@ -105,14 +105,22 @@ object BoxArtRepository {
         ConsoleSystem.PC9801, ConsoleSystem.PC9821 -> REPO_PC98
     }
 
-    private fun assetNameFor(system: ConsoleSystem): String = "boxart_index/${system.name.lowercase()}.txt"
+    private fun assetNameFor(system: ConsoleSystem): String = when (system) {
+        ConsoleSystem.TG16 -> "boxart_index/pce.txt"
+        ConsoleSystem.TGCD -> "boxart_index/pcecd.txt"
+        ConsoleSystem.SGFX -> "boxart_index/sgx.txt"
+        ConsoleSystem.PCFX -> "boxart_index/pcfx.txt"
+        else -> "boxart_index/${system.name.lowercase()}.txt"
+    }
 
     private fun buildImageUrls(system: ConsoleSystem, fileName: String, folder: String = "Named_Boxarts"): List<String> {
         val repo = repoNameFor(system)
         val encoded = encodePathSegment(fileName)
+        val thumbnailsRepo = repo.replace("_", "%20")
         return listOf(
             "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
             "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
+            "https://thumbnails.libretro.com/$thumbnailsRepo/$folder/$encoded",
             "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
         )
     }
@@ -170,7 +178,7 @@ object BoxArtRepository {
 
         val normalizedRegions = mapRegionsToLibretro(regions)
         val cacheKey = "${platform.name}_${normalizedRegions.joinToString("-")}_${normalize(title)}"
-        sgwCoverUrlCache[cacheKey]?.let { return@withContext it.ifBlank { null } }
+        sgwCoverUrlCache[cacheKey]?.takeIf { it.isNotBlank() }?.let { return@withContext it }
         val candidates = buildSgwTitleVariants(title, normalizedRegions)
         if (candidates.isEmpty()) return@withContext null
 
@@ -184,7 +192,6 @@ object BoxArtRepository {
                 return@withContext url
             }
         }
-        sgwCoverUrlCache[cacheKey] = ""
         null
     }
 
@@ -482,6 +489,58 @@ object BoxArtRepository {
 
     private fun fetchGithubTreeIndex(system: ConsoleSystem): String? {
         val repo = repoNameFor(system)
+        val thumbnailsRepo = repo.replace("_", "%20")
+        val folders = listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")
+
+        // 1. Try jsDelivr package tree API (no GitHub 60/hr IP rate limit)
+        runCatching {
+            val jsdUrl = "https://data.jsdelivr.com/v1/packages/gh/libretro-thumbnails/$repo@master?structure=flat"
+            val req = Request.Builder()
+                .url(jsdUrl)
+                .header("User-Agent", USER_AGENT)
+                .header("Accept", "application/json")
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (resp.isSuccessful) {
+                    val body = resp.body?.string()
+                    val arr = body?.let { JSONObject(it).optJSONArray("files") }
+                    if (arr != null) {
+                        val names = LinkedHashSet<String>(arr.length() / 2)
+                        for (folder in folders) {
+                            val prefix = "/$folder/"
+                            for (i in 0 until arr.length()) {
+                                val p = arr.optJSONObject(i)?.optString("name").orEmpty()
+                                if (p.startsWith(prefix) && p.endsWith(".png", ignoreCase = true)) {
+                                    names.add(p.removePrefix(prefix))
+                                }
+                            }
+                        }
+                        if (names.isNotEmpty()) return names.sorted().joinToString("\n")
+                    }
+                }
+            }
+        }.onFailure { Log.d(TAG, "jsDelivr index fetch failed for $system: ${it.message}") }
+
+        // 2. Try thumbnails.libretro.com directory listing mirror
+        runCatching {
+            val names = LinkedHashSet<String>()
+            val hrefRegex = Regex("""href="([^"]+\.png)"""", RegexOption.IGNORE_CASE)
+            val listUrl = "https://thumbnails.libretro.com/$thumbnailsRepo/Named_Boxarts/"
+            val req = Request.Builder().url(listUrl).header("User-Agent", USER_AGENT).build()
+            client.newCall(req).execute().use { resp ->
+                if (resp.isSuccessful) {
+                    val html = resp.body?.string().orEmpty()
+                    for (m in hrefRegex.findAll(html)) {
+                        val rawHref = m.groupValues[1].substringAfterLast('/').substringBefore('?')
+                        val decoded = runCatching { java.net.URLDecoder.decode(rawHref, "UTF-8") }.getOrDefault(rawHref)
+                        if (decoded.endsWith(".png", ignoreCase = true)) names.add(decoded)
+                    }
+                }
+            }
+            if (names.isNotEmpty()) return names.sorted().joinToString("\n")
+        }.onFailure { Log.d(TAG, "Libretro directory index fetch failed for $system: ${it.message}") }
+
+        // 3. GitHub API tree fallback
         val url = "https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/master?recursive=1"
         return runCatching {
             val req = Request.Builder()
@@ -494,8 +553,8 @@ object BoxArtRepository {
                 val body = resp.body?.string() ?: return@use null
                 val arr = JSONObject(body).optJSONArray("tree") ?: return@use null
                 val names = LinkedHashSet<String>(arr.length() / 2)
-                val folders = listOf("Named_Boxarts/", "Named_Titles/", "Named_Snaps/")
-                for (prefix in folders) {
+                for (folder in folders) {
+                    val prefix = "$folder/"
                     for (i in 0 until arr.length()) {
                         val obj = arr.optJSONObject(i) ?: continue
                         val p = obj.optString("path")

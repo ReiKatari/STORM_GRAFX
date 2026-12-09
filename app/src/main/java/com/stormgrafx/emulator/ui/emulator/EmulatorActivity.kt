@@ -165,6 +165,7 @@ import javax.microedition.khronos.opengles.GL10
 import kotlin.concurrent.withLock
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import androidx.compose.animation.core.tween
 
 class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     companion object {
@@ -381,12 +382,28 @@ void main() {
     @Volatile private var glSurfaceH: Int = 1
     @Volatile private var vkSurfaceW: Int = 1
     @Volatile private var vkSurfaceH: Int = 1
+    private data class ViewportSnapshot(
+        val system: ConsoleSystem,
+        val skinKey: String,
+        val skinId: GrafxSkinId,
+        val aspectMode: Int,
+        val nativeW: Int,
+        val nativeH: Int,
+        val statusTopSafePx: Float,
+        val safeLeftPx: Float,
+        val safeRightPx: Float,
+        val safeBottomPx: Float,
+        val reserveLandscapeSideRails: Boolean,
+        val reserveTopHotkeyBar: Boolean,
+    )
+
     @Volatile private var activeViewportLeft: Float = 0f
     @Volatile private var activeViewportTop: Float = 0f
     @Volatile private var activeViewportRight: Float = 0f
     @Volatile private var activeViewportBottom: Float = 0f
     @Volatile private var activeContainerW: Int = 0
     @Volatile private var activeContainerH: Int = 0
+    @Volatile private var activeViewportSnapshot: ViewportSnapshot? = null
 
     private val useVulkanState = androidx.compose.runtime.mutableStateOf(false)
     private val vulkanReady = AtomicBoolean(false)
@@ -691,7 +708,26 @@ void main() {
                         )
                     }
 
-                    LaunchedEffect(wPx, hPx, screenRect) {
+                    LaunchedEffect(
+                        wPx, hPx, screenRect, currentSystem, effectiveSkinKey, effectiveSkinId,
+                        aspectMode, videoWidthState.intValue, videoHeightState.intValue,
+                        statusTopSafePx, safeLeftPx, safeRightPx, safeBottomPx,
+                        touchVisible, showGameplayControls,
+                    ) {
+                        activeViewportSnapshot = ViewportSnapshot(
+                            system = currentSystem,
+                            skinKey = effectiveSkinKey,
+                            skinId = effectiveSkinId,
+                            aspectMode = aspectMode,
+                            nativeW = videoWidthState.intValue,
+                            nativeH = videoHeightState.intValue,
+                            statusTopSafePx = statusTopSafePx,
+                            safeLeftPx = safeLeftPx,
+                            safeRightPx = safeRightPx,
+                            safeBottomPx = safeBottomPx,
+                            reserveLandscapeSideRails = touchVisible && showGameplayControls,
+                            reserveTopHotkeyBar = touchVisible,
+                        )
                         activeContainerW = wPx
                         activeContainerH = hPx
                         activeViewportLeft = screenRect.left
@@ -803,7 +839,13 @@ void main() {
                     }
 
                     val effectiveRightStickMode = resolveEffectiveRightStickMode(overlayProfile, currentSystem)
-                    if (touchVisible) VirtualGamepadOverlay(
+                    AnimatedVisibility(
+                        visible = touchVisible,
+                        enter = fadeIn(tween(200)),
+                        exit = fadeOut(tween(200)),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                    VirtualGamepadOverlay(
                         system = currentSystem,
                         profile = overlayProfile,
                         fastForwardActive = fastForward.get(),
@@ -834,6 +876,7 @@ void main() {
                         externalHighlightedKeys = rightStickVisualKeyMaskState.intValue,
                         showGameplayControls = showGameplayControls,
                     )
+                    }
 
                     if (rightStickDeflectedState.value &&
                         effectiveRightStickMode != RightStickMode.OFF &&
@@ -1275,23 +1318,53 @@ void main() {
     }
 
     private fun resolveActiveViewport(surfaceW: Int, surfaceH: Int, isOpenGl: Boolean): IntArray {
-        val cw = activeContainerW
-        val ch = activeContainerH
-        val vpR = activeViewportRight
-        val vpB = activeViewportBottom
-        if (cw <= 0 || ch <= 0 || vpR <= activeViewportLeft || vpB <= activeViewportTop) {
-            return intArrayOf(0, 0, surfaceW.coerceAtLeast(1), surfaceH.coerceAtLeast(1))
+        val sw = surfaceW.coerceAtLeast(1)
+        val sh = surfaceH.coerceAtLeast(1)
+        val leftF: Float
+        val topF: Float
+        val rightF: Float
+        val bottomF: Float
+        val snap = activeViewportSnapshot
+        if (sw == activeContainerW && sh == activeContainerH && activeViewportRight > activeViewportLeft && activeViewportBottom > activeViewportTop) {
+            leftF = activeViewportLeft
+            topF = activeViewportTop
+            rightF = activeViewportRight
+            bottomF = activeViewportBottom
+        } else if (snap != null) {
+            val profile = GrafxPrefs.getOverlayProfile(snap.system)
+            val cfg = if (sw > sh) profile.landscapeScreen else profile.portraitScreen
+            val rect = computeGameViewportRect(
+                containerW = sw,
+                containerH = sh,
+                system = snap.system,
+                skinId = snap.skinId,
+                aspectMode = snap.aspectMode,
+                nativeW = videoWidthState.intValue.coerceAtLeast(snap.nativeW),
+                nativeH = videoHeightState.intValue.coerceAtLeast(snap.nativeH),
+                customScreen = cfg,
+                skinKey = snap.skinKey,
+                statusTopSafePx = snap.statusTopSafePx,
+                safeLeftPx = snap.safeLeftPx,
+                safeRightPx = snap.safeRightPx,
+                safeBottomPx = snap.safeBottomPx,
+                reserveLandscapeSideRails = snap.reserveLandscapeSideRails,
+                reserveTopHotkeyBar = snap.reserveTopHotkeyBar,
+            )
+            leftF = rect.left
+            topF = rect.top
+            rightF = rect.right
+            bottomF = rect.bottom
+        } else {
+            return intArrayOf(0, 0, sw, sh)
         }
-        val sx = surfaceW.toFloat() / cw.toFloat()
-        val sy = surfaceH.toFloat() / ch.toFloat()
-        val left = (activeViewportLeft * sx).roundToInt().coerceIn(0, (surfaceW - 1).coerceAtLeast(0))
-        val right = (vpR * sx).roundToInt().coerceIn(left + 1, surfaceW.coerceAtLeast(1))
-        val top = (activeViewportTop * sy).roundToInt().coerceIn(0, (surfaceH - 1).coerceAtLeast(0))
-        val bottom = (vpB * sy).roundToInt().coerceIn(top + 1, surfaceH.coerceAtLeast(1))
+        val left = leftF.roundToInt().coerceIn(0, (sw - 1).coerceAtLeast(0))
+        val right = rightF.roundToInt().coerceIn(left + 1, sw)
+        val top = topF.roundToInt().coerceIn(0, (sh - 1).coerceAtLeast(0))
+        val bottom = bottomF.roundToInt().coerceIn(top + 1, sh)
         val vpW = (right - left).coerceAtLeast(1)
         val vpH = (bottom - top).coerceAtLeast(1)
         val vpY = if (isOpenGl) {
-            (surfaceH - bottom).coerceIn(0, (surfaceH - vpH).coerceAtLeast(0))
+            (sh - bottom).coerceIn(0, (sh - vpH).coerceAtLeast(0))
         } else {
             top
         }
@@ -1319,6 +1392,7 @@ void main() {
                 glSurfaceH = h
                 NativeCore.nativeGlesResize(w, h)
                 updateSurfaceFrameRateHint(GrafxPrefs.coreConfigState.value.frameGenerationEnabled)
+                requestVideoRender()
             }
 
             override fun onDrawFrame(gl: GL10?) {

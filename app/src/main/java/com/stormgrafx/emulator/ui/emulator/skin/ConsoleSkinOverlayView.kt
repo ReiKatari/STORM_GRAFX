@@ -13,7 +13,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -926,57 +931,66 @@ fun ConsoleSkinOverlayView(
         val hInt = constraints.maxHeight
         if (wInt <= 1 || hInt <= 1) return@BoxWithConstraints
 
-        val cachedBitmap = remember(wInt, hInt, skinId, skinKey, screenRect, dimmingPercent) {
-            val imageBitmap = ImageBitmap(wInt, hInt, ImageBitmapConfig.Argb8888)
-            val offscreenCanvas = ComposeCanvas(imageBitmap)
-            val drawScope = CanvasDrawScope()
-            drawScope.draw(
-                density = density,
-                layoutDirection = layoutDirection,
-                canvas = offscreenCanvas,
-                size = Size(wInt.toFloat(), hInt.toFloat()),
-            ) {
-                val w = size.width
-                val h = size.height
-                val holePath = Path().apply {
-                    addRoundRect(
-                        RoundRect(
-                            rect = screenRect,
-                            cornerRadius = CornerRadius(6f, 6f),
-                        ),
+        val cachedBitmap by produceState<ImageBitmap?>(
+            initialValue = null,
+            wInt, hInt, skinId, skinKey, screenRect, dimmingPercent,
+        ) {
+            delay(48L)
+            val rendered = withContext(Dispatchers.Default) {
+                val imageBitmap = ImageBitmap(wInt, hInt, ImageBitmapConfig.Argb8888)
+                val offscreenCanvas = ComposeCanvas(imageBitmap)
+                val drawScope = CanvasDrawScope()
+                drawScope.draw(
+                    density = density,
+                    layoutDirection = layoutDirection,
+                    canvas = offscreenCanvas,
+                    size = Size(wInt.toFloat(), hInt.toFloat()),
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    val holePath = Path().apply {
+                        addRoundRect(
+                            RoundRect(
+                                rect = screenRect,
+                                cornerRadius = CornerRadius(6f, 6f),
+                            ),
+                        )
+                    }
+
+                    clipPath(holePath, clipOp = ClipOp.Difference) {
+                        if (isArtisticBezel && bezelDef != null && bezelBmp != null && !bezelBmp.isRecycled) {
+                            drawArtisticBezelFrame(w, h, screenRect, bezelDef, bezelBmp, dimFactor)
+                        } else {
+                            drawAuthenticNecHardwareChassis(w, h, screenRect, palette, dimFactor)
+                        }
+                    }
+
+                    // Crisp recessed inner viewport rim & ambient shadow
+                    drawRoundRect(
+                        color = Color.Black.copy(alpha = 0.85f),
+                        topLeft = Offset(screenRect.left - 2.5f, screenRect.top - 2.5f),
+                        size = Size(screenRect.width + 5f, screenRect.height + 5f),
+                        cornerRadius = CornerRadius(8f, 8f),
+                        style = Stroke(width = 3.5f),
+                    )
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.14f * dimFactor),
+                        topLeft = Offset(screenRect.left - 4f, screenRect.top - 4f),
+                        size = Size(screenRect.width + 8f, screenRect.height + 8f),
+                        cornerRadius = CornerRadius(10f, 10f),
+                        style = Stroke(width = 1.2f),
                     )
                 }
-
-                clipPath(holePath, clipOp = ClipOp.Difference) {
-                    if (isArtisticBezel && bezelDef != null && bezelBmp != null && !bezelBmp.isRecycled) {
-                        drawArtisticBezelFrame(w, h, screenRect, bezelDef, bezelBmp, dimFactor)
-                    } else {
-                        drawAuthenticNecHardwareChassis(w, h, screenRect, palette, dimFactor)
-                    }
-                }
-
-                // Crisp recessed inner viewport rim & ambient shadow
-                drawRoundRect(
-                    color = Color.Black.copy(alpha = 0.85f),
-                    topLeft = Offset(screenRect.left - 2.5f, screenRect.top - 2.5f),
-                    size = Size(screenRect.width + 5f, screenRect.height + 5f),
-                    cornerRadius = CornerRadius(8f, 8f),
-                    style = Stroke(width = 3.5f),
-                )
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.14f * dimFactor),
-                    topLeft = Offset(screenRect.left - 4f, screenRect.top - 4f),
-                    size = Size(screenRect.width + 8f, screenRect.height + 8f),
-                    cornerRadius = CornerRadius(10f, 10f),
-                    style = Stroke(width = 1.2f),
-                )
+                imageBitmap.prepareToDraw()
+                imageBitmap
             }
-            imageBitmap.prepareToDraw()
-            imageBitmap
+            value = rendered
         }
 
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawImage(cachedBitmap)
+        cachedBitmap?.let { bmp ->
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawImage(bmp)
+            }
         }
     }
 }

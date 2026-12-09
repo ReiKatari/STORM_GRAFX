@@ -38,8 +38,10 @@ enum class SgwStoreTab(val platform: SgwPlatform? = null) {
     TG16(SgwPlatform.TG16),
     TGCD(SgwPlatform.TGCD),
     SGFX(SgwPlatform.SGFX),
+    TURBOEXPRESS(SgwPlatform.TURBOEXPRESS),
     PCFX(SgwPlatform.PCFX),
     PC6001(SgwPlatform.PC6001),
+    PC6601(SgwPlatform.PC6601),
     PC8001(SgwPlatform.PC8001),
     PC8801(SgwPlatform.PC8801),
     PC9801(SgwPlatform.PC9801),
@@ -80,7 +82,12 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     val coverFilesByKey: StateFlow<Map<String, File?>> = _coverFilesByKey.asStateFlow()
 
     private val inflightCoverKeys = ConcurrentHashMap.newKeySet<String>()
+    private val failedCoverAtMs = ConcurrentHashMap<String, Long>()
     private val coverSemaphore = Semaphore(6)
+
+    private companion object {
+        const val COVER_RETRY_COOLDOWN_MS = 4_000L
+    }
 
     private var activeJob: Job? = null
     private val operationMutex = Mutex()
@@ -111,7 +118,14 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
 
     fun resolveCoverForEntry(entry: SgwGameEntry) {
         val key = entry.entryKey
-        if (_coverFilesByKey.value.containsKey(key) || !inflightCoverKeys.add(key)) {
+        if (_coverFilesByKey.value[key]?.let { it.isFile && it.length() > 128L } == true) {
+            return
+        }
+        val lastFail = failedCoverAtMs[key]
+        if (lastFail != null && (System.currentTimeMillis() - lastFail) < COVER_RETRY_COOLDOWN_MS) {
+            return
+        }
+        if (!inflightCoverKeys.add(key)) {
             return
         }
         val app = getApplication<Application>()
@@ -126,8 +140,13 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                         explicitCoverUrl = entry.coverUrl,
                     )
                 }
-                _coverFilesByKey.update { current ->
-                    current + (key to resolved)
+                if (resolved != null && resolved.isFile && resolved.length() > 128L) {
+                    failedCoverAtMs.remove(key)
+                    _coverFilesByKey.update { current ->
+                        current + (key to resolved)
+                    }
+                } else {
+                    failedCoverAtMs[key] = System.currentTimeMillis()
                 }
             } finally {
                 inflightCoverKeys.remove(key)

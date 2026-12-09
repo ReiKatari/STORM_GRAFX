@@ -1490,4 +1490,6 @@
     <string name="skin_pc9821_matte_black">PC-9821 Matte Black</string>
     <string name="skin_pc9821_storm_ice">PC-9821 STORM ICE</string>
     <string name="skin_pc9821_storm_titan">PC-9821 STORM TITAN</string>
+    <string name="sgw_tab_turboexpress">NEC TurboExpress</string>
+    <string name="sgw_tab_pc6601">NEC PC-6601</string>
 </resources>

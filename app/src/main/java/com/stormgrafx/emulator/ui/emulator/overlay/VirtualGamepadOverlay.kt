@@ -103,6 +103,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import androidx.compose.animation.core.tween
 
 private const val DPAD_DIRECTION_MASK =
     NativeCore.KEY_UP or NativeCore.KEY_DOWN or NativeCore.KEY_LEFT or NativeCore.KEY_RIGHT
@@ -403,15 +404,16 @@ fun computeVirtualGamepadLayout(
     val faceBtnRadius: Float
     val faceButtons: List<ResolvedFaceButton>
     if (showSixButtons) {
-        val rawR6 = (abR * 0.84f).coerceIn(50f, 102f)
+        val safeW = (w - safeLeftPx - safeRightPx).coerceAtLeast(1f)
+        val rawR6 = (abR * 0.84f).coerceIn(50f, maxOf(102f, dpToPx(34f)))
         val maxFitR6 = if (!isLandscape) {
-            (((w - safeLeftPx - safeRightPx) * 0.54f) / 6.44f).coerceAtLeast(50f)
+            ((safeW * 0.54f) / 6.44f).coerceAtLeast(50f)
         } else {
-            (((w - safeLeftPx - safeRightPx) * 0.172f) / 6.44f).coerceIn(42f, 92f)
+            ((safeW * 0.180f) / 6.20f).coerceIn(dpToPx(16f), maxOf(92f, dpToPx(32f)))
         }
         val r6 = minOf(rawR6, maxFitR6)
         faceBtnRadius = r6
-        val stepX = r6 * 2.18f * (0.92f + 0.08f * spacingFactor)
+        val stepX = r6 * 2.10f * (0.92f + 0.08f * spacingFactor)
         val rowGap = r6 * 2.18f
         val edgePad = r6 + 10f
         val cxMin = (safeLeftPx + edgePad + stepX).coerceAtMost(w * 0.5f)
@@ -1102,7 +1104,13 @@ fun VirtualGamepadOverlay(
                         pointerMouseButtons.isNotEmpty()
                 },
         ) {
-            if (showGameplayControls) {
+            val gameplayAlpha by animateFloatAsState(
+                targetValue = if (showGameplayControls) 1f else 0f,
+                animationSpec = tween(200),
+                label = "gameplayOverlayFade",
+            )
+            if (gameplayAlpha > 0.01f) {
+            Box(modifier = Modifier.fillMaxSize().alpha(gameplayAlpha)) {
             if (profile.showDpad) {
                 if (profile.useAnalogStick) {
                     ModernAnalogStick(
@@ -1217,6 +1225,7 @@ fun VirtualGamepadOverlay(
                     textColor = style.labelColor,
                     active = turboIActive,
                 )
+            }
             }
             }
         }
