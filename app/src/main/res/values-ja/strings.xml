@@ -1320,7 +1320,7 @@
     <string name="ctrl_fast_forward_section">早送りキー動作</string>
     <string name="ctrl_ff_mode_hold">長押し</string>
     <string name="ctrl_ff_mode_toggle">切替 (オン / オフ)</string>
-    <string name="video_shader_catalog_title">シェーダーカタログ (51種)</string>
+    <string name="video_shader_catalog_title">シェーダーギャラリー</string>
     <string name="video_shader_catalog_summary">カテゴリ別 RetroArch シェーダー</string>
     <string name="shader_cat_featured">おすすめ</string>
     <string name="shader_cat_handheld">携帯機 LCD</string>
@@ -1345,7 +1345,7 @@
     <string name="shader_import_failed">シェーダーの取り込みに失敗しました</string>
     <string name="shader_import_folder_btn">フォルダをインポート</string>
     <string name="shader_import_success">シェーダーを取り込みました: %1$s</string>
-    <string name="shader_off_desc">内蔵のSTORM / SkyEmu LCDシェーダーを使用</string>
+    <string name="shader_off_desc">内蔵のSTORM LCDシェーダーを使用</string>
     <string name="shader_off_name">無効 (内蔵)</string>
     <string name="shader_preview_after">適用後</string>
     <string name="shader_preview_before">適用前</string>

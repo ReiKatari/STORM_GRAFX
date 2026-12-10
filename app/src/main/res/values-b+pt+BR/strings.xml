@@ -1320,7 +1320,7 @@
     <string name="ctrl_fast_forward_section">Modo da tecla de avanço rápido</string>
     <string name="ctrl_ff_mode_hold">Segurar botão</string>
     <string name="ctrl_ff_mode_toggle">Alternar (Liga / Desliga)</string>
-    <string name="video_shader_catalog_title">Catálogo de shaders (51 predefinições)</string>
+    <string name="video_shader_catalog_title">Galeria de shaders</string>
     <string name="video_shader_catalog_summary">Shaders agrupados do RetroArch e libretro</string>
     <string name="shader_cat_featured">Destaques</string>
     <string name="shader_cat_handheld">Telas LCD</string>
@@ -1345,7 +1345,7 @@
     <string name="shader_import_failed">Falha ao importar arquivo de shader</string>
     <string name="shader_import_folder_btn">Importar pasta</string>
     <string name="shader_import_success">Shader importado: %1$s</string>
-    <string name="shader_off_desc">Usar shader interno STORM / SkyEmu LCD</string>
+    <string name="shader_off_desc">Usar shader interno STORM LCD</string>
     <string name="shader_off_name">Desativado (Integrado)</string>
     <string name="shader_preview_after">DEPOIS</string>
     <string name="shader_preview_before">ANTES</string>

@@ -98,6 +98,7 @@ data class SgwGameEntry(
     val releaseYear: Int?,
     val fileSizeBytes: Long,
     val coverUrl: String?,
+    val rawCoverUrl: String? = null,
     val downloadUrl: String,
     val fallbackDownloadUrl: String?,
     val sourceKind: SgwSourceKind,

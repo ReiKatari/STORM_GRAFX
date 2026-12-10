@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -262,7 +263,7 @@ fun ShaderChainEditorDialog(
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
-        title = ShaderChainStrings.DIALOG_TITLE,
+        title = stringResource(R.string.shader_chain_editor_title),
         subtitle = subtitleText,
         icon = Icons.Filled.Layers,
         iconTint = colors.green,

@@ -112,7 +112,7 @@ public sealed class RetroArchShaderCatalogService
     {
         if (!s_http.DefaultRequestHeaders.UserAgent.Any())
         {
-            s_http.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GRAFX/1.4.0");
+            s_http.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GRAFX/1.7.1");
         }
     }
 

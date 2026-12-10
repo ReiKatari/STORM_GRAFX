@@ -399,7 +399,7 @@ data class GrafxCoreConfig(
     val drcMaxSkew: Float = 0.005f,
     val fastForwardMultiplier: Float = 2.0f,
     val showBootSplash: Boolean = false,
-    val showLibretroCovers: Boolean = false,
+    val showLibretroCovers: Boolean = true,
     val showRaCovers: Boolean = false,
     val showPlatformBadge: Boolean = true,
     val showRegionBadge: Boolean = true,

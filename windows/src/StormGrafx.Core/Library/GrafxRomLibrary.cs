@@ -1250,31 +1250,55 @@ public sealed partial class GrafxRomLibrary
 
     private static string[] SystemsKeysForPlatform(StormPlatform platform) => platform switch
     {
-        StormPlatform.Tg16 or StormPlatform.TurboExpress => ["tg16", "sgfx", "tgcd"],
-        StormPlatform.TgCd => ["tgcd", "tg16"],
+        StormPlatform.Tg16 or StormPlatform.PcEngine or StormPlatform.TurboExpress => ["tg16", "sgfx", "tgcd"],
+        StormPlatform.TgCd or StormPlatform.PcEngineCd => ["tgcd", "tg16"],
         StormPlatform.Sgx => ["sgfx", "tg16"],
         StormPlatform.Pcfx => ["pcfx"],
-        _ => ["pc98"],
+        StormPlatform.Pc6001 or StormPlatform.Pc6601 => ["pc6001", "pc8801", "pc98"],
+        StormPlatform.Pc8001 => ["pc8001", "pc8801", "pc98"],
+        StormPlatform.Pc8801 => ["pc8801", "pc8001", "pc98"],
+        StormPlatform.Pc9801 or StormPlatform.Pc9821 => ["pc98"],
+        _ => ["tg16"],
     };
 
     private static string RepoNameForKey(string sysKey) => sysKey switch
     {
-        "tg16" => "NEC_-_PC_Engine_-_TurboGrafx_16",
-        "tgcd" => "NEC_-_PC_Engine_CD_-_TurboGrafx-CD",
-        "sgfx" => "NEC_-_PC_Engine_SuperGrafx",
+        "tg16" or "pce" => "NEC_-_PC_Engine_-_TurboGrafx_16",
+        "tgcd" or "pcecd" => "NEC_-_PC_Engine_CD_-_TurboGrafx-CD",
+        "sgfx" or "sgx" => "NEC_-_PC_Engine_SuperGrafx",
         "pcfx" => "NEC_-_PC-FX",
+        "pc6001" or "pc8001" or "pc8801" or "pc88" => "NEC_-_PC-88",
+        "pc98" or "pc9801" or "pc9821" => "NEC_-_PC-98",
         _ => "NEC_-_PC-98",
+    };
+
+    private static string BranchForRepo(string repo) => repo switch
+    {
+        "NEC_-_PC-88" => "main",
+        _ => "master",
+    };
+
+    private static string IndexFileNameForKey(string sysKey) => sysKey switch
+    {
+        "tg16" or "pce" => "pce.txt",
+        "tgcd" or "pcecd" => "pcecd.txt",
+        "sgfx" or "sgx" => "sgx.txt",
+        "pcfx" => "pcfx.txt",
+        "pc6001" or "pc8001" or "pc8801" or "pc88" => "pc88.txt",
+        "pc98" or "pc9801" or "pc9821" => "pc98.txt",
+        _ => $"{sysKey}.txt",
     };
 
     private static string[] BuildLibretroImageUrls(string sysKey, string fileName, string folder = "Named_Boxarts")
     {
         string repo = RepoNameForKey(sysKey);
+        string branch = BranchForRepo(repo);
         string encoded = Uri.EscapeDataString(fileName);
         return
         [
-            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
-            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
-            $"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/{folder}/{encoded}",
+            $"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/{branch}/{folder}/{encoded}",
+            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@{branch}/{folder}/{encoded}",
+            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@{branch}/{folder}/{encoded}"
         ];
     }
 
@@ -1443,21 +1467,24 @@ public sealed partial class GrafxRomLibrary
             List<string>? lines = _indexCache.TryGetValue(sysKey, out var cached) ? cached : null;
             if (lines == null)
             {
+                string mappedFile = IndexFileNameForKey(sysKey);
                 string[] bundledCandidates =
                 [
+                    Path.Combine(AppContext.BaseDirectory, "assets", "boxart_index", mappedFile),
                     Path.Combine(AppContext.BaseDirectory, "assets", "boxart_index", $"{sysKey}.txt"),
+                    Path.Combine(AppContext.BaseDirectory, "boxart_index", mappedFile),
                     Path.Combine(AppContext.BaseDirectory, "boxart_index", $"{sysKey}.txt"),
                     Path.Combine(StormGrafxPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt"),
                 ];
 
-                foreach (string path in bundledCandidates)
+                foreach (string path in bundledCandidates.Distinct(StringComparer.OrdinalIgnoreCase))
                 {
-                    if (File.Exists(path) && new FileInfo(path).Length > 512)
+                    if (File.Exists(path) && new FileInfo(path).Length > 0)
                     {
                         var readLines = (await File.ReadAllLinesAsync(path, ct).ConfigureAwait(false))
                             .Where(l => l.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
                             .ToList();
-                        if (readLines.Count > 20)
+                        if (readLines.Count > 0)
                         {
                             lines = readLines;
                             _indexCache[sysKey] = lines;
@@ -1470,7 +1497,8 @@ public sealed partial class GrafxRomLibrary
             if (lines == null)
             {
                 string repo = RepoNameForKey(sysKey);
-                string apiUrl = $"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master?recursive=1";
+                string branch = BranchForRepo(repo);
+                string apiUrl = $"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/{branch}?recursive=1";
                 try
                 {
                     string json = await _httpClient.GetStringAsync(apiUrl, ct).ConfigureAwait(false);
@@ -1491,7 +1519,7 @@ public sealed partial class GrafxRomLibrary
                             }
                         }
                     }
-                    if (names.Count > 20)
+                    if (names.Count > 0)
                     {
                         Directory.CreateDirectory(StormGrafxPaths.CacheDirectory);
                         string cacheFile = Path.Combine(StormGrafxPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt");

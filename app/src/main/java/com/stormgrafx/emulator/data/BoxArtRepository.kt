@@ -6,6 +6,9 @@ import android.util.Log
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.RomEntry
 import com.stormgrafx.emulator.sgw.SgwApiClient
+import com.stormgrafx.emulator.sgw.SgwCatalogRepository
+import com.stormgrafx.emulator.sgw.SgwGameEntry
+import com.stormgrafx.emulator.sgw.SgwPlatform
 import com.stormgrafx.emulator.sgw.SgwSmartDns
 import com.stormgrafx.emulator.sgw.SgwVersionMatcher
 import kotlinx.coroutines.Dispatchers
@@ -36,16 +39,16 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-GRAFX/1.6.9 (Android)"
+    private const val USER_AGENT = "STORM-GRAFX/1.7.1 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_TG16 = "NEC_-_PC_Engine_-_TurboGrafx_16"
     private const val REPO_TGCD = "NEC_-_PC_Engine_CD_-_TurboGrafx-CD"
     private const val REPO_SGFX = "NEC_-_PC_Engine_SuperGrafx"
     private const val REPO_PCFX = "NEC_-_PC-FX"
-    private const val REPO_PC6001 = "NEC_-_PC-6001"
-    private const val REPO_PC8001 = "NEC_-_PC-8001"
-    private const val REPO_PC8801 = "NEC_-_PC-8801"
+    private const val REPO_PC6001 = "NEC_-_PC-88"
+    private const val REPO_PC8001 = "NEC_-_PC-88"
+    private const val REPO_PC8801 = "NEC_-_PC-88"
     private const val REPO_PC98 = "NEC_-_PC-98"
 
     private data class IndexEntry(
@@ -105,23 +108,28 @@ object BoxArtRepository {
         ConsoleSystem.PC9801, ConsoleSystem.PC9821 -> REPO_PC98
     }
 
+    private fun branchForRepo(repo: String): String =
+        if (repo == REPO_PC8801) "main" else "master"
+
     private fun assetNameFor(system: ConsoleSystem): String = when (system) {
         ConsoleSystem.TG16, ConsoleSystem.PC_ENGINE, ConsoleSystem.TURBOEXPRESS -> "boxart_index/pce.txt"
         ConsoleSystem.TGCD, ConsoleSystem.PC_ENGINE_CD -> "boxart_index/pcecd.txt"
         ConsoleSystem.SGFX -> "boxart_index/sgx.txt"
         ConsoleSystem.PCFX -> "boxart_index/pcfx.txt"
-        else -> "boxart_index/${system.name.lowercase()}.txt"
+        ConsoleSystem.PC6001, ConsoleSystem.PC6601, ConsoleSystem.PC8001, ConsoleSystem.PC8801 -> "boxart_index/pc88.txt"
+        ConsoleSystem.PC9801, ConsoleSystem.PC9821 -> "boxart_index/pc98.txt"
     }
 
     private fun buildImageUrls(system: ConsoleSystem, fileName: String, folder: String = "Named_Boxarts"): List<String> {
         val repo = repoNameFor(system)
+        val branch = branchForRepo(repo)
         val encoded = encodePathSegment(fileName)
         val thumbnailsRepo = repo.replace("_", "%20")
         return listOf(
-            "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
-            "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
+            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/$branch/$folder/$encoded",
             "https://thumbnails.libretro.com/$thumbnailsRepo/$folder/$encoded",
-            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
+            "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@$branch/$folder/$encoded",
+            "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@$branch/$folder/$encoded",
         )
     }
 
@@ -169,30 +177,29 @@ object BoxArtRepository {
         regions: List<String>,
         explicitCoverUrl: String? = null,
     ): String? = withContext(Dispatchers.IO) {
-        val validExplicit = explicitCoverUrl?.trim()?.takeIf {
-            it.isNotBlank() && !SgwApiClient.isCoverConflictingWithRegions(it, regions)
-        }
-        if (validExplicit != null) {
-            return@withContext validExplicit
+        val rawExplicit = explicitCoverUrl?.trim()?.takeIf { it.isNotBlank() }
+        val coverConflicts = rawExplicit != null && SgwApiClient.isCoverConflictingWithRegions(rawExplicit, regions)
+        if (rawExplicit != null && !coverConflicts) {
+            return@withContext rawExplicit
         }
 
         val normalizedRegions = mapRegionsToLibretro(regions)
         val cacheKey = "${platform.name}_${normalizedRegions.joinToString("-")}_${normalize(title)}"
         sgwCoverUrlCache[cacheKey]?.takeIf { it.isNotBlank() }?.let { return@withContext it }
         val candidates = buildSgwTitleVariants(title, normalizedRegions)
-        if (candidates.isEmpty()) return@withContext null
-
-        for (sys in systemsWithFallback(platform)) {
-            val entries = ensureIndex(context, sys, forceRefresh = false)
-            if (entries.isEmpty()) continue
-            val match = findBestMatch(candidates, sys, entries, normalizedRegions)
-            if (match != null) {
-                val url = buildImageUrls(sys, match.fileName, "Named_Boxarts").first()
-                sgwCoverUrlCache[cacheKey] = url
-                return@withContext url
+        if (candidates.isNotEmpty()) {
+            for (sys in systemsWithFallback(platform)) {
+                val entries = ensureIndex(context, sys, forceRefresh = false)
+                if (entries.isEmpty()) continue
+                val match = findBestMatch(candidates, sys, entries, normalizedRegions)
+                if (match != null) {
+                    val url = buildImageUrls(sys, match.fileName, "Named_Boxarts").first()
+                    sgwCoverUrlCache[cacheKey] = url
+                    return@withContext url
+                }
             }
         }
-        null
+        rawExplicit
     }
 
     suspend fun resolveCoverFileForSgw(
@@ -211,30 +218,35 @@ object BoxArtRepository {
             return@withContext outFile
         }
 
-        val validExplicit = explicitCoverUrl?.trim()?.takeIf {
-            it.isNotBlank() && !SgwApiClient.isCoverConflictingWithRegions(it, regions)
-        }
-        if (validExplicit != null) {
-            if (downloadImageToFile(validExplicit, outFile, httpClientOverride = SgwApiClient.imageHttpClient) != null) {
+        val rawExplicit = explicitCoverUrl?.trim()?.takeIf { it.isNotBlank() }
+        val coverConflicts = rawExplicit != null && SgwApiClient.isCoverConflictingWithRegions(rawExplicit, regions)
+        if (rawExplicit != null && !coverConflicts) {
+            if (downloadImageToFile(rawExplicit, outFile, httpClientOverride = SgwApiClient.imageHttpClient) != null) {
                 return@withContext outFile
             }
         }
 
         val candidates = buildSgwTitleVariants(title, normalizedRegions)
-        if (candidates.isEmpty()) return@withContext null
-
-        for (sys in systemsWithFallback(platform)) {
-            val entries = ensureIndex(context, sys, forceRefresh = false)
-            if (entries.isEmpty()) continue
-            val match = findBestMatch(candidates, sys, entries, normalizedRegions)
-            if (match != null) {
-                for (folder in listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")) {
-                    for (url in buildImageUrls(sys, match.fileName, folder)) {
-                        if (downloadImageToFile(url, outFile) != null) {
-                            return@withContext outFile
+        if (candidates.isNotEmpty()) {
+            for (sys in systemsWithFallback(platform)) {
+                val entries = ensureIndex(context, sys, forceRefresh = false)
+                if (entries.isEmpty()) continue
+                val match = findBestMatch(candidates, sys, entries, normalizedRegions)
+                if (match != null) {
+                    for (folder in listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")) {
+                        for (url in buildImageUrls(sys, match.fileName, folder)) {
+                            if (downloadImageToFile(url, outFile) != null) {
+                                return@withContext outFile
+                            }
                         }
                     }
                 }
+            }
+        }
+
+        if (coverConflicts && rawExplicit != null) {
+            if (downloadImageToFile(rawExplicit, outFile, httpClientOverride = SgwApiClient.imageHttpClient) != null) {
+                return@withContext outFile
             }
         }
         null
@@ -355,7 +367,61 @@ object BoxArtRepository {
             fetchRaBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
             fetchLibretroBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
         }
+        fetchSgwCoverFallback(context, rom, key, useLibretro)?.let { return@withContext it }
         null
+    }
+
+    private fun fetchSgwCoverFallback(
+        context: Context,
+        rom: RomEntry,
+        key: String,
+        preferLibretroDir: Boolean,
+    ): String? {
+        val snapshot = SgwCatalogRepository.snapshot.value
+        val pool = snapshot.allMainGames.ifEmpty { snapshot.translations }
+        if (pool.isEmpty()) return null
+
+        val installedMeta = GrafxPrefs.getSgwInstalledMeta()[rom.uriString]
+        val romPlatform = SgwPlatform.fromConsoleSystem(rom.consoleSystem)
+        val platformMatches = pool.filter { romPlatform.matchesPlatform(it.platform) }
+        val searchPool = platformMatches.ifEmpty { pool }
+
+        var matched: SgwGameEntry? = null
+        if (installedMeta != null && installedMeta.gameId > 0) {
+            matched = searchPool.firstOrNull {
+                it.id == installedMeta.gameId && !(it.coverUrl ?: it.rawCoverUrl).isNullOrBlank()
+            }
+        }
+        if (matched == null && rom.md5.isNotBlank()) {
+            matched = searchPool.firstOrNull {
+                it.md5.equals(rom.md5, ignoreCase = true) && !(it.coverUrl ?: it.rawCoverUrl).isNullOrBlank()
+            }
+        }
+        if (matched == null && rom.crc32 != 0L) {
+            val crcHex = rom.crc32.toString(16)
+            val crcPadded = crcHex.padStart(8, '0')
+            matched = searchPool.firstOrNull {
+                (it.crc.equals(crcHex, ignoreCase = true) || it.crc.equals(crcPadded, ignoreCase = true)) &&
+                    !(it.coverUrl ?: it.rawCoverUrl).isNullOrBlank()
+            }
+        }
+        if (matched == null) {
+            val romNorms = buildCandidates(rom, extractPreferredRegionsForRom(rom))
+                .map { normalize(it) }
+                .filter { it.length >= 2 }
+                .distinct()
+            matched = searchPool.firstOrNull { entry ->
+                val url = entry.coverUrl ?: entry.rawCoverUrl
+                if (url.isNullOrBlank()) return@firstOrNull false
+                val entryNorm = normalize(entry.title)
+                entryNorm.isNotEmpty() && romNorms.any { it == entryNorm }
+            }
+        }
+        val coverUrl = matched?.let { it.coverUrl ?: it.rawCoverUrl }?.trim()?.takeIf { it.isNotBlank() }
+            ?: return null
+        val destDir = if (preferLibretroDir) libretroCacheDir(context) else raCacheDir(context)
+        val outFile = File(destDir, "$key.png")
+        return downloadImageToFile(coverUrl, outFile, httpClientOverride = SgwApiClient.imageHttpClient)
     }
 
     private fun extractPreferredRegionsForRom(rom: RomEntry): List<String> {
@@ -489,12 +555,13 @@ object BoxArtRepository {
 
     private fun fetchGithubTreeIndex(system: ConsoleSystem): String? {
         val repo = repoNameFor(system)
+        val branch = branchForRepo(repo)
         val thumbnailsRepo = repo.replace("_", "%20")
         val folders = listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")
 
         // 1. Try jsDelivr package tree API (no GitHub 60/hr IP rate limit)
         runCatching {
-            val jsdUrl = "https://data.jsdelivr.com/v1/packages/gh/libretro-thumbnails/$repo@master?structure=flat"
+            val jsdUrl = "https://data.jsdelivr.com/v1/packages/gh/libretro-thumbnails/$repo@$branch?structure=flat"
             val req = Request.Builder()
                 .url(jsdUrl)
                 .header("User-Agent", USER_AGENT)
@@ -541,7 +608,7 @@ object BoxArtRepository {
         }.onFailure { Log.d(TAG, "Libretro directory index fetch failed for $system: ${it.message}") }
 
         // 3. GitHub API tree fallback
-        val url = "https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/master?recursive=1"
+        val url = "https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/$branch?recursive=1"
         return runCatching {
             val req = Request.Builder()
                 .url(url)

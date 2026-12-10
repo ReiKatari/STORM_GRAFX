@@ -204,7 +204,7 @@ public sealed class SgwCatalogService
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwAltHostname = "storm-games.world";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-GRAFX/1.4.0 (Windows)";
+    public const string UserAgentHeader = "STORM-GRAFX/1.7.1 (Windows)";
 
     private const int ParallelChunkCount = 4;
     private const long ParallelThresholdBytes = 2L * 1024L * 1024L;
@@ -2223,6 +2223,14 @@ public sealed class SgwCatalogService
         {
             if (ct.IsCancellationRequested) break;
             if (await TryDownloadCatalogCoverAsync(url, localPath, ct).ConfigureAwait(false))
+            {
+                return localPath;
+            }
+        }
+
+        if (coverConflicts && !string.IsNullOrWhiteSpace(game.CoverUrl))
+        {
+            if (await TryDownloadCatalogCoverAsync(game.CoverUrl, localPath, ct).ConfigureAwait(false))
             {
                 return localPath;
             }

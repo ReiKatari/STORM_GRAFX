@@ -13,7 +13,7 @@ public sealed record GrafxLanguageInfo(string Code, string NativeName, string En
 /// </summary>
 public static class GrafxLoc
 {
-    public const string AppVersion = "1.6.9";
+    public const string AppVersion = "1.7.1";
 
     public static event Action<string>? LanguageChanged;
 

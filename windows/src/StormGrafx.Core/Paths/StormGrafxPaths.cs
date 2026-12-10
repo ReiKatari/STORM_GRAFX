@@ -71,21 +71,22 @@ public static class StormGrafxPaths
         }
     }
 
-    public static void SyncBundledBios()
+    public static void SyncBundledBios(string? targetBiosDir = null)
     {
         try
         {
             string bundledBios = Path.Combine(AppContext.BaseDirectory, "assets", "bios");
             if (!Directory.Exists(bundledBios)) return;
-            Directory.CreateDirectory(BiosDirectory);
+            string destRoot = string.IsNullOrWhiteSpace(targetBiosDir) ? BiosDirectory : targetBiosDir.Trim();
+            Directory.CreateDirectory(destRoot);
             foreach (string srcFile in Directory.EnumerateFiles(bundledBios, "*", SearchOption.AllDirectories))
             {
                 string rel = Path.GetRelativePath(bundledBios, srcFile);
-                string dstFile = Path.Combine(BiosDirectory, rel);
+                string dstFile = Path.Combine(destRoot, rel);
                 if (!File.Exists(dstFile) || new FileInfo(dstFile).Length == 0)
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(dstFile)!);
-                    File.Copy(srcFile, dstFile, overwrite: false);
+                    File.Copy(srcFile, dstFile, overwrite: true);
                 }
             }
         }

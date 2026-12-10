@@ -1846,6 +1846,7 @@ private fun VideoSettingsDialog(
                 .takeIf { it.isNotBlank() }
                 ?.let { File(it).nameWithoutExtension }
                 ?: stringResource(R.string.off_label)
+            Text(stringResource(R.string.vid_shaders), color = colors.text, fontFamily = Manrope, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
             StormPreferenceCardRow(
                 title = stringResource(R.string.video_shader_catalog_title),
                 summary = stringResource(R.string.video_shader_catalog_summary),

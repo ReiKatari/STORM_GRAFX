@@ -1320,7 +1320,7 @@
     <string name="ctrl_fast_forward_section">Режим клавиши ускорения</string>
     <string name="ctrl_ff_mode_hold">Удержание кнопки</string>
     <string name="ctrl_ff_mode_toggle">Переключение (Вкл / Выкл)</string>
-    <string name="video_shader_catalog_title">Каталог шейдеров (51 пресет)</string>
+    <string name="video_shader_catalog_title">Галерея шейдеров</string>
     <string name="video_shader_catalog_summary">Сгруппированные шейдеры RetroArch и libretro</string>
     <string name="shader_cat_featured">Рекомендуемые</string>
     <string name="shader_cat_handheld">Портативные экраны LCD</string>
@@ -1345,7 +1345,7 @@
     <string name="shader_import_failed">Не удалось импортировать файл шейдера</string>
     <string name="shader_import_folder_btn">Импорт папки</string>
     <string name="shader_import_success">Шейдер импортирован: %1$s</string>
-    <string name="shader_off_desc">Использовать встроенный шейдер STORM / SkyEmu LCD</string>
+    <string name="shader_off_desc">Использовать встроенный шейдер STORM LCD</string>
     <string name="shader_off_name">Отключен (Встроенный)</string>
     <string name="shader_preview_after">ПОСЛЕ</string>
     <string name="shader_preview_before">ДО</string>

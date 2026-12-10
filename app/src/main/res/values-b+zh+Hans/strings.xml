@@ -1320,7 +1320,7 @@
     <string name="ctrl_fast_forward_section">快进按键模式</string>
     <string name="ctrl_ff_mode_hold">按住加速</string>
     <string name="ctrl_ff_mode_toggle">开关切换</string>
-    <string name="video_shader_catalog_title">着色器目录 (51 套预设)</string>
+    <string name="video_shader_catalog_title">着色器画廊</string>
     <string name="video_shader_catalog_summary">分组 RetroArch 与 libretro 着色器</string>
     <string name="shader_cat_featured">精选推荐</string>
     <string name="shader_cat_handheld">掌机 LCD</string>
@@ -1345,7 +1345,7 @@
     <string name="shader_import_failed">导入着色器文件失败</string>
     <string name="shader_import_folder_btn">导入文件夹</string>
     <string name="shader_import_success">已导入着色器: %1$s</string>
-    <string name="shader_off_desc">使用内置 STORM / SkyEmu LCD 着色器</string>
+    <string name="shader_off_desc">使用内置 STORM LCD 着色器</string>
     <string name="shader_off_name">已禁用 (内置)</string>
     <string name="shader_preview_after">之后</string>
     <string name="shader_preview_before">之前</string>

@@ -1320,7 +1320,7 @@
     <string name="ctrl_fast_forward_section">Vorspul-Tastenmodus</string>
     <string name="ctrl_ff_mode_hold">Gedrückt halten</string>
     <string name="ctrl_ff_mode_toggle">Umschalten (Ein / Aus)</string>
-    <string name="video_shader_catalog_title">Shader-Katalog (51 Presets)</string>
+    <string name="video_shader_catalog_title">Shader-Galerie</string>
     <string name="video_shader_catalog_summary">Gruppierte RetroArch- &amp; libretro-Shader</string>
     <string name="shader_cat_featured">Empfohlen</string>
     <string name="shader_cat_handheld">Handheld LCD</string>
@@ -1345,7 +1345,7 @@
     <string name="shader_import_failed">Shader-Import fehlgeschlagen</string>
     <string name="shader_import_folder_btn">Ordner importieren</string>
     <string name="shader_import_success">Shader importiert: %1$s</string>
-    <string name="shader_off_desc">Integrierten STORM / SkyEmu LCD-Shader verwenden</string>
+    <string name="shader_off_desc">Integrierten STORM LCD-Shader verwenden</string>
     <string name="shader_off_name">Deaktiviert (Integriert)</string>
     <string name="shader_preview_after">NACHHER</string>
     <string name="shader_preview_before">VORHER</string>

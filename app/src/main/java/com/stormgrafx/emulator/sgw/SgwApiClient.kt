@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-GRAFX/1.6.2 (Android)"
+    private const val USER_AGENT = "STORM-GRAFX/1.7.1 (Android)"
 
     private val REGION_TAG_REGEX = Regex("""\[(US|USA|EU|EUR|JP|JPN|WW|WLD|AU|AUS|RU|RUS|KR|KOR|CN|CHN|DE|GER|FR|FRA|IT|ITA|ES|SPA|TW|TWN)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
@@ -894,9 +894,10 @@ object SgwApiClient {
         val rawCover = o.optCleanString("cover")
             .ifBlank { o.optCleanString("coverUrl") }
             .ifBlank { o.optCleanString("boxArtUrl") }
-        val coverUrl = rawCover
+        val resolvedRawCover = rawCover
             .takeIf { it.isNotBlank() }
             ?.let(::resolveUrl)
+        val coverUrl = resolvedRawCover
             ?.takeUnless { isCoverConflictingWithRegions(it, regions) }
 
         val version = stripVersionPrefix(o.optCleanString("version"))
@@ -977,6 +978,7 @@ object SgwApiClient {
             releaseYear = extractReleaseYear(o, finalTitle),
             fileSizeBytes = size,
             coverUrl = coverUrl,
+            rawCoverUrl = resolvedRawCover,
             downloadUrl = primaryDl,
             fallbackDownloadUrl = fallbackUrls.firstOrNull(),
             sourceKind = sourceKind,

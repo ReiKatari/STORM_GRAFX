@@ -337,17 +337,17 @@ class StormDsParityAndUpdaterTest {
     fun grafx166Fixes_versionBump_np2Input_safeLandscapeLayout_andUnifiedCompiler() {
         val root = findRepoRoot()
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 10609"))
-        assertTrue(gradle.contains("versionName = \"1.6.9\""))
+        assertTrue(gradle.contains("versionCode = 10701"))
+        assertTrue(gradle.contains("versionName = \"1.7.1\""))
 
         val header = File(root, "core/include/storm_grafx_core.h").readText()
-        assertTrue(header.contains("#define STORM_GRAFX_VERSION_STRING \"1.6.9\""))
+        assertTrue(header.contains("#define STORM_GRAFX_VERSION_STRING \"1.7.1\""))
         assertTrue(header.contains("storm_grafx_get_target_fps"))
         assertTrue(header.contains("STORM_COMPILER_AUTO"))
 
         val notes = File(root, "RELEASE_NOTES.md").readText()
-        assertTrue(notes.contains("1.6.9"))
-        assertFalse(notes.contains("v1.6.9", ignoreCase = true))
+        assertTrue(notes.contains("1.7.1"))
+        assertFalse(notes.contains("v1.7.1", ignoreCase = true))
 
         val coreCpp = File(root, "core/src/storm_grafx_core.cpp").readText()
         assertTrue(coreCpp.contains("supports_auto_rewind_platform"))

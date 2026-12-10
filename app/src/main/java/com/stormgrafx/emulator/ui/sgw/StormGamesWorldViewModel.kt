@@ -153,7 +153,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                         title = entry.title,
                         platform = entry.platform.toConsoleSystem(),
                         regions = entry.regions,
-                        explicitCoverUrl = entry.coverUrl,
+                        explicitCoverUrl = entry.coverUrl ?: entry.rawCoverUrl,
                     )
                 }
                 if (resolved != null && resolved.isFile && resolved.length() > 128L) {

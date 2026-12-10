@@ -1320,7 +1320,7 @@
     <string name="ctrl_fast_forward_section">빨리감기 키 모드</string>
     <string name="ctrl_ff_mode_hold">누르는 동안</string>
     <string name="ctrl_ff_mode_toggle">전환 (켜기 / 끄기)</string>
-    <string name="video_shader_catalog_title">셰이더 카탈로그 (51개)</string>
+    <string name="video_shader_catalog_title">셰이더 갤러리</string>
     <string name="video_shader_catalog_summary">그룹화된 RetroArch 셰이더</string>
     <string name="shader_cat_featured">추천</string>
     <string name="shader_cat_handheld">휴대용 LCD</string>
@@ -1345,7 +1345,7 @@
     <string name="shader_import_failed">셰이더 가져오기 실패</string>
     <string name="shader_import_folder_btn">폴더 가져오기</string>
     <string name="shader_import_success">셰이더 가져옴: %1$s</string>
-    <string name="shader_off_desc">내장 STORM / SkyEmu LCD 셰이더 사용</string>
+    <string name="shader_off_desc">내장 STORM LCD 셰이더 사용</string>
     <string name="shader_off_name">사용 안 함 (내장)</string>
     <string name="shader_preview_after">적용 후</string>
     <string name="shader_preview_before">적용 전</string>

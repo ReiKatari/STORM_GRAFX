@@ -1320,7 +1320,7 @@
     <string name="ctrl_fast_forward_section">फास्ट-फॉरवर्ड कुंजी मोड</string>
     <string name="ctrl_ff_mode_hold">दबाए रखें</string>
     <string name="ctrl_ff_mode_toggle">टॉगल (चालू / बंद)</string>
-    <string name="video_shader_catalog_title">शेडर कैटलॉग (51 प्रीसेट)</string>
+    <string name="video_shader_catalog_title">शेडर गैलरी</string>
     <string name="video_shader_catalog_summary">समूहीकृत RetroArch शेडर</string>
     <string name="shader_cat_featured">विशेष</string>
     <string name="shader_cat_handheld">हैंडहेल्ड LCD</string>
@@ -1345,7 +1345,7 @@
     <string name="shader_import_failed">शेडर फ़ाइल आयात करने में विफल</string>
     <string name="shader_import_folder_btn">फ़ोल्डर आयात करें</string>
     <string name="shader_import_success">शेडर आयातित: %1$s</string>
-    <string name="shader_off_desc">अंतर्निर्मित STORM / SkyEmu LCD शेडर उपयोग करें</string>
+    <string name="shader_off_desc">अंतर्निर्मित STORM LCD शेडर उपयोग करें</string>
     <string name="shader_off_name">बंद (अंतर्निर्मित)</string>
     <string name="shader_preview_after">बाद में</string>
     <string name="shader_preview_before">पहले</string>

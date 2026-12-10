@@ -193,6 +193,7 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
             ? StormGrafxPaths.BiosDirectory
             : settings.BiosDirectoryPath.Trim();
         Directory.CreateDirectory(biosDir);
+        StormGrafxPaths.SyncBundledBios(biosDir);
         Directory.CreateDirectory(StormGrafxPaths.SavesDirectory);
         cfg.SetBiosDir(biosDir);
         cfg.SetSaveDir(StormGrafxPaths.SavesDirectory);
