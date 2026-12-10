@@ -72,11 +72,11 @@ fun Console3DBootScreen(
 
     val (accentColor, hwBanner, specLine) = remember(system) {
         when (system) {
-            ConsoleSystem.TG16 -> Triple(Color(0xFFFF6B35), "NEC TURBOGRAFX-16", "HuC6280 7.16 MHz + HuC6270 VDC")
-            ConsoleSystem.TGCD -> Triple(Color(0xFF00E5FF), "SUPER CD-ROM2 SYSTEM", "HuC6280 + ADPCM + System Card")
+            ConsoleSystem.TG16, ConsoleSystem.PC_ENGINE, ConsoleSystem.TURBOEXPRESS -> Triple(Color(0xFFFF6B35), "NEC TURBOGRAFX-16", "HuC6280 7.16 MHz + HuC6270 VDC")
+            ConsoleSystem.TGCD, ConsoleSystem.PC_ENGINE_CD -> Triple(Color(0xFF00E5FF), "SUPER CD-ROM2 SYSTEM", "HuC6280 + ADPCM + System Card")
             ConsoleSystem.SGFX -> Triple(Color(0xFFA855F7), "NEC SUPERGRAFX", "Dual HuC6270 + HuC6202 VPC")
             ConsoleSystem.PCFX -> Triple(Color(0xFF818CF8), "NEC PC-FX 32-BIT", "V810 RISC + STORM JIT SUPERBLOCK")
-            ConsoleSystem.PC6001 -> Triple(Color(0xFFF59E0B), system.fullName.uppercase(), "Z80A + MC6847 VDG + AY-3-8910")
+            ConsoleSystem.PC6001, ConsoleSystem.PC6601 -> Triple(Color(0xFFF59E0B), system.fullName.uppercase(), "Z80A + MC6847 VDG + AY-3-8910")
             ConsoleSystem.PC8001, ConsoleSystem.PC8801 -> Triple(Color(0xFF10B981), system.fullName.uppercase(), "Z80H 8 MHz + YM2608 OPNA")
             ConsoleSystem.PC9801, ConsoleSystem.PC9821 -> Triple(Color(0xFF3B82F6), system.fullName.uppercase(), "IA32 / PEGC 256-Color + YM2608")
         }

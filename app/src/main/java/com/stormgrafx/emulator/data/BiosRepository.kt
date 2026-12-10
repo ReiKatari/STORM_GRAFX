@@ -36,10 +36,10 @@ object BiosRepository {
     private var bundledManifestCache: Map<String, Pair<Long, String>>? = null
 
     fun expectedFilesFor(system: ConsoleSystem): List<String> = when (system) {
-        ConsoleSystem.TG16, ConsoleSystem.SGFX -> emptyList()
-        ConsoleSystem.TGCD -> listOf("syscard3.pce", "syscard2.pce", "syscard1.pce", "gexpress.pce")
+        ConsoleSystem.TG16, ConsoleSystem.PC_ENGINE, ConsoleSystem.TURBOEXPRESS, ConsoleSystem.SGFX -> emptyList()
+        ConsoleSystem.TGCD, ConsoleSystem.PC_ENGINE_CD -> listOf("syscard3.pce", "syscard2.pce", "syscard1.pce", "gexpress.pce")
         ConsoleSystem.PCFX -> listOf("pcfx.rom", "pcfxv101.bin")
-        ConsoleSystem.PC6001 -> listOf("BASICROM.60", "CGROM60.60")
+        ConsoleSystem.PC6001, ConsoleSystem.PC6601 -> listOf("BASICROM.60", "CGROM60.60")
         ConsoleSystem.PC8001 -> listOf("N80.ROM", "DISK.ROM")
         ConsoleSystem.PC8801 -> listOf("N88.ROM", "N88_0.ROM", "N88_1.ROM", "N88_2.ROM", "N88_3.ROM", "DISK.ROM")
         ConsoleSystem.PC9801, ConsoleSystem.PC9821 -> listOf("BIOS.ROM", "FONT.ROM", "SOUND.ROM", "ITF.ROM")

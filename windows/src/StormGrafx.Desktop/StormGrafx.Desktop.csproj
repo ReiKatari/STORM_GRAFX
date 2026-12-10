@@ -8,9 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>STORM GRAFX</AssemblyName>
     <RootNamespace>StormGrafx.Desktop</RootNamespace>
-    <Version>1.6.9</Version>
-    <AssemblyVersion>1.6.9.0</AssemblyVersion>
-    <FileVersion>1.6.9.0</FileVersion>
+    <Version>1.7.0</Version>
+    <AssemblyVersion>1.7.0.0</AssemblyVersion>
+    <FileVersion>1.7.0.0</FileVersion>
     <Company>STORM TEAM</Company>
     <Product>STORM GRAFX</Product>
     <ApplicationIcon>..\..\..\assets\AppIcon.ico</ApplicationIcon>
@@ -44,7 +44,11 @@
     <None Include="..\..\..\assets\icon_512.png" Link="assets\icon_512.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\assets\icon_512.png')" />
     <None Include="..\..\assets\shaders\**\*.*" Link="shaders\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\assets\shaders')" />
     <None Include="..\..\assets\boxart_index\*.txt" Link="assets\boxart_index\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\assets\boxart_index')" />
-    <Content Include="assets\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('assets')" />
+    <Content Include="assets\**\*" Exclude="assets\bios\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('assets')" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\..\assets\bios\**\*.*" Link="assets\bios\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\assets\bios')" />
+  </ItemGroup>
 </Project>
+

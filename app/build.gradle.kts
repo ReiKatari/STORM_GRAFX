@@ -69,8 +69,8 @@ android {
         applicationId = "com.stormgrafx.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10609
-        versionName = "1.6.9"
+        versionCode = 10700
+        versionName = "1.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {

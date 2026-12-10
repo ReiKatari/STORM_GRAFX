@@ -267,6 +267,13 @@ private:
     bool wx_allowed_ = false;
 };
 
+/* Step B2 SIMD Pixel Format & Fast-Blit Helpers (AVX2 / ARM64 NEON / SSE2 / Scalar) */
+const char* detect_simd_backend(bool* out_hw_simd = nullptr);
+void swizzle_rgba_to_bgra_scalar(const uint32_t* src, uint32_t* dst, int count);
+void swizzle_rgba_to_bgra(const uint32_t* src, uint32_t* dst, int count, bool use_simd);
+void blit_xrgb8888_to_rgba_scalar(const uint8_t* src, size_t pitch, uint32_t* dst, int w, int h);
+void blit_xrgb8888_to_rgba(const uint8_t* src, size_t pitch, uint32_t* dst, int w, int h, bool use_simd);
+
 } // namespace storm
 
 #endif // STORM_COMPILER_HPP

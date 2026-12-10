@@ -1800,7 +1800,7 @@ public class SettingsView : Grid
 
         {
 
-            Text = GrafxLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 3)}Desc"),
+            Text = GrafxLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 5)}Desc"),
 
             FontSize = 10.5,
 
@@ -1813,24 +1813,20 @@ public class SettingsView : Grid
         };
 
         var fsrQualityRow = CreateCombo(GrafxLoc.T("FsrQualityLabel"),
-
         [
-
             GrafxLoc.T("FsrQuality0"),
-
             GrafxLoc.T("FsrQuality1"),
-
             GrafxLoc.T("FsrQuality2"),
-
-            GrafxLoc.T("FsrQuality3")
-
-        ], Math.Clamp(s.FsrQualityMode, 0, 3), i =>
+            GrafxLoc.T("FsrQuality3"),
+            GrafxLoc.T("FsrQuality4"),
+            GrafxLoc.T("FsrQuality5")
+        ], Math.Clamp(s.FsrQualityMode, 0, 5), i =>
 
         {
 
             s.FsrQualityMode = i;
 
-            fsrQualityDesc.Text = GrafxLoc.T($"FsrQuality{Math.Clamp(i, 0, 3)}Desc");
+            fsrQualityDesc.Text = GrafxLoc.T($"FsrQuality{Math.Clamp(i, 0, 5)}Desc");
 
             if (canTuneFsr && interlockBannerText != null)
 
@@ -2056,7 +2052,7 @@ public class SettingsView : Grid
 
             : GrafxLoc.T("FsrInterlockActiveFsr1");
 
-        string qualityLabel = GrafxLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 3)}");
+        string qualityLabel = GrafxLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 5)}");
 
         string summary = $"{baseText} | {qualityLabel} | {s.FsrSharpness}%";
 

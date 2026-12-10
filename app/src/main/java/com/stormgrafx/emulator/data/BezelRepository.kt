@@ -24,6 +24,7 @@ data class ImageBezelDef(
     val variantStyle: String,
     val title: String,
     val assetFile: String,
+    val portraitAssetFile: String = "",
     val cutLeft: Int,
     val cutTop: Int,
     val cutRight: Int,
@@ -31,6 +32,12 @@ data class ImageBezelDef(
     val canvasW: Int,
     val canvasH: Int,
     val accentHex: String = "#38BDF8",
+    val portraitCutLeft: Int = 0,
+    val portraitCutTop: Int = 0,
+    val portraitCutRight: Int = 0,
+    val portraitCutBottom: Int = 0,
+    val portraitCanvasW: Int = 1080,
+    val portraitCanvasH: Int = 2400,
     @Transient val isCustom: Boolean = false,
 ) {
     val key: String
@@ -122,7 +129,10 @@ object BezelRepository {
         context: Context = StormGrafxApplication.instance,
     ): List<ImageBezelDef> {
         val catalog = loadCatalog(context)
-        val systemSpecific = catalog.filter { it.system.equals(system.name, ignoreCase = true) }
+        val systemSpecific = catalog.filter { bezel ->
+            bezel.system.equals(system.name, ignoreCase = true) ||
+                ConsoleSystem.entries.firstOrNull { it.name.equals(bezel.system, ignoreCase = true) }?.matchesLinkedGroup(system) == true
+        }
         val universal = catalog.filter { it.system.equals("ALL", ignoreCase = true) }
         val custom = listCustomBezels(context)
         return systemSpecific + universal + custom
@@ -141,6 +151,26 @@ object BezelRepository {
             val id = nonNullKey.removePrefix("bezel:")
             loadCatalog(context).firstOrNull { it.id.equals(id, ignoreCase = true) }
         }
+    }
+
+
+    fun loadBezelBitmapForOrientation(context: Context, keyOrStorageId: String, isPortrait: Boolean): Bitmap? {
+        if (isPortrait) {
+            val def = findByKey(keyOrStorageId, context)
+            val pFile = def?.portraitAssetFile
+            if (!pFile.isNullOrBlank()) {
+                val ck = "port_${keyOrStorageId}"
+                bitmapCache.get(ck)?.takeIf { !it.isRecycled }?.let { return it }
+                val bmp = runCatching {
+                    context.assets.open(pFile).use { BitmapFactory.decodeStream(it) }
+                }.getOrNull()
+                if (bmp != null) {
+                    bitmapCache.put(ck, bmp)
+                    return bmp
+                }
+            }
+        }
+        return loadBezelBitmap(context, keyOrStorageId)
     }
 
     fun loadBezelBitmap(context: Context, key: String?): Bitmap? {

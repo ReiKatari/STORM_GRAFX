@@ -2,6 +2,13 @@ package com.stormgrafx.emulator.data
 
 import android.app.ActivityManager
 import android.content.Context
+import java.io.File
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.documentfile.provider.DocumentFile
+import android.provider.DocumentsContract
+import android.net.Uri
 import android.content.SharedPreferences
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
@@ -30,6 +37,11 @@ import ru.stormgames.grafx.NativeCore
 object GrafxPrefs {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private lateinit var prefs: SharedPreferences
+    private val romCacheLock = Any()
+    private val _cachedRomsFlow = MutableStateFlow<List<RomEntry>>(emptyList())
+    val cachedRomsFlow: StateFlow<List<RomEntry>> = _cachedRomsFlow.asStateFlow()
+    private val _sgwInstalledMetaFlow = MutableStateFlow<Map<String, SgwInstalledMeta>>(emptyMap())
+    val sgwInstalledMetaFlow: StateFlow<Map<String, SgwInstalledMeta>> = _sgwInstalledMetaFlow.asStateFlow()
 
     val coreConfigState = mutableStateOf(GrafxCoreConfig())
     val skinStates = ConsoleSystem.entries.associateWith { mutableStateOf(defaultSkinFor(it)) }
@@ -57,11 +69,11 @@ object GrafxPrefs {
         private set
 
     fun recommendedSkinFor(system: ConsoleSystem): String = when (system) {
-        ConsoleSystem.TG16 -> "tg16_charcoal"
-        ConsoleSystem.TGCD -> "turboduo_pro"
+        ConsoleSystem.TG16, ConsoleSystem.PC_ENGINE, ConsoleSystem.TURBOEXPRESS -> "tg16_charcoal"
+        ConsoleSystem.TGCD, ConsoleSystem.PC_ENGINE_CD -> "turboduo_pro"
         ConsoleSystem.SGFX -> "supergrafx_cyber"
         ConsoleSystem.PCFX -> "pcfx_tower_white"
-        ConsoleSystem.PC6001 -> "pc6001_classic"
+        ConsoleSystem.PC6001, ConsoleSystem.PC6601 -> "pc6001_classic"
         ConsoleSystem.PC8001 -> "pc8001_beige"
         ConsoleSystem.PC8801 -> "pc8801_mkiisr"
         ConsoleSystem.PC9801 -> "pc9801_vm"
@@ -77,7 +89,7 @@ object GrafxPrefs {
             buttonStyle = "pcfx_ceramic",
             skinId = GrafxSkinId.NONE.key,
             enable3dShell = false,
-            shaderOverlay = NativeCore.FILTER_CRT_SHADOW,
+            shaderOverlay = NativeCore.FILTER_NONE,
             showSixButtons = true,
             showTurboSwitches = true,
             showKeyboardBtn = false,
@@ -96,7 +108,7 @@ object GrafxPrefs {
             buttonStyle = if (system == ConsoleSystem.PC9801 || system == ConsoleSystem.PC9821) "pc98_ivory" else "amber_crt",
             skinId = GrafxSkinId.NONE.key,
             enable3dShell = false,
-            shaderOverlay = NativeCore.FILTER_CRT_SHADOW,
+            shaderOverlay = NativeCore.FILTER_NONE,
             showSixButtons = false,
             showTurboSwitches = false,
             showKeyboardBtn = true,
@@ -115,7 +127,7 @@ object GrafxPrefs {
             buttonStyle = "supergrafx_neon",
             skinId = GrafxSkinId.NONE.key,
             enable3dShell = false,
-            shaderOverlay = NativeCore.FILTER_CRT_SHADOW,
+            shaderOverlay = NativeCore.FILTER_NONE,
             showSixButtons = false,
             showTurboSwitches = true,
             showKeyboardBtn = false,
@@ -134,7 +146,7 @@ object GrafxPrefs {
             buttonStyle = "pce_crimson",
             skinId = GrafxSkinId.NONE.key,
             enable3dShell = false,
-            shaderOverlay = NativeCore.FILTER_CRT_SHADOW,
+            shaderOverlay = NativeCore.FILTER_NONE,
             showSixButtons = false,
             showTurboSwitches = true,
             showKeyboardBtn = false,
@@ -196,6 +208,8 @@ object GrafxPrefs {
         romFoldersState.value = loadRomFolders()
         raHardcoreState.value = prefs.getBoolean("ra_hardcore", false)
         installedVulkanDriversState.value = loadInstalledVulkanDrivers()
+        _cachedRomsFlow.value = getCachedRoms()
+        _sgwInstalledMetaFlow.value = getSgwInstalledMeta()
         shaderParamsState.value = loadShaderParams()
     }
 
@@ -246,7 +260,7 @@ object GrafxPrefs {
         }
         val compilerMode = cfg.stormCompilerMode.coerceIn(0, 4)
         return cfg.copy(
-            fsrQualityMode = cfg.fsrQualityMode.coerceIn(0, 3),
+            fsrQualityMode = cfg.fsrQualityMode.coerceIn(0, 5),
             depth3dMode = cfg.depth3dMode.coerceIn(0, 3),
             depth3dStrength = allowedStrength,
             stormCompilerMode = compilerMode,
@@ -513,12 +527,67 @@ object GrafxPrefs {
     }
 
     fun getCachedRoms(): List<RomEntry> {
-        val raw = prefs.getString("cached_roms_json", null) ?: return emptyList()
-        return runCatching { json.decodeFromString<List<RomEntry>>(raw) }.getOrDefault(emptyList())
+        if (!::prefs.isInitialized) return emptyList()
+        synchronized(romCacheLock) {
+            val raw = prefs.getString("cached_roms_json", null) ?: return emptyList()
+            return runCatching { json.decodeFromString<List<RomEntry>>(raw) }.getOrDefault(emptyList())
+        }
     }
 
     fun saveCachedRoms(roms: List<RomEntry>) {
-        prefs.edit().putString("cached_roms_json", json.encodeToString(roms)).apply()
+        if (!::prefs.isInitialized) return
+        synchronized(romCacheLock) {
+            prefs.edit().putString("cached_roms_json", json.encodeToString(roms)).apply()
+            _cachedRomsFlow.value = roms
+        }
+    }
+
+    fun pruneMissingCachedRoms(context: Context): List<RomEntry> {
+        if (!::prefs.isInitialized) return emptyList()
+        val cached = getCachedRoms()
+        val meta = getSgwInstalledMeta()
+        val existingRoms = cached.filter { doesRomExistOnDisk(context, it.uriString) }
+        if (existingRoms.size != cached.size) {
+            saveCachedRoms(existingRoms)
+        }
+        val existingUris = existingRoms.mapTo(HashSet(existingRoms.size)) { it.uriString }
+        val staleMetaKeys = meta.keys.filter { key ->
+            key !in existingUris && !doesRomExistOnDisk(context, key)
+        }
+        if (staleMetaKeys.isNotEmpty()) {
+            val cleaned = meta.toMutableMap()
+            staleMetaKeys.forEach { cleaned.remove(it) }
+            saveSgwInstalledMetaMap(cleaned)
+        }
+        return existingRoms
+    }
+
+    private fun doesRomExistOnDisk(context: Context, uriStr: String): Boolean {
+        if (uriStr.isBlank()) return false
+        val uri = runCatching { Uri.parse(uriStr) }.getOrNull() ?: return false
+        val scheme = uri.scheme
+        if (scheme == null || scheme == "file") {
+            val path = uri.path ?: uriStr
+            val f = File(path)
+            return f.exists() && f.isFile && f.length() > 0L
+        }
+        val docExists = runCatching {
+            DocumentFile.fromSingleUri(context, uri)?.let { it.exists() && it.isFile }
+        }.getOrNull()
+        if (docExists == true) return true
+        val fdExists = runCatching {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize > 0L } ?: false
+        }.getOrDefault(false)
+        if (fdExists) return true
+        if (scheme == "content" && uri.authority == "com.android.externalstorage.documents") {
+            val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+            if (docId != null && docId.startsWith("primary:")) {
+                val rel = docId.removePrefix("primary:").trimStart('/')
+                val f = File("/storage/emulated/0", rel)
+                return f.exists() && f.isFile && f.length() > 0L
+            }
+        }
+        return false
     }
 
     // Persistent cache mapping MD5/RA hash -> RA GameID (0 = verified no RA set, >0 = verified RA set)
@@ -703,22 +772,43 @@ object GrafxPrefs {
 
     fun getSgwInstalledMeta(): Map<String, SgwInstalledMeta> {
         if (!::prefs.isInitialized) return emptyMap()
-        val raw = prefs.getString("sgw_installed_meta_v1", null) ?: return emptyMap()
-        return runCatching { json.decodeFromString<Map<String, SgwInstalledMeta>>(raw) }.getOrDefault(emptyMap())
+        synchronized(romCacheLock) {
+            val raw = prefs.getString("sgw_installed_meta_v1", null) ?: return emptyMap()
+            return runCatching { json.decodeFromString<Map<String, SgwInstalledMeta>>(raw) }.getOrDefault(emptyMap())
+        }
+    }
+
+    fun putSgwInstalledMeta(meta: SgwInstalledMeta) {
+        saveSgwInstalledMeta(meta)
     }
 
     fun saveSgwInstalledMeta(meta: SgwInstalledMeta) {
         if (!::prefs.isInitialized) return
-        val map = getSgwInstalledMeta().toMutableMap()
-        map[meta.uriString] = meta
-        prefs.edit().putString("sgw_installed_meta_v1", json.encodeToString(map)).apply()
+        synchronized(romCacheLock) {
+            val map = getSgwInstalledMeta().toMutableMap()
+            map[meta.uriString] = meta
+            prefs.edit().putString("sgw_installed_meta_v1", json.encodeToString(map)).apply()
+            _sgwInstalledMetaFlow.value = map.toMap()
+        }
+    }
+
+    fun saveSgwInstalledMetaMap(map: Map<String, SgwInstalledMeta>) {
+        if (!::prefs.isInitialized) return
+        synchronized(romCacheLock) {
+            val copy = map.toMap()
+            prefs.edit().putString("sgw_installed_meta_v1", json.encodeToString(copy)).apply()
+            _sgwInstalledMetaFlow.value = copy
+        }
     }
 
     fun removeSgwInstalledMeta(uriString: String) {
         if (!::prefs.isInitialized) return
-        val map = getSgwInstalledMeta().toMutableMap()
-        if (map.remove(uriString) != null) {
-            prefs.edit().putString("sgw_installed_meta_v1", json.encodeToString(map)).apply()
+        synchronized(romCacheLock) {
+            val map = getSgwInstalledMeta().toMutableMap()
+            if (map.remove(uriString) != null) {
+                prefs.edit().putString("sgw_installed_meta_v1", json.encodeToString(map)).apply()
+                _sgwInstalledMetaFlow.value = map.toMap()
+            }
         }
     }
 
@@ -740,7 +830,7 @@ object GrafxPrefs {
     }
 
     fun getFsrSharpness(): Int = coreConfigState.value.fsrSharpness.coerceIn(0, 100)
-    fun getFsrQualityMode(): Int = coreConfigState.value.fsrQualityMode.coerceIn(0, 3)
+    fun getFsrQualityMode(): Int = coreConfigState.value.fsrQualityMode.coerceIn(0, 5)
     fun isFrameGenerationEnabled(): Boolean = coreConfigState.value.frameGenerationEnabled
 
     fun saveOverlayProfile(system: ConsoleSystem, profile: SystemOverlayProfile) {

@@ -199,14 +199,20 @@ fun StormGamesWorldScreen(
 
     val rawItemsForTab = remember(snapshot, selectedTab, installedRoms, installedMetaByUri) {
         when (selectedTab) {
-            SgwStoreTab.UPDATES -> snapshot.updates.map { upd ->
-                SgwDisplayItem(
-                    key = "upd_${upd.localRom.uriString}_${upd.remoteEntry.entryKey}",
-                    entry = upd.remoteEntry,
-                    installStatus = SgwEntryStatus.UPDATE_AVAILABLE,
-                    updateCandidate = upd,
-                )
-            }
+            SgwStoreTab.UPDATES -> snapshot.updates
+                .distinctBy { upd ->
+                    val r = upd.remoteEntry
+                    val tr = SgwVersionMatcher.isTranslatedCatalogEntry(r)
+                    "${r.platform.name}|${if (r.id > 0) r.id else r.normalizedTitle}|$tr|${if (tr) r.translationReleaseId ?: 0 else 0}"
+                }
+                .map { upd ->
+                    SgwDisplayItem(
+                        key = "upd_${upd.remoteEntry.entryKey}",
+                        entry = upd.remoteEntry,
+                        installStatus = SgwEntryStatus.UPDATE_AVAILABLE,
+                        updateCandidate = upd,
+                    )
+                }
             else -> {
                 val list = when (selectedTab) {
                     SgwStoreTab.ALL -> snapshot.allMainGames
@@ -1898,8 +1904,8 @@ private fun SgwEmptyState(
 }
 
 private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETER") pills: StormPillPalette): Pair<String, Color> = when (platform) {
-    SgwPlatform.TG16 -> platform.label to Color(0xD9059669)
-    SgwPlatform.TGCD -> platform.label to Color(0xD90284C7)
+    SgwPlatform.TG16, SgwPlatform.PC_ENGINE -> platform.label to Color(0xD9059669)
+    SgwPlatform.TGCD, SgwPlatform.PC_ENGINE_CD -> platform.label to Color(0xD90284C7)
     SgwPlatform.SGFX -> platform.label to Color(0xD97C3AED)
     SgwPlatform.TURBOEXPRESS -> platform.label to Color(0xD910B981)
     SgwPlatform.PCFX -> platform.label to Color(0xD99333EA)

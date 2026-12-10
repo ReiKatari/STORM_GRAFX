@@ -1,4 +1,5 @@
 #include "storm_internal.hpp"
+#include "storm_compiler.hpp"
 #include <algorithm>
 #include <cstring>
 
@@ -116,11 +117,12 @@ void VideoPostProcessor::process_frame(const uint32_t* src_rgba, int w, int h,
                 }
             }
         } else {
-            for (int y = 0; y < h; ++y) {
-                const uint32_t* srow = src_rgba + static_cast<size_t>(y) * w;
-                uint32_t* drow = dst + static_cast<size_t>(y) * dst_stride_px;
-                for (int x = 0; x < w; ++x) {
-                    drow[x] = swap_rb_opaque(srow[x]);
+            if (dst_stride_px == w) {
+                swizzle_rgba_to_bgra(src_rgba, dst, w * h, true);
+            } else {
+                for (int y = 0; y < h; ++y) {
+                    swizzle_rgba_to_bgra(src_rgba + static_cast<size_t>(y) * w,
+                                         dst + static_cast<size_t>(y) * dst_stride_px, w, true);
                 }
             }
         }

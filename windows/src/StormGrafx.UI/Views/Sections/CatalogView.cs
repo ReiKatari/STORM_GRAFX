@@ -32,7 +32,9 @@ public sealed class CatalogView : Grid
     {
         All = -1,
         Tg16 = 0,
+        PcEngine = 13,
         TgCd = 1,
+        PcEngineCd = 14,
         Sgx = 2,
         TurboExpress = 3,
         Pcfx = 4,
@@ -78,7 +80,9 @@ public sealed class CatalogView : Grid
     private static readonly CatalogTabSpec[] s_platformTabs =
     [
         new(CatalogFilterKind.Tg16, StormPlatform.Tg16, "NEC TurboGrafx-16", Color.Parse("#F97316")),
+        new(CatalogFilterKind.PcEngine, StormPlatform.PcEngine, "NEC PC Engine", Color.Parse("#EA580C")),
         new(CatalogFilterKind.TgCd, StormPlatform.TgCd, "NEC TurboGrafx-CD", Color.Parse("#06B6D4")),
+        new(CatalogFilterKind.PcEngineCd, StormPlatform.PcEngineCd, "NEC PC Engine CD-ROM2", Color.Parse("#0891B2")),
         new(CatalogFilterKind.Sgx, StormPlatform.Sgx, "NEC SuperGrafx", Color.Parse("#8B5CF6")),
         new(CatalogFilterKind.TurboExpress, StormPlatform.TurboExpress, "NEC TurboExpress", Color.Parse("#10B981")),
         new(CatalogFilterKind.Pcfx, StormPlatform.Pcfx, "NEC PC-FX", Color.Parse("#6366F1")),
@@ -817,7 +821,7 @@ public sealed class CatalogView : Grid
                 var tab = Array.Find(s_platformTabs, t => t.Kind == kind);
                 if (tab != null)
                 {
-                    int count = countsByPlatform.GetValueOrDefault(tab.Platform);
+                    int count = allGames.Count(g => tab.Platform.MatchesLinkedGroup(g.Platform));
                     label.Text = $"{tab.Label} ({count})";
                 }
             }
@@ -924,19 +928,21 @@ public sealed class CatalogView : Grid
         IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
             CatalogFilterKind.All => allGames,
-            CatalogFilterKind.Tg16 => allGames.Where(g => g.Platform == StormPlatform.Tg16),
-            CatalogFilterKind.TgCd => allGames.Where(g => g.Platform == StormPlatform.TgCd),
+            CatalogFilterKind.Tg16 => allGames.Where(g => StormPlatform.Tg16.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.PcEngine => allGames.Where(g => StormPlatform.PcEngine.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.TurboExpress => allGames.Where(g => StormPlatform.TurboExpress.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.TgCd => allGames.Where(g => StormPlatform.TgCd.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.PcEngineCd => allGames.Where(g => StormPlatform.PcEngineCd.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Sgx => allGames.Where(g => g.Platform == StormPlatform.Sgx),
-            CatalogFilterKind.TurboExpress => allGames.Where(g => g.Platform == StormPlatform.TurboExpress),
             CatalogFilterKind.Pcfx => allGames.Where(g => g.Platform == StormPlatform.Pcfx),
-            CatalogFilterKind.Pc6001 => allGames.Where(g => g.Platform == StormPlatform.Pc6001),
-            CatalogFilterKind.Pc6601 => allGames.Where(g => g.Platform == StormPlatform.Pc6601),
+            CatalogFilterKind.Pc6001 => allGames.Where(g => StormPlatform.Pc6001.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.Pc6601 => allGames.Where(g => StormPlatform.Pc6601.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Pc8001 => allGames.Where(g => g.Platform == StormPlatform.Pc8001),
             CatalogFilterKind.Pc8801 => allGames.Where(g => g.Platform == StormPlatform.Pc8801),
             CatalogFilterKind.Pc9801 => allGames.Where(g => g.Platform == StormPlatform.Pc9801),
             CatalogFilterKind.Pc9821 => allGames.Where(g => g.Platform == StormPlatform.Pc9821),
             CatalogFilterKind.Translations => allGames.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
-            CatalogFilterKind.Updates => updatesList.Select(u => u.RemoteGame).Distinct(),
+            CatalogFilterKind.Updates => updatesList.GroupBy(u => $"{u.RemoteGame.Platform}|{u.RemoteGame.GameId}|{u.RemoteGame.IsTranslationRelease}|{u.RemoteGame.TranslationReleaseId}").Select(g => g.First().RemoteGame),
             _ => allGames
         };
 
@@ -1110,7 +1116,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
         }
         col.Children.Add(badges);
 
@@ -1254,7 +1260,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
         }
         _detailStack.Children.Add(badges);
 

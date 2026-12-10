@@ -5,35 +5,58 @@ import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.RomEntry
 import kotlinx.serialization.Serializable
 
-enum class SgwPlatform(val platformId: Int, val label: String, val shortLabel: String) {
-    TG16(170, "NEC TurboGrafx-16", "TG16"),
-    TGCD(171, "NEC TurboGrafx-CD", "TGCD"),
-    SGFX(172, "NEC SuperGrafx", "SGFX"),
-    TURBOEXPRESS(648, "NEC TurboExpress", "TurboExpress"),
-    PCFX(177, "NEC PC-FX", "PC-FX"),
-    PC6001(173, "NEC PC-6001", "PC-6001"),
-    PC6601(746, "NEC PC-6601", "PC-6601"),
-    PC8001(174, "NEC PC-8001", "PC-8001"),
-    PC8801(175, "NEC PC-8801", "PC-8801"),
-    PC9801(176, "NEC PC-9801", "PC-9801"),
-    PC9821(745, "NEC PC-9821", "PC-9821");
+enum class SgwPlatform(
+    val platformId: Int,
+    val label: String,
+    val shortLabel: String,
+    val linkedGroup: String,
+    val queryApi: Boolean = true,
+) {
+    TG16(170, "NEC TurboGrafx-16", "NEC TurboGrafx-16", "tg16_pce"),
+    PC_ENGINE(170, "NEC PC Engine", "NEC PC Engine", "tg16_pce", queryApi = false),
+    TURBOEXPRESS(648, "NEC TurboExpress", "NEC TurboExpress", "tg16_pce"),
+    TGCD(171, "NEC TurboGrafx-CD", "NEC TurboGrafx-CD", "tgcd_pcecd"),
+    PC_ENGINE_CD(171, "NEC PC Engine CD-ROM2", "NEC PC Engine CD-ROM2", "tgcd_pcecd", queryApi = false),
+    SGFX(172, "NEC SuperGrafx", "NEC SuperGrafx", "sgfx"),
+    PCFX(177, "NEC PC-FX", "NEC PC-FX", "pcfx"),
+    PC6001(173, "NEC PC-6001", "NEC PC-6001", "pc6001_6601"),
+    PC6601(746, "NEC PC-6601", "NEC PC-6601", "pc6001_6601"),
+    PC8001(174, "NEC PC-8001", "NEC PC-8001", "pc8001"),
+    PC8801(175, "NEC PC-8801", "NEC PC-8801", "pc8801"),
+    PC9801(176, "NEC PC-9801", "NEC PC-9801", "pc9801"),
+    PC9821(745, "NEC PC-9821", "NEC PC-9821", "pc9821");
 
     fun toConsoleSystem(): ConsoleSystem = when (this) {
-        TG16, TURBOEXPRESS -> ConsoleSystem.TG16
+        TG16 -> ConsoleSystem.TG16
+        PC_ENGINE -> ConsoleSystem.PC_ENGINE
+        TURBOEXPRESS -> ConsoleSystem.TURBOEXPRESS
         TGCD -> ConsoleSystem.TGCD
+        PC_ENGINE_CD -> ConsoleSystem.PC_ENGINE_CD
         SGFX -> ConsoleSystem.SGFX
         PCFX -> ConsoleSystem.PCFX
-        PC6001, PC6601 -> ConsoleSystem.PC6001
+        PC6001 -> ConsoleSystem.PC6001
+        PC6601 -> ConsoleSystem.PC6601
         PC8001 -> ConsoleSystem.PC8001
         PC8801 -> ConsoleSystem.PC8801
         PC9801 -> ConsoleSystem.PC9801
         PC9821 -> ConsoleSystem.PC9821
     }
 
-    companion object {
-        val ALL_PLATFORM_IDS: Set<Int> = entries.map { it.platformId }.toSet()
+    fun matchesFilter(entry: SgwGameEntry): Boolean =
+        entry.platform == this || entry.platform.linkedGroup == linkedGroup
 
-        fun fromPlatformId(id: Int): SgwPlatform? = entries.firstOrNull { it.platformId == id }
+    fun matchesPlatform(other: SgwPlatform): Boolean =
+        other == this || other.linkedGroup == linkedGroup
+
+    companion object {
+        val ALL_PLATFORM_IDS: Set<Int> = entries.filter { it.queryApi }.map { it.platformId }.toSet()
+
+        fun matchesFilter(filterPlatform: SgwPlatform?, entry: SgwGameEntry): Boolean =
+            filterPlatform == null || filterPlatform.matchesFilter(entry)
+
+        fun fromPlatformId(id: Int): SgwPlatform? =
+            entries.firstOrNull { it.queryApi && it.platformId == id }
+                ?: entries.firstOrNull { it.platformId == id }
         fun fromConsoleSystem(system: ConsoleSystem): SgwPlatform =
             entries.firstOrNull { it.toConsoleSystem() == system } ?: TG16
         fun fromNativePlatform(platform: Int): SgwPlatform =

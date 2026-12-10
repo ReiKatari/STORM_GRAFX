@@ -265,7 +265,7 @@ public sealed class GrafxAppSettings
     public int LcdGhosting { get; set; } = 14;
     public StormVideoFilter VideoFilter { get; set; } = StormVideoFilter.CrtScanlines;
     public int FsrSharpness { get; set; } = 65;
-    public int FsrQualityMode { get; set; } = 0;
+    public int FsrQualityMode { get; set; } = 1;
     public bool FrameGeneration { get; set; } = false;
     public int Depth3dMode { get; set; } = 0;
     public int Depth3dStrength { get; set; } = 50;
@@ -693,25 +693,13 @@ public sealed class GrafxRomRecord
         _ => "WW",
     };
 
-    public static string GetPlatformShortLabel(StormPlatform platform) => platform switch
-    {
-        StormPlatform.Tg16 => "TG16",
-        StormPlatform.TgCd => "TGCD",
-        StormPlatform.Sgx => "SGFX",
-        StormPlatform.TurboExpress => "TE",
-        StormPlatform.Pcfx => "PC-FX",
-        StormPlatform.Pc6001 => "PC-6001",
-        StormPlatform.Pc6601 => "PC-6601",
-        StormPlatform.Pc8001 => "PC-8001",
-        StormPlatform.Pc8801 => "PC-8801",
-        StormPlatform.Pc9801 => "PC-9801",
-        StormPlatform.Pc9821 => "PC-9821",
-        _ => "NEC",
-    };
+    public static string GetPlatformShortLabel(StormPlatform platform) => platform.GetDisplayName();
 
     public static string GetPlatformFullName(StormPlatform platform) => platform switch
     {
         StormPlatform.Tg16 => "NEC TurboGrafx-16",
+        StormPlatform.PcEngine => "NEC PC Engine",
+        StormPlatform.PcEngineCd => "NEC PC Engine CD-ROM2",
         StormPlatform.TgCd => "NEC TurboGrafx-CD",
         StormPlatform.Sgx => "NEC SuperGrafx",
         StormPlatform.TurboExpress => "NEC TurboExpress",

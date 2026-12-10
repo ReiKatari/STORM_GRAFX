@@ -2,6 +2,7 @@
 #define STORM_INTERNAL_HPP
 
 #include "storm_grafx_core.h"
+#include "storm_netplay_transport.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <mutex>
@@ -129,6 +130,7 @@ bool apply_soft_patch(const uint8_t* rom, size_t rom_size,
                       const uint8_t* patch, size_t patch_size,
                       std::vector<uint8_t>& out_rom);
 
+void upscale_nearest_rgba(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, int dst_stride_px, bool use_simd);
 void upscale_rgba_frame(const uint32_t* src, int sw, int sh,
                         int scale, int mode,
                         std::vector<uint32_t>& out, int& out_w, int& out_h);

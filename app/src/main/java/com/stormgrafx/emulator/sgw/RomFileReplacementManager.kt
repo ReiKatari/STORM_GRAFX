@@ -431,9 +431,9 @@ object RomFileReplacementManager {
     }
 
     private fun defaultExtFor(platform: SgwPlatform): String = when (platform) {
-        SgwPlatform.TG16, SgwPlatform.TURBOEXPRESS -> "pce"
+        SgwPlatform.TG16, SgwPlatform.PC_ENGINE, SgwPlatform.TURBOEXPRESS -> "pce"
         SgwPlatform.SGFX -> "sgx"
-        SgwPlatform.TGCD, SgwPlatform.PCFX -> "chd"
+        SgwPlatform.TGCD, SgwPlatform.PC_ENGINE_CD, SgwPlatform.PCFX -> "chd"
         SgwPlatform.PC6001, SgwPlatform.PC6601 -> "p6"
         SgwPlatform.PC8001, SgwPlatform.PC8801 -> "d88"
         SgwPlatform.PC9801, SgwPlatform.PC9821 -> "hdi"

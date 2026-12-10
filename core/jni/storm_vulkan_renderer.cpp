@@ -1294,8 +1294,8 @@ public:
             } else {
                 ensure_layout(fsr_history_target_, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                               VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-                const float jx = (halton_seq(fsr3_frame_idx_ + 1, 2) - 0.5f) * 0.5f;
-                const float jy = (halton_seq(fsr3_frame_idx_ + 1, 3) - 0.5f) * 0.5f;
+                const float jx = (halton_seq((fsr3_frame_idx_ & 15) + 1, 2) - 0.5f) * 0.5f;
+                const float jy = (halton_seq((fsr3_frame_idx_ & 15) + 1, 3) - 0.5f) * 0.5f;
                 PushConstantsData tpc{};
                 tpc.v0[0] = static_cast<float>(w);
                 tpc.v0[1] = static_cast<float>(h);
@@ -1316,9 +1316,9 @@ public:
             rpc.v0[1] = 1.0f / static_cast<float>(fsr_st_h);
             rpc.v0[2] = sharp;
             rpc.v0[3] = 0.0f;
-            rpc.v1[0] = 0.82f; rpc.v1[1] = 0.24f; rpc.v1[2] = -0.06f; rpc.v1[3] = 2.2f;
-            rpc.v2[0] = 0.125f; rpc.v2[1] = 0.665f; rpc.v2[2] = 0.21f;
-            rpc.v3[0] = 0.195f; rpc.v3[1] = 0.075f; rpc.v3[2] = 0.73f;
+            rpc.v1[0] = 1.0f; rpc.v1[1] = 0.0f; rpc.v1[2] = 0.0f; rpc.v1[3] = 2.2f;
+            rpc.v2[0] = 0.0f; rpc.v2[1] = 1.0f; rpc.v2[2] = 0.0f;
+            rpc.v3[0] = 0.0f; rpc.v3[1] = 0.0f; rpc.v3[2] = 1.0f;
             record_fullscreen_pass(slot.cmd, rcas_pipe_, fsr_rcas_target_,
                                    fsr_stage1_target_.view, fsr_stage1_target_.view, fsr_stage1_target_.view,
                                    true, rpc, 2);
@@ -1327,7 +1327,7 @@ public:
             if (eff_fsr == 2) {
                 std::swap(fsr_stage1_target_, fsr_history_target_);
                 fsr3_history_valid_ = true;
-                fsr3_frame_idx_ = (fsr3_frame_idx_ + 1) & 31;
+                fsr3_frame_idx_ = (fsr3_frame_idx_ + 1) & 15;
             }
 
             final_img = &fsr_rcas_target_;
@@ -1394,7 +1394,8 @@ public:
         ppc.v0[1] = static_cast<float>(std::max(1u, final_h));
         ppc.v0[2] = static_cast<float>(std::max(1u, dst_w));
         ppc.v0[3] = static_cast<float>(std::max(1u, dst_h));
-        ppc.v1[0] = static_cast<float>(eff_display_mode);
+        ppc.v1[0] = static_cast<float>(run_fsr_gpu ? 0 : eff_display_mode);
+        ppc.v1[1] = (swap_format_ == VK_FORMAT_R8G8B8A8_SRGB || swap_format_ == VK_FORMAT_B8G8R8A8_SRGB) ? 1.0f : 0.0f;
         vk_.cmdPushConstants(slot.cmd, present_pipe_layout_, VK_SHADER_STAGE_FRAGMENT_BIT,
                              0, sizeof(PresentPushConstants), &ppc);
 

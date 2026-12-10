@@ -1,4 +1,14 @@
 #include "storm_compiler.hpp"
+#if defined(__AVX2__)
+#include <immintrin.h>
+#define STORM_HAS_AVX2 1
+#elif defined(__ARM_NEON) || defined(__aarch64__)
+#include <arm_neon.h>
+#define STORM_HAS_NEON 1
+#elif defined(_M_X64) || defined(__x86_64__) || defined(__SSE2__)
+#include <emmintrin.h>
+#define STORM_HAS_SSE2 1
+#endif
 #include <algorithm>
 #include <cstdio>
 
@@ -104,6 +114,95 @@ void StormCompilerEngine::get_stats(StormCompilerStats* out) const {
     out->fast_dispatch_hit_rate = (total > 0)
         ? (static_cast<double>(stats_.cache_hits) / static_cast<double>(total))
         : 0.0;
+}
+
+const char* detect_simd_backend(bool* out_hw_simd) {
+#if defined(__AVX2__)
+    if (out_hw_simd) *out_hw_simd = true;
+    return "x86_64 AVX2";
+#elif defined(__aarch64__)
+    if (out_hw_simd) *out_hw_simd = true;
+    return "ARM64 NEON";
+#elif defined(STORM_HAS_NEON)
+    if (out_hw_simd) *out_hw_simd = true;
+    return "ARM NEON";
+#elif defined(STORM_HAS_SSE2)
+    if (out_hw_simd) *out_hw_simd = true;
+    return "x86_64 SSE2";
+#else
+    if (out_hw_simd) *out_hw_simd = false;
+    return "Scalar";
+#endif
+}
+
+void swizzle_rgba_to_bgra_scalar(const uint32_t* src, uint32_t* dst, int count) {
+    for (int x = 0; x < count; ++x) {
+        const uint32_t c = src[x];
+        dst[x] = 0xFF000000u | ((c & 0x00FF0000u) >> 16) | (c & 0x0000FF00u) | ((c & 0x000000FFu) << 16);
+    }
+}
+
+void swizzle_rgba_to_bgra(const uint32_t* src, uint32_t* dst, int count, bool use_simd) {
+    if (!src || !dst || count <= 0) return;
+    int x = 0;
+    if (use_simd) {
+#if defined(__AVX2__)
+        const __m256i shuf = _mm256_setr_epi8(
+            2, 1, 0, 3,  6, 5, 4, 7,  10, 9, 8, 11,  14, 13, 12, 15,
+            2, 1, 0, 3,  6, 5, 4, 7,  10, 9, 8, 11,  14, 13, 12, 15);
+        const __m256i mask_a = _mm256_set1_epi32(static_cast<int>(0xFF000000u));
+        for (; x + 8 <= count; x += 8) {
+            const __m256i v = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(src + x));
+            _mm256_storeu_si256(reinterpret_cast<__m256i*>(dst + x), _mm256_or_si256(_mm256_shuffle_epi8(v, shuf), mask_a));
+        }
+#elif defined(__ARM_NEON) || defined(__aarch64__)
+        const uint8x16_t opaque = vdupq_n_u8(0xFFu);
+        for (; x + 16 <= count; x += 16) {
+            uint8x16x4_t px = vld4q_u8(reinterpret_cast<const uint8_t*>(src + x));
+            uint8x16_t tmp = px.val[0];
+            px.val[0] = px.val[2];
+            px.val[2] = tmp;
+            px.val[3] = opaque;
+            vst4q_u8(reinterpret_cast<uint8_t*>(dst + x), px);
+        }
+#elif defined(STORM_HAS_SSE2)
+        const __m128i mask_r = _mm_set1_epi32(0x000000FF);
+        const __m128i mask_g = _mm_set1_epi32(0x0000FF00);
+        const __m128i mask_b = _mm_set1_epi32(0x00FF0000);
+        const __m128i mask_a = _mm_set1_epi32(static_cast<int>(0xFF000000u));
+        for (; x + 4 <= count; x += 4) {
+            const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(src + x));
+            const __m128i r_to_b = _mm_slli_epi32(_mm_and_si128(v, mask_r), 16);
+            const __m128i b_to_r = _mm_srli_epi32(_mm_and_si128(v, mask_b), 16);
+            const __m128i g_keep = _mm_and_si128(v, mask_g);
+            _mm_storeu_si128(reinterpret_cast<__m128i*>(dst + x),
+                             _mm_or_si128(_mm_or_si128(mask_a, g_keep), _mm_or_si128(r_to_b, b_to_r)));
+        }
+#endif
+    }
+    if (x < count) {
+        swizzle_rgba_to_bgra_scalar(src + x, dst + x, count - x);
+    }
+}
+
+void blit_xrgb8888_to_rgba_scalar(const uint8_t* src, size_t pitch, uint32_t* dst, int w, int h) {
+    if (!src || !dst || w <= 0 || h <= 0) return;
+    for (int y = 0; y < h; ++y) {
+        swizzle_rgba_to_bgra_scalar(reinterpret_cast<const uint32_t*>(src + static_cast<size_t>(y) * pitch),
+                                    dst + static_cast<size_t>(y) * w, w);
+    }
+}
+
+void blit_xrgb8888_to_rgba(const uint8_t* src, size_t pitch, uint32_t* dst, int w, int h, bool use_simd) {
+    if (!src || !dst || w <= 0 || h <= 0) return;
+    if (!use_simd) {
+        blit_xrgb8888_to_rgba_scalar(src, pitch, dst, w, h);
+        return;
+    }
+    for (int y = 0; y < h; ++y) {
+        swizzle_rgba_to_bgra(reinterpret_cast<const uint32_t*>(src + static_cast<size_t>(y) * pitch),
+                             dst + static_cast<size_t>(y) * w, w, true);
+    }
 }
 
 } // namespace storm

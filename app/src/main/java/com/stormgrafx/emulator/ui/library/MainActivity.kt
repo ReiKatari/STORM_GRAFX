@@ -230,24 +230,16 @@ class MainActivity : AppCompatActivity() {
                     val useHeader = coreCfg.romDisplayNameMode == 1
                     romsState.value
                         .filter { rom ->
-                            val matchesFilter = when (filterState.value) {
+                            val matchesFilter = when (val activeFilter = filterState.value) {
                                 RomFilter.ALL -> true
                                 RomFilter.FAVORITES -> rom.isFavorite
                                 RomFilter.RECENTLY_PLAYED -> rom.lastPlayedEpochMs > 0L
                                 RomFilter.UNPLAYED -> rom.lastPlayedEpochMs == 0L && rom.totalPlaySeconds == 0L
                                 RomFilter.HAS_SAVES -> rom.uriString in romsWithSavesState.value
-                                RomFilter.TG16 -> rom.platform == NativeCore.PLATFORM_TG16
-                                RomFilter.TGCD -> rom.platform == NativeCore.PLATFORM_TGCD
-                                RomFilter.SGFX -> rom.platform == NativeCore.PLATFORM_SGFX
-                                RomFilter.PCFX -> rom.platform == NativeCore.PLATFORM_PCFX
-                                RomFilter.PC6001 -> rom.platform == NativeCore.PLATFORM_PC6001
-                                RomFilter.PC8001 -> rom.platform == NativeCore.PLATFORM_PC8001
-                                RomFilter.PC8801 -> rom.platform == NativeCore.PLATFORM_PC8801
-                                RomFilter.PC9801 -> rom.platform == NativeCore.PLATFORM_PC9801
-                                RomFilter.PC9821 -> rom.platform == NativeCore.PLATFORM_PC9821
                                 RomFilter.RUS_TRANSLATIONS -> SgwVersionMatcher.hasTranslationMarker(rom.fileName) ||
                                     installedMetaByUriState.value[rom.uriString]?.isRussian == true
                                 RomFilter.RETRO_ACHIEVEMENTS -> rom.md5.lowercase() in confirmedRaHashesState.value
+                                else -> activeFilter.matchesPlatform(rom.platform)
                             }
                             val matchesMod = RomModTagExtractor.matchesModFilter(rom, modFilterState.value, installedMetaByUriState.value[rom.uriString])
                             val matchesQuery = q.isEmpty() ||
@@ -599,29 +591,33 @@ class MainActivity : AppCompatActivity() {
         if (GrafxPrefs.consumeRomFoldersDirty()) {
             if (GrafxPrefs.getRomFolders().isEmpty() && !RomRepository.hasLocalFallbackRoms(this)) {
                 GrafxPrefs.saveCachedRoms(emptyList())
+                GrafxPrefs.saveSgwInstalledMetaMap(emptyMap())
+                installedMetaByUriState.value = emptyMap()
                 romsState.value = emptyList()
                 lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
             } else {
                 rescanLibrary()
             }
         } else {
-            val cached = GrafxPrefs.getCachedRoms()
-            romsState.value = cached
-            val cfg = GrafxPrefs.coreConfigState.value
-            preloadCovers(cached, cfg.showLibretroCovers, cfg.showRaCovers)
+            val cachedInitial = GrafxPrefs.getCachedRoms()
+            romsState.value = cachedInitial
             if (!isScanningState.value) {
-                if (cfg.autoCheckGameUpdates && cached.isNotEmpty()) {
-                    sgwUpdateCheckJob?.cancel()
-                    sgwUpdateCheckJob = lifecycleScope.launch {
+                sgwUpdateCheckJob?.cancel()
+                sgwUpdateCheckJob = lifecycleScope.launch {
+                    val cached = withContext(Dispatchers.IO) {
+                        GrafxPrefs.pruneMissingCachedRoms(this@MainActivity)
+                    }
+                    romsState.value = cached
+                    installedMetaByUriState.value = GrafxPrefs.getSgwInstalledMeta()
+                    val cfg = GrafxPrefs.coreConfigState.value
+                    preloadCovers(cached, cfg.showLibretroCovers, cfg.showRaCovers)
+                    if (cfg.autoCheckGameUpdates && cached.isNotEmpty()) {
                         if (SgwCatalogRepository.snapshot.value.fetchedAtEpochMs == 0L) {
                             SgwCatalogRepository.refreshCatalog(cached, forceRefresh = false)
                         } else {
                             SgwCatalogRepository.recomputeUpdates(cached)
                         }
-                    }
-                } else {
-                    sgwUpdateCheckJob?.cancel()
-                    sgwUpdateCheckJob = lifecycleScope.launch {
+                    } else {
                         SgwCatalogRepository.recomputeUpdates(emptyList())
                     }
                 }
@@ -660,6 +656,8 @@ class MainActivity : AppCompatActivity() {
     private fun rescanLibrary(forceRescan: Boolean = false) {
         if (GrafxPrefs.getRomFolders().isEmpty() && !RomRepository.hasLocalFallbackRoms(this)) {
             GrafxPrefs.saveCachedRoms(emptyList())
+            GrafxPrefs.saveSgwInstalledMetaMap(emptyMap())
+            installedMetaByUriState.value = emptyMap()
             romsState.value = emptyList()
             lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
             isScanningState.value = false
@@ -668,6 +666,10 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             isScanningState.value = true
             val scanned = RomRepository.scanFolders(this@MainActivity, forceRescan = forceRescan)
+            withContext(Dispatchers.IO) {
+                GrafxPrefs.pruneMissingCachedRoms(this@MainActivity)
+            }
+            installedMetaByUriState.value = GrafxPrefs.getSgwInstalledMeta()
             romsState.value = scanned
             isScanningState.value = false
             checkSgwGameUpdates(scanned)
@@ -675,12 +677,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkSgwGameUpdates(roms: List<RomEntry>) {
-        if (!GrafxPrefs.coreConfigState.value.autoCheckGameUpdates || roms.isEmpty()) {
+        if (!GrafxPrefs.coreConfigState.value.autoCheckGameUpdates) {
             return
         }
         sgwUpdateCheckJob?.cancel()
         sgwUpdateCheckJob = lifecycleScope.launch {
-            SgwCatalogRepository.refreshCatalog(roms, forceRefresh = false)
+            if (roms.isEmpty()) {
+                SgwCatalogRepository.recomputeUpdates(emptyList())
+            } else {
+                SgwCatalogRepository.refreshCatalog(roms, forceRefresh = false)
+            }
         }
     }
 

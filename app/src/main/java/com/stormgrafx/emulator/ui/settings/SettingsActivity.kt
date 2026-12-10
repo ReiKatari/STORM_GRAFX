@@ -979,26 +979,50 @@ private fun SettingsScreen(
                         }
                     }
                     val ov = GrafxPrefs.overlayStates[controlsTabSystem]?.value ?: GrafxPrefs.getOverlayProfile(controlsTabSystem)
+                    val isBezelActive = ov.enable3dShell && com.stormgrafx.emulator.data.BezelRepository.isImageBezelKey(ov.skinId)
+                    val shellLockedByStretchOr3d = cfg.aspectMode == 2 || cfg.depth3dMode != 0
+                    val shellLockMsgRes = if (cfg.aspectMode == 2) R.string.video_interlock_locked_by_stretch else R.string.video_interlock_locked_by_depth3d
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_screen_fmt, controlsTabSystem.label),
                         summary = if (ov.portraitScreen.useCustom || ov.landscapeScreen.useCustom) stringResource(R.string.screen_preset_custom) else stringResource(R.string.auto),
                         onClick = { onOpenLayoutEditor(controlsTabSystem) },
                     )
+                    if (shellLockedByStretchOr3d) {
+                        InterlockInlineHint(
+                            message = stringResource(shellLockMsgRes),
+                            isWarning = true,
+                        )
+                    } else if (isBezelActive) {
+                        InterlockInlineHint(
+                            message = stringResource(R.string.video_interlock_locked_by_bezel),
+                            actionLabel = stringResource(R.string.video_interlock_disable_bezel),
+                            isWarning = false,
+                            onAction = { GrafxPrefs.set3dShellEnabled(controlsTabSystem, false) },
+                        )
+                    }
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.ctrl_enable_3d_shell),
-                        summary = stringResource(R.string.ctrl_enable_3d_shell_sub),
-                        checked = ov.enable3dShell,
+                        summary = if (shellLockedByStretchOr3d) {
+                            stringResource(shellLockMsgRes)
+                        } else {
+                            stringResource(R.string.ctrl_enable_3d_shell_sub)
+                        },
+                        checked = ov.enable3dShell && !shellLockedByStretchOr3d,
+                        enabled = !shellLockedByStretchOr3d,
                         onCheckedChange = { checked ->
                             GrafxPrefs.set3dShellEnabled(controlsTabSystem, checked)
                         },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_skin_fmt, controlsTabSystem.label),
-                        summary = if (ov.enable3dShell) {
+                        summary = if (shellLockedByStretchOr3d) {
+                            stringResource(shellLockMsgRes)
+                        } else if (ov.enable3dShell) {
                             "${GrafxPrefs.getSkinDisplayLabel(context, controlsTabSystem)} (${GrafxPrefs.getSkinDimming(controlsTabSystem)}%)"
                         } else {
                             stringResource(R.string.skin_disabled_summary)
                         },
+                        enabled = !shellLockedByStretchOr3d,
                         onClick = { skinDialogSystem = controlsTabSystem },
                     )
                     StormDsPreferenceCard(
@@ -2083,12 +2107,14 @@ private fun SettingsVideoPageContent(
     )
 
     val fsrQualities = listOf(
-        Triple(NativeCore.FSR_QUALITY_ULTRA, R.string.vid_fsr_q_ultra, R.string.vid_fsr_q_ultra_desc),
+        Triple(NativeCore.FSR_QUALITY_NATIVE, R.string.vid_fsr_q_native, R.string.vid_fsr_q_native_desc),
+        Triple(NativeCore.FSR_QUALITY_SUPER_QUALITY, R.string.vid_fsr_q_super, R.string.vid_fsr_q_super_desc),
         Triple(NativeCore.FSR_QUALITY_QUALITY, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
         Triple(NativeCore.FSR_QUALITY_BALANCED, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
         Triple(NativeCore.FSR_QUALITY_PERFORMANCE, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
+        Triple(NativeCore.FSR_QUALITY_ULTRA_PERFORMANCE, R.string.vid_fsr_q_ultra_perf, R.string.vid_fsr_q_ultra_perf_desc),
     )
-    val activeFsrTriple = fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 3)) { fsrQualities.first() }
+    val activeFsrTriple = fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 5)) { fsrQualities.first() }
     val activeFsrQualityLabel = "${stringResource(activeFsrTriple.second)}\n${stringResource(activeFsrTriple.third)}"
     StormDsPreferenceCard(
         title = stringResource(R.string.vid_fsr_quality),
@@ -2592,12 +2618,14 @@ private fun SettingsChoiceModalsPart1(
     }
 
     if (dlg.showFsrQualityChoice) {
-        val selIdx = cfg.fsrQualityMode.coerceIn(0, 3)
+        val selIdx = cfg.fsrQualityMode.coerceIn(0, 5)
         val opts = listOf(
-            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_ultra), subtitle = stringResource(R.string.vid_fsr_q_ultra_desc)),
+            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_native), subtitle = stringResource(R.string.vid_fsr_q_native_desc)),
+            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_super), subtitle = stringResource(R.string.vid_fsr_q_super_desc)),
             StormChoiceOption(title = stringResource(R.string.vid_fsr_q_quality), subtitle = stringResource(R.string.vid_fsr_q_quality_desc)),
             StormChoiceOption(title = stringResource(R.string.vid_fsr_q_balanced), subtitle = stringResource(R.string.vid_fsr_q_balanced_desc)),
             StormChoiceOption(title = stringResource(R.string.vid_fsr_q_performance), subtitle = stringResource(R.string.vid_fsr_q_performance_desc)),
+            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_ultra_perf), subtitle = stringResource(R.string.vid_fsr_q_ultra_perf_desc)),
         )
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_fsr_quality),

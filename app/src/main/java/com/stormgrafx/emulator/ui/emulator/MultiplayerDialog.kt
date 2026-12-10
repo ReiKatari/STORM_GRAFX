@@ -1,5 +1,6 @@
 package com.stormgrafx.emulator.ui.emulator
 
+import com.stormgrafx.emulator.netplay.UnifiedNetplay4ModeSection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -118,6 +119,7 @@ fun parseDiscoveredRooms(raw: String): List<DiscoveredLanRoom> {
 @Composable
 fun MultiplayerPanelContent(
     nativeHandle: Long,
+    romTitle: String? = null,
     @Suppress("UNUSED_PARAMETER") onStartLink: ((mode: Int, ip: String, port: Int, clockPort: Int, roomName: String) -> Int)? = null,
     onStopLink: (() -> Unit)? = null,
     onStatusRefresh: (() -> LinkStatusInfo)? = null,
@@ -134,6 +136,8 @@ fun MultiplayerPanelContent(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        UnifiedNetplay4ModeSection(nativeHandle = nativeHandle, romTitle = romTitle)
+
         WatermelonCard {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -264,6 +268,7 @@ fun MultiplayerDialog(
         ) {
             MultiplayerPanelContent(
                 nativeHandle = nativeHandle,
+                romTitle = romTitle,
                 onStartLink = onStartLink,
                 onStopLink = onStopLink,
                 onStatusRefresh = onStatusRefresh,

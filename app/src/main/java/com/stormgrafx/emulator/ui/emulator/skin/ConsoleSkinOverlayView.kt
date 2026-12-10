@@ -159,7 +159,7 @@ enum class GrafxSkinId(
 
     companion object {
         fun forSystem(system: ConsoleSystem): List<GrafxSkinId> {
-            val sysSkins = entries.filter { it.system == system }
+            val sysSkins = entries.filter { it.system == system || it.system?.matchesLinkedGroup(system) == true }
             val shared = listOf(TRINITRON_CRT, NEC_STORM_AURORA, NONE).filter { it !in sysSkins }
             return sysSkins + shared
         }
@@ -169,11 +169,11 @@ enum class GrafxSkinId(
             val found = entries.firstOrNull { it.key.equals(key, ignoreCase = true) }
             if (found != null) return found
             return when (system) {
-                ConsoleSystem.TG16 -> TG16_CHARCOAL
-                ConsoleSystem.TGCD -> TURBODUO_PRO
+                ConsoleSystem.TG16, ConsoleSystem.PC_ENGINE, ConsoleSystem.TURBOEXPRESS -> TG16_CHARCOAL
+                ConsoleSystem.TGCD, ConsoleSystem.PC_ENGINE_CD -> TURBODUO_PRO
                 ConsoleSystem.SGFX -> SUPERGRAFX_CYBER
                 ConsoleSystem.PCFX -> PCFX_TOWER_WHITE
-                ConsoleSystem.PC6001 -> PC6001_CLASSIC
+                ConsoleSystem.PC6001, ConsoleSystem.PC6601 -> PC6001_CLASSIC
                 ConsoleSystem.PC8001 -> PC8001_BEIGE
                 ConsoleSystem.PC8801 -> PC8801_MKIISR
                 ConsoleSystem.PC9801 -> PC9801_VM
@@ -909,17 +909,12 @@ fun ConsoleSkinOverlayView(
     skinKey: String? = null,
 ) {
     val context = LocalContext.current
-    val isArtisticBezel = BezelRepository.isImageBezelKey(skinKey)
-    val bezelDef = remember(skinKey) {
-        if (isArtisticBezel) BezelRepository.findByKey(skinKey, context) else null
-    }
-    val bezelBmp = remember(skinKey) {
-        if (isArtisticBezel) BezelRepository.loadBezelBitmap(context, skinKey) else null
+    val skinKeySafe = skinKey ?: ""
+    val isArtisticBezel = BezelRepository.isImageBezelKey(skinKeySafe)
+    val bezelDef = remember(skinKeySafe) {
+        if (isArtisticBezel) BezelRepository.findByKey(skinKeySafe, context) else null
     }
     if (!isArtisticBezel && skinId == GrafxSkinId.NONE) return
-    if (isArtisticBezel && (bezelDef == null || bezelBmp == null)) {
-        if (skinId == GrafxSkinId.NONE) return
-    }
 
     val palette = remember(skinId) { resolvePalette(skinId) }
     val dimFactor = (dimmingPercent.coerceIn(30, 100) / 100f)
@@ -930,10 +925,21 @@ fun ConsoleSkinOverlayView(
         val wInt = constraints.maxWidth
         val hInt = constraints.maxHeight
         if (wInt <= 1 || hInt <= 1) return@BoxWithConstraints
+        val isPortrait = wInt < hInt
+        val bezelBmp = remember(skinKeySafe, isPortrait) {
+            if (isArtisticBezel && skinKeySafe.isNotEmpty()) {
+                BezelRepository.loadBezelBitmapForOrientation(context, skinKeySafe, isPortrait)
+            } else {
+                null
+            }
+        }
+        if (isArtisticBezel && (bezelDef == null || bezelBmp == null) && skinId == GrafxSkinId.NONE) {
+            return@BoxWithConstraints
+        }
 
         val cachedBitmap by produceState<ImageBitmap?>(
             initialValue = null,
-            wInt, hInt, skinId, skinKey, screenRect, dimmingPercent,
+            wInt, hInt, skinId, skinKeySafe, bezelBmp, screenRect, dimmingPercent,
         ) {
             delay(48L)
             val rendered = withContext(Dispatchers.Default) {

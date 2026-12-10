@@ -1792,10 +1792,12 @@ private fun VideoSettingsDialog(
         Triple(NativeCore.CC_PC98_GREEN, R.string.vid_cc_pc98_green, R.string.vid_cc_pc98_green_desc),
     )
     val fsrQualities = listOf(
-        Triple(0, R.string.vid_fsr_q_ultra, R.string.vid_fsr_q_ultra_desc),
-        Triple(1, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
-        Triple(2, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
-        Triple(3, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
+        Triple(0, R.string.vid_fsr_q_native, R.string.vid_fsr_q_native_desc),
+        Triple(1, R.string.vid_fsr_q_super, R.string.vid_fsr_q_super_desc),
+        Triple(2, R.string.vid_fsr_q_quality, R.string.vid_fsr_q_quality_desc),
+        Triple(3, R.string.vid_fsr_q_balanced, R.string.vid_fsr_q_balanced_desc),
+        Triple(4, R.string.vid_fsr_q_performance, R.string.vid_fsr_q_performance_desc),
+        Triple(5, R.string.vid_fsr_q_ultra_perf, R.string.vid_fsr_q_ultra_perf_desc),
     )
     var showFsrQualityChoice by remember { mutableStateOf(false) }
     var showColorModeChoice by remember { mutableStateOf(false) }
@@ -2010,7 +2012,7 @@ private fun VideoSettingsDialog(
                 InterlockInlineHint(message = stringResource(R.string.fsr_interlock_requires_fsr))
             }
             val activeFsrPill = stringResource(
-                fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 3)) { fsrQualities.first() }.second,
+                fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 5)) { fsrQualities.first() }.second,
             )
             StormPreferenceCardRow(
                 title = stringResource(R.string.vid_fsr_quality),
@@ -2131,7 +2133,7 @@ private fun VideoSettingsDialog(
             options = fsrQualities.map { (_, resId, descRes) ->
                 StormChoiceOption(title = stringResource(resId), subtitle = stringResource(descRes))
             },
-            selectedIndex = cfg.fsrQualityMode.coerceIn(0, 3),
+            selectedIndex = cfg.fsrQualityMode.coerceIn(0, 5),
             onSelect = { idx ->
                 GrafxPrefs.updateCoreConfig { it.copy(fsrQualityMode = idx) }
                 onConfigApplied()

@@ -17,6 +17,8 @@ object NativeCore {
     const val PLATFORM_PC8801 = 9
     const val PLATFORM_PC9801 = 10
     const val PLATFORM_PC9821 = 11
+    const val PLATFORM_PC_ENGINE = 12
+    const val PLATFORM_PC_ENGINE_CD = 13
 
     // Core backends
     const val CORE_AUTO = 0
@@ -115,10 +117,13 @@ object NativeCore {
     const val UPSCALE_FSR3_SHARP = 7
 
     // FSR quality presets (aligned 1:1 with STORM DS / STORM GRAFX)
-    const val FSR_QUALITY_ULTRA = 0
-    const val FSR_QUALITY_QUALITY = 1
-    const val FSR_QUALITY_BALANCED = 2
-    const val FSR_QUALITY_PERFORMANCE = 3
+    const val FSR_QUALITY_NATIVE = 0
+    const val FSR_QUALITY_SUPER_QUALITY = 1
+    const val FSR_QUALITY_ULTRA = 1
+    const val FSR_QUALITY_QUALITY = 2
+    const val FSR_QUALITY_BALANCED = 3
+    const val FSR_QUALITY_PERFORMANCE = 4
+    const val FSR_QUALITY_ULTRA_PERFORMANCE = 5
 
     // Optimization profiles
     const val OPT_LITE = 0
@@ -459,4 +464,79 @@ object NativeCore {
         gameHash: String,
         hardcore: Boolean,
     ): Array<String>?
+
+    // Step 1.3 Part B: Unified Netplay (Local / LAN / Internet / Local-over-Internet)
+    const val NETPLAY_MODE_NONE = 0
+    const val NETPLAY_MODE_LOCAL = 1
+    const val NETPLAY_MODE_LAN_HOST = 2
+    const val NETPLAY_MODE_LAN_CLIENT = 3
+    const val NETPLAY_MODE_INTERNET_HOST = 4
+    const val NETPLAY_MODE_INTERNET_CLIENT = 5
+    const val NETPLAY_MODE_LOCAL_NET_HOST = 6
+    const val NETPLAY_MODE_LOCAL_NET_CLIENT = 7
+
+    @JvmStatic external fun nativeNetplayStartLocal(handle: Long, gameTitle: String): Int
+    @JvmStatic external fun nativeNetplayStartLanHost(handle: Long, gameTitle: String, roomName: String, tcpPort: Int): Int
+    @JvmStatic external fun nativeNetplayStartLanClient(handle: Long, hostIp: String, tcpPort: Int): Int
+    @JvmStatic external fun nativeNetplayStartInternet(handle: Long, mode: Int, roomCode: String, playerSlot: Int, gameTitle: String): Int
+    @JvmStatic external fun nativeNetplayDiscoverLan(timeoutMs: Int): Array<String>?
+    @JvmStatic external fun nativeNetplayPushRelayPacket(handle: Long, frame: Int, channel: Int, playerSlot: Int, flags: Int, payload: ByteArray?): Int
+    @JvmStatic external fun nativeNetplayGetStatus(handle: Long): String?
+    @JvmStatic external fun nativeNetplayStop(handle: Long)
+
+    data class NetplayStatusInfo(
+        val mode: Int = NETPLAY_MODE_NONE,
+        val active: Boolean = false,
+        val connected: Boolean = false,
+        val playerSlot: Int = 0,
+        val playerCount: Int = 1,
+        val pingMs: Int = 0,
+        val txPackets: Long = 0L,
+        val rxPackets: Long = 0L,
+        val roomCode: String = "",
+        val statusText: String = "",
+    )
+
+    data class NetplayLanRoomInfo(
+        val hostIp: String,
+        val port: Int,
+        val roomName: String,
+        val emulator: String,
+        val gameTitle: String,
+        val playerCount: Int,
+    )
+
+    fun parseNetplayStatus(raw: String?): NetplayStatusInfo {
+        if (raw.isNullOrBlank()) return NetplayStatusInfo()
+        val p = raw.split('|')
+        if (p.size < 10) return NetplayStatusInfo(statusText = raw)
+        return NetplayStatusInfo(
+            mode = p[0].toIntOrNull() ?: NETPLAY_MODE_NONE,
+            active = (p[1].toIntOrNull() ?: 0) != 0,
+            connected = (p[2].toIntOrNull() ?: 0) != 0,
+            playerSlot = p[3].toIntOrNull() ?: 0,
+            playerCount = p[4].toIntOrNull() ?: 1,
+            pingMs = p[5].toIntOrNull() ?: 0,
+            txPackets = p[6].toLongOrNull() ?: 0L,
+            rxPackets = p[7].toLongOrNull() ?: 0L,
+            roomCode = p[8],
+            statusText = p[9],
+        )
+    }
+
+    fun parseNetplayLanRooms(arr: Array<String>?): List<NetplayLanRoomInfo> {
+        if (arr == null || arr.isEmpty()) return emptyList()
+        return arr.mapNotNull { line ->
+            val p = line.split('|')
+            if (p.size < 6) return@mapNotNull null
+            NetplayLanRoomInfo(
+                hostIp = p[0],
+                port = p[1].toIntOrNull() ?: 55435,
+                roomName = p[2],
+                emulator = p[3],
+                gameTitle = p[4],
+                playerCount = p[5].toIntOrNull() ?: 1,
+            )
+        }
+    }
 }

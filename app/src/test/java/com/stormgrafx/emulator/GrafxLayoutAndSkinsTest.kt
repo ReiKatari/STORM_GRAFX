@@ -28,12 +28,14 @@ class GrafxLayoutAndSkinsTest {
         val allKeys = GrafxSkinId.entries.map { it.key }
         assertEquals("Duplicate GrafxSkinId keys found", allKeys.size, allKeys.distinct().size)
 
-        for (sys in ConsoleSystem.entries) {
-            val dedicated = GrafxSkinId.entries.filter { it.system == sys }
+        for ((group, groupSystems) in ConsoleSystem.entries.groupBy { it.linkedGroup }) {
+            val dedicated = GrafxSkinId.entries.filter { it.system in groupSystems }
             assertTrue(
-                "${sys.name} expected >= 10 dedicated 3D skins, got ${dedicated.size}",
+                "$group expected >= 10 dedicated 3D skins, got ${dedicated.size}",
                 dedicated.size >= 10,
             )
+        }
+        for (sys in ConsoleSystem.entries) {
             val selectable = GrafxSkinId.forSystem(sys).filter { it != GrafxSkinId.NONE }
             assertTrue(
                 "${sys.name} expected >= 10 selectable 3D skins, got ${selectable.size}",

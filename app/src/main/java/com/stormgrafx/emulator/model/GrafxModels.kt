@@ -11,19 +11,27 @@ enum class ConsoleSystem(
     val isComputer: Boolean,
     val biosPolicy: BiosPolicy,
     val defaultCore: Int,
+    val linkedGroup: String,
 ) {
-    TG16(NativeCore.PLATFORM_TG16, "NEC TurboGrafx-16", "NEC TurboGrafx-16", 170, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX),
-    TGCD(NativeCore.PLATFORM_TGCD, "NEC TurboGrafx-CD", "NEC TurboGrafx-CD", 171, false, BiosPolicy.REQUIRED, NativeCore.CORE_GEARGRAFX),
-    SGFX(NativeCore.PLATFORM_SGFX, "NEC SuperGrafx", "NEC SuperGrafx", 172, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX),
-    PCFX(NativeCore.PLATFORM_PCFX, "NEC PC-FX", "NEC PC-FX", 177, false, BiosPolicy.REQUIRED, NativeCore.CORE_BEETLE_PCFX),
-    PC6001(NativeCore.PLATFORM_PC6001, "NEC PC-6001", "NEC PC-6001", 173, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_PC6001VX),
-    PC8001(NativeCore.PLATFORM_PC8001, "NEC PC-8001", "NEC PC-8001", 174, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_QUASI88),
-    PC8801(NativeCore.PLATFORM_PC8801, "NEC PC-8801", "NEC PC-8801", 175, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_QUASI88),
-    PC9801(NativeCore.PLATFORM_PC9801, "NEC PC-9801", "NEC PC-9801", 176, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_NP2KAI),
-    PC9821(NativeCore.PLATFORM_PC9821, "NEC PC-9821", "NEC PC-9821", 745, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_NP2KAI);
+    TG16(NativeCore.PLATFORM_TG16, "NEC TurboGrafx-16", "NEC TurboGrafx-16", 170, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX, "tg16_pce"),
+    PC_ENGINE(NativeCore.PLATFORM_PC_ENGINE, "NEC PC Engine", "NEC PC Engine", 170, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX, "tg16_pce"),
+    TURBOEXPRESS(NativeCore.PLATFORM_TURBOEXPRESS, "NEC TurboExpress", "NEC TurboExpress", 648, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX, "tg16_pce"),
+    TGCD(NativeCore.PLATFORM_TGCD, "NEC TurboGrafx-CD", "NEC TurboGrafx-CD", 171, false, BiosPolicy.REQUIRED, NativeCore.CORE_GEARGRAFX, "tgcd_pcecd"),
+    PC_ENGINE_CD(NativeCore.PLATFORM_PC_ENGINE_CD, "NEC PC Engine CD-ROM2", "NEC PC Engine CD-ROM2", 171, false, BiosPolicy.REQUIRED, NativeCore.CORE_GEARGRAFX, "tgcd_pcecd"),
+    SGFX(NativeCore.PLATFORM_SGFX, "NEC SuperGrafx", "NEC SuperGrafx", 172, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX, "sgfx"),
+    PCFX(NativeCore.PLATFORM_PCFX, "NEC PC-FX", "NEC PC-FX", 177, false, BiosPolicy.REQUIRED, NativeCore.CORE_BEETLE_PCFX, "pcfx"),
+    PC6001(NativeCore.PLATFORM_PC6001, "NEC PC-6001", "NEC PC-6001", 173, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_PC6001VX, "pc6001_6601"),
+    PC6601(NativeCore.PLATFORM_PC6601, "NEC PC-6601", "NEC PC-6601", 746, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_PC6001VX, "pc6001_6601"),
+    PC8001(NativeCore.PLATFORM_PC8001, "NEC PC-8001", "NEC PC-8001", 174, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_QUASI88, "pc8001"),
+    PC8801(NativeCore.PLATFORM_PC8801, "NEC PC-8801", "NEC PC-8801", 175, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_QUASI88, "pc8801"),
+    PC9801(NativeCore.PLATFORM_PC9801, "NEC PC-9801", "NEC PC-9801", 176, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_NP2KAI, "pc9801"),
+    PC9821(NativeCore.PLATFORM_PC9821, "NEC PC-9821", "NEC PC-9821", 745, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_NP2KAI, "pc9821");
 
     val isHuCardConsole: Boolean
-        get() = this == TG16 || this == SGFX || this == TGCD
+        get() = this == TG16 || this == PC_ENGINE || this == TURBOEXPRESS || this == SGFX || this == TGCD || this == PC_ENGINE_CD
+
+    fun matchesLinkedGroup(other: ConsoleSystem): Boolean =
+        this == other || linkedGroup == other.linkedGroup
 
     companion object {
         fun fromPlatform(platform: Int): ConsoleSystem = entries.firstOrNull { it.platformId == platform } ?: TG16
@@ -59,16 +67,46 @@ enum class RomFilter {
     UNPLAYED,
     HAS_SAVES,
     TG16,
+    PC_ENGINE,
+    TURBOEXPRESS,
     TGCD,
+    PC_ENGINE_CD,
     SGFX,
     PCFX,
     PC6001,
+    PC6601,
     PC8001,
     PC8801,
     PC9801,
     PC9821,
     RUS_TRANSLATIONS,
-    RETRO_ACHIEVEMENTS,
+    RETRO_ACHIEVEMENTS;
+
+    val targetSystem: ConsoleSystem?
+        get() = when (this) {
+            TG16 -> ConsoleSystem.TG16
+            PC_ENGINE -> ConsoleSystem.PC_ENGINE
+            TURBOEXPRESS -> ConsoleSystem.TURBOEXPRESS
+            TGCD -> ConsoleSystem.TGCD
+            PC_ENGINE_CD -> ConsoleSystem.PC_ENGINE_CD
+            SGFX -> ConsoleSystem.SGFX
+            PCFX -> ConsoleSystem.PCFX
+            PC6001 -> ConsoleSystem.PC6001
+            PC6601 -> ConsoleSystem.PC6601
+            PC8001 -> ConsoleSystem.PC8001
+            PC8801 -> ConsoleSystem.PC8801
+            PC9801 -> ConsoleSystem.PC9801
+            PC9821 -> ConsoleSystem.PC9821
+            else -> null
+        }
+
+    val linkedGroup: String?
+        get() = targetSystem?.linkedGroup
+
+    fun matchesPlatform(platform: Int): Boolean {
+        val group = linkedGroup ?: return true
+        return ConsoleSystem.fromPlatform(platform).linkedGroup == group
+    }
 }
 
 enum class RomSortMode {
@@ -218,7 +256,7 @@ data class SystemOverlayProfile(
     val uiThemeKey: String = "",
     val skinId: String = "none",
     val enable3dShell: Boolean = false,
-    val shaderOverlay: Int = NativeCore.FILTER_CRT_SHADOW,
+    val shaderOverlay: Int = NativeCore.FILTER_NONE,
     val retroArchShaderPath: String = "",
     val opacityPercent: Int = 80,
     val scalePercent: Int = 100,
@@ -253,7 +291,7 @@ data class SystemOverlayProfile(
         useCustom = false, screenPreset = 1, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.32f, widthFraction = 0.94f, heightFraction = 0.46f, aspectMode = 0, rotationDeg = 0,
     ),
     val landscapeScreen: ScreenRectConfig = ScreenRectConfig(
-        useCustom = false, screenPreset = 1, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 0.64f, heightFraction = 0.88f, aspectMode = 0, rotationDeg = 0,
+        useCustom = false, screenPreset = 1, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 0.64f, heightFraction = 1.0f, aspectMode = 0, rotationDeg = 0,
     ),
     val portraitControls: OrientationControlsLayout = OrientationControlsLayout.defaultPortrait(true),
     val landscapeControls: OrientationControlsLayout = OrientationControlsLayout.defaultLandscape(),
@@ -343,7 +381,7 @@ data class GrafxCoreConfig(
     val arcadeCardEnabled: Boolean = true,
     val pc88Model: Int = 0,
     val pc98CpuClockMhz: Int = 25,
-    val colorCorrectionMode: Int = NativeCore.CC_NATIVE_CRT,
+    val colorCorrectionMode: Int = NativeCore.CC_NONE,
     val lcdGhosting: Int = 14,
     val videoFilter: Int = NativeCore.FILTER_CRT_SHADOW,
     val aspectMode: Int = 0,
@@ -375,7 +413,7 @@ data class GrafxCoreConfig(
     val resolutionScale: Int = 1,
     val upscaleMode: Int = NativeCore.UPSCALE_NONE,
     val fsrSharpness: Int = 65,
-    val fsrQualityMode: Int = 0,
+    val fsrQualityMode: Int = 1,
     val frameGenerationEnabled: Boolean = false,
     val depth3dMode: Int = 0,
     val depth3dStrength: Int = 50,

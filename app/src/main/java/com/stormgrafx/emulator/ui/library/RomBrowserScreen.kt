@@ -1168,10 +1168,14 @@ private fun FilterChipsRow(
             RomFilter.UNPLAYED,
             RomFilter.HAS_SAVES,
             RomFilter.TG16,
+            RomFilter.PC_ENGINE,
+            RomFilter.TURBOEXPRESS,
             RomFilter.TGCD,
+            RomFilter.PC_ENGINE_CD,
             RomFilter.SGFX,
             RomFilter.PCFX,
             RomFilter.PC6001,
+            RomFilter.PC6601,
             RomFilter.PC8001,
             RomFilter.PC8801,
             RomFilter.PC9801,
@@ -1194,10 +1198,14 @@ private fun FilterChipsRow(
                 RomFilter.UNPLAYED -> "✨ ${stringResource(R.string.library_filter_unplayed)}"
                 RomFilter.HAS_SAVES -> "💾 ${stringResource(R.string.library_filter_has_saves)}"
                 RomFilter.TG16 -> "🎮 ${ConsoleSystem.TG16.label}"
+                RomFilter.PC_ENGINE -> "🎮 ${ConsoleSystem.PC_ENGINE.label}"
+                RomFilter.TURBOEXPRESS -> "📱 ${ConsoleSystem.TURBOEXPRESS.label}"
                 RomFilter.TGCD -> "💿 ${ConsoleSystem.TGCD.label}"
+                RomFilter.PC_ENGINE_CD -> "💿 ${ConsoleSystem.PC_ENGINE_CD.label}"
                 RomFilter.SGFX -> "🚀 ${ConsoleSystem.SGFX.label}"
                 RomFilter.PCFX -> "📀 ${ConsoleSystem.PCFX.label}"
                 RomFilter.PC6001 -> "⌨️ ${ConsoleSystem.PC6001.label}"
+                RomFilter.PC6601 -> "⌨️ ${ConsoleSystem.PC6601.label}"
                 RomFilter.PC8001 -> "🖥️ ${ConsoleSystem.PC8001.label}"
                 RomFilter.PC8801 -> "🖥️ ${ConsoleSystem.PC8801.label}"
                 RomFilter.PC9801 -> "💾 ${ConsoleSystem.PC9801.label}"

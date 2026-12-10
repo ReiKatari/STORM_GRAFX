@@ -1,6 +1,7 @@
 package com.stormgrafx.emulator.ui.sgw
 
 import android.app.Application
+import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,12 +22,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -94,6 +98,18 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     private val cancelRequested = AtomicBoolean(false)
 
     init {
+        viewModelScope.launch {
+            combine(
+                GrafxPrefs.cachedRomsFlow,
+                GrafxPrefs.sgwInstalledMetaFlow,
+            ) { roms, meta -> roms to meta }
+                .distinctUntilChanged()
+                .collect { (roms, meta) ->
+                    _installedRoms.value = roms
+                    _installedMetaByUri.value = meta
+                    SgwCatalogRepository.recomputeUpdates(roms)
+                }
+        }
         refreshCatalog(force = false)
     }
 
@@ -154,9 +170,30 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
+    fun onResume() {
+        viewModelScope.launch {
+            syncLocalLibraryFromDisk(getApplication())
+            if (!isLoading.value) {
+                refreshCatalog(force = false)
+            }
+        }
+    }
+
+    suspend fun syncLocalLibraryFromDisk(context: Context = getApplication()): List<RomEntry> {
+        val existing = withContext(Dispatchers.IO) {
+            GrafxPrefs.pruneMissingCachedRoms(context)
+        }
+        _installedRoms.value = existing
+        _installedMetaByUri.value = GrafxPrefs.getSgwInstalledMeta()
+        SgwCatalogRepository.recomputeUpdates(existing)
+        return existing
+    }
+
     fun refreshCatalog(force: Boolean = true) {
         viewModelScope.launch {
-            val localRoms = GrafxPrefs.getCachedRoms()
+            val localRoms = withContext(Dispatchers.IO) {
+                GrafxPrefs.pruneMissingCachedRoms(getApplication())
+            }
             _installedRoms.value = localRoms
             _installedMetaByUri.value = GrafxPrefs.getSgwInstalledMeta()
             SgwCatalogRepository.refreshCatalog(localRoms, forceRefresh = force)
@@ -230,13 +267,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                     _downloadProgress.value = null
                     _lastReplaceResult.value = result
                     if (result.success) {
-                        val newUri = result.newRomUri?.toString()
-                        val staleUri = existingRom?.uriString?.takeIf { it != newUri }
-                        val localRoms = GrafxPrefs.getCachedRoms()
-                            .let { list -> if (staleUri != null) list.filterNot { it.uriString == staleUri } else list }
-                        _installedRoms.value = localRoms
-                        _installedMetaByUri.value = GrafxPrefs.getSgwInstalledMeta()
-                        SgwCatalogRepository.recomputeUpdates(localRoms)
+                        syncLocalLibraryFromDisk(app)
                     }
                 } finally {
                     _downloadProgress.value = null
@@ -284,13 +315,7 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                     _downloadProgress.value = null
                     _lastReplaceResult.value = result
                     if (result.success) {
-                        val newUri = result.newRomUri?.toString()
-                        val staleUri = candidate.localRom.uriString.takeIf { it.isNotBlank() && it != newUri }
-                        val localRoms = GrafxPrefs.getCachedRoms()
-                            .let { list -> if (staleUri != null) list.filterNot { it.uriString == staleUri } else list }
-                        _installedRoms.value = localRoms
-                        _installedMetaByUri.value = GrafxPrefs.getSgwInstalledMeta()
-                        SgwCatalogRepository.recomputeUpdates(localRoms)
+                        syncLocalLibraryFromDisk(app)
                     }
                 } finally {
                     _downloadProgress.value = null

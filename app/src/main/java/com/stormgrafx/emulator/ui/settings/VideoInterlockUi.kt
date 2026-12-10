@@ -54,7 +54,7 @@ data class VideoInterlockState(
     val isFsrFilter: Boolean,
     val isVulkan: Boolean,
     val displayRefreshHz: Float,
-    val fsrQualityMode: Int = 0,
+    val fsrQualityMode: Int = 1,
     val fsrSharpness: Int = 65,
     val upscaleMode: Int = NativeCore.UPSCALE_NONE,
 ) {
@@ -73,6 +73,13 @@ fun computeVideoInterlockState(
     displayRefreshHz: Float,
     fsrQualityMode: Int = cfg.fsrQualityMode,
     fsrSharpness: Int = cfg.fsrSharpness,
+    consoleSkinEnabled: Boolean = false,
+    bezelActive: Boolean = false,
+    isStretchAspect: Boolean = false,
+    depth3dActive: Boolean = false,
+    raHardcoreActive: Boolean = false,
+    netplayActive: Boolean = false,
+    isSoftwareBackend: Boolean = false,
 ): VideoInterlockState {
     val hasSlangp = activeSlangpPath.isNotBlank()
     val slangpName = activeSlangpPath.substringAfterLast('/').substringAfterLast('\\').trim()
@@ -88,7 +95,7 @@ fun computeVideoInterlockState(
         isFsrFilter = isFsr,
         isVulkan = isVulkan,
         displayRefreshHz = displayRefreshHz,
-        fsrQualityMode = fsrQualityMode.coerceIn(0, 3),
+        fsrQualityMode = fsrQualityMode.coerceIn(0, 5),
         fsrSharpness = fsrSharpness.coerceIn(0, 100),
         upscaleMode = cfg.upscaleMode,
     )
@@ -99,11 +106,13 @@ private fun formatFsrActiveSummary(state: VideoInterlockState): String {
     val modeLabel = stringResource(
         if (state.upscaleMode == NativeCore.UPSCALE_FSR3_SHARP) R.string.filter_fsr3 else R.string.filter_fsr1,
     )
-    val qualityRes = when (state.fsrQualityMode.coerceIn(0, 3)) {
-        1 -> R.string.vid_fsr_q_balanced
-        2 -> R.string.vid_fsr_q_performance
-        3 -> R.string.vid_fsr_q_ultra
-        else -> R.string.vid_fsr_q_quality
+    val qualityRes = when (state.fsrQualityMode.coerceIn(0, 5)) {
+        0 -> R.string.vid_fsr_q_native
+        1 -> R.string.vid_fsr_q_super
+        2 -> R.string.vid_fsr_q_quality
+        3 -> R.string.vid_fsr_q_balanced
+        4 -> R.string.vid_fsr_q_performance
+        else -> R.string.vid_fsr_q_ultra_perf
     }
     val qualityLabel = stringResource(qualityRes)
     val sharpness = state.fsrSharpness.coerceIn(0, 100)

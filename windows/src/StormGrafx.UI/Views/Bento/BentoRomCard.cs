@@ -132,7 +132,7 @@ public class BentoRomCard : AuroraGlassCard
         _platPill.Margin = new Thickness(8, 8, 0, 0);
         artLayer.Children.Add(_platPill);
 
-        _raPill = CreateTagBadge("RA", Color.Parse("#F59E0B"), isSolid: true);
+        _raPill = CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), isSolid: true);
         _raPill.HorizontalAlignment = HorizontalAlignment.Right;
         _raPill.VerticalAlignment = VerticalAlignment.Bottom;
         _raPill.Margin = new Thickness(0, 0, 7, 7);

@@ -295,7 +295,7 @@ public class BentoHeroCard : AuroraGlassCard
         }
         if (s.ShowRaBadge)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
         }
 
         bool biosBlocked = rom.RequiresBios && BiosInspection.InspectSystem(rom.Platform, s.BiosDirectoryPath).LaunchBlocked;
