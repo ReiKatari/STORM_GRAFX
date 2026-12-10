@@ -405,8 +405,8 @@
     <string name="filter_fsr3">AMD FSR 3.1 (テンポラル + リアクティブ + RCAS)</string>
     <string name="vid_builtin_filter">ビデオフィルター・後処理</string>
     <string name="vid_gpu_info_title">グラフィックスAPIとGPU情報</string>
-    <string name="vid_min_vk_fmt">Vulkan %1$s (最小 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan: 非対応 (最小 1.1)</string>
+    <string name="vid_min_vk_fmt">Vulkan %1$s (最小 1.0)</string>
+    <string name="vid_vk_not_supported">Vulkan: 非対応 (最小 1.0)</string>
     <string name="vid_min_gles_fmt">OpenGL ES %1$s (最小 3.0)</string>
     <string name="vid_driver_mgr_btn">GPUドライバーマネージャー (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">有効: システム標準</string>

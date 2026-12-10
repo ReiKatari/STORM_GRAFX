@@ -405,8 +405,8 @@
     <string name="filter_fsr3">AMD FSR 3.1 (Темпоральное + Реактивная маска + RCAS)</string>
     <string name="vid_builtin_filter">Видеофильтр и постобработка</string>
     <string name="vid_gpu_info_title">Графический API и GPU</string>
-    <string name="vid_min_vk_fmt">Vulkan %1$s (минимум 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan: не поддерживается (минимум 1.1)</string>
+    <string name="vid_min_vk_fmt">Vulkan %1$s (минимум 1.0)</string>
+    <string name="vid_vk_not_supported">Vulkan: не поддерживается (минимум 1.0)</string>
     <string name="vid_min_gles_fmt">OpenGL ES %1$s (минимум 3.0)</string>
     <string name="vid_driver_mgr_btn">Менеджер драйверов GPU (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">Активен: системный драйвер</string>

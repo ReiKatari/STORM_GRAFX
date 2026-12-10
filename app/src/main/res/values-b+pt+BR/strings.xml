@@ -405,8 +405,8 @@
     <string name="filter_fsr3">AMD FSR 3.1 (Temporal + Reativo + RCAS)</string>
     <string name="vid_builtin_filter">Filtro de vídeo e pós-processamento</string>
     <string name="vid_gpu_info_title">API gráfica e informações da GPU</string>
-    <string name="vid_min_vk_fmt">Vulkan %1$s (mín. 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan: Não compatível (mín. 1.1)</string>
+    <string name="vid_min_vk_fmt">Vulkan %1$s (mín. 1.0)</string>
+    <string name="vid_vk_not_supported">Vulkan: Não compatível (mín. 1.0)</string>
     <string name="vid_min_gles_fmt">OpenGL ES %1$s (mín. 3.0)</string>
     <string name="vid_driver_mgr_btn">Gerenciador de drivers GPU (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">Ativo: Padrão do sistema</string>

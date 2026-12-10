@@ -1372,7 +1372,7 @@ private fun SettingsScreen(
                         title = stringResource(R.string.about_version_title),
                         summary = "$cleanAppVer (${BuildConfig.VERSION_CODE}) | STORM CORE $cleanCoreVer",
                     )
-                    val diagVkVer = if (vkSupported) gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" } else "N/A"
+                    val diagVkVer = if (vkSupported) gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.0" } else "N/A"
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_device_info_title),
                         summary = "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | ${GrafxPrefs.detectedPrimaryAbi} | ${GrafxPrefs.detectedTotalRamMb} MB | OpenGL ES ${gfxTelemetry.glesVersion} (min. 3.0) | Vulkan $diagVkVer (min. 1.1)",
@@ -1876,7 +1876,7 @@ private fun SettingsVideoPageContent(
         onClick = { dlg.showRendererChoice = true },
     )
 
-    val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }
+    val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.0" }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -2593,7 +2593,7 @@ private fun SettingsChoiceModalsPart1(
 
     if (dlg.showRendererChoice) {
         val selIdx = if (cfg.graphicsBackend == 1 && vkSupported) 1 else 0
-        val vkVerStr = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }
+        val vkVerStr = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.0" }
         val opts = listOf(
             StormChoiceOption(
                 title = "OpenGL",

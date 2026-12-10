@@ -405,8 +405,8 @@
     <string name="filter_fsr3">AMD FSR 3.1 (템포럴 + 리액티브 + RCAS)</string>
     <string name="vid_builtin_filter">비디오 필터 및 후처리</string>
     <string name="vid_gpu_info_title">그래픽 API 및 GPU 정보</string>
-    <string name="vid_min_vk_fmt">Vulkan %1$s (최소 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan: 지원되지 않음 (최소 1.1)</string>
+    <string name="vid_min_vk_fmt">Vulkan %1$s (최소 1.0)</string>
+    <string name="vid_vk_not_supported">Vulkan: 지원되지 않음 (최소 1.0)</string>
     <string name="vid_min_gles_fmt">OpenGL ES %1$s (최소 3.0)</string>
     <string name="vid_driver_mgr_btn">GPU 드라이버 관리자 (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">활성: 시스템 기본값</string>

@@ -405,8 +405,8 @@
     <string name="filter_fsr3">AMD FSR 3.1 (टेम्पोरल + रिएक्टिव + RCAS)</string>
     <string name="vid_builtin_filter">वीडियो फ़िल्टर और पोस्ट-प्रोसेसिंग</string>
     <string name="vid_gpu_info_title">ग्राफ़िक्स API और GPU जानकारी</string>
-    <string name="vid_min_vk_fmt">Vulkan %1$s (न्यूनतम 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan: समर्थित नहीं है (न्यूनतम 1.1)</string>
+    <string name="vid_min_vk_fmt">Vulkan %1$s (न्यूनतम 1.0)</string>
+    <string name="vid_vk_not_supported">Vulkan: समर्थित नहीं है (न्यूनतम 1.0)</string>
     <string name="vid_min_gles_fmt">OpenGL ES %1$s (न्यूनतम 3.0)</string>
     <string name="vid_driver_mgr_btn">GPU ड्राइवर प्रबंधक (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">सक्रिय: सिस्टम डिफ़ॉल्ट</string>

@@ -405,8 +405,8 @@
     <string name="filter_fsr3">AMD FSR 3.1 (时间抗锯齿 + 反应遮罩 + RCAS)</string>
     <string name="vid_builtin_filter">视频滤镜与后处理</string>
     <string name="vid_gpu_info_title">图形 API 与 GPU 信息</string>
-    <string name="vid_min_vk_fmt">Vulkan %1$s (最低 1.1)</string>
-    <string name="vid_vk_not_supported">Vulkan: 不支持 (最低 1.1)</string>
+    <string name="vid_min_vk_fmt">Vulkan %1$s (最低 1.0)</string>
+    <string name="vid_vk_not_supported">Vulkan: 不支持 (最低 1.0)</string>
     <string name="vid_min_gles_fmt">OpenGL ES %1$s (最低 3.0)</string>
     <string name="vid_driver_mgr_btn">GPU 驱动管理器 (Turnip / Adreno)</string>
     <string name="vid_driver_active_system">当前: 系统默认驱动</string>
