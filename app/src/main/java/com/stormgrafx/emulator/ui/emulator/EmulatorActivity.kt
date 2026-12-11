@@ -1423,7 +1423,7 @@ void main() {
 
     private fun createVulkanSurfaceView(): SurfaceView = SurfaceView(this).apply {
         holder.addCallback(object : SurfaceHolder.Callback {
-            override fun surfaceCreated(holder: SurfaceHolder) {
+            private fun tryInitVulkanSurface(holder: SurfaceHolder, fallbackOnFail: Boolean) {
                 val driverPath = GrafxPrefs.coreConfigState.value.customVulkanDriverPath.takeIf { it.isNotBlank() }
                 if (driverPath != null) configureMaliVulkanEnvIfNeeded(driverPath)
                 val ok = vkLock.withLock {
@@ -1445,12 +1445,19 @@ void main() {
                     syncPostProcessConfig()
                     pendingVkRender.set(true)
                     refreshTelemetryAsync(true)
-                } else {
+                } else if (fallbackOnFail) {
                     vulkanReady.set(false)
                     useVulkanState.value = false
                     activeBackendLabelState.value = "GLES"
                     showToast(getString(R.string.toast_vulkan_fallback))
                     refreshTelemetryAsync(false)
+                }
+            }
+
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                val frame = holder.surfaceFrame
+                if (frame != null && frame.width() > 0 && frame.height() > 0) {
+                    tryInitVulkanSurface(holder, fallbackOnFail = false)
                 }
             }
 
@@ -1460,6 +1467,9 @@ void main() {
                 vkSurfaceW = w
                 vkSurfaceH = h
                 refreshDisplayHz()
+                if (!vulkanReady.get() && useVulkanState.value && width > 0 && height > 0) {
+                    tryInitVulkanSurface(holder, fallbackOnFail = true)
+                }
                 if (vulkanReady.get()) {
                     vkLock.withLock { NativeCore.nativeVkResize(w, h) }
                     updateSurfaceFrameRateHint(GrafxPrefs.coreConfigState.value.frameGenerationEnabled)

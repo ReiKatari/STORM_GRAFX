@@ -291,6 +291,7 @@ data class SystemOverlayProfile(
     val separateFaceButtons: Boolean = false,
     val buttonSpacingPercent: Int = 150,
     val useAnalogStick: Boolean = false,
+    val swapDpadAndStick: Boolean = false,
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(
         useCustom = false, screenPreset = 1, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.32f, widthFraction = 0.94f, heightFraction = 0.46f, aspectMode = 0, rotationDeg = 0,
     ),

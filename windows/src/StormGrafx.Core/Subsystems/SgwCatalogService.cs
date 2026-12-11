@@ -204,7 +204,7 @@ public sealed class SgwCatalogService
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwAltHostname = "storm-games.world";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-GRAFX/1.8.0 (Windows)";
+    public const string UserAgentHeader = "STORM-GRAFX/1.9.0 (Windows)";
 
     private const int ParallelChunkCount = 4;
     private const long ParallelThresholdBytes = 2L * 1024L * 1024L;
