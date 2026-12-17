@@ -204,7 +204,7 @@ public sealed class SgwCatalogService
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwAltHostname = "storm-games.world";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-GRAFX/1.9.0 (Windows)";
+    public const string UserAgentHeader = "STORM-GRAFX/1.10.3 (Windows)";
 
     private const int ParallelChunkCount = 4;
     private const long ParallelThresholdBytes = 2L * 1024L * 1024L;
@@ -303,7 +303,7 @@ public sealed class SgwCatalogService
         bool IsCurrent
     );
 
-    private sealed record MirrorProbeResult(
+    internal sealed record MirrorProbeResult(
         string Url,
         bool Succeeded,
         int HttpCode,
@@ -1950,7 +1950,7 @@ public sealed class SgwCatalogService
         }
     }
 
-    private async Task<(List<string> RankedUrls, Dictionary<string, MirrorProbeResult> Probes)> ProbeCandidateUrlsAsync(
+    internal async Task<(List<string> RankedUrls, Dictionary<string, MirrorProbeResult> Probes)> ProbeCandidateUrlsAsync(
         IReadOnlyList<string> candidateUrls,
         CancellationToken cancellationToken)
     {
@@ -2042,7 +2042,7 @@ public sealed class SgwCatalogService
         }
     }
 
-    private async Task<bool> TryDownloadParallelRangeAsync(
+    internal async Task<bool> TryDownloadParallelRangeAsync(
         string url,
         string destPath,
         long totalBytes,
@@ -2290,14 +2290,14 @@ public sealed class SgwCatalogService
         return req;
     }
 
-    private sealed record StreamStepOutcome(
+    internal sealed record StreamStepOutcome(
         bool Success,
         int StatusCode,
         string? FileName,
         string? ErrorMessage
     );
 
-    private async Task<StreamStepOutcome> StreamDownloadWithResumeAsync(
+    internal async Task<StreamStepOutcome> StreamDownloadWithResumeAsync(
         string url,
         string destPath,
         bool useRange,
@@ -2388,7 +2388,7 @@ public sealed class SgwCatalogService
         return new StreamStepOutcome(true, statusCode, fileName, null);
     }
 
-    private static List<string> BuildDownloadCandidates(SgwCatalogGame game)
+    internal static List<string> BuildDownloadCandidates(SgwCatalogGame game)
     {
         var list = new List<string>();
         void Add(string? u)
@@ -2443,7 +2443,7 @@ public sealed class SgwCatalogService
         return withMirror;
     }
 
-    private async Task PingTranslationDownloadCountAsync(string baseHost, int releaseId)
+    internal async Task PingTranslationDownloadCountAsync(string baseHost, int releaseId)
     {
         try
         {
@@ -2569,7 +2569,7 @@ public sealed class SgwCatalogService
         return null;
     }
 
-    private static bool LooksLikeHtmlResponse(string filePath)
+    internal static bool LooksLikeHtmlResponse(string filePath)
     {
         try
         {
@@ -2588,7 +2588,7 @@ public sealed class SgwCatalogService
         }
     }
 
-    private static bool IsChdMagic(string path)
+    internal static bool IsChdMagic(string path)
     {
         try
         {
@@ -2601,7 +2601,7 @@ public sealed class SgwCatalogService
         catch { return false; }
     }
 
-    private static bool IsZipArchiveMagic(string filePath)
+    internal static bool IsZipArchiveMagic(string filePath)
     {
         try
         {
@@ -2615,7 +2615,7 @@ public sealed class SgwCatalogService
         }
     }
 
-    private static bool IsSevenZMagic(string filePath)
+    internal static bool IsSevenZMagic(string filePath)
     {
         try
         {
@@ -2630,7 +2630,7 @@ public sealed class SgwCatalogService
         }
     }
 
-    private static bool IsRarMagic(string filePath)
+    internal static bool IsRarMagic(string filePath)
     {
         try
         {
@@ -2645,7 +2645,7 @@ public sealed class SgwCatalogService
         }
     }
 
-    private static bool ExtractFirstRomFromExternalArchive(
+    internal static bool ExtractFirstRomFromExternalArchive(
         string archivePath,
         string stagedOutputPath,
         string targetDir,
@@ -2734,7 +2734,7 @@ public sealed class SgwCatalogService
         }
     }
 
-    private static bool ExtractFirstRomEntrySafe(string zipPath, string stagedOutputPath, string targetDir, out string entryFileName)
+    internal static bool ExtractFirstRomEntrySafe(string zipPath, string stagedOutputPath, string targetDir, out string entryFileName)
     {
         entryFileName = string.Empty;
         const long maxRomBytes = 512L * 1024 * 1024;
@@ -3193,7 +3193,7 @@ public sealed class SgwCatalogService
         return u;
     }
 
-    private static string DefaultExtensionForPlatform(StormPlatform platform) => platform switch
+    internal static string DefaultExtensionForPlatform(StormPlatform platform) => platform switch
     {
         StormPlatform.Tg16 or StormPlatform.TurboExpress => ".pce",
         StormPlatform.Sgx => ".sgx",
@@ -3204,7 +3204,7 @@ public sealed class SgwCatalogService
         _ => ".pce",
     };
 
-    private static string SanitizeFileName(string raw)
+    internal static string SanitizeFileName(string raw)
     {
         string leaf = Path.GetFileName((raw ?? "game").Trim());
         if (string.IsNullOrWhiteSpace(leaf)) leaf = "game";
@@ -3380,7 +3380,7 @@ public sealed class SgwCatalogService
         return s.StartsWith('/') ? host + s : $"{host}/{s}";
     }
 
-    private static string FirstNonEmpty(params string?[] vals)
+    internal static string FirstNonEmpty(params string?[] vals)
     {
         foreach (var v in vals)
         {

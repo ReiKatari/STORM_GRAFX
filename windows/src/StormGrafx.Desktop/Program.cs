@@ -25,6 +25,12 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args.Contains("--version", StringComparer.OrdinalIgnoreCase))
+        {
+            Console.WriteLine($"STORM GRAFX {GrafxLoc.AppVersion}");
+            return 0;
+        }
+
         if (args.Contains("--smoke-test", StringComparer.OrdinalIgnoreCase))
         {
             return RunSmokeTest();
@@ -83,7 +89,7 @@ internal static class Program
                 ]
             });
 
-        return AuroraGpuBootstrap.ConfigureAuroraGpu(builder);
+        return AuroraGpuBootstrap.ConfigureAuroraGpu(builder, opts => { opts.PreferVulkan = backend == 1; });
     }
 
     private static int RunSmokeTest()

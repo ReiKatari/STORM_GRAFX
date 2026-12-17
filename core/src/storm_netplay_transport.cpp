@@ -1,5 +1,6 @@
 #include "storm_netplay_transport.hpp"
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
 #include <cstring>
 
@@ -102,6 +103,7 @@ void StormNetplayTransport::close_sockets() {
         if (s >= 0) STORM_CLOSE_SOCKET(s);
     }
     peer_socks_.clear();
+    rx_stream_bufs_.clear();
 }
 
 void StormNetplayTransport::stop() {
@@ -124,6 +126,10 @@ void StormNetplayTransport::stop() {
     {
         std::lock_guard<std::mutex> lk(rx_mu_);
         rx_queue_.clear();
+    }
+    {
+        std::lock_guard<std::mutex> lk(tx_relay_mu_);
+        tx_relay_queue_.clear();
     }
 }
 
@@ -252,9 +258,10 @@ bool StormNetplayTransport::start_internet_room(int mode, const std::string& roo
     return true;
 }
 
+/* 12-byte wire header with full 32-bit frame counter (GRAFX-047) */
 std::vector<uint8_t> StormNetplayTransport::serialize_wire(const StormMpPacket& pkt) {
     const uint16_t pay_len = static_cast<uint16_t>(std::min<size_t>(pkt.payload.size(), 60000u));
-    std::vector<uint8_t> buf(10 + pay_len);
+    std::vector<uint8_t> buf(12u + pay_len);
     buf[0] = kWireMagic0;
     buf[1] = kWireMagic1;
     buf[2] = pkt.player_slot;
@@ -263,10 +270,12 @@ std::vector<uint8_t> StormNetplayTransport::serialize_wire(const StormMpPacket& 
     buf[5] = static_cast<uint8_t>((pkt.channel >> 8) & 0xFFu);
     buf[6] = static_cast<uint8_t>(pkt.frame & 0xFFu);
     buf[7] = static_cast<uint8_t>((pkt.frame >> 8) & 0xFFu);
-    buf[8] = static_cast<uint8_t>(pay_len & 0xFFu);
-    buf[9] = static_cast<uint8_t>((pay_len >> 8) & 0xFFu);
+    buf[8] = static_cast<uint8_t>((pkt.frame >> 16) & 0xFFu);
+    buf[9] = static_cast<uint8_t>((pkt.frame >> 24) & 0xFFu);
+    buf[10] = static_cast<uint8_t>(pay_len & 0xFFu);
+    buf[11] = static_cast<uint8_t>((pay_len >> 8) & 0xFFu);
     if (pay_len > 0) {
-        std::memcpy(buf.data() + 10, pkt.payload.data(), pay_len);
+        std::memcpy(buf.data() + 12u, pkt.payload.data(), pay_len);
     }
     return buf;
 }
@@ -292,50 +301,84 @@ bool StormNetplayTransport::send_all_bytes(int64_t sock, const uint8_t* data, si
     return true;
 }
 
-bool StormNetplayTransport::recv_wire_packet(int64_t sock, StormMpPacket& out_pkt) {
-    if (sock < 0) return false;
-    uint8_t hdr[10]{};
-#ifdef _WIN32
-    int n = recv(static_cast<SOCKET>(sock), reinterpret_cast<char*>(hdr), 10, MSG_PEEK);
-#else
-    ssize_t n = recv(static_cast<int>(sock), hdr, 10, MSG_PEEK);
-#endif
-    if (n < 10) return false;
-    if (hdr[0] != kWireMagic0 || hdr[1] != kWireMagic1) {
-        uint8_t trash = 0;
-#ifdef _WIN32
-        recv(static_cast<SOCKET>(sock), reinterpret_cast<char*>(&trash), 1, 0);
-#else
-        recv(static_cast<int>(sock), reinterpret_cast<char*>(&trash), 1, 0);
-#endif
+bool StormNetplayTransport::drain_socket_packets(int64_t sock, std::vector<uint8_t>& stream_buf, bool& out_closed) {
+    out_closed = false;
+    if (sock < 0) {
+        out_closed = true;
         return false;
     }
-    const uint16_t pay_len = static_cast<uint16_t>(hdr[8]) | (static_cast<uint16_t>(hdr[9]) << 8);
-    if (pay_len > 60000u) return false;
 
-    std::vector<uint8_t> full(10 + pay_len);
-    size_t got = 0;
-    int spins = 0;
-    while (got < full.size()) {
+    uint8_t tmp[4096];
+    for (int iter = 0; iter < 8; ++iter) {
 #ifdef _WIN32
-        int r = recv(static_cast<SOCKET>(sock), reinterpret_cast<char*>(full.data() + got), static_cast<int>(full.size() - got), 0);
-#else
-        ssize_t r = recv(static_cast<int>(sock), full.data() + got, full.size() - got, 0);
-#endif
-        if (r > 0) {
-            got += static_cast<size_t>(r);
-        } else {
-            if (++spins > 50) return false;
-            std::this_thread::sleep_for(std::chrono::microseconds(200));
+        int r = recv(static_cast<SOCKET>(sock), reinterpret_cast<char*>(tmp), sizeof(tmp), 0);
+        if (r == 0) {
+            out_closed = true;
+            break;
         }
+        if (r < 0) {
+            const int err = WSAGetLastError();
+            if (err != WSAEWOULDBLOCK && err != WSAEINTR) {
+                out_closed = true;
+            }
+            break;
+        }
+#else
+        ssize_t r = recv(static_cast<int>(sock), tmp, sizeof(tmp), 0);
+        if (r == 0) {
+            out_closed = true;
+            break;
+        }
+        if (r < 0) {
+            if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+                out_closed = true;
+            }
+            break;
+        }
+#endif
+        if (stream_buf.size() + static_cast<size_t>(r) > 262144u) {
+            stream_buf.clear();
+        }
+        stream_buf.insert(stream_buf.end(), tmp, tmp + r);
+        if (static_cast<size_t>(r) < sizeof(tmp)) break;
     }
 
-    out_pkt.player_slot = full[2];
-    out_pkt.flags = full[3];
-    out_pkt.channel = static_cast<uint16_t>(full[4]) | (static_cast<uint16_t>(full[5]) << 8);
-    out_pkt.frame = static_cast<uint32_t>(full[6]) | (static_cast<uint32_t>(full[7]) << 8);
-    out_pkt.payload.assign(full.begin() + 10, full.end());
-    return true;
+    bool any_pkt = false;
+    size_t pos = 0;
+    while (stream_buf.size() - pos >= 12u) {
+        if (stream_buf[pos] != kWireMagic0 || stream_buf[pos + 1u] != kWireMagic1) {
+            ++pos;
+            continue;
+        }
+        const uint16_t pay_len = static_cast<uint16_t>(stream_buf[pos + 10u]) |
+                                 (static_cast<uint16_t>(stream_buf[pos + 11u]) << 8);
+        if (pay_len > 60000u) {
+            pos += 2u;
+            continue;
+        }
+        const size_t total = 12u + static_cast<size_t>(pay_len);
+        if (stream_buf.size() - pos < total) {
+            break;
+        }
+        StormMpPacket pkt{};
+        pkt.player_slot = stream_buf[pos + 2u];
+        pkt.flags = stream_buf[pos + 3u];
+        pkt.channel = static_cast<uint16_t>(stream_buf[pos + 4u]) |
+                      (static_cast<uint16_t>(stream_buf[pos + 5u]) << 8);
+        pkt.frame = static_cast<uint32_t>(stream_buf[pos + 6u]) |
+                    (static_cast<uint32_t>(stream_buf[pos + 7u]) << 8) |
+                    (static_cast<uint32_t>(stream_buf[pos + 8u]) << 16) |
+                    (static_cast<uint32_t>(stream_buf[pos + 9u]) << 24);
+        pkt.payload.assign(stream_buf.begin() + static_cast<ptrdiff_t>(pos + 12u),
+                           stream_buf.begin() + static_cast<ptrdiff_t>(pos + total));
+        enqueue_rx(pkt);
+        any_pkt = true;
+        pos += total;
+    }
+    if (pos > 0) {
+        stream_buf.erase(stream_buf.begin(), stream_buf.begin() + static_cast<ptrdiff_t>(pos));
+    }
+    return any_pkt;
 }
 
 void StormNetplayTransport::enqueue_rx(const StormMpPacket& pkt) {
@@ -364,6 +407,11 @@ bool StormNetplayTransport::send_packet(const StormMpPacket& pkt) {
             code = room_code_;
         }
         if (cb) return cb(code, pkt);
+        {
+            std::lock_guard<std::mutex> qlk(tx_relay_mu_);
+            if (tx_relay_queue_.size() > 512) tx_relay_queue_.pop_front();
+            tx_relay_queue_.push_back(pkt);
+        }
         return true;
     }
 
@@ -418,6 +466,16 @@ void StormNetplayTransport::push_incoming_relay_packet(const StormMpPacket& pkt)
     enqueue_rx(pkt);
 }
 
+bool StormNetplayTransport::drain_outbound_relay_packets(std::vector<StormMpPacket>& out_packets, size_t max_count) {
+    out_packets.clear();
+    std::lock_guard<std::mutex> lk(tx_relay_mu_);
+    while (!tx_relay_queue_.empty() && out_packets.size() < max_count) {
+        out_packets.push_back(std::move(tx_relay_queue_.front()));
+        tx_relay_queue_.pop_front();
+    }
+    return !out_packets.empty();
+}
+
 void StormNetplayTransport::set_relay_player_count(int count, int ping_ms) {
     player_count_.store(std::max(1, count), std::memory_order_release);
     ping_ms_.store(std::max(0, ping_ms), std::memory_order_release);
@@ -466,24 +524,41 @@ void StormNetplayTransport::lan_host_thread_fn() {
             copy_peers = peer_socks_;
         }
         bool any_rx = false;
+        std::vector<int64_t> dead_peers;
         for (int64_t ps : copy_peers) {
-            StormMpPacket pkt{};
-            while (recv_wire_packet(ps, pkt)) {
-                enqueue_rx(pkt);
+            bool closed = false;
+            if (drain_socket_packets(ps, rx_stream_bufs_[ps], closed)) {
                 any_rx = true;
             }
+            if (closed) {
+                dead_peers.push_back(ps);
+            }
+        }
+        if (!dead_peers.empty()) {
+            std::lock_guard<std::mutex> lk(mu_);
+            for (int64_t dead : dead_peers) {
+                rx_stream_bufs_.erase(dead);
+                auto it = std::find(peer_socks_.begin(), peer_socks_.end(), dead);
+                if (it != peer_socks_.end()) {
+                    STORM_CLOSE_SOCKET(*it);
+                    peer_socks_.erase(it);
+                }
+            }
+            connected_.store(!peer_socks_.empty(), std::memory_order_release);
+            player_count_.store(static_cast<int>(peer_socks_.size()) + 1, std::memory_order_release);
         }
         if (!any_rx) std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
 }
 
 void StormNetplayTransport::lan_client_thread_fn() {
+    std::vector<uint8_t> client_buf;
     while (running_.load(std::memory_order_acquire)) {
-        StormMpPacket pkt{};
-        bool any_rx = false;
-        while (recv_wire_packet(client_sock_, pkt)) {
-            enqueue_rx(pkt);
-            any_rx = true;
+        bool closed = false;
+        const bool any_rx = drain_socket_packets(client_sock_, client_buf, closed);
+        if (closed) {
+            connected_.store(false, std::memory_order_release);
+            break;
         }
         if (!any_rx) std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }

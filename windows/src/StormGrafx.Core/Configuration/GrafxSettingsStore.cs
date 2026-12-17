@@ -196,8 +196,10 @@ public sealed class GrafxAppSettings
     public static readonly StormPlatform[] AllNecPlatforms =
     [
         StormPlatform.Tg16,
-        StormPlatform.TgCd,
+        StormPlatform.PcEngine,
         StormPlatform.Sgx,
+        StormPlatform.TgCd,
+        StormPlatform.PcEngineCd,
         StormPlatform.TurboExpress,
         StormPlatform.Pcfx,
         StormPlatform.Pc6001,
@@ -253,6 +255,7 @@ public sealed class GrafxAppSettings
     public bool RewindEnabled { get; set; } = true;
     public int RewindBufferMb { get; set; } = 16;
     public int RewindInterval { get; set; } = 1;
+    public float RewindSpeedMultiplier { get; set; } = 1.0f;
     public float FastForwardMultiplier { get; set; } = 3.0f;
 
     // BIOS Directory & Per-System Overrides
@@ -274,6 +277,13 @@ public sealed class GrafxAppSettings
     public StormUpscaleMode UpscaleMode { get; set; } = StormUpscaleMode.None;
     public int CpuOverclockPct { get; set; } = 100;
     public int FrameSkip { get; set; } = 0;
+    public bool ShowFpsOverlay { get; set; } = false;
+
+    // Status Bar Telemetry Pills Visibility
+    public bool ShowStatusBarSpeed { get; set; } = true;
+    public bool ShowStatusBarFps { get; set; } = true;
+    public bool ShowStatusBarFrametime { get; set; } = true;
+    public bool ShowStatusBarRam { get; set; } = true;
 
     // Audio
     public StormAudioHighpassMode AudioHighpassMode { get; set; } = StormAudioHighpassMode.RemoveDc;
@@ -296,12 +306,15 @@ public sealed class GrafxAppSettings
     public Dictionary<string, float> RetroArchShaderParams { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     // Peripherals & Input
+    public bool SwapPlayer1And2 { get; set; } = false;
     public bool RumbleToXInput { get; set; } = true;
     public bool NecKeyboardPassThrough { get; set; } = true;
     public bool MouseCaptureEnabled { get; set; } = true;
     public bool ShowTouchMouseCrosshair { get; set; } = false;
     public RightStickMode RightStickMode { get; set; } = RightStickMode.Auto;
     public int RightStickDeadzonePercent { get; set; } = 20;
+    public int Player1DeadzonePercent { get; set; } = 20;
+    public int Player2DeadzonePercent { get; set; } = 20;
     public float RightStickSensitivity { get; set; } = 1.2f;
     public bool ShowQuickActionsBar { get; set; } = true;
     public bool ShowTouchControls { get; set; } = true;
@@ -336,8 +349,69 @@ public sealed class GrafxAppSettings
         ["ToggleKeyboard"] = "F12",
     };
 
+    public static readonly string[] HotkeyActionKeys =
+    [
+        "FastForward",
+        "HoldFastForward",
+        "Rewind",
+        "QuickSave",
+        "QuickLoad",
+        "SwapMedia",
+        "ToggleKeyboard",
+        "OpenMenu",
+    ];
+
+    public static Dictionary<string, string> CreateDefaultXInputHotkeyBindings() => new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["FastForward"] = string.Empty,
+        ["HoldFastForward"] = string.Empty,
+        ["Rewind"] = string.Empty,
+        ["QuickSave"] = string.Empty,
+        ["QuickLoad"] = string.Empty,
+        ["SwapMedia"] = string.Empty,
+        ["ToggleKeyboard"] = string.Empty,
+        ["OpenMenu"] = string.Empty,
+    };
+
+    public static readonly string[] PadActionKeys =
+    [
+        "Up",
+        "Down",
+        "Left",
+        "Right",
+        "ButtonI",
+        "ButtonII",
+        "ButtonIII",
+        "ButtonIV",
+        "ButtonV",
+        "ButtonVI",
+        "Run",
+        "Select",
+    ];
+
+    public static Dictionary<string, string> CreateDefaultXInputPadBindings() => new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Up"] = "DPAD_UP",
+        ["Down"] = "DPAD_DOWN",
+        ["Left"] = "DPAD_LEFT",
+        ["Right"] = "DPAD_RIGHT",
+        ["ButtonI"] = "B",
+        ["ButtonII"] = "A",
+        ["ButtonIII"] = "X",
+        ["ButtonIV"] = "Y",
+        ["ButtonV"] = "LB",
+        ["ButtonVI"] = "RB",
+        ["Run"] = "START",
+        ["Select"] = "BACK",
+    };
+
     // Keyboard Mappings (Avalonia Key enum string names)
     public Dictionary<string, string> KeyBindings { get; set; } = CreateDefaultKeyBindings();
+
+    // Per-Player XInput Gamepad Button Bindings & Hotkey Bindings
+    public Dictionary<string, string> Player1XInputPadBindings { get; set; } = CreateDefaultXInputPadBindings();
+    public Dictionary<string, string> Player2XInputPadBindings { get; set; } = CreateDefaultXInputPadBindings();
+    public Dictionary<string, string> XInputHotkeyBindings { get; set; } = CreateDefaultXInputHotkeyBindings();
 
     // RetroAchievements
     public string RetroAchievementsUsername { get; set; } = string.Empty;
@@ -360,11 +434,14 @@ public sealed class GrafxAppSettings
     public List<string> RomDirectories { get; set; } = [];
     public List<string> FavoriteRoms { get; set; } = [];
     public List<string> RecentRoms { get; set; } = [];
+    public bool SgwDirectPlayEnabled { get; set; } = false;
 
     public static NecConsoleSkin GetRecommendedSkinForPlatform(StormPlatform platform) => platform switch
     {
         StormPlatform.Tg16 => NecConsoleSkin.Tg16Charcoal,
+        StormPlatform.PcEngine => NecConsoleSkin.PceWhite,
         StormPlatform.TgCd => NecConsoleSkin.TurboDuoPro,
+        StormPlatform.PcEngineCd => NecConsoleSkin.PceDuoRx,
         StormPlatform.Sgx => NecConsoleSkin.SuperGrafxCyber,
         StormPlatform.TurboExpress => NecConsoleSkin.TurboExpressHandheld,
         StormPlatform.Pcfx => NecConsoleSkin.PcfxTowerWhite,
@@ -476,8 +553,8 @@ public sealed class GrafxAppSettings
     {
         NecConsoleSkin[] dedicated = platform switch
         {
-            StormPlatform.Tg16 => new[] { NecConsoleSkin.Tg16Charcoal, NecConsoleSkin.PceWhite, NecConsoleSkin.CoreGrafxBlue, NecConsoleSkin.CoreGrafx2Orange, NecConsoleSkin.PceShuttleGrey, NecConsoleSkin.PceLtPortable, NecConsoleSkin.TurboExpressHandheld, NecConsoleSkin.PceGtCarbon, NecConsoleSkin.NecStormAurora, NecConsoleSkin.Tg16StormCrimson },
-            StormPlatform.TgCd => new[] { NecConsoleSkin.TurboDuoPro, NecConsoleSkin.PceDuoRx, NecConsoleSkin.PceCdrom2Unit, NecConsoleSkin.PceDuoBlack, NecConsoleSkin.PceDuoRWhite, NecConsoleSkin.TurboDuoGold, NecConsoleSkin.LaserActivePacN1, NecConsoleSkin.PceCdSuper, NecConsoleSkin.TgcdStormAzure, NecConsoleSkin.TgcdStormObsidian },
+            StormPlatform.Tg16 or StormPlatform.PcEngine => new[] { NecConsoleSkin.Tg16Charcoal, NecConsoleSkin.PceWhite, NecConsoleSkin.CoreGrafxBlue, NecConsoleSkin.CoreGrafx2Orange, NecConsoleSkin.PceShuttleGrey, NecConsoleSkin.PceLtPortable, NecConsoleSkin.TurboExpressHandheld, NecConsoleSkin.PceGtCarbon, NecConsoleSkin.NecStormAurora, NecConsoleSkin.Tg16StormCrimson },
+            StormPlatform.TgCd or StormPlatform.PcEngineCd => new[] { NecConsoleSkin.TurboDuoPro, NecConsoleSkin.PceDuoRx, NecConsoleSkin.PceCdrom2Unit, NecConsoleSkin.PceDuoBlack, NecConsoleSkin.PceDuoRWhite, NecConsoleSkin.TurboDuoGold, NecConsoleSkin.LaserActivePacN1, NecConsoleSkin.PceCdSuper, NecConsoleSkin.TgcdStormAzure, NecConsoleSkin.TgcdStormObsidian },
             StormPlatform.Sgx => new[] { NecConsoleSkin.SuperGrafxCyber, NecConsoleSkin.SgfxTitanium, NecConsoleSkin.SgfxStealthBlk, NecConsoleSkin.SgfxNeonViolet, NecConsoleSkin.SgfxSuperCd, NecConsoleSkin.SgfxDevUnit, NecConsoleSkin.SgfxArcadia, NecConsoleSkin.SgfxBronzePro, NecConsoleSkin.SgfxStormPlasma, NecConsoleSkin.SgfxStormPrism },
             StormPlatform.TurboExpress => new[] { NecConsoleSkin.TurboExpressHandheld, NecConsoleSkin.PceGtCarbon, NecConsoleSkin.PceLtPortable, NecConsoleSkin.PceShuttleGrey, NecConsoleSkin.Tg16Charcoal, NecConsoleSkin.PceWhite, NecConsoleSkin.CoreGrafxBlue, NecConsoleSkin.CoreGrafx2Orange, NecConsoleSkin.NecStormAurora, NecConsoleSkin.Tg16StormCrimson },
             StormPlatform.Pcfx => new[] { NecConsoleSkin.PcfxTowerWhite, NecConsoleSkin.PcfxDarkEdition, NecConsoleSkin.PcfxGaBoard, NecConsoleSkin.PcfxPearlSilver, NecConsoleSkin.PcfxMidnightBlue, NecConsoleSkin.PcfxChampagnePro, NecConsoleSkin.PcfxRubyLimited, NecConsoleSkin.PcfxCrystalIce, NecConsoleSkin.PcfxStormQuantum, NecConsoleSkin.PcfxStormViolet },
@@ -654,6 +731,18 @@ public sealed class GrafxRomRecord
     public int PlayCount { get; set; }
     public DateTime? LastPlayedUtc { get; set; }
 
+    [JsonIgnore] public bool IsCloudSgw { get; set; }
+    [JsonIgnore] public int SgwGameId { get; set; }
+    [JsonIgnore] public int SgwReleaseId { get; set; }
+    [JsonIgnore] public string SgwDownloadUrl { get; set; } = string.Empty;
+    [JsonIgnore] public List<string> SgwFallbackUrls { get; set; } = [];
+    [JsonIgnore] public string SgwCoverUrl { get; set; } = string.Empty;
+    [JsonIgnore] public bool SgwIsStormTeam { get; set; }
+    [JsonIgnore] public string SgwTranslator { get; set; } = string.Empty;
+    [JsonIgnore] public string SgwVersion { get; set; } = string.Empty;
+    [JsonIgnore] public bool SgwHasTranslation { get; set; }
+    [JsonIgnore] public string? StreamedLocalPath { get; set; }
+
     [JsonIgnore]
     public string Crc32Hex => $"{Crc32:X8}";
 
@@ -699,7 +788,7 @@ public sealed class GrafxRomRecord
     {
         StormPlatform.Tg16 => "NEC TurboGrafx-16",
         StormPlatform.PcEngine => "NEC PC Engine",
-        StormPlatform.PcEngineCd => "NEC PC Engine CD-ROM2",
+        StormPlatform.PcEngineCd => "NEC PC Engine CD",
         StormPlatform.TgCd => "NEC TurboGrafx-CD",
         StormPlatform.Sgx => "NEC SuperGrafx",
         StormPlatform.TurboExpress => "NEC TurboExpress",
@@ -825,6 +914,23 @@ public static class GrafxSettingsStore
         }
     }
 
+    public static string SerializeToJson(GrafxAppSettings settings)
+        => JsonSerializer.Serialize(settings, GrafxJsonContext.Default.GrafxAppSettings);
+
+    public static GrafxAppSettings? DeserializeFromJson(string json)
+        => JsonSerializer.Deserialize(json, GrafxJsonContext.Default.GrafxAppSettings);
+
+    public static void CopyInto(GrafxAppSettings source, GrafxAppSettings target)
+    {
+        foreach (var prop in typeof(GrafxAppSettings).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+        {
+            if (prop.CanRead && prop.CanWrite)
+            {
+                try { prop.SetValue(target, prop.GetValue(source)); } catch { }
+            }
+        }
+    }
+
     public static void Save(GrafxAppSettings settings)
     {
         try
@@ -869,6 +975,12 @@ public static class GrafxSettingsStore
         s.RunAheadFrames = Math.Clamp(s.RunAheadFrames, 0, 2);
         s.RewindBufferMb = Math.Clamp(s.RewindBufferMb, 4, 128);
         s.RewindInterval = Math.Clamp(s.RewindInterval, 1, 10);
+        s.RewindSpeedMultiplier = float.IsFinite(s.RewindSpeedMultiplier)
+            ? Math.Clamp(s.RewindSpeedMultiplier, 0.5f, 4.0f)
+            : 1.0f;
+        s.FastForwardMultiplier = float.IsFinite(s.FastForwardMultiplier)
+            ? Math.Clamp(s.FastForwardMultiplier, 1.0f, 8.0f)
+            : 3.0f;
         s.MasterVolume = Math.Clamp(s.MasterVolume, 0f, 2.0f);
         s.DrcMaxSkew = Math.Clamp(s.DrcMaxSkew, 0.001f, 0.05f);
 
@@ -919,7 +1031,9 @@ public static class GrafxSettingsStore
         s.GraphicsBackend = Math.Clamp(s.GraphicsBackend, 0, 1);
         s.ResolutionScale = Math.Clamp(s.ResolutionScale, 1, 16);
         s.FsrSharpness = Math.Clamp(s.FsrSharpness, 0, 100);
-        s.FsrQualityMode = Math.Clamp(s.FsrQualityMode, 0, 3);
+        s.FsrQualityMode = Math.Clamp(s.FsrQualityMode, 0, 5);
+        s.ColorCorrectionMode = (StormColorCorrectionMode)Math.Clamp((int)s.ColorCorrectionMode, 0, 7);
+        s.UpscaleMode = (StormUpscaleMode)Math.Clamp((int)s.UpscaleMode, 0, 11);
         s.Depth3dMode = Math.Clamp(s.Depth3dMode, 0, 3);
         s.Depth3dStrength = s.Depth3dStrength <= 37 ? 25 : s.Depth3dStrength <= 62 ? 50 : s.Depth3dStrength <= 87 ? 75 : 100;
         s.CpuOverclockPct = Math.Clamp(s.CpuOverclockPct, 50, 400);
@@ -929,12 +1043,23 @@ public static class GrafxSettingsStore
             s.RightStickMode = RightStickMode.Auto;
         }
         s.RightStickDeadzonePercent = Math.Clamp(s.RightStickDeadzonePercent, 5, 50);
+        s.Player1DeadzonePercent = Math.Clamp(s.Player1DeadzonePercent, 5, 50);
+        s.Player2DeadzonePercent = Math.Clamp(s.Player2DeadzonePercent, 5, 50);
         s.RightStickSensitivity = float.IsFinite(s.RightStickSensitivity)
             ? Math.Clamp(s.RightStickSensitivity, 0.4f, 3.0f)
             : 1.2f;
         s.KeyBindings ??= new Dictionary<string, string>();
         s.KeyBindings.TryAdd("HoldFastForward", "F6");
         s.KeyBindings.TryAdd("OpenMenu", "F1");
+        s.Player1XInputPadBindings = NormalizePadBindings(s.Player1XInputPadBindings);
+        s.Player2XInputPadBindings = NormalizePadBindings(s.Player2XInputPadBindings);
+        s.XInputHotkeyBindings = s.XInputHotkeyBindings != null
+            ? new Dictionary<string, string>(s.XInputHotkeyBindings, StringComparer.OrdinalIgnoreCase)
+            : GrafxAppSettings.CreateDefaultXInputHotkeyBindings();
+        foreach (string hk in GrafxAppSettings.HotkeyActionKeys)
+        {
+            s.XInputHotkeyBindings.TryAdd(hk, string.Empty);
+        }
         s.FastForwardMode = string.Equals(s.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase) ? "toggle" : "hold";
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];
@@ -942,8 +1067,18 @@ public static class GrafxSettingsStore
         s.UpdateDownloadSource = string.Equals(s.UpdateDownloadSource, "github", StringComparison.OrdinalIgnoreCase)
             ? "github"
             : "storm";
-        s.UpdateChannel = string.Equals(s.UpdateChannel, "beta", StringComparison.OrdinalIgnoreCase)
-            ? "beta"
-            : "stable";
+        s.UpdateChannel = "stable";
+    }
+
+    private static Dictionary<string, string> NormalizePadBindings(Dictionary<string, string>? src)
+    {
+        var defaults = GrafxAppSettings.CreateDefaultXInputPadBindings();
+        if (src == null) return defaults;
+        var res = new Dictionary<string, string>(src, StringComparer.OrdinalIgnoreCase);
+        foreach (var (k, v) in defaults)
+        {
+            res.TryAdd(k, v);
+        }
+        return res;
     }
 }

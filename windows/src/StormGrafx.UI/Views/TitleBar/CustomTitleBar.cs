@@ -361,7 +361,7 @@ public class CustomTitleBar : Grid
         var s = StormGrafxUiState.Instance.Settings;
         string compTag = s.EnableStormCompiler ? $"JIT M{Math.Clamp(s.StormCompilerMode, 0, 4)}" : "Interpreter";
         string kbTag = s.NecKeyboardPassThrough ? "KB" : "Pad";
-        return $"NEC 11-Sys | {compTag} | {kbTag}";
+        return $"NEC 13-Sys | {compTag} | {kbTag}";
     }
 
     private static string FormatActiveCoreSummary(GrafxFrameMetrics metrics)
@@ -406,7 +406,9 @@ public class CustomTitleBar : Grid
             AuroraThemeManager.ThemeCyberpunk,
             AuroraThemeManager.ThemeWarhammer40K,
             AuroraThemeManager.ThemeElemental,
-            AuroraThemeManager.ThemeStorm
+            AuroraThemeManager.ThemeMatrix,
+            AuroraThemeManager.ThemeGothic,
+            AuroraThemeManager.ThemeFlagship
         ];
         int idx = Array.IndexOf(themes, AuroraThemeManager.Instance.CurrentTheme.Id);
         string next = themes[(idx + 1 + themes.Length) % themes.Length];

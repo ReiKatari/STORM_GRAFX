@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_hotkey_circle">Cercle</string>
+    <string name="overlay_hotkey_minimal">Minimaliste</string>
+    <string name="overlay_hotkey_pill">Pilule compacte</string>
+    <string name="overlay_hotkey_rounded_square">Carré arrondi</string>
+    <string name="overlay_icon_bolt">Éclair</string>
+    <string name="overlay_icon_bookmark">Emplacement</string>
+    <string name="overlay_icon_camera">Capture</string>
+    <string name="overlay_icon_ff">Avance rapide</string>
+    <string name="overlay_icon_flash">Tir rapide</string>
+    <string name="overlay_icon_gamepad">Manette</string>
+    <string name="overlay_icon_heart">Cœur</string>
+    <string name="overlay_icon_history">Rembobiner</string>
+    <string name="overlay_icon_load">Charger</string>
+    <string name="overlay_icon_menu">Menu principal</string>
+    <string name="overlay_icon_play">Lecture</string>
+    <string name="overlay_icon_reset">Réinitialiser</string>
+    <string name="overlay_icon_save">Sauvegarder</string>
+    <string name="overlay_icon_shield">Bouclier</string>
+    <string name="overlay_icon_star">Étoile</string>
+    <string name="overlay_icon_target">Cible</string>
+    <string name="overlay_icon_text">Texte</string>
+    <string name="overlay_icon_tune">Paramètres</string>
+    <string name="overlay_section_accent_color">COULEUR D\'ACCENT DES COMMANDES</string>
+    <string name="overlay_section_button_icons">ICÔNES DE BOUTONS ET RACCOURCIS</string>
+    <string name="overlay_section_hotkeys_style">STYLE DES RACCOURCIS</string>
+    <string name="overlay_section_stick_style">STYLE DU STICK ANALOGIQUE</string>
+    <string name="overlay_stick_arcade_octo">Guide octogonal (Arcade)</string>
+    <string name="overlay_stick_classic">Classique 3D</string>
+    <string name="overlay_stick_minimal_dot">Point minimal</string>
+    <string name="overlay_stick_neon_ring">Anneau néon</string>
+    <string name="overlay_stick_tactile_concave">Prise concave</string>
+    <string name="overlay_swatch_amber">Ambre</string>
+    <string name="overlay_swatch_auto">Automatique</string>
+    <string name="overlay_swatch_cobalt">Cobalt</string>
+    <string name="overlay_swatch_crimson">Cramoisi</string>
+    <string name="overlay_swatch_cyan">Cyan</string>
+    <string name="overlay_swatch_emerald">Emeraude</string>
+    <string name="overlay_swatch_gold">Or</string>
+    <string name="overlay_swatch_pearl">Perle</string>
+    <string name="overlay_swatch_pink">Rose Neon</string>
+    <string name="overlay_swatch_violet">Violet</string>
+</resources>

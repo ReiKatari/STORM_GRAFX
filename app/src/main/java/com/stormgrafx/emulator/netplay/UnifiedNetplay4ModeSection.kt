@@ -70,9 +70,11 @@ fun UnifiedNetplay4ModeSection(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val relayClient = remember { StormInternetRelayClient(defaultEmulator = "GRAFX") }
-    DisposableEffect(Unit) {
-        onDispose { relayClient.stopRelayLoop() }
+    val relayClient = remember { StormGrafxRelaySessionHolder.client }
+    LaunchedEffect(nativeHandle) {
+        if (nativeHandle != 0L && relayClient.activeRoomCode.isNotBlank()) {
+            relayClient.attachedNativeHandle = nativeHandle
+        }
     }
 
     var selectedMode by remember { mutableStateOf(UnifiedMultiplayerMode.LOCAL) }
@@ -169,10 +171,7 @@ fun UnifiedNetplay4ModeSection(
                             val wasHost = relayClient.activePlayerSlot == 0 && relayClient.activeRoomCode.isNotBlank()
                             scope.launch {
                                 if (wasHost) relayClient.closeRoom()
-                                relayClient.stopRelayLoop()
-                                if (nativeHandle != 0L) {
-                                    withContext(Dispatchers.IO) { NativeCore.nativeNetplayStop(nativeHandle) }
-                                }
+                                StormGrafxRelaySessionHolder.clearSession(nativeHandle)
                                 localRelayConnected = false
                                 netStatus = NativeCore.NetplayStatusInfo()
                                 feedback = context.getString(R.string.np4_status_idle)
@@ -269,6 +268,7 @@ fun UnifiedNetplay4ModeSection(
                     ) {
                         scope.launch {
                             relayClient.stopRelayLoop()
+                            StormGrafxRelaySessionHolder.pendingSession = PendingNetplaySession.Local(titleForNetplay)
                             if (nativeHandle != 0L) {
                                 withContext(Dispatchers.IO) {
                                     NativeCore.nativeNetplayStartLocal(nativeHandle, titleForNetplay)
@@ -302,6 +302,7 @@ fun UnifiedNetplay4ModeSection(
                                 val p = portStr.toIntOrNull() ?: 55435
                                 scope.launch {
                                     relayClient.stopRelayLoop()
+                                    StormGrafxRelaySessionHolder.pendingSession = PendingNetplaySession.LanHost(titleForNetplay, roomName, p)
                                     if (nativeHandle != 0L) {
                                         withContext(Dispatchers.IO) {
                                             NativeCore.nativeNetplayStartLanHost(nativeHandle, titleForNetplay, roomName, p)
@@ -321,6 +322,7 @@ fun UnifiedNetplay4ModeSection(
                                 val p = portStr.toIntOrNull() ?: 55435
                                 scope.launch {
                                     relayClient.stopRelayLoop()
+                                    StormGrafxRelaySessionHolder.pendingSession = PendingNetplaySession.LanClient(hostIp.trim(), p)
                                     if (nativeHandle != 0L) {
                                         withContext(Dispatchers.IO) {
                                             NativeCore.nativeNetplayStartLanClient(nativeHandle, hostIp.trim(), p)
@@ -367,6 +369,7 @@ fun UnifiedNetplay4ModeSection(
                                         hostIp = r.hostIp
                                         portStr = r.port.toString()
                                         scope.launch {
+                                            StormGrafxRelaySessionHolder.pendingSession = PendingNetplaySession.LanClient(r.hostIp, r.port)
                                             if (nativeHandle != 0L) {
                                                 withContext(Dispatchers.IO) {
                                                     NativeCore.nativeNetplayStartLanClient(nativeHandle, r.hostIp, r.port)
@@ -410,12 +413,13 @@ fun UnifiedNetplay4ModeSection(
                                     res.onSuccess { session ->
                                         roomCode = session.roomCode
                                         val nativeMode = if (isLocalTunnel) NativeCore.NETPLAY_MODE_LOCAL_NET_HOST else NativeCore.NETPLAY_MODE_INTERNET_HOST
+                                        StormGrafxRelaySessionHolder.pendingSession = PendingNetplaySession.Internet(nativeMode, session.roomCode, session.playerSlot, titleForNetplay)
                                         if (nativeHandle != 0L) {
                                             withContext(Dispatchers.IO) {
                                                 NativeCore.nativeNetplayStartInternet(nativeHandle, nativeMode, session.roomCode, session.playerSlot, titleForNetplay)
                                             }
                                         }
-                                        relayClient.startRelayLoop(scope, nativeHandle) { players, ping ->
+                                        relayClient.startRelayLoop(StormGrafxRelaySessionHolder.scope, nativeHandle) { players, ping ->
                                             relayPlayers = players
                                             relayPing = ping
                                         }
@@ -437,12 +441,14 @@ fun UnifiedNetplay4ModeSection(
                                     res.onSuccess { session ->
                                         roomCode = session.roomCode
                                         val nativeMode = if (isLocalTunnel) NativeCore.NETPLAY_MODE_LOCAL_NET_CLIENT else NativeCore.NETPLAY_MODE_INTERNET_CLIENT
+                                        val effectiveTitle = session.gameTitle.ifBlank { titleForNetplay }
+                                        StormGrafxRelaySessionHolder.pendingSession = PendingNetplaySession.Internet(nativeMode, session.roomCode, session.playerSlot, effectiveTitle)
                                         if (nativeHandle != 0L) {
                                             withContext(Dispatchers.IO) {
-                                                NativeCore.nativeNetplayStartInternet(nativeHandle, nativeMode, session.roomCode, session.playerSlot, session.gameTitle.ifBlank { titleForNetplay })
+                                                NativeCore.nativeNetplayStartInternet(nativeHandle, nativeMode, session.roomCode, session.playerSlot, effectiveTitle)
                                             }
                                         }
-                                        relayClient.startRelayLoop(scope, nativeHandle) { players, ping ->
+                                        relayClient.startRelayLoop(StormGrafxRelaySessionHolder.scope, nativeHandle) { players, ping ->
                                             relayPlayers = players
                                             relayPing = ping
                                         }

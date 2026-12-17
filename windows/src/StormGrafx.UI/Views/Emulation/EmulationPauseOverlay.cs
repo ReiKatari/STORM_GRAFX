@@ -809,13 +809,13 @@ public class EmulationPauseOverlay : Border
             });
         }
 
-        _bodyPanel.Children.Add(CreateCombo(GrafxLoc.T("StudioOverlayLayoutLabel"), Enum.GetNames<OverlayBezelStyle>().Select(n => n == "None" ? GrafxLoc.T("SkinNoneLabel") : n).ToArray(), (int)prof.OverlayLayout, idx =>
+        _bodyPanel.Children.Add(CreateCombo(GrafxLoc.T("StudioOverlayLayoutLabel"), Enum.GetValues<OverlayBezelStyle>().Select(Views.Skins.GrafxSkinAndOverlayViews.GetLocalizedOverlayLayoutName).ToArray(), (int)prof.OverlayLayout, idx =>
         {
             prof.OverlayLayout = (OverlayBezelStyle)idx;
             StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
         }));
 
-        _bodyPanel.Children.Add(CreateCombo(GrafxLoc.T("StudioBtnStyleLabel"), Enum.GetNames<OverlayButtonStyle>(), (int)prof.ButtonStyle, idx =>
+        _bodyPanel.Children.Add(CreateCombo(GrafxLoc.T("StudioBtnStyleLabel"), Enum.GetValues<OverlayButtonStyle>().Select(Views.Skins.GrafxSkinAndOverlayViews.GetLocalizedButtonStyleName).ToArray(), (int)prof.ButtonStyle, idx =>
         {
             prof.ButtonStyle = (OverlayButtonStyle)idx;
             StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
@@ -932,8 +932,9 @@ public class EmulationPauseOverlay : Border
             GrafxLoc.T("SetColorTeLcd"),
             GrafxLoc.T("SetColorPc98Crt"),
             GrafxLoc.T("SetColorPc6001Green"),
-            GrafxLoc.T("SetColorModernBoost")
-        ], Math.Clamp((int)s.ColorCorrectionMode, 0, 6), idx =>
+            GrafxLoc.T("SetColorModernBoost"),
+            GrafxLoc.T("SetColorPc98Amber")
+        ], Math.Clamp((int)s.ColorCorrectionMode, 0, 7), idx =>
         {
             s.ColorCorrectionMode = (StormColorCorrectionMode)idx;
             StormGrafxUiState.Instance.SaveSettings();
@@ -1014,8 +1015,10 @@ public class EmulationPauseOverlay : Border
             GrafxLoc.T("FsrQuality0"),
             GrafxLoc.T("FsrQuality1"),
             GrafxLoc.T("FsrQuality2"),
-            GrafxLoc.T("FsrQuality3")
-        ], Math.Clamp(s.FsrQualityMode, 0, 3), idx =>
+            GrafxLoc.T("FsrQuality3"),
+            GrafxLoc.T("FsrQuality4"),
+            GrafxLoc.T("FsrQuality5")
+        ], Math.Clamp(s.FsrQualityMode, 0, 5), idx =>
         {
             s.FsrQualityMode = idx;
             StormGrafxUiState.Instance.SaveSettings();
@@ -1101,6 +1104,18 @@ public class EmulationPauseOverlay : Border
             StormGrafxUiState.Instance.SaveSettings();
         }));
 
+        _bodyPanel.Children.Add(CreateSlider(
+            GrafxLoc.T("SetRewindSpeedLabel"),
+            0.5,
+            4.0,
+            s.RewindSpeedMultiplier,
+            "x",
+            v =>
+            {
+                s.RewindSpeedMultiplier = (float)Math.Clamp(Math.Round(v * 2.0) / 2.0, 0.5, 4.0);
+                StormGrafxUiState.Instance.SaveSettings();
+            }));
+
         _bodyPanel.Children.Add(CreateSlider(GrafxLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v =>
         {
             s.FastForwardMultiplier = (float)v;
@@ -1115,7 +1130,7 @@ public class EmulationPauseOverlay : Border
         string baseText = s.VideoFilter == StormVideoFilter.Fsr3
             ? GrafxLoc.T("FsrInterlockActiveFsr3")
             : GrafxLoc.T("FsrInterlockActiveFsr1");
-        string qualityLabel = GrafxLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 3)}");
+        string qualityLabel = GrafxLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 5)}");
         string summary = $"{baseText} | {qualityLabel} | {s.FsrSharpness}%";
         return s.FrameGeneration ? $"{summary} + {GrafxLoc.T("FsrInterlockFrameGenActive")}" : summary;
     }

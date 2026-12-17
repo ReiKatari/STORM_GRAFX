@@ -7,6 +7,8 @@
 extern "C" {
 #include "rc_hash.h"
 #include "rc_consoles.h"
+#include <libchdr/chd.h>
+#include <libchdr/cdrom.h>
 }
 
 #define MINIZ_NO_ZLIB_COMPATIBLE_NAMES
@@ -46,6 +48,8 @@ namespace fs = std::filesystem;
 
 namespace {
 
+static constexpr int kMaxPorts = 5;
+
 static std::string to_lower_str(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
@@ -76,13 +80,13 @@ static FILE* storm_fopen_utf8(const char* path, const char* mode) {
     return std::fopen(path, mode);
 }
 
-static bool read_file_bytes(const char* path, std::vector<uint8_t>& out) {
+static bool read_file_bytes(const char* path, std::vector<uint8_t>& out, size_t max_bytes = 256u * 1024u * 1024u) {
     if (!path || !path[0]) return false;
     FILE* f = storm_fopen_utf8(path, "rb");
     if (!f) return false;
     std::fseek(f, 0, SEEK_END);
     long sz = std::ftell(f);
-    if (sz <= 0) {
+    if (sz <= 0 || static_cast<size_t>(sz) > max_bytes) {
         std::fclose(f);
         return false;
     }
@@ -94,13 +98,50 @@ static bool read_file_bytes(const char* path, std::vector<uint8_t>& out) {
     return rd > 0;
 }
 
+/* Atomic .tmp + replace write for crash-safe saves and savestates */
 static bool write_file_bytes(const char* path, const void* data, size_t size) {
     if (!path || !path[0] || !data) return false;
-    FILE* f = storm_fopen_utf8(path, "wb");
+    std::error_code ec;
+    fs::path dst = fs::u8path(path);
+    if (dst.has_parent_path()) {
+        fs::create_directories(dst.parent_path(), ec);
+    }
+    std::string tmp_path = std::string(path) + ".tmp";
+    FILE* f = storm_fopen_utf8(tmp_path.c_str(), "wb");
     if (!f) return false;
     size_t wr = std::fwrite(data, 1, size, f);
-    std::fclose(f);
-    return wr == size;
+    int flush_rc = std::fflush(f);
+    int close_rc = std::fclose(f);
+    if (wr != size || flush_rc != 0 || close_rc != 0) {
+        fs::remove(fs::u8path(tmp_path), ec);
+        return false;
+    }
+#ifdef _WIN32
+    int wtmp_len = MultiByteToWideChar(CP_UTF8, 0, tmp_path.c_str(), -1, nullptr, 0);
+    int wdst_len = MultiByteToWideChar(CP_UTF8, 0, path, -1, nullptr, 0);
+    if (wtmp_len > 0 && wdst_len > 0) {
+        std::wstring wtmp(static_cast<size_t>(wtmp_len), L'\0');
+        std::wstring wdst(static_cast<size_t>(wdst_len), L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, tmp_path.c_str(), -1, &wtmp[0], wtmp_len);
+        MultiByteToWideChar(CP_UTF8, 0, path, -1, &wdst[0], wdst_len);
+        if (MoveFileExW(wtmp.c_str(), wdst.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+            return true;
+        }
+    }
+    fs::rename(fs::u8path(tmp_path), dst, ec);
+    if (ec) {
+        fs::remove(dst, ec);
+        ec.clear();
+        fs::rename(fs::u8path(tmp_path), dst, ec);
+    }
+    return !ec;
+#else
+    if (std::rename(tmp_path.c_str(), path) == 0) {
+        return true;
+    }
+    fs::remove(fs::u8path(tmp_path), ec);
+    return false;
+#endif
 }
 
 static bool has_chd_magic(const char* path) {
@@ -112,6 +153,239 @@ static bool has_chd_magic(const char* path) {
     std::fclose(f);
     return rd == 8 && std::memcmp(hdr, "MComprHD", 8) == 0;
 }
+
+/* ==================== RetroAchievements CHD + CUE/ISO Disc Reader (GRAFX-045) ==================== */
+
+#ifndef RC_HASH_NO_DISC
+static rc_hash_cdreader_t g_default_cdreader{};
+static std::once_flag g_ra_cdreader_once;
+
+struct StormChdTrackInfo {
+    int track_num = 0;
+    bool is_audio = false;
+    uint32_t start_lba = 0;
+    uint32_t sector_count = 0;
+    uint32_t chd_frame_offset = 0;
+    uint32_t user_data_offset = 0; /* 0 (MODE1/2048), 16 (MODE1_RAW/MODE2_RAW), 24 (MODE2_FORM1 raw) */
+};
+
+struct StormRaCdHandle {
+    bool is_chd = false;
+    void* default_handle = nullptr;
+    chd_file* chd = nullptr;
+    uint32_t hunk_bytes = 0;
+    uint32_t sectors_per_hunk = 0;
+    StormChdTrackInfo track{};
+    std::vector<uint8_t> hunk_buf;
+    uint32_t cached_hunk = 0xFFFFFFFFu;
+};
+
+static bool parse_chd_tracks(chd_file* chd, std::vector<StormChdTrackInfo>& out_tracks) {
+    out_tracks.clear();
+    uint32_t current_lba = 0;
+    uint32_t file_offset = 0;
+    char meta[512];
+
+    for (int i = 0; i < 99; ++i) {
+        int track = 0, frames = 0, pregap = 0, postgap = 0;
+        char type[64] = {}, subtype[32] = {}, pgtype[32] = {}, pgsub[32] = {};
+        std::memset(meta, 0, sizeof(meta));
+
+        bool found = false;
+        if (chd_get_metadata(chd, CDROM_TRACK_METADATA2_TAG, static_cast<uint32_t>(i),
+                             meta, sizeof(meta) - 1, nullptr, nullptr, nullptr) == CHDERR_NONE) {
+            if (std::sscanf(meta, "TRACK:%d TYPE:%63s SUBTYPE:%31s FRAMES:%d PREGAP:%d PGTYPE:%31s PGSUB:%31s POSTGAP:%d",
+                            &track, type, subtype, &frames, &pregap, pgtype, pgsub, &postgap) == 8) {
+                found = true;
+            }
+        } else if (chd_get_metadata(chd, CDROM_TRACK_METADATA_TAG, static_cast<uint32_t>(i),
+                                    meta, sizeof(meta) - 1, nullptr, nullptr, nullptr) == CHDERR_NONE) {
+            if (std::sscanf(meta, "TRACK:%d TYPE:%63s SUBTYPE:%31s FRAMES:%d",
+                            &track, type, subtype, &frames) == 4) {
+                found = true;
+            }
+        }
+        if (!found) break;
+        if (frames <= 0 || pregap < 0 || postgap < 0) return false;
+
+        const uint32_t pregap_real = (pgtype[0] == 'V') ? 0u : static_cast<uint32_t>(pregap);
+        const uint32_t pregap_dv = (pgtype[0] == 'V') ? static_cast<uint32_t>(pregap) : 0u;
+        if (static_cast<uint32_t>(frames) <= pregap_dv) return false;
+
+        current_lba += pregap_real + pregap_dv;
+        const uint32_t data_frames = static_cast<uint32_t>(frames) - pregap_dv;
+
+        StormChdTrackInfo ti{};
+        ti.track_num = track;
+        ti.is_audio = (std::strcmp(type, "AUDIO") == 0);
+        ti.start_lba = current_lba;
+        ti.sector_count = data_frames;
+        ti.chd_frame_offset = file_offset + pregap_dv;
+        if (std::strcmp(type, "MODE1_RAW") == 0) {
+            ti.user_data_offset = 16u;
+        } else if (std::strcmp(type, "MODE2_RAW") == 0) {
+            ti.user_data_offset = 24u;
+        } else if (std::strcmp(type, "MODE2_FORM1") == 0 || std::strcmp(type, "MODE2_FORM_MIX") == 0) {
+            ti.user_data_offset = 8u;
+        } else {
+            ti.user_data_offset = 0u;
+        }
+        out_tracks.push_back(ti);
+
+        current_lba += data_frames + static_cast<uint32_t>(postgap);
+        /* CHD pads each track to 4-frame boundary */
+        file_offset += ((static_cast<uint32_t>(frames) + 3u) / 4u) * 4u;
+    }
+    return !out_tracks.empty();
+}
+
+static void* RC_CCONV storm_ra_cd_open_track_impl(const char* path, uint32_t track, const struct rc_hash_iterator* iterator) {
+    if (!path || !path[0]) return nullptr;
+    const std::string ext = to_lower_ext(path);
+    if (ext != ".chd" && !has_chd_magic(path)) {
+        void* dh = nullptr;
+        if (g_default_cdreader.open_track_iterator && iterator) {
+            dh = g_default_cdreader.open_track_iterator(path, track, iterator);
+        } else if (g_default_cdreader.open_track) {
+            dh = g_default_cdreader.open_track(path, track);
+        }
+        if (!dh) return nullptr;
+        auto* h = new StormRaCdHandle();
+        h->is_chd = false;
+        h->default_handle = dh;
+        return h;
+    }
+
+    chd_file* chd = nullptr;
+    if (chd_open(path, CHD_OPEN_READ, nullptr, &chd) != CHDERR_NONE || !chd) {
+        return nullptr;
+    }
+    const chd_header* hdr = chd_get_header(chd);
+    if (!hdr || hdr->hunkbytes == 0 || (hdr->hunkbytes % CD_FRAME_SIZE) != 0) {
+        chd_close(chd);
+        return nullptr;
+    }
+    std::vector<StormChdTrackInfo> tracks;
+    if (!parse_chd_tracks(chd, tracks)) {
+        chd_close(chd);
+        return nullptr;
+    }
+
+    const StormChdTrackInfo* chosen = nullptr;
+    if (track == RC_HASH_CDTRACK_FIRST_DATA) {
+        for (const auto& t : tracks) {
+            if (!t.is_audio) { chosen = &t; break; }
+        }
+    } else if (track == RC_HASH_CDTRACK_LAST) {
+        chosen = &tracks.back();
+    } else if (track == RC_HASH_CDTRACK_LARGEST) {
+        for (const auto& t : tracks) {
+            if (!chosen || t.sector_count > chosen->sector_count) chosen = &t;
+        }
+    } else if (track == RC_HASH_CDTRACK_FIRST_OF_SECOND_SESSION) {
+        chosen = &tracks.back();
+    } else {
+        for (const auto& t : tracks) {
+            if (static_cast<uint32_t>(t.track_num) == track) { chosen = &t; break; }
+        }
+    }
+
+    if (!chosen) {
+        chd_close(chd);
+        return nullptr;
+    }
+
+    auto* h = new StormRaCdHandle();
+    h->is_chd = true;
+    h->chd = chd;
+    h->hunk_bytes = hdr->hunkbytes;
+    h->sectors_per_hunk = hdr->hunkbytes / CD_FRAME_SIZE;
+    h->track = *chosen;
+    h->hunk_buf.resize(h->hunk_bytes);
+    h->cached_hunk = 0xFFFFFFFFu;
+    return h;
+}
+
+static void* RC_CCONV storm_ra_cd_open_track(const char* path, uint32_t track) {
+    return storm_ra_cd_open_track_impl(path, track, nullptr);
+}
+
+static void* RC_CCONV storm_ra_cd_open_track_iterator(const char* path, uint32_t track, const struct rc_hash_iterator* iterator) {
+    return storm_ra_cd_open_track_impl(path, track, iterator);
+}
+
+static size_t RC_CCONV storm_ra_cd_read_sector(void* track_handle, uint32_t sector, void* buffer, size_t requested_bytes) {
+    auto* h = static_cast<StormRaCdHandle*>(track_handle);
+    if (!h || !buffer || requested_bytes == 0) return 0;
+    if (!h->is_chd) {
+        return g_default_cdreader.read_sector
+            ? g_default_cdreader.read_sector(h->default_handle, sector, buffer, requested_bytes)
+            : 0u;
+    }
+    if (!h->chd || h->sectors_per_hunk == 0) return 0;
+    if (sector < h->track.start_lba || sector >= h->track.start_lba + h->track.sector_count) return 0;
+
+    uint8_t* dst = static_cast<uint8_t*>(buffer);
+    size_t total_read = 0;
+    uint32_t cur_lba = sector;
+    while (total_read < requested_bytes) {
+        if (cur_lba < h->track.start_lba || cur_lba >= h->track.start_lba + h->track.sector_count) break;
+        const uint32_t chd_frame = h->track.chd_frame_offset + (cur_lba - h->track.start_lba);
+        const uint32_t hunk_idx = chd_frame / h->sectors_per_hunk;
+        const uint32_t frame_in_hunk = chd_frame % h->sectors_per_hunk;
+        if (h->cached_hunk != hunk_idx) {
+            if (chd_read(h->chd, hunk_idx, h->hunk_buf.data()) != CHDERR_NONE) break;
+            h->cached_hunk = hunk_idx;
+        }
+        const uint32_t byte_off = frame_in_hunk * CD_FRAME_SIZE + h->track.user_data_offset;
+        if (byte_off + 2048u > h->hunk_bytes) break;
+        const size_t chunk = std::min<size_t>(2048u, requested_bytes - total_read);
+        std::memcpy(dst + total_read, h->hunk_buf.data() + byte_off, chunk);
+        total_read += chunk;
+        ++cur_lba;
+    }
+    return total_read;
+}
+
+static void RC_CCONV storm_ra_cd_close_track(void* track_handle) {
+    auto* h = static_cast<StormRaCdHandle*>(track_handle);
+    if (!h) return;
+    if (!h->is_chd) {
+        if (g_default_cdreader.close_track && h->default_handle) {
+            g_default_cdreader.close_track(h->default_handle);
+        }
+    } else if (h->chd) {
+        chd_close(h->chd);
+    }
+    delete h;
+}
+
+static uint32_t RC_CCONV storm_ra_cd_first_track_sector(void* track_handle) {
+    auto* h = static_cast<StormRaCdHandle*>(track_handle);
+    if (!h) return 0;
+    if (!h->is_chd) {
+        return g_default_cdreader.first_track_sector
+            ? g_default_cdreader.first_track_sector(h->default_handle)
+            : 0u;
+    }
+    return h->track.start_lba;
+}
+
+static void init_ra_cdreader_once() {
+    std::call_once(g_ra_cdreader_once, []() {
+        rc_hash_get_default_cdreader(&g_default_cdreader);
+        rc_hash_cdreader_t custom{};
+        custom.open_track = storm_ra_cd_open_track;
+        custom.read_sector = storm_ra_cd_read_sector;
+        custom.close_track = storm_ra_cd_close_track;
+        custom.first_track_sector = storm_ra_cd_first_track_sector;
+        custom.open_track_iterator = storm_ra_cd_open_track_iterator;
+        rc_hash_init_custom_cdreader(&custom);
+    });
+}
+#else
+static void init_ra_cdreader_once() {}
+#endif
 
 static bool is_nec_media_ext(const std::string& ext) {
     static const char* kExts[] = {
@@ -139,13 +413,46 @@ static fs::path resolve_zip_extract_dir(const char* save_dir) {
     return fallback;
 }
 
+/* Sanitize a ZIP member relative path: prevent path traversal while preserving valid subfolders */
+static fs::path sanitize_zip_rel_path(const char* raw_name) {
+    if (!raw_name || !raw_name[0]) return {};
+    fs::path rel;
+    std::string cur;
+    auto flush_seg = [&]() -> bool {
+        if (cur.empty() || cur == ".") {
+            cur.clear();
+            return true;
+        }
+        if (cur == ".." || cur.find(':') != std::string::npos) {
+            cur.clear();
+            return false;
+        }
+        rel /= fs::u8path(cur);
+        cur.clear();
+        return true;
+    };
+    for (const char* p = raw_name; *p; ++p) {
+        if (*p == '/' || *p == '\\') {
+            if (!flush_seg()) return {};
+        } else {
+            cur.push_back(*p);
+        }
+    }
+    if (!flush_seg()) return {};
+    return rel;
+}
+
+/* GRAFX-012: Streaming ZIP extraction via FILE* (no full-archive RAM load), safe relative paths, full batch_dir cleanup */
 static bool extract_zip_media(const char* zip_path, const char* save_dir, std::vector<uint8_t>& out_buf,
-                              std::string& out_inner_name, std::string& out_temp_path) {
-    std::vector<uint8_t> raw;
-    if (!read_file_bytes(zip_path, raw)) return false;
+                              std::string& out_inner_name, std::string& out_temp_path, std::string& out_batch_dir) {
+    FILE* zf = storm_fopen_utf8(zip_path, "rb");
+    if (!zf) return false;
 
     mz_zip_archive zip{};
-    if (!mz_zip_reader_init_mem(&zip, raw.data(), raw.size(), 0)) return false;
+    if (!mz_zip_reader_init_cfile(&zip, zf, 0, 0)) {
+        std::fclose(zf);
+        return false;
+    }
 
     const fs::path tdir = resolve_zip_extract_dir(save_dir);
     static std::atomic<uint32_t> seq{0};
@@ -171,56 +478,61 @@ static bool extract_zip_media(const char* zip_path, const char* save_dir, std::v
     }
     if (best_score < 0) {
         mz_zip_reader_end(&zip);
+        std::fclose(zf);
         return false;
     }
 
+    std::error_code ec;
+    fs::create_directories(batch_dir, ec);
     bool found = false;
     std::string best_ext = to_lower_ext(best_fn.c_str());
     const bool is_cue_bundle = (best_ext == ".cue" || best_ext == ".ccd" || best_ext == ".m3u");
+
+    auto stream_extract_one = [&](mz_uint idx, const fs::path& dst) -> bool {
+        if (dst.has_parent_path()) fs::create_directories(dst.parent_path(), ec);
+        FILE* outf = storm_fopen_utf8(dst.u8string().c_str(), "wb");
+        if (!outf) return false;
+        mz_bool ok = mz_zip_reader_extract_to_cfile(&zip, idx, outf, 0);
+        std::fclose(outf);
+        return ok != 0;
+    };
+
     if (is_cue_bundle) {
-        std::error_code ec;
-        fs::create_directories(batch_dir, ec);
         for (mz_uint i = 0; i < count; ++i) {
             mz_zip_archive_file_stat st{};
             if (!mz_zip_reader_file_stat(&zip, i, &st) || st.m_is_directory) continue;
-            std::string clean_base = fs::u8path(st.m_filename).filename().u8string();
-            if (clean_base.empty()) continue;
-            size_t usz = 0;
-            void* mem = mz_zip_reader_extract_to_heap(&zip, i, &usz, 0);
-            if (mem && usz > 0) {
-                fs::path dst = batch_dir / clean_base;
-                write_file_bytes(dst.u8string().c_str(), static_cast<const uint8_t*>(mem), usz);
-                if (i == best_idx) {
-                    out_inner_name = best_fn;
-                    out_temp_path = dst.u8string();
-                    found = true;
-                }
+            fs::path rel = sanitize_zip_rel_path(st.m_filename);
+            if (rel.empty()) continue;
+            fs::path dst = batch_dir / rel;
+            if (stream_extract_one(i, dst) && i == best_idx) {
+                out_inner_name = best_fn;
+                out_temp_path = dst.u8string();
+                out_batch_dir = batch_dir.u8string();
+                found = true;
             }
-            if (mem) mz_free(mem);
         }
     } else {
-        size_t uncomp_sz = 0;
-        void* mem = mz_zip_reader_extract_to_heap(&zip, best_idx, &uncomp_sz, 0);
-        if (mem && uncomp_sz > 0) {
-            out_buf.resize(uncomp_sz);
-            std::memcpy(out_buf.data(), mem, uncomp_sz);
-            mz_free(mem);
+        fs::path rel = sanitize_zip_rel_path(best_fn.c_str());
+        if (rel.empty()) rel = fs::u8path(best_fn).filename();
+        fs::path tp = batch_dir / rel;
+        if (stream_extract_one(best_idx, tp)) {
             out_inner_name = best_fn;
-
-            /* Materialize to writable cache file so path-based cores (PC6001VX/QUASI88/NP2kai) can open it */
-            std::error_code ec;
-            fs::create_directories(batch_dir, ec);
-            std::string clean_base = fs::u8path(best_fn).filename().u8string();
-            fs::path tp = batch_dir / clean_base;
-            if (write_file_bytes(tp.u8string().c_str(), out_buf.data(), out_buf.size())) {
-                out_temp_path = tp.u8string();
+            out_temp_path = tp.u8string();
+            out_batch_dir = batch_dir.u8string();
+            /* Only pull small ROMs (<= 32 MB) into memory buffer; large CDs stream directly from extracted path */
+            auto fsz = fs::file_size(tp, ec);
+            if (!ec && fsz > 0 && fsz <= 32u * 1024u * 1024u && best_ext != ".chd" && best_ext != ".iso") {
+                read_file_bytes(out_temp_path.c_str(), out_buf, 32u * 1024u * 1024u);
             }
             found = true;
-        } else if (mem) {
-            mz_free(mem);
         }
     }
+
     mz_zip_reader_end(&zip);
+    std::fclose(zf);
+    if (!found) {
+        fs::remove_all(batch_dir, ec);
+    }
     return found;
 }
 
@@ -231,13 +543,15 @@ static bool supports_auto_rewind_platform(int platform) {
         case STORM_PLATFORM_SGX:
         case STORM_PLATFORM_TURBOEXPRESS:
         case STORM_PLATFORM_PCFX:
-        case STORM_PLATFORM_PC8001:
-        case STORM_PLATFORM_PC8801:
-            return true;
         case STORM_PLATFORM_PC6001:
         case STORM_PLATFORM_PC6601:
+        case STORM_PLATFORM_PC8001:
+        case STORM_PLATFORM_PC8801:
         case STORM_PLATFORM_PC9801:
         case STORM_PLATFORM_PC9821:
+        case STORM_PLATFORM_PC_ENGINE:
+        case STORM_PLATFORM_PC_ENGINE_CD:
+            return true;
         default:
             return false;
     }
@@ -251,19 +565,20 @@ static int detect_platform(const char* path_or_name, int hint) {
                                   low.find("pc-66") != std::string::npos ||
                                   low.find("pc66") != std::string::npos);
 
-    if (hint >= STORM_PLATFORM_TG16 && hint <= STORM_PLATFORM_PC9821) {
+    if (hint >= STORM_PLATFORM_TG16 && hint <= STORM_PLATFORM_PC_ENGINE_CD) {
         if (hint == STORM_PLATFORM_PC6001 && has_pc66_marker) {
             return STORM_PLATFORM_PC6601;
         }
         if (is_cd_ext &&
-            (hint == STORM_PLATFORM_TG16 || hint == STORM_PLATFORM_SGX || hint == STORM_PLATFORM_TURBOEXPRESS)) {
+            (hint == STORM_PLATFORM_TG16 || hint == STORM_PLATFORM_PC_ENGINE ||
+             hint == STORM_PLATFORM_SGX || hint == STORM_PLATFORM_TURBOEXPRESS)) {
             if (low.find("pc-fx") != std::string::npos || low.find("pcfx") != std::string::npos) {
                 return STORM_PLATFORM_PCFX;
             }
             if (low.find("pc-9821") != std::string::npos || low.find("pc9821") != std::string::npos) {
                 return STORM_PLATFORM_PC9821;
             }
-            return STORM_PLATFORM_TGCD;
+            return (hint == STORM_PLATFORM_PC_ENGINE) ? STORM_PLATFORM_PC_ENGINE_CD : STORM_PLATFORM_TGCD;
         }
         return hint;
     }
@@ -273,7 +588,8 @@ static int detect_platform(const char* path_or_name, int hint) {
     if (ext == ".hes") return STORM_PLATFORM_TG16;
     if (ext == ".pce") {
         if (low.find("supergrafx") != std::string::npos || low.find("[sgx]") != std::string::npos) return STORM_PLATFORM_SGX;
-        if (low.find("turboexpress") != std::string::npos || low.find("pc engine gt") != std::string::npos) return STORM_PLATFORM_TG16;
+        if (low.find("turboexpress") != std::string::npos || low.find("pc engine gt") != std::string::npos) return STORM_PLATFORM_TURBOEXPRESS;
+        if (low.find("pc engine") != std::string::npos || low.find("(japan)") != std::string::npos) return STORM_PLATFORM_PC_ENGINE;
         return STORM_PLATFORM_TG16;
     }
     if (ext == ".p6" || ext == ".p6t" || ext == ".cas") {
@@ -308,6 +624,7 @@ static int detect_platform(const char* path_or_name, int hint) {
     if (ext == ".cue" || ext == ".chd" || ext == ".ccd" || ext == ".toc" || ext == ".m3u") {
         if (low.find("pc-fx") != std::string::npos || low.find("pcfx") != std::string::npos) return STORM_PLATFORM_PCFX;
         if (low.find("pc-9821") != std::string::npos || low.find("pc9821") != std::string::npos) return STORM_PLATFORM_PC9821;
+        if (low.find("pc engine cd") != std::string::npos || low.find("pcecd") != std::string::npos) return STORM_PLATFORM_PC_ENGINE_CD;
         return STORM_PLATFORM_TGCD;
     }
     return STORM_PLATFORM_TG16;
@@ -315,8 +632,10 @@ static int detect_platform(const char* path_or_name, int hint) {
 
 static uint32_t platform_hw_flags(int platform) {
     switch (platform) {
-        case STORM_PLATFORM_TG16:         return STORM_HW_SIX_BUTTON;
-        case STORM_PLATFORM_TGCD:         return STORM_HW_CDROM | STORM_HW_ARCADE_CARD | STORM_HW_SIX_BUTTON | STORM_HW_BIOS_REQ;
+        case STORM_PLATFORM_TG16:
+        case STORM_PLATFORM_PC_ENGINE:    return STORM_HW_SIX_BUTTON;
+        case STORM_PLATFORM_TGCD:
+        case STORM_PLATFORM_PC_ENGINE_CD: return STORM_HW_CDROM | STORM_HW_ARCADE_CARD | STORM_HW_SIX_BUTTON | STORM_HW_BIOS_REQ;
         case STORM_PLATFORM_SGX:          return STORM_HW_SUPERGRAFX | STORM_HW_SIX_BUTTON;
         case STORM_PLATFORM_TURBOEXPRESS: return 0;
         case STORM_PLATFORM_PCFX:         return STORM_HW_CDROM | STORM_HW_SIX_BUTTON | STORM_HW_MOUSE | STORM_HW_BIOS_REQ;
@@ -333,11 +652,13 @@ static uint32_t platform_hw_flags(int platform) {
 static int resolve_engine_id(int platform, const StormGrafxConfig& cfg) {
     switch (platform) {
         case STORM_PLATFORM_TG16:
+        case STORM_PLATFORM_PC_ENGINE:
         case STORM_PLATFORM_SGX:
         case STORM_PLATFORM_TURBOEXPRESS:
             if (cfg.preferred_core_pce == STORM_CORE_BEETLE_PCE) return STORM_CORE_BEETLE_PCE;
             return STORM_CORE_GEARGRAFX;
         case STORM_PLATFORM_TGCD:
+        case STORM_PLATFORM_PC_ENGINE_CD:
             if (cfg.preferred_core_pce == STORM_CORE_GEARGRAFX) return STORM_CORE_GEARGRAFX;
             return STORM_CORE_BEETLE_PCE;
         case STORM_PLATFORM_PCFX:
@@ -353,6 +674,18 @@ static int resolve_engine_id(int platform, const StormGrafxConfig& cfg) {
             return STORM_CORE_NP2KAI;
         default:
             return STORM_CORE_GEARGRAFX;
+    }
+}
+
+static int effective_upscale_factor(int requested_scale, int upscale_mode) {
+    switch (upscale_mode) {
+        case STORM_UPSCALE_SCALE3X:    return 3;
+        case STORM_UPSCALE_XBRZ_2X:    return 2;
+        case STORM_UPSCALE_XBRZ_3X:    return 3;
+        case STORM_UPSCALE_XBRZ_4X:    return 4;
+        case STORM_UPSCALE_FSR1_EASU:
+        case STORM_UPSCALE_FSR3_SHARP: return 1;
+        default:                       return std::clamp(requested_scale, 1, 4);
     }
 }
 
@@ -416,7 +749,6 @@ static DynamicEngineModule load_engine_module(int engine_id) {
     }
 #else
     std::string so_name = std::string("lib") + base_name + ".so";
-    /* Try direct dlopen first (handles Android extractNativeLibs="false") */
     mod.handle = dlopen(so_name.c_str(), RTLD_LOCAL | RTLD_NOW);
     if (!mod.handle) {
         Dl_info dli{};
@@ -450,9 +782,11 @@ static void unload_engine_module(DynamicEngineModule& mod) {
 static uint32_t map_ra_console_id(int platform) {
     switch (platform) {
         case STORM_PLATFORM_TG16:
+        case STORM_PLATFORM_PC_ENGINE:
         case STORM_PLATFORM_SGX:
         case STORM_PLATFORM_TURBOEXPRESS: return RC_CONSOLE_PC_ENGINE;
-        case STORM_PLATFORM_TGCD:         return RC_CONSOLE_PC_ENGINE_CD;
+        case STORM_PLATFORM_TGCD:
+        case STORM_PLATFORM_PC_ENGINE_CD: return RC_CONSOLE_PC_ENGINE_CD;
         case STORM_PLATFORM_PCFX:         return RC_CONSOLE_PCFX;
         case STORM_PLATFORM_PC8001:
         case STORM_PLATFORM_PC8801:       return RC_CONSOLE_PC8800;
@@ -466,7 +800,6 @@ static uint32_t map_ra_console_id(int platform) {
 
 struct StormGrafxContext {
     std::recursive_mutex mutex;
-    mutable std::mutex audio_mtx;
     StormGrafxConfig cfg{};
     StormGrafxAudioConfig audio_cfg{};
     StormGrafxRomInfo rom_info{};
@@ -475,18 +808,28 @@ struct StormGrafxContext {
     StormEngineInstance* engine_inst = nullptr;
 
     std::vector<uint32_t> raw_frame_rgba;
-    int raw_w = 256;
-    int raw_h = 224;
-    float fps = 59.94f;
+    std::atomic<int> raw_w{256};
+    std::atomic<int> raw_h{224};
+    std::atomic<float> fps{59.826f};
     bool loaded = false;
     bool sram_dirty = false;
     bool suppress_video_this_frame = false;
     bool suppress_audio_this_frame = false;
     std::string temp_extracted_path;
+    std::string temp_extracted_dir;
+    std::string loaded_rom_path;
+    std::string loaded_rom_name;
+    std::vector<uint8_t> loaded_rom_bytes;
+    std::string pending_patch_path;
     std::string last_error;
     std::string ra_hash;
 
-    uint32_t pad_masks[2] = {0, 0};
+    /* 5-player Multitap + 3-position Turbo switches */
+    uint32_t pad_masks[kMaxPorts] = {0, 0, 0, 0, 0};
+    uint32_t local_pad_masks[kMaxPorts] = {0, 0, 0, 0, 0};
+    int turbo_speed_i[kMaxPorts] = {0, 0, 0, 0, 0};
+    int turbo_speed_ii[kMaxPorts] = {0, 0, 0, 0, 0};
+    int pc98_keyboard_us = 1;
     int16_t analog_lx = 0;
     int16_t analog_ly = 0;
     int16_t analog_rx = 0;
@@ -497,15 +840,17 @@ struct StormGrafxContext {
     bool ff_mute = false;
     int upscale_scale = 1;
     int upscale_mode = STORM_UPSCALE_NONE;
+    int cpu_overclock_pct = 100;
     int frame_skip = 0;
     int frame_skip_counter = 0;
-    int frame_counter = 0;
+    uint32_t frame_counter = 0;
     int hardcore_mode = 0;
 
     storm::VideoPostProcessor video_pp;
     storm::AudioDsp audio_dsp;
     storm::RewindRingBuffer rewind;
     storm::MemSearchSession mem_search;
+    std::vector<storm::NormalizedCheatLine> active_cheats;
     storm::StormRaState* ra_state = nullptr;
     std::vector<uint32_t> upscaled_buf;
     std::vector<uint8_t> sram_shadow;
@@ -525,21 +870,92 @@ std::recursive_mutex& core_mutex_from_ctx(const StormGrafxContext* ctx) {
 bool is_hardcore_from_ctx(const StormGrafxContext* ctx) {
     return ctx && ctx->hardcore_mode != 0;
 }
+void sync_audio_sample_rate(StormGrafxContext* ctx, int actual_sample_rate) {
+    if (!ctx || actual_sample_rate <= 0) return;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    ctx->audio_cfg.target_sample_rate = std::clamp(actual_sample_rate, 22050, 96000);
+}
+
+/* GRAFX-046: Full RetroAchievements memory mapping for PCE-CD (WRAM + 64KB CD RAM + 192KB SysCard RAM + 2KB BRAM + 2MB Arcade Card RAM),
+   PC-FX (2MB Work RAM + 64KB SaveRAM), and PC-88 (64KB Main RAM + 4KB Text VRAM). */
 uint32_t ra_peek_core_memory(const StormGrafxContext* ctx, uint32_t address, uint8_t* buffer, uint32_t num_bytes) {
-    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return 0;
-    return static_cast<uint32_t>(
-        ctx->active_mod.vtable->read_memory(ctx->engine_inst, STORM_MEM_WRAM, address, buffer, num_bytes));
+    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst || !buffer || num_bytes == 0) return 0;
+    const auto* vt = ctx->active_mod.vtable;
+    StormEngineInstance* inst = ctx->engine_inst;
+    const int plat = ctx->rom_info.platform;
+
+    struct Segment { uint32_t base; uint32_t size; int region; };
+    const Segment* segs = nullptr;
+    size_t seg_count = 0;
+
+    static const Segment kPceCdSegs[] = {
+        {0x000000u, 0x002000u, STORM_MEM_WRAM},         /* 8 KB Main RAM */
+        {0x002000u, 0x010000u, STORM_MEM_CD_RAM},       /* 64 KB CD-ROM2 RAM */
+        {0x012000u, 0x030000u, STORM_MEM_SYSCARD_RAM},  /* 192 KB Super System Card RAM */
+        {0x042000u, 0x000800u, STORM_MEM_BRAM},         /* 2 KB BRAM */
+        {0x042800u, 0x200000u, STORM_MEM_ARCADE_RAM},   /* 2 MB Arcade Card RAM */
+    };
+    static const Segment kPcfxSegs[] = {
+        {0x000000u, 0x200000u, STORM_MEM_WRAM},         /* 2 MB System RAM */
+        {0x200000u, 0x010000u, STORM_MEM_BRAM},         /* 64 KB Internal + External Backup RAM */
+    };
+    static const Segment kPc88Segs[] = {
+        {0x000000u, 0x010000u, STORM_MEM_WRAM},         /* 64 KB Main RAM */
+        {0x010000u, 0x001000u, STORM_MEM_VRAM},         /* 4 KB Text VRAM */
+    };
+
+    if (plat == STORM_PLATFORM_TGCD || plat == STORM_PLATFORM_PC_ENGINE_CD) {
+        segs = kPceCdSegs;
+        seg_count = sizeof(kPceCdSegs) / sizeof(kPceCdSegs[0]);
+    } else if (plat == STORM_PLATFORM_PCFX) {
+        segs = kPcfxSegs;
+        seg_count = sizeof(kPcfxSegs) / sizeof(kPcfxSegs[0]);
+    } else if (plat == STORM_PLATFORM_PC8001 || plat == STORM_PLATFORM_PC8801) {
+        segs = kPc88Segs;
+        seg_count = sizeof(kPc88Segs) / sizeof(kPc88Segs[0]);
+    }
+
+    if (!segs) {
+        return static_cast<uint32_t>(vt->read_memory(inst, STORM_MEM_WRAM, address, buffer, num_bytes));
+    }
+
+    uint32_t done = 0;
+    while (done < num_bytes) {
+        const uint32_t cur = address + done;
+        bool matched = false;
+        for (size_t i = 0; i < seg_count; ++i) {
+            if (cur >= segs[i].base && cur < segs[i].base + segs[i].size) {
+                const uint32_t off = cur - segs[i].base;
+                const uint32_t avail = std::min(num_bytes - done, segs[i].size - off);
+                const size_t got = vt->read_memory(inst, segs[i].region, off, buffer + done, avail);
+                if (got < avail) {
+                    std::memset(buffer + done + got, 0, avail - got);
+                }
+                done += avail;
+                matched = true;
+                break;
+            }
+        }
+        if (!matched) break;
+    }
+    return done;
 }
 } // namespace storm
 
 static void on_engine_video(void* user, const uint32_t* rgba, int w, int h, float fps) {
     auto* ctx = static_cast<StormGrafxContext*>(user);
     if (!ctx || !rgba || w <= 0 || h <= 0) return;
-    ctx->raw_w = w;
-    ctx->raw_h = h;
-    if (fps > 1.0f) ctx->fps = fps;
+    ctx->raw_w.store(w, std::memory_order_relaxed);
+    ctx->raw_h.store(h, std::memory_order_relaxed);
+    if (fps > 1.0f) ctx->fps.store(fps, std::memory_order_relaxed);
     if (ctx->suppress_video_this_frame) return;
     const size_t px_count = static_cast<size_t>(w) * static_cast<size_t>(h);
+    /* GRAFX-022: Publish directly via lock-free triple buffer slot */
+    auto& slot = ctx->b2_triple_buf.begin_write();
+    slot.resize(px_count);
+    std::memcpy(slot.data(), rgba, px_count * sizeof(uint32_t));
+    ctx->b2_triple_buf.publish_write();
+    /* Keep legacy raw_frame_rgba mirror in sync for callers expecting contiguous vector */
     ctx->raw_frame_rgba.resize(px_count);
     std::memcpy(ctx->raw_frame_rgba.data(), rgba, px_count * sizeof(uint32_t));
 }
@@ -547,7 +963,7 @@ static void on_engine_video(void* user, const uint32_t* rgba, int w, int h, floa
 static void on_engine_audio(void* user, const int16_t* stereo_pcm, int frames, double sample_rate) {
     auto* ctx = static_cast<StormGrafxContext*>(user);
     if (!ctx || !stereo_pcm || frames <= 0 || ctx->suppress_audio_this_frame) return;
-    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
+    /* Lock-free SPSC producer push (GRAFX-020) */
     ctx->audio_dsp.push_source_frames(stereo_pcm, frames, sample_rate, ctx->audio_cfg);
 }
 
@@ -582,6 +998,7 @@ STORM_GRAFX_API void storm_grafx_get_default_config(StormGrafxConfig* out_cfg) {
 }
 
 STORM_GRAFX_API StormGrafxContext* storm_grafx_create(void) {
+    init_ra_cdreader_once();
     auto* ctx = new StormGrafxContext();
     storm_grafx_get_default_config(&ctx->cfg);
     ctx->audio_cfg.highpass_mode = ctx->cfg.audio_highpass_mode;
@@ -594,6 +1011,9 @@ STORM_GRAFX_API StormGrafxContext* storm_grafx_create(void) {
     ctx->ra_state = storm::ra_create();
     ctx->raw_frame_rgba.reserve(1024u * 512u);
     ctx->raw_frame_rgba.resize(256u * 224u, 0xFF000000u);
+    auto& pslot = ctx->b2_triple_buf.begin_write();
+    pslot.assign(256u * 224u, 0xFF000000u);
+    ctx->b2_triple_buf.publish_write();
     return ctx;
 }
 
@@ -657,7 +1077,9 @@ STORM_GRAFX_API int storm_grafx_get_last_error(const StormGrafxContext* ctx, cha
 }
 
 static int load_internal(StormGrafxContext* ctx, const char* file_path, const uint8_t* mem_buf, size_t mem_sz, const char* name_hint) {
+    init_ra_cdreader_once();
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    std::string pending_patch = ctx->pending_patch_path;
     storm_grafx_unload_rom(ctx);
     ctx->last_error.clear();
 
@@ -667,12 +1089,15 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
 
     std::string ext = to_lower_ext(effective_name.c_str());
     if (ext == ".zip" && file_path && file_path[0]) {
-        std::string inner, tmp_p;
-        if (extract_zip_media(file_path, ctx->cfg.save_dir, loaded_buf, inner, tmp_p)) {
+        std::string inner, tmp_p, batch_d;
+        if (extract_zip_media(file_path, ctx->cfg.save_dir, loaded_buf, inner, tmp_p, batch_d)) {
             effective_name = inner;
             if (!tmp_p.empty()) {
                 effective_path = tmp_p;
                 ctx->temp_extracted_path = tmp_p;
+            }
+            if (!batch_d.empty()) {
+                ctx->temp_extracted_dir = batch_d;
             }
         } else {
             ctx->last_error = "No supported NEC media found inside ZIP archive.";
@@ -680,6 +1105,25 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
         }
     } else if (mem_buf && mem_sz > 0) {
         loaded_buf.assign(mem_buf, mem_buf + mem_sz);
+    }
+
+    /* Apply queued soft patch if set before load (GRAFX-056) */
+    if (!pending_patch.empty()) {
+        std::vector<uint8_t> patch_bytes;
+        if (read_file_bytes(pending_patch.c_str(), patch_bytes, 32u * 1024u * 1024u)) {
+            if (loaded_buf.empty() && !effective_path.empty()) {
+                read_file_bytes(effective_path.c_str(), loaded_buf, 32u * 1024u * 1024u);
+            }
+            if (!loaded_buf.empty()) {
+                std::vector<uint8_t> patched;
+                if (storm::apply_soft_patch(loaded_buf.data(), loaded_buf.size(),
+                                            patch_bytes.data(), patch_bytes.size(), patched)) {
+                    loaded_buf = std::move(patched);
+                    effective_path.clear(); /* Boot patched buffer directly */
+                }
+            }
+        }
+        ctx->pending_patch_path.clear();
     }
 
     int platform = detect_platform(effective_name.c_str(), ctx->cfg.preferred_platform_hint);
@@ -736,6 +1180,9 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
         if (eng_id == STORM_CORE_BEETLE_PCE) fallback_eng = STORM_CORE_GEARGRAFX;
         else if (eng_id == STORM_CORE_GEARGRAFX) fallback_eng = STORM_CORE_BEETLE_PCE;
         if (fallback_eng >= 0) {
+            /* GRAFX-017: Log backend fallback explicitly so BRAM/state transitions are traceable */
+            CORE_LOG("load_internal: PCE backend %d failed (rc=%d), falling back to backend %d",
+                     eng_id, rc, fallback_eng);
             char fb_err[512] = {};
             int fb_rc = try_boot_engine(fallback_eng, fb_err, sizeof(fb_err));
             if (fb_rc == STORM_OK) {
@@ -747,6 +1194,14 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
     if (rc != STORM_OK) {
         ctx->last_error = err_buf[0] ? err_buf : "Failed to load NEC media.";
         return rc;
+    }
+
+    ctx->loaded_rom_path = effective_path;
+    ctx->loaded_rom_name = effective_name;
+    if (!loaded_buf.empty() && loaded_buf.size() <= 32u * 1024u * 1024u) {
+        ctx->loaded_rom_bytes = loaded_buf;
+    } else {
+        ctx->loaded_rom_bytes.clear();
     }
 
     std::memset(&ctx->rom_info, 0, sizeof(ctx->rom_info));
@@ -766,7 +1221,7 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
         if (!ec) ctx->rom_info.rom_size = fsz;
     }
 
-    /* Compute RetroAchievements hash when possible */
+    /* Compute RetroAchievements hash (supports HuCards, .cue/.bin/.iso, and .chd via custom cdreader) */
     char rah[33] = {};
     if (!loaded_buf.empty() && rc_hash_generate_from_buffer(rah, map_ra_console_id(platform), loaded_buf.data(), loaded_buf.size())) {
         ctx->ra_hash = rah;
@@ -781,24 +1236,34 @@ static int load_internal(StormGrafxContext* ctx, const char* file_path, const ui
     ctx->ff_step_accum = 0.0f;
     {
         const int active_eng = ctx->active_mod.vtable ? ctx->active_mod.vtable->engine_id : eng_id;
-        if (active_eng == STORM_CORE_NP2KAI) ctx->fps = 56.4f;
-        else if (active_eng == STORM_CORE_QUASI88) ctx->fps = 55.4f;
-        else if (active_eng == STORM_CORE_BEETLE_PCE || active_eng == STORM_CORE_GEARGRAFX) ctx->fps = 59.826f;
-        else ctx->fps = 60.0f;
+        if (active_eng == STORM_CORE_NP2KAI) ctx->fps.store(56.4f, std::memory_order_relaxed);
+        else if (active_eng == STORM_CORE_QUASI88) ctx->fps.store(55.4f, std::memory_order_relaxed);
+        else if (active_eng == STORM_CORE_BEETLE_PCE || active_eng == STORM_CORE_GEARGRAFX) ctx->fps.store(59.826f, std::memory_order_relaxed);
+        else ctx->fps.store(60.0f, std::memory_order_relaxed);
     }
     ctx->rewind.reset();
-    {
-        std::lock_guard<std::mutex> alk(ctx->audio_mtx);
-        ctx->audio_dsp.reset();
-        ctx->audio_dsp.set_ff_multiplier(ctx->ff_mult);
-        ctx->audio_dsp.set_ff_mute(ctx->ff_mute);
-    }
+    ctx->audio_dsp.reset();
+    ctx->audio_dsp.set_ff_multiplier(ctx->ff_mult);
+    ctx->audio_dsp.set_ff_mute(ctx->ff_mute);
     ctx->video_pp.reset();
+
     if (ctx->active_mod.vtable->set_analog) {
         ctx->active_mod.vtable->set_analog(ctx->engine_inst, ctx->analog_lx, ctx->analog_ly, ctx->analog_rx, ctx->analog_ry);
     }
     if (ctx->active_mod.vtable->set_mouse_enabled) {
         ctx->active_mod.vtable->set_mouse_enabled(ctx->engine_inst, ctx->mouse_enabled ? 1 : 0);
+    }
+    if (ctx->active_mod.vtable->set_overclock) {
+        const int eff_oc = ctx->hardcore_mode ? 100 : ctx->cpu_overclock_pct;
+        ctx->active_mod.vtable->set_overclock(ctx->engine_inst, eff_oc);
+    }
+    if (ctx->active_mod.vtable->set_turbo_speed) {
+        for (int p = 0; p < kMaxPorts; ++p) {
+            ctx->active_mod.vtable->set_turbo_speed(ctx->engine_inst, p, ctx->turbo_speed_i[p], ctx->turbo_speed_ii[p]);
+        }
+    }
+    if (ctx->active_mod.vtable->set_keyboard_layout) {
+        ctx->active_mod.vtable->set_keyboard_layout(ctx->engine_inst, ctx->pc98_keyboard_us);
     }
     return STORM_OK;
 }
@@ -822,21 +1287,31 @@ STORM_GRAFX_API void storm_grafx_unload_rom(StormGrafxContext* ctx) {
         ctx->engine_inst = nullptr;
     }
     unload_engine_module(ctx->active_mod);
-    if (!ctx->temp_extracted_path.empty()) {
+    if (!ctx->temp_extracted_dir.empty()) {
+        std::error_code ec;
+        fs::remove_all(fs::u8path(ctx->temp_extracted_dir), ec);
+        ctx->temp_extracted_dir.clear();
+        ctx->temp_extracted_path.clear();
+    } else if (!ctx->temp_extracted_path.empty()) {
         std::error_code ec;
         fs::remove(fs::u8path(ctx->temp_extracted_path), ec);
         ctx->temp_extracted_path.clear();
     }
     ctx->loaded = false;
+    ctx->loaded_rom_path.clear();
+    ctx->loaded_rom_name.clear();
+    ctx->loaded_rom_bytes.clear();
+    ctx->active_cheats.clear();
     ctx->sram_shadow.clear();
 }
 
 STORM_GRAFX_API int storm_grafx_inspect_rom_file(const char* rom_path, int platform_hint, StormGrafxRomInfo* out_info) {
+    init_ra_cdreader_once();
     if (!rom_path || !out_info) return STORM_ERR_INVALID_ARG;
     std::memset(out_info, 0, sizeof(*out_info));
     int plat = detect_platform(rom_path, platform_hint);
     if (has_chd_magic(rom_path) && plat != STORM_PLATFORM_PCFX && plat != STORM_PLATFORM_PC9821) {
-        plat = (platform_hint >= STORM_PLATFORM_TG16 && platform_hint <= STORM_PLATFORM_PC9821)
+        plat = (platform_hint >= STORM_PLATFORM_TG16 && platform_hint <= STORM_PLATFORM_PC_ENGINE_CD)
                    ? platform_hint
                    : STORM_PLATFORM_TGCD;
     }
@@ -885,19 +1360,54 @@ STORM_GRAFX_API int storm_grafx_inspect_rom_buffer(const void* data, size_t size
 }
 
 STORM_GRAFX_API int storm_grafx_get_rom_info(const StormGrafxContext* ctx, StormGrafxRomInfo* out_info) {
-    if (!ctx || !out_info || !ctx->loaded) return STORM_ERR_NOT_LOADED;
+    if (!ctx || !out_info) return STORM_ERR_INVALID_ARG;
+    std::lock_guard<std::recursive_mutex> lk(const_cast<StormGrafxContext*>(ctx)->mutex);
+    if (!ctx->loaded) return STORM_ERR_NOT_LOADED;
     *out_info = ctx->rom_info;
     return STORM_OK;
 }
 
 STORM_GRAFX_API int storm_grafx_swap_media(StormGrafxContext* ctx, int slot, const char* path) {
-    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
+    if (!ctx) return STORM_ERR_INVALID_ARG;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
     return ctx->active_mod.vtable->swap_media(ctx->engine_inst, slot, path);
 }
 
-STORM_GRAFX_API int storm_grafx_apply_patch_file(StormGrafxContext*, const char*) {
-    return STORM_OK;
+/* GRAFX-056: Real soft-patch loader (works both before load_rom and on an already-loaded ROM) */
+STORM_GRAFX_API int storm_grafx_apply_patch_file(StormGrafxContext* ctx, const char* patch_path) {
+    if (!ctx || !patch_path || !patch_path[0]) return STORM_ERR_INVALID_ARG;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+
+    std::vector<uint8_t> patch_bytes;
+    if (!read_file_bytes(patch_path, patch_bytes, 32u * 1024u * 1024u) || patch_bytes.empty()) {
+        ctx->last_error = "Failed to read soft-patch file.";
+        return STORM_ERR_LOAD_FAILED;
+    }
+
+    if (!ctx->loaded) {
+        ctx->pending_patch_path = patch_path;
+        return STORM_OK;
+    }
+
+    std::vector<uint8_t> src_rom = ctx->loaded_rom_bytes;
+    if (src_rom.empty() && !ctx->loaded_rom_path.empty()) {
+        read_file_bytes(ctx->loaded_rom_path.c_str(), src_rom, 32u * 1024u * 1024u);
+    }
+    if (src_rom.empty()) {
+        ctx->last_error = "Loaded media is not soft-patchable in memory (disc image).";
+        return STORM_ERR_LOAD_FAILED;
+    }
+
+    std::vector<uint8_t> patched;
+    if (!storm::apply_soft_patch(src_rom.data(), src_rom.size(),
+                                 patch_bytes.data(), patch_bytes.size(), patched) || patched.empty()) {
+        ctx->last_error = "Soft patch (IPS/UPS/BPS) failed to apply.";
+        return STORM_ERR_LOAD_FAILED;
+    }
+
+    std::string keep_name = ctx->loaded_rom_name.empty() ? "patched.pce" : ctx->loaded_rom_name;
+    return load_internal(ctx, nullptr, patched.data(), patched.size(), keep_name.c_str());
 }
 
 STORM_GRAFX_API int storm_grafx_apply_patch_buffer(const void* rom_data, size_t rom_size,
@@ -925,16 +1435,63 @@ STORM_GRAFX_API void storm_grafx_set_keys(StormGrafxContext* ctx, uint32_t mask)
     storm_grafx_set_keys_port(ctx, 0, mask);
 }
 
+/* GRAFX-050: Full 5-player Multitap support (ports 0..4) + clean LAN/Internet 2P slot mapping */
 STORM_GRAFX_API void storm_grafx_set_keys_port(StormGrafxContext* ctx, int port, uint32_t mask) {
-    if (!ctx || port < 0 || port > 1) return;
+    if (!ctx || port < 0 || port >= kMaxPorts) return;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    ctx->local_pad_masks[port] = mask;
+    const storm::StormMpStatus np = ctx->netplay.get_status();
+    if (np.active && np.connected && np.mode != STORM_NETPLAY_MODE_LOCAL) {
+        const int local_slot = std::clamp(np.player_slot, 0, kMaxPorts - 1);
+        if (port == 0 || port == local_slot) {
+            const uint32_t local_mask = ctx->local_pad_masks[0] | ctx->local_pad_masks[local_slot];
+            ctx->pad_masks[local_slot] = local_mask;
+            if (ctx->loaded && ctx->active_mod.vtable && ctx->engine_inst) {
+                ctx->active_mod.vtable->set_keys(ctx->engine_inst, local_slot, local_mask);
+            }
+        }
+        return;
+    }
     ctx->pad_masks[port] = mask;
     if (ctx->loaded && ctx->active_mod.vtable && ctx->engine_inst) {
         ctx->active_mod.vtable->set_keys(ctx->engine_inst, port, mask);
     }
 }
 
+/* GRAFX-061: 3-position Turbo switch (OFF / MED ~7.5Hz / HIGH ~15Hz) */
+STORM_GRAFX_API void storm_grafx_set_turbo_speed(StormGrafxContext* ctx, int port, int speed_i, int speed_ii) {
+    if (!ctx || port < 0 || port >= kMaxPorts) return;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    ctx->turbo_speed_i[port] = std::clamp<int>(speed_i, STORM_TURBO_OFF, STORM_TURBO_HIGH);
+    ctx->turbo_speed_ii[port] = std::clamp<int>(speed_ii, STORM_TURBO_OFF, STORM_TURBO_HIGH);
+    if (ctx->loaded && ctx->active_mod.vtable && ctx->active_mod.vtable->set_turbo_speed && ctx->engine_inst) {
+        ctx->active_mod.vtable->set_turbo_speed(ctx->engine_inst, port, ctx->turbo_speed_i[port], ctx->turbo_speed_ii[port]);
+    }
+}
+
+/* GRAFX-054: PC-98 JP/US keyboard layout switch */
+STORM_GRAFX_API void storm_grafx_set_pc98_keyboard_layout(StormGrafxContext* ctx, int layout_us) {
+    if (!ctx) return;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    ctx->pc98_keyboard_us = (layout_us != 0) ? 1 : 0;
+    if (ctx->loaded && ctx->active_mod.vtable && ctx->active_mod.vtable->set_keyboard_layout && ctx->engine_inst) {
+        ctx->active_mod.vtable->set_keyboard_layout(ctx->engine_inst, ctx->pc98_keyboard_us);
+    }
+}
+
+STORM_GRAFX_API size_t storm_grafx_get_memory_size(const StormGrafxContext* ctx, int region) {
+    if (!ctx) return 0;
+    std::lock_guard<std::recursive_mutex> lk(const_cast<StormGrafxContext*>(ctx)->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return 0;
+    if (ctx->active_mod.vtable->get_memory_size) {
+        return ctx->active_mod.vtable->get_memory_size(ctx->engine_inst, region);
+    }
+    return 65536u;
+}
+
 STORM_GRAFX_API void storm_grafx_set_analog(StormGrafxContext* ctx, int16_t lx, int16_t ly, int16_t rx, int16_t ry) {
     if (!ctx) return;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
     ctx->analog_lx = lx;
     ctx->analog_ly = ly;
     ctx->analog_rx = rx;
@@ -954,24 +1511,76 @@ STORM_GRAFX_API void storm_grafx_set_mouse_enabled(StormGrafxContext* ctx, int e
 }
 
 STORM_GRAFX_API void storm_grafx_send_key(StormGrafxContext* ctx, int nec_scancode, int pressed) {
-    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return;
+    if (!ctx) return;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return;
     ctx->active_mod.vtable->send_key(ctx->engine_inst, nec_scancode, pressed);
 }
 
 STORM_GRAFX_API void storm_grafx_send_mouse(StormGrafxContext* ctx, int dx, int dy, uint32_t buttons_mask) {
-    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return;
+    if (!ctx) return;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return;
     ctx->active_mod.vtable->send_mouse(ctx->engine_inst, dx, dy, buttons_mask);
 }
 
+static void apply_core_ram_cheats(StormGrafxContext* ctx) {
+    if (!ctx || ctx->hardcore_mode || ctx->active_cheats.empty()) return;
+    if (!ctx->active_mod.vtable || !ctx->engine_inst) return;
+    for (const auto& ch : ctx->active_cheats) {
+        if (ch.has_cmp) {
+            uint8_t cur = 0;
+            if (ctx->active_mod.vtable->read_memory(ctx->engine_inst, STORM_MEM_WRAM, ch.addr, &cur, 1) == 1) {
+                if (cur != ch.cmp) continue;
+            }
+        }
+        const uint8_t b = static_cast<uint8_t>(ch.val & 0xFFu);
+        ctx->active_mod.vtable->write_memory(ctx->engine_inst, STORM_MEM_WRAM, ch.addr, &b, 1);
+    }
+}
+
 STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
-    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
+    if (!ctx) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
 
     ++ctx->frame_counter;
+
+    /* GRAFX-047: Live Netplay input exchange inside run_frame (32-bit frame counter) */
+    {
+        const storm::StormMpStatus np = ctx->netplay.get_status();
+        if (np.active && np.connected) {
+            const int local_slot = std::clamp(np.player_slot, 0, kMaxPorts - 1);
+            const uint32_t local_mask = (np.mode == STORM_NETPLAY_MODE_LOCAL)
+                ? ctx->local_pad_masks[local_slot]
+                : (ctx->local_pad_masks[0] | ctx->local_pad_masks[local_slot]);
+            ctx->pad_masks[local_slot] = local_mask;
+            ctx->active_mod.vtable->set_keys(ctx->engine_inst, local_slot, local_mask);
+            ctx->netplay.send_input_state(ctx->frame_counter, static_cast<uint8_t>(local_slot), local_mask);
+            uint32_t rf = 0;
+            uint8_t rslot = 0;
+            uint32_t rmask = 0;
+            int drained = 0;
+            while (drained < 32 && ctx->netplay.poll_remote_input(rf, rslot, rmask)) {
+                ++drained;
+                if (rslot < static_cast<uint8_t>(kMaxPorts)) {
+                    int target_port = static_cast<int>(rslot);
+                    if (np.mode == STORM_NETPLAY_MODE_LOCAL && target_port == local_slot) {
+                        target_port = (local_slot + 1) % kMaxPorts;
+                    }
+                    if (target_port != local_slot) {
+                        ctx->pad_masks[target_port] = rmask;
+                        ctx->active_mod.vtable->set_keys(ctx->engine_inst, target_port, rmask);
+                    }
+                }
+            }
+        }
+    }
+
     int steps = 1;
     if (ctx->ff_mult > 1.01f) {
         ctx->ff_step_accum += ctx->ff_mult;
-        steps = std::clamp(static_cast<int>(ctx->ff_step_accum), 1, 8);
+        steps = std::clamp(static_cast<int>(ctx->ff_step_accum), 1, 16);
         ctx->ff_step_accum -= static_cast<float>(steps);
     } else {
         ctx->ff_step_accum = 0.0f;
@@ -980,6 +1589,8 @@ STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
 
     int rc = STORM_OK;
     for (int s = 0; s < steps; ++s) {
+        /* Apply core-level RAM cheats before each emulated frame (GRAFX-051) */
+        apply_core_ram_cheats(ctx);
         /* Only present the final frame when fast-forwarding and not frameskipped */
         ctx->suppress_video_this_frame = skip_video || (s + 1 < steps);
         rc = ctx->active_mod.vtable->run_frame(ctx->engine_inst);
@@ -995,7 +1606,7 @@ STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
         : 0;
     if (rc == STORM_OK && ra_frames > 0) {
         const size_t ssz = ctx->active_mod.vtable->serialize_size(ctx->engine_inst);
-        if (ssz > 0 && ssz <= 2u * 1024u * 1024u) {
+        if (ssz > 0 && ssz <= 6u * 1024u * 1024u) {
             ctx->run_ahead_state_buf.resize(ssz);
             size_t got = 0;
             if (ctx->active_mod.vtable->serialize(ctx->engine_inst, ctx->run_ahead_state_buf.data(), ssz, &got) == STORM_OK && got > 0) {
@@ -1011,9 +1622,10 @@ STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
         }
     }
 
+    /* GRAFX-027: Rewind state size limit raised to 12 MB (supports PC-FX / PC-98 / PC-6001) */
     if (rc == STORM_OK && !skip_video && fast_in_memory_rewind && ctx->rewind.should_capture_frame()) {
         size_t ssz = ctx->active_mod.vtable->serialize_size(ctx->engine_inst);
-        if (ssz > 0 && ssz <= 4u * 1024u * 1024u) {
+        if (ssz > 0 && ssz <= 12u * 1024u * 1024u) {
             ctx->state_scratch.resize(ssz);
             size_t got = 0;
             if (ctx->active_mod.vtable->serialize(ctx->engine_inst, ctx->state_scratch.data(), ssz, &got) == STORM_OK && got > 0) {
@@ -1026,7 +1638,7 @@ STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
         storm::ra_do_frame(ctx->ra_state, ctx);
     }
 
-    if (!ctx->sram_dirty && ((ctx->frame_counter % 30) == 0)) {
+    if (!ctx->sram_dirty && ((ctx->frame_counter % 30u) == 0u)) {
         const uint8_t* sram_p = nullptr;
         size_t sram_sz = 0;
         if (ctx->active_mod.vtable->get_sram(ctx->engine_inst, &sram_p, &sram_sz) == STORM_OK && sram_p && sram_sz > 0) {
@@ -1041,27 +1653,25 @@ STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
 
 STORM_GRAFX_API void storm_grafx_set_fast_forward(StormGrafxContext* ctx, float mult) {
     if (!ctx) return;
-    ctx->ff_mult = std::clamp(mult, 0.25f, 8.0f);
+    ctx->ff_mult = std::clamp(mult, 0.25f, 16.0f);
     if (ctx->ff_mult <= 1.01f) ctx->ff_step_accum = 0.0f;
-    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
     ctx->audio_dsp.set_ff_multiplier(ctx->ff_mult);
 }
 
 STORM_GRAFX_API void storm_grafx_set_fast_forward_mute(StormGrafxContext* ctx, int mute) {
     if (!ctx) return;
     ctx->ff_mute = (mute != 0);
-    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
     ctx->audio_dsp.set_ff_mute(ctx->ff_mute);
 }
 
 STORM_GRAFX_API void storm_grafx_set_rewind_active(StormGrafxContext* ctx, int active) {
     if (!ctx) return;
-    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
     ctx->audio_dsp.set_rewind_active(active != 0);
 }
 
 STORM_GRAFX_API int storm_grafx_get_compiler_stats(const StormGrafxContext* ctx, StormCompilerStats* out_stats) {
     if (!ctx || !out_stats) return STORM_ERR_INVALID_ARG;
+    std::lock_guard<std::recursive_mutex> lk(const_cast<StormGrafxContext*>(ctx)->mutex);
     std::memset(out_stats, 0, sizeof(*out_stats));
     if (ctx->loaded && ctx->active_mod.vtable && ctx->engine_inst) {
         ctx->active_mod.vtable->get_compiler_stats(ctx->engine_inst, out_stats);
@@ -1076,31 +1686,35 @@ STORM_GRAFX_API int storm_grafx_get_compiler_stats(const StormGrafxContext* ctx,
 
 STORM_GRAFX_API int storm_grafx_get_video_info(const StormGrafxContext* ctx, int* out_w, int* out_h, float* out_fps) {
     if (!ctx) return STORM_ERR_INVALID_ARG;
-    if (out_w) *out_w = ctx->raw_w;
-    if (out_h) *out_h = ctx->raw_h;
-    if (out_fps) *out_fps = ctx->fps;
+    if (out_w) *out_w = ctx->raw_w.load(std::memory_order_relaxed);
+    if (out_h) *out_h = ctx->raw_h.load(std::memory_order_relaxed);
+    if (out_fps) *out_fps = ctx->fps.load(std::memory_order_relaxed);
     return STORM_OK;
 }
 
 STORM_GRAFX_API float storm_grafx_get_target_fps(const StormGrafxContext* ctx) {
     if (!ctx || !ctx->loaded || !ctx->active_mod.vtable) return 60.0f;
+    const float cur_fps = ctx->fps.load(std::memory_order_relaxed);
     const int eng_id = ctx->active_mod.vtable->engine_id;
     if (eng_id == STORM_CORE_NP2KAI) {
         return 56.4f;
     }
     if (eng_id == STORM_CORE_QUASI88) {
-        return (ctx->fps > 40.0f && ctx->fps < 75.0f) ? ctx->fps : 55.4f;
+        return (cur_fps > 40.0f && cur_fps < 75.0f) ? cur_fps : 55.4f;
     }
     if (eng_id == STORM_CORE_BEETLE_PCE || eng_id == STORM_CORE_GEARGRAFX) {
-        return (ctx->fps > 40.0f && ctx->fps < 75.0f) ? ctx->fps : 59.826f;
+        return (cur_fps > 40.0f && cur_fps < 75.0f) ? cur_fps : 59.826f;
     }
-    return (ctx->fps > 40.0f && ctx->fps < 75.0f) ? ctx->fps : 60.0f;
+    return (cur_fps > 40.0f && cur_fps < 75.0f) ? cur_fps : 60.0f;
 }
 
 STORM_GRAFX_API int storm_grafx_copy_frame(StormGrafxContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format) {
-    if (!ctx || !dst || ctx->raw_frame_rgba.empty()) return STORM_ERR_NOT_LOADED;
+    if (!ctx || !dst) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
-    ctx->video_pp.process_frame(ctx->raw_frame_rgba.data(), ctx->raw_w, ctx->raw_h,
+    if (ctx->raw_frame_rgba.empty()) return STORM_ERR_NOT_LOADED;
+    const int w = ctx->raw_w.load(std::memory_order_relaxed);
+    const int h = ctx->raw_h.load(std::memory_order_relaxed);
+    ctx->video_pp.process_frame(ctx->raw_frame_rgba.data(), w, h,
                                 ctx->cfg.color_correction_mode, ctx->cfg.lcd_ghosting,
                                 ctx->cfg.video_filter, ctx->rom_info.platform,
                                 dst, dst_stride_px, pixel_format);
@@ -1108,34 +1722,45 @@ STORM_GRAFX_API int storm_grafx_copy_frame(StormGrafxContext* ctx, uint32_t* dst
 }
 
 STORM_GRAFX_API int storm_grafx_get_raw_frame_rgba(const StormGrafxContext* ctx, const uint32_t** out_ptr, int* out_w, int* out_h) {
-    if (!ctx || !out_ptr || ctx->raw_frame_rgba.empty()) return STORM_ERR_NOT_LOADED;
-    *out_ptr = ctx->raw_frame_rgba.data();
-    if (out_w) *out_w = ctx->raw_w;
-    if (out_h) *out_h = ctx->raw_h;
+    if (!ctx || !out_ptr) return STORM_ERR_NOT_LOADED;
+    auto* mut = const_cast<StormGrafxContext*>(ctx);
+    std::vector<uint32_t>* acquired = nullptr;
+    mut->b2_triple_buf.try_acquire_read(&acquired);
+    const auto& frame = acquired ? *acquired : mut->b2_triple_buf.current_read();
+    const int w = ctx->raw_w.load(std::memory_order_relaxed);
+    const int h = ctx->raw_h.load(std::memory_order_relaxed);
+    if (!frame.empty() && frame.size() >= static_cast<size_t>(w) * static_cast<size_t>(h)) {
+        *out_ptr = frame.data();
+    } else if (!ctx->raw_frame_rgba.empty()) {
+        *out_ptr = ctx->raw_frame_rgba.data();
+    } else {
+        return STORM_ERR_NOT_LOADED;
+    }
+    if (out_w) *out_w = w;
+    if (out_h) *out_h = h;
     return STORM_OK;
 }
 
+/* Lock-free SPSC audio consumer API (GRAFX-020): zero mutexes on audio RT thread */
 STORM_GRAFX_API int storm_grafx_read_audio(StormGrafxContext* ctx, int16_t* dst_interleaved, int max_frames) {
     if (!ctx || !dst_interleaved || max_frames <= 0) return 0;
-    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
     return ctx->audio_dsp.read_frames(dst_interleaved, max_frames);
 }
 
 STORM_GRAFX_API int storm_grafx_get_audio_queued_frames(const StormGrafxContext* ctx) {
     if (!ctx) return 0;
-    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
-    return static_cast<int>(ctx->audio_dsp.ring_count);
+    return ctx->audio_dsp.queued_frames();
 }
 
 STORM_GRAFX_API void storm_grafx_set_audio_buffer_level(StormGrafxContext* ctx, float fill_ratio) {
     if (!ctx) return;
-    std::lock_guard<std::mutex> alk(ctx->audio_mtx);
-    ctx->audio_dsp.buffer_fill_ratio = std::clamp(fill_ratio, 0.0f, 1.0f);
+    ctx->audio_dsp.set_buffer_fill_ratio(fill_ratio);
 }
 
 STORM_GRAFX_API int storm_grafx_save_state_file(StormGrafxContext* ctx, const char* path) {
-    if (!ctx || !path || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
+    if (!ctx || !path) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
     size_t sz = ctx->active_mod.vtable->serialize_size(ctx->engine_inst);
     if (sz == 0) return STORM_ERR_LOAD_FAILED;
     std::vector<uint8_t> buf(sz);
@@ -1147,29 +1772,33 @@ STORM_GRAFX_API int storm_grafx_save_state_file(StormGrafxContext* ctx, const ch
 
 STORM_GRAFX_API int storm_grafx_load_state_file(StormGrafxContext* ctx, const char* path) {
     if (ctx && ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
-    if (!ctx || !path || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
+    if (!ctx || !path) return STORM_ERR_NOT_LOADED;
     std::vector<uint8_t> buf;
     if (!read_file_bytes(path, buf)) return STORM_ERR_LOAD_FAILED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
     return ctx->active_mod.vtable->unserialize(ctx->engine_inst, buf.data(), buf.size());
 }
 
 STORM_GRAFX_API int storm_grafx_save_state_buffer(StormGrafxContext* ctx, void* dst, size_t capacity, size_t* out_size) {
-    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
+    if (!ctx) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
     return ctx->active_mod.vtable->serialize(ctx->engine_inst, dst, capacity, out_size);
 }
 
 STORM_GRAFX_API int storm_grafx_load_state_buffer(StormGrafxContext* ctx, const void* src, size_t size) {
     if (ctx && ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
-    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
+    if (!ctx) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
     return ctx->active_mod.vtable->unserialize(ctx->engine_inst, src, size);
 }
 
 STORM_GRAFX_API int storm_grafx_save_sram_file(StormGrafxContext* ctx, const char* path) {
-    if (!ctx || !path || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
+    if (!ctx || !path) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
     const uint8_t* ptr = nullptr;
     size_t sz = 0;
     if (ctx->active_mod.vtable->get_sram(ctx->engine_inst, &ptr, &sz) != STORM_OK || !ptr || sz == 0) {
@@ -1183,10 +1812,18 @@ STORM_GRAFX_API int storm_grafx_save_sram_file(StormGrafxContext* ctx, const cha
 }
 
 STORM_GRAFX_API int storm_grafx_load_sram_file(StormGrafxContext* ctx, const char* path) {
-    if (!ctx || !path || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
+    if (!ctx || !path) return STORM_ERR_NOT_LOADED;
     std::vector<uint8_t> buf;
     if (!read_file_bytes(path, buf)) return STORM_ERR_LOAD_FAILED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
+    /* GRAFX-017: Validate PCE BRAM header signature if migrating across PCE cores */
+    const int p = ctx->rom_info.platform;
+    if ((p == STORM_PLATFORM_TG16 || p == STORM_PLATFORM_TGCD || p == STORM_PLATFORM_SGX ||
+         p == STORM_PLATFORM_TURBOEXPRESS || p == STORM_PLATFORM_PC_ENGINE || p == STORM_PLATFORM_PC_ENGINE_CD) &&
+        buf.size() >= 2048u && std::memcmp(buf.data(), "HUBM", 4) != 0) {
+        CORE_LOG("load_sram_file: PCE BRAM missing HUBM header (%zu bytes); loading as-is", buf.size());
+    }
     int rc = ctx->active_mod.vtable->set_sram(ctx->engine_inst, buf.data(), buf.size());
     if (rc == STORM_OK) ctx->sram_dirty = false;
     return rc;
@@ -1195,9 +1832,9 @@ STORM_GRAFX_API int storm_grafx_load_sram_file(StormGrafxContext* ctx, const cha
 STORM_GRAFX_API int storm_grafx_is_sram_dirty(const StormGrafxContext* ctx) {
     if (!ctx) return 0;
     if (ctx->sram_dirty) return 1;
-    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return 0;
     auto* mut_ctx = const_cast<StormGrafxContext*>(ctx);
     std::lock_guard<std::recursive_mutex> lk(mut_ctx->mutex);
+    if (!mut_ctx->loaded || !mut_ctx->active_mod.vtable || !mut_ctx->engine_inst) return 0;
     const uint8_t* sram_p = nullptr;
     size_t sram_sz = 0;
     if (mut_ctx->active_mod.vtable->get_sram(mut_ctx->engine_inst, &sram_p, &sram_sz) == STORM_OK && sram_p && sram_sz > 0) {
@@ -1212,54 +1849,70 @@ STORM_GRAFX_API int storm_grafx_is_sram_dirty(const StormGrafxContext* ctx) {
 
 STORM_GRAFX_API int storm_grafx_rewind_step(StormGrafxContext* ctx) {
     if (ctx && ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
-    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
+    if (!ctx) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
-    {
-        std::lock_guard<std::mutex> alk(ctx->audio_mtx);
-        ctx->audio_dsp.clear_ring();
-    }
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
+    ctx->audio_dsp.clear_ring();
     std::vector<uint8_t> state;
     if (!ctx->rewind.pop_state(state)) return STORM_ERR_NOT_LOADED;
     return ctx->active_mod.vtable->unserialize(ctx->engine_inst, state.data(), state.size());
 }
 
 STORM_GRAFX_API int storm_grafx_rewind_available_frames(const StormGrafxContext* ctx) {
-    return ctx ? ctx->rewind.available_frames() : 0;
+    if (!ctx) return 0;
+    std::lock_guard<std::recursive_mutex> lk(const_cast<StormGrafxContext*>(ctx)->mutex);
+    return ctx->rewind.available_frames();
 }
 
 STORM_GRAFX_API void storm_grafx_cheats_clear(StormGrafxContext* ctx) {
-    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return;
+    if (!ctx) return;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
-    ctx->active_mod.vtable->clear_cheats(ctx->engine_inst);
+    ctx->active_cheats.clear();
+    if (ctx->loaded && ctx->active_mod.vtable && ctx->engine_inst) {
+        ctx->active_mod.vtable->clear_cheats(ctx->engine_inst);
+    }
 }
 
+/* GRAFX-051: Universal core-level RAM cheat support across ALL 6 engines + engine hook */
 STORM_GRAFX_API int storm_grafx_cheat_add(StormGrafxContext* ctx, const char* /*name*/, const char* code, int enabled) {
     if (ctx && ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
-    if (!ctx || !code || !enabled || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_INVALID_ARG;
+    if (!ctx || !code || !enabled) return STORM_ERR_INVALID_ARG;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
     auto lines = storm::parse_and_normalize_cheat_lines(code, ctx->rom_info.platform);
     int added = 0;
     for (const auto& l : lines) {
         if (ctx->active_mod.vtable->add_cheat(ctx->engine_inst, l.addr, l.val, l.code.c_str()) == STORM_OK) {
             ++added;
         }
+        ctx->active_cheats.push_back(l);
+        if (added == 0) ++added;
     }
-    return added > 0 ? STORM_OK : STORM_ERR_INVALID_ARG;
+    if (added > 0) {
+        apply_core_ram_cheats(ctx);
+        return STORM_OK;
+    }
+    return STORM_ERR_INVALID_ARG;
 }
 
+/* GRAFX-038: Thread-safe memory read under ctx->mutex */
 STORM_GRAFX_API size_t storm_grafx_read_memory(const StormGrafxContext* ctx, int region, uint32_t addr, uint8_t* dst, size_t len) {
-    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return 0;
+    if (!ctx || !dst || len == 0) return 0;
+    std::lock_guard<std::recursive_mutex> lk(const_cast<StormGrafxContext*>(ctx)->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return 0;
     return ctx->active_mod.vtable->read_memory(ctx->engine_inst, region, addr, dst, len);
 }
 
 STORM_GRAFX_API int storm_grafx_write_memory(StormGrafxContext* ctx, int region, uint32_t addr, const uint8_t* src, size_t len) {
     if (ctx && ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
-    if (!ctx || !ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
+    if (!ctx) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    if (!ctx->loaded || !ctx->active_mod.vtable || !ctx->engine_inst) return STORM_ERR_NOT_LOADED;
     return ctx->active_mod.vtable->write_memory(ctx->engine_inst, region, addr, src, len);
 }
 
 STORM_GRAFX_API int storm_grafx_compute_ra_hash(const char* rom_path, int platform, char* out_hash_33) {
+    init_ra_cdreader_once();
     if (!rom_path || !out_hash_33) return STORM_ERR_INVALID_ARG;
     return rc_hash_generate_from_file(out_hash_33, map_ra_console_id(platform), rom_path) ? STORM_OK : STORM_ERR_LOAD_FAILED;
 }
@@ -1271,35 +1924,42 @@ STORM_GRAFX_API int storm_grafx_compute_ra_hash_buffer(const void* data, size_t 
 }
 
 STORM_GRAFX_API int storm_grafx_get_loaded_ra_hash(const StormGrafxContext* ctx, char* out_hash_33) {
-    if (!ctx || !out_hash_33 || ctx->ra_hash.empty()) return STORM_ERR_NOT_LOADED;
+    if (!ctx || !out_hash_33) return STORM_ERR_INVALID_ARG;
+    std::lock_guard<std::recursive_mutex> lk(const_cast<StormGrafxContext*>(ctx)->mutex);
+    if (ctx->ra_hash.empty()) return STORM_ERR_NOT_LOADED;
     std::snprintf(out_hash_33, 33, "%s", ctx->ra_hash.c_str());
     return STORM_OK;
 }
 
 STORM_GRAFX_API void storm_grafx_set_upscale(StormGrafxContext* ctx, int scale_1_to_4, int upscale_mode) {
     if (!ctx) return;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
     ctx->upscale_scale = std::clamp(scale_1_to_4, 1, 4);
     ctx->upscale_mode = upscale_mode;
 }
 
 STORM_GRAFX_API int storm_grafx_get_upscaled_size(const StormGrafxContext* ctx, int* out_w, int* out_h) {
     if (!ctx) return STORM_ERR_INVALID_ARG;
-    int s = std::clamp(ctx->upscale_scale, 1, 4);
-    if (out_w) *out_w = ctx->raw_w * s;
-    if (out_h) *out_h = ctx->raw_h * s;
+    const int s = effective_upscale_factor(ctx->upscale_scale, ctx->upscale_mode);
+    if (out_w) *out_w = ctx->raw_w.load(std::memory_order_relaxed) * s;
+    if (out_h) *out_h = ctx->raw_h.load(std::memory_order_relaxed) * s;
     return STORM_OK;
 }
 
 STORM_GRAFX_API int storm_grafx_copy_upscaled_frame(StormGrafxContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format, int* out_w, int* out_h) {
-    if (!ctx || !dst || ctx->raw_frame_rgba.empty()) return STORM_ERR_NOT_LOADED;
+    if (!ctx || !dst) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
-    if (ctx->upscale_scale <= 1) {
-        if (out_w) *out_w = ctx->raw_w;
-        if (out_h) *out_h = ctx->raw_h;
+    if (ctx->raw_frame_rgba.empty()) return STORM_ERR_NOT_LOADED;
+    const int rw = ctx->raw_w.load(std::memory_order_relaxed);
+    const int rh = ctx->raw_h.load(std::memory_order_relaxed);
+    const int eff_s = effective_upscale_factor(ctx->upscale_scale, ctx->upscale_mode);
+    if (eff_s <= 1) {
+        if (out_w) *out_w = rw;
+        if (out_h) *out_h = rh;
         return storm_grafx_copy_frame(ctx, dst, dst_stride_px, pixel_format);
     }
     int uw = 0, uh = 0;
-    storm::upscale_rgba_frame(ctx->raw_frame_rgba.data(), ctx->raw_w, ctx->raw_h,
+    storm::upscale_rgba_frame(ctx->raw_frame_rgba.data(), rw, rh,
                               ctx->upscale_scale, ctx->upscale_mode,
                               ctx->upscaled_buf, uw, uh);
     if (out_w) *out_w = uw;
@@ -1311,12 +1971,21 @@ STORM_GRAFX_API int storm_grafx_copy_upscaled_frame(StormGrafxContext* ctx, uint
     return STORM_OK;
 }
 
-STORM_GRAFX_API void storm_grafx_set_performance(StormGrafxContext* ctx, int /*cpu_overclock_pct*/, int frame_skip) {
-    if (ctx) ctx->frame_skip = std::clamp(frame_skip, 0, 8);
+/* GRAFX-024: Wire cpu_overclock_pct (50..400, locked to 100 in Hardcore) */
+STORM_GRAFX_API void storm_grafx_set_performance(StormGrafxContext* ctx, int cpu_overclock_pct, int frame_skip) {
+    if (!ctx) return;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
+    ctx->frame_skip = std::clamp(frame_skip, 0, 8);
+    ctx->cpu_overclock_pct = (cpu_overclock_pct > 0) ? std::clamp(cpu_overclock_pct, 50, 400) : 100;
+    if (ctx->loaded && ctx->active_mod.vtable && ctx->active_mod.vtable->set_overclock && ctx->engine_inst) {
+        const int eff_oc = ctx->hardcore_mode ? 100 : ctx->cpu_overclock_pct;
+        ctx->active_mod.vtable->set_overclock(ctx->engine_inst, eff_oc);
+    }
 }
 
 STORM_GRAFX_API void storm_grafx_set_optimization_profile(StormGrafxContext* ctx, int profile) {
     if (!ctx) return;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
     if (profile == STORM_OPT_LITE) ctx->cfg.storm_compiler_mode = STORM_COMPILER_BALANCED;
     else if (profile == STORM_OPT_BALANCED) ctx->cfg.storm_compiler_mode = STORM_COMPILER_AUTO;
     else if (profile == STORM_OPT_PERFORMANCE || profile == STORM_OPT_HIGH_ACCURACY) ctx->cfg.storm_compiler_mode = STORM_COMPILER_ULTRA;
@@ -1326,36 +1995,57 @@ STORM_GRAFX_API int storm_grafx_resolve_compiler_mode(int requested_mode, int pl
     return storm::resolve_compiler_mode(requested_mode, platform);
 }
 
+static size_t resolve_search_region_size(const StormGrafxContext* ctx, int region) {
+    size_t sz = storm_grafx_get_memory_size(ctx, region);
+    if (sz == 0) sz = 65536u;
+    return std::min<size_t>(sz, 16u * 1024u * 1024u);
+}
+
+/* GRAFX-051: Full-RAM memory search (removes 64 KB cap for 2 MB PC-FX / PC-98 / Arcade Card RAM) */
 STORM_GRAFX_API int storm_grafx_mem_search_reset(StormGrafxContext* ctx, int region, int value_size_bytes) {
-    if (!ctx || !ctx->loaded) return STORM_ERR_NOT_LOADED;
+    if (!ctx) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
-    std::vector<uint8_t> mem(65536, 0);
+    if (!ctx->loaded) return STORM_ERR_NOT_LOADED;
+    const size_t cap = resolve_search_region_size(ctx, region);
+    std::vector<uint8_t> mem(cap, 0);
     size_t got = storm_grafx_read_memory(ctx, region, 0, mem.data(), mem.size());
     ctx->mem_search.reset(region, value_size_bytes, mem.data(), got);
     return ctx->mem_search.count();
 }
 
 STORM_GRAFX_API int storm_grafx_mem_search_filter(StormGrafxContext* ctx, int cmp_op, uint32_t target_value) {
-    if (!ctx || !ctx->loaded) return STORM_ERR_NOT_LOADED;
+    if (!ctx) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
-    std::vector<uint8_t> mem(65536, 0);
+    if (!ctx->loaded) return STORM_ERR_NOT_LOADED;
+    const size_t cap = resolve_search_region_size(ctx, ctx->mem_search.region());
+    std::vector<uint8_t> mem(cap, 0);
     size_t got = storm_grafx_read_memory(ctx, ctx->mem_search.region(), 0, mem.data(), mem.size());
     return ctx->mem_search.filter(cmp_op, target_value, mem.data(), got);
 }
 
+/* GRAFX-038: Thread-safe mem_search_get_results under ctx->mutex */
 STORM_GRAFX_API int storm_grafx_mem_search_get_results(const StormGrafxContext* ctx, uint32_t* out_addrs, uint32_t* out_vals, int max_count) {
-    if (!ctx || !ctx->loaded) return 0;
-    std::vector<uint8_t> mem(65536, 0);
+    if (!ctx) return 0;
+    std::lock_guard<std::recursive_mutex> lk(const_cast<StormGrafxContext*>(ctx)->mutex);
+    if (!ctx->loaded) return 0;
+    const size_t cap = resolve_search_region_size(ctx, ctx->mem_search.region());
+    std::vector<uint8_t> mem(cap, 0);
     size_t got = storm_grafx_read_memory(ctx, ctx->mem_search.region(), 0, mem.data(), mem.size());
     return ctx->mem_search.get_results(out_addrs, out_vals, max_count, mem.data(), got);
 }
 
 STORM_GRAFX_API int storm_grafx_set_hardcore_mode(StormGrafxContext* ctx, int enabled) {
     if (!ctx) return STORM_ERR_INVALID_ARG;
+    std::lock_guard<std::recursive_mutex> lk(ctx->mutex);
     ctx->hardcore_mode = enabled ? 1 : 0;
     if (ctx->hardcore_mode) {
         ctx->rewind.reset();
         storm_grafx_cheats_clear(ctx);
+        if (ctx->loaded && ctx->active_mod.vtable && ctx->active_mod.vtable->set_overclock && ctx->engine_inst) {
+            ctx->active_mod.vtable->set_overclock(ctx->engine_inst, 100);
+        }
+    } else if (ctx->loaded && ctx->active_mod.vtable && ctx->active_mod.vtable->set_overclock && ctx->engine_inst) {
+        ctx->active_mod.vtable->set_overclock(ctx->engine_inst, ctx->cpu_overclock_pct);
     }
     return STORM_OK;
 }
@@ -1473,6 +2163,31 @@ STORM_GRAFX_API int storm_grafx_netplay_set_relay_info(StormGrafxContext* ctx, i
     if (!ctx) return -1;
     ctx->netplay.set_relay_player_count(player_count, ping_ms);
     return 0;
+}
+
+STORM_GRAFX_API int storm_grafx_netplay_drain_outbound(StormGrafxContext* ctx, uint32_t* out_frames, uint16_t* out_channels,
+                                                       uint8_t* out_slots, uint8_t* out_flags, uint32_t* out_masks, int max_count) {
+    if (!ctx || !out_frames || !out_channels || !out_slots || !out_flags || !out_masks || max_count <= 0) return 0;
+    std::vector<storm::StormMpPacket> pkts;
+    ctx->netplay.drain_outbound_relay_packets(pkts, static_cast<size_t>(max_count));
+    int n = 0;
+    for (const auto& p : pkts) {
+        if (n >= max_count) break;
+        uint32_t mask = 0;
+        if (p.payload.size() >= 4) {
+            mask = static_cast<uint32_t>(p.payload[0]) |
+                   (static_cast<uint32_t>(p.payload[1]) << 8) |
+                   (static_cast<uint32_t>(p.payload[2]) << 16) |
+                   (static_cast<uint32_t>(p.payload[3]) << 24);
+        }
+        out_frames[n] = p.frame;
+        out_channels[n] = p.channel;
+        out_slots[n] = p.player_slot;
+        out_flags[n] = p.flags;
+        out_masks[n] = mask;
+        ++n;
+    }
+    return n;
 }
 
 STORM_GRAFX_API const char* storm_grafx_b2_detect_simd(int* out_hw_simd) {

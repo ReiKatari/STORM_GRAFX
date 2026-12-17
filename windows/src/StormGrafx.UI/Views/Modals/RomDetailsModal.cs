@@ -221,13 +221,29 @@ public class RomDetailsModal : AuroraGlassCard
 
         string raHash = !string.IsNullOrWhiteSpace(_rom.RaHash)
             ? _rom.RaHash
-            : StormGrafxUiState.Instance.RetroAchievements.ComputeRomHash(_rom.FilePath, _rom.Platform);
+            : (_rom.IsCloudSgw
+                ? (!string.IsNullOrWhiteSpace(_rom.StreamedLocalPath) && File.Exists(_rom.StreamedLocalPath)
+                    ? StormGrafxUiState.Instance.RetroAchievements.ComputeRomHash(_rom.StreamedLocalPath, _rom.Platform)
+                    : _rom.Md5)
+                : StormGrafxUiState.Instance.RetroAchievements.ComputeRomHash(_rom.FilePath, _rom.Platform));
         _rom.RaHash = raHash;
         stack.Children.Add(CreateMetaRow(GrafxLoc.T("RomFieldRaHash"), string.IsNullOrWhiteSpace(raHash) ? "-" : raHash));
 
         var badges = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+        if (_rom.IsCloudSgw) badges.Children.Add(BentoRomCard.CreateTagBadge("SGW", Color.Parse("#10B981"), true));
         AddNecCapabilityBadges(badges, _rom);
         if (badges.Children.Count > 0) stack.Children.Add(badges);
+        if (_rom.IsCloudSgw)
+        {
+            stack.Children.Add(new TextBlock
+            {
+                Text = GrafxLoc.T("SgwCloudReadOnlyNote"),
+                FontSize = 11,
+                Foreground = new SolidColorBrush(Color.Parse("#10B981")),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 4, 0, 0)
+            });
+        }
 
         var sgwUpdate = StormGrafxUiState.Instance.GetUpdateForRom(_rom);
         if (sgwUpdate != null)

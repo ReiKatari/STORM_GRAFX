@@ -42,6 +42,7 @@ class StormGrafxApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // Must execute BEFORE any native library or Vulkan driver loads (GRAFX-035)
         configureMesaAndPanvkEnvironment()
         GrafxPrefs.init(this)
         AppOrientationManager.registerLifecycleCallbacks(this)
@@ -57,6 +58,8 @@ class StormGrafxApplication : Application() {
                 Os.setenv("HOME", homeDir.absolutePath, false)
                 Os.setenv("XDG_CACHE_HOME", xdgCache.absolutePath, false)
                 Os.setenv("MESA_SHADER_CACHE_DIR", xdgCache.absolutePath, false)
+                Os.setenv("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1", false)
+                Os.setenv("MESA_NO_ERROR", "1", false)
             }
         }
     }

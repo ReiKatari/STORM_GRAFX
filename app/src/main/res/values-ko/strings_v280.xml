@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_hotkey_circle">원형</string>
+    <string name="overlay_hotkey_minimal">미니멀</string>
+    <string name="overlay_hotkey_pill">컴팩트 알약형</string>
+    <string name="overlay_hotkey_rounded_square">둥근 사각형</string>
+    <string name="overlay_icon_bolt">번개</string>
+    <string name="overlay_icon_bookmark">슬롯</string>
+    <string name="overlay_icon_camera">스크린샷</string>
+    <string name="overlay_icon_ff">빨리 감기</string>
+    <string name="overlay_icon_flash">연사</string>
+    <string name="overlay_icon_gamepad">게임패드</string>
+    <string name="overlay_icon_heart">하트</string>
+    <string name="overlay_icon_history">되감기</string>
+    <string name="overlay_icon_load">불러오기</string>
+    <string name="overlay_icon_menu">메뉴</string>
+    <string name="overlay_icon_play">재생</string>
+    <string name="overlay_icon_reset">재설정</string>
+    <string name="overlay_icon_save">저장</string>
+    <string name="overlay_icon_shield">방패</string>
+    <string name="overlay_icon_star">별</string>
+    <string name="overlay_icon_target">과녁</string>
+    <string name="overlay_icon_text">텍스트</string>
+    <string name="overlay_icon_tune">설정</string>
+    <string name="overlay_section_accent_color">컨트롤 강조 색상</string>
+    <string name="overlay_section_button_icons">버튼 및 단축키 아이콘</string>
+    <string name="overlay_section_hotkeys_style">단축키 스타일</string>
+    <string name="overlay_section_stick_style">아날로그 스틱 스타일</string>
+    <string name="overlay_stick_arcade_octo">8각 게이트 (아케이드)</string>
+    <string name="overlay_stick_classic">클래식 3D</string>
+    <string name="overlay_stick_minimal_dot">미니멀 도트</string>
+    <string name="overlay_stick_neon_ring">네온 링</string>
+    <string name="overlay_stick_tactile_concave">오목 그립</string>
+    <string name="overlay_swatch_amber">앰버</string>
+    <string name="overlay_swatch_auto">자동</string>
+    <string name="overlay_swatch_cobalt">코발트</string>
+    <string name="overlay_swatch_crimson">크림슨</string>
+    <string name="overlay_swatch_cyan">시안</string>
+    <string name="overlay_swatch_emerald">에메랄드</string>
+    <string name="overlay_swatch_gold">골드</string>
+    <string name="overlay_swatch_pearl">펄</string>
+    <string name="overlay_swatch_pink">네온 핑크</string>
+    <string name="overlay_swatch_violet">바이올렛</string>
+</resources>

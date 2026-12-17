@@ -45,6 +45,10 @@ typedef struct StormEngineVTable {
     void (*clear_cheats)(StormEngineInstance* inst);
     int (*add_cheat)(StormEngineInstance* inst, uint32_t addr, uint32_t val, const char* code);
     void (*get_compiler_stats)(StormEngineInstance* inst, StormCompilerStats* out_stats);
+    size_t (*get_memory_size)(StormEngineInstance* inst, int region);
+    void (*set_overclock)(StormEngineInstance* inst, int cpu_overclock_pct);
+    void (*set_turbo_speed)(StormEngineInstance* inst, int port, int speed_i, int speed_ii);
+    void (*set_keyboard_layout)(StormEngineInstance* inst, int layout_us);
 } StormEngineVTable;
 
 typedef const StormEngineVTable* (*StormEngineEntryFn)(void);

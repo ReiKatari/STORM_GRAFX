@@ -8,9 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>STORM GRAFX</AssemblyName>
     <RootNamespace>StormGrafx.Desktop</RootNamespace>
-    <Version>1.9.0</Version>
-    <AssemblyVersion>1.7.1.0</AssemblyVersion>
-    <FileVersion>1.7.1.0</FileVersion>
+    <Version>1.10.3</Version>
+    <AssemblyVersion>1.10.3.0</AssemblyVersion>
+    <FileVersion>1.10.3.0</FileVersion>
     <Company>STORM TEAM</Company>
     <Product>STORM GRAFX</Product>
     <ApplicationIcon>..\..\..\assets\AppIcon.ico</ApplicationIcon>
@@ -35,11 +35,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\..\core\build_win\storm_grafx_core.dll" Link="storm_grafx_core.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\core\build_win\storm_grafx_core.dll')" />
-    <None Include="..\..\..\core\build_win\storm_engine_pce.dll" Link="storm_engine_pce.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\core\build_win\storm_engine_pce.dll')" />
-    <None Include="..\..\..\core\build_win\storm_engine_pcfx.dll" Link="storm_engine_pcfx.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\core\build_win\storm_engine_pcfx.dll')" />
-    <None Include="..\..\..\core\build_win\storm_engine_q88.dll" Link="storm_engine_q88.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\core\build_win\storm_engine_q88.dll')" />
-    <None Include="..\..\..\core\build_win\storm_engine_np2.dll" Link="storm_engine_np2.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\core\build_win\storm_engine_np2.dll')" />
+    <None Update="storm_grafx_core.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('storm_grafx_core.dll')" />
+    <None Update="storm_engine_pce.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('storm_engine_pce.dll')" />
+    <None Update="storm_engine_pcfx.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('storm_engine_pcfx.dll')" />
+    <None Update="storm_engine_q88.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('storm_engine_q88.dll')" />
+    <None Update="storm_engine_np2.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('storm_engine_np2.dll')" />
+    <None Include="..\..\..\core\build_win\storm_grafx_core.dll" Link="storm_grafx_core.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="!Exists('storm_grafx_core.dll') and Exists('..\..\..\core\build_win\storm_grafx_core.dll')" />
+    <None Include="..\..\..\core\build_win\storm_engine_pce.dll" Link="storm_engine_pce.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="!Exists('storm_engine_pce.dll') and Exists('..\..\..\core\build_win\storm_engine_pce.dll')" />
+    <None Include="..\..\..\core\build_win\storm_engine_pcfx.dll" Link="storm_engine_pcfx.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="!Exists('storm_engine_pcfx.dll') and Exists('..\..\..\core\build_win\storm_engine_pcfx.dll')" />
+    <None Include="..\..\..\core\build_win\storm_engine_q88.dll" Link="storm_engine_q88.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="!Exists('storm_engine_q88.dll') and Exists('..\..\..\core\build_win\storm_engine_q88.dll')" />
+    <None Include="..\..\..\core\build_win\storm_engine_np2.dll" Link="storm_engine_np2.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="!Exists('storm_engine_np2.dll') and Exists('..\..\..\core\build_win\storm_engine_np2.dll')" />
     <None Include="..\..\..\assets\AppIcon.ico" Link="assets\AppIcon.ico" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\assets\AppIcon.ico')" />
     <None Include="..\..\..\assets\icon_512.png" Link="assets\icon_512.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\assets\icon_512.png')" />
     <None Include="..\..\assets\shaders\**\*.*" Link="shaders\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('..\..\assets\shaders')" />

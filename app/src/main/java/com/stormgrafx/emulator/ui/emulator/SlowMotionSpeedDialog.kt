@@ -10,14 +10,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
@@ -47,7 +51,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormgrafx.emulator.R
+import com.stormgrafx.emulator.ui.common.UnifiedBackButton
 import com.stormgrafx.emulator.ui.common.bouncingClickable
+import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgrafx.emulator.ui.common.stormIsLandscape
 import com.stormgrafx.emulator.ui.theme.Manrope
 import com.stormgrafx.emulator.ui.theme.watermelon
 import kotlin.math.abs
@@ -75,6 +82,7 @@ fun SlowMotionSpeedDialog(
         )
     }
 
+    val isLandscape = stormIsLandscape()
     BackHandler(onBack = onDismiss)
 
     Box(
@@ -101,17 +109,28 @@ fun SlowMotionSpeedDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .widthIn(max = 420.dp)
-                .clip(cardShape)
-                .background(colors.surface)
-                .border(1.dp, colors.line, cardShape)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { /* consume clicks inside */ }
-                .padding(20.dp),
+                .widthIn(max = 460.dp)
+                .let { if (isLandscape) it.fillMaxHeight() else it }
+                .stormHorizontalSafePadding()
+                .navigationBarsPadding()
+                .padding(vertical = if (isLandscape) 4.dp else 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = isLandscape)
+                    .clip(cardShape)
+                    .background(colors.surface)
+                    .border(1.dp, colors.line, cardShape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { /* consume clicks inside */ }
+                    .verticalScroll(rememberScrollState())
+                    .padding(if (isLandscape) 14.dp else 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -317,6 +336,9 @@ fun SlowMotionSpeedDialog(
                     )
                 }
             }
+            }
+            Spacer(Modifier.height(if (isLandscape) 4.dp else 6.dp))
+            UnifiedBackButton(onClick = onDismiss)
         }
 
         RequestInitialFocus(applyFocusRequester)

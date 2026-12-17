@@ -41,7 +41,7 @@ target_include_directories(rcheevos
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/rcheevos/include"
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/rcheevos/src"
 )
-target_compile_definitions(rcheevos PRIVATE RC_HASH_NO_DISC RC_HASH_NO_ENCRYPTED)
+target_compile_definitions(rcheevos PRIVATE RC_HASH_NO_ENCRYPTED)
 
 # ------------------------------------------------------------------------------
 # 3. Geargrafx static library (TG-16 / TG-CD / SuperGrafx / TurboExpress)
@@ -187,13 +187,72 @@ elseif(WIN32)
 endif()
 
 # ------------------------------------------------------------------------------
-# 7. Isolated Engine Module: storm_engine_pce (Beetle PCE)
+# 6b. Shared Beetle archive/CHD static library (deduplicated across PCE & PC-FX)
 # ------------------------------------------------------------------------------
 set(BPCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/beetle-pce")
 set(BPCE_MDFN "${BPCE_DIR}/mednafen")
 set(BPCE_DEPS "${BPCE_DIR}/deps")
 set(BPCE_LR "${BPCE_DIR}/libretro-common")
 
+if(NOT ANDROID)
+    set(STORM_BEETLE_CHDR_SRC
+        "${BPCE_DEPS}/zlib-1.2.11/adler32.c"
+        "${BPCE_DEPS}/zlib-1.2.11/crc32.c"
+        "${BPCE_DEPS}/zlib-1.2.11/inffast.c"
+        "${BPCE_DEPS}/zlib-1.2.11/inflate.c"
+        "${BPCE_DEPS}/zlib-1.2.11/inftrees.c"
+        "${BPCE_DEPS}/zlib-1.2.11/zutil.c"
+        "${BPCE_DEPS}/lzma-19.00/src/Alloc.c"
+        "${BPCE_DEPS}/lzma-19.00/src/Bra86.c"
+        "${BPCE_DEPS}/lzma-19.00/src/BraIA64.c"
+        "${BPCE_DEPS}/lzma-19.00/src/CpuArch.c"
+        "${BPCE_DEPS}/lzma-19.00/src/Delta.c"
+        "${BPCE_DEPS}/lzma-19.00/src/LzFind.c"
+        "${BPCE_DEPS}/lzma-19.00/src/Lzma86Dec.c"
+        "${BPCE_DEPS}/lzma-19.00/src/LzmaDec.c"
+        "${BPCE_DEPS}/lzma-19.00/src/LzmaEnc.c"
+        "${BPCE_DEPS}/libchdr/src/libchdr_bitstream.c"
+        "${BPCE_DEPS}/libchdr/src/libchdr_cdrom.c"
+        "${BPCE_DEPS}/libchdr/src/libchdr_chd.c"
+        "${BPCE_DEPS}/libchdr/src/libchdr_flac.c"
+        "${BPCE_DEPS}/libchdr/src/libchdr_huffman.c"
+        "${BPCE_DEPS}/zstd/lib/common/entropy_common.c"
+        "${BPCE_DEPS}/zstd/lib/common/error_private.c"
+        "${BPCE_DEPS}/zstd/lib/common/fse_decompress.c"
+        "${BPCE_DEPS}/zstd/lib/common/zstd_common.c"
+        "${BPCE_DEPS}/zstd/lib/common/xxhash.c"
+        "${BPCE_DEPS}/zstd/lib/decompress/huf_decompress.c"
+        "${BPCE_DEPS}/zstd/lib/decompress/zstd_ddict.c"
+        "${BPCE_DEPS}/zstd/lib/decompress/zstd_decompress.c"
+        "${BPCE_DEPS}/zstd/lib/decompress/zstd_decompress_block.c"
+    )
+    add_library(storm_beetle_chdr STATIC ${STORM_BEETLE_CHDR_SRC})
+    set_target_properties(storm_beetle_chdr PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    target_include_directories(storm_beetle_chdr PUBLIC
+        "${BPCE_DEPS}/zlib-1.2.11"
+        "${BPCE_DEPS}/lzma-19.00/include"
+        "${BPCE_DEPS}/libchdr/include"
+        "${BPCE_DEPS}/zstd/lib"
+        "${BPCE_LR}/include"
+    )
+    target_compile_definitions(storm_beetle_chdr PRIVATE
+        __LIBRETRO__
+        HAVE_CHD
+        _7ZIP_ST
+        ZSTD_DISABLE_ASM
+        INLINE=inline
+    )
+    if(MSVC)
+        target_compile_options(storm_beetle_chdr PRIVATE "/FI${STORM_COMPAT_HEADER}")
+    else()
+        target_compile_definitions(storm_beetle_chdr PRIVATE LSB_FIRST=1)
+        target_compile_options(storm_beetle_chdr PRIVATE -Wno-unused-function)
+    endif()
+endif()
+
+# ------------------------------------------------------------------------------
+# 7. Isolated Engine Module: storm_engine_pce (Beetle PCE)
+# ------------------------------------------------------------------------------
 file(GLOB BPCE_TREMOR_C "${BPCE_MDFN}/tremor/*.c")
 list(FILTER BPCE_TREMOR_C EXCLUDE REGEX ".*ivorbisfile_example\\.c$")
 
@@ -202,35 +261,6 @@ set(BPCE_C_SRC
     "${BPCE_MDFN}/file.c"
     "${BPCE_MDFN}/mednafen-endian.c"
     "${BPCE_MDFN}/sound/Blip_Buffer.c"
-    "${BPCE_DEPS}/zlib-1.2.11/adler32.c"
-    "${BPCE_DEPS}/zlib-1.2.11/crc32.c"
-    "${BPCE_DEPS}/zlib-1.2.11/inffast.c"
-    "${BPCE_DEPS}/zlib-1.2.11/inflate.c"
-    "${BPCE_DEPS}/zlib-1.2.11/inftrees.c"
-    "${BPCE_DEPS}/zlib-1.2.11/zutil.c"
-    "${BPCE_DEPS}/lzma-19.00/src/Alloc.c"
-    "${BPCE_DEPS}/lzma-19.00/src/Bra86.c"
-    "${BPCE_DEPS}/lzma-19.00/src/BraIA64.c"
-    "${BPCE_DEPS}/lzma-19.00/src/CpuArch.c"
-    "${BPCE_DEPS}/lzma-19.00/src/Delta.c"
-    "${BPCE_DEPS}/lzma-19.00/src/LzFind.c"
-    "${BPCE_DEPS}/lzma-19.00/src/Lzma86Dec.c"
-    "${BPCE_DEPS}/lzma-19.00/src/LzmaDec.c"
-    "${BPCE_DEPS}/lzma-19.00/src/LzmaEnc.c"
-    "${BPCE_DEPS}/libchdr/src/libchdr_bitstream.c"
-    "${BPCE_DEPS}/libchdr/src/libchdr_cdrom.c"
-    "${BPCE_DEPS}/libchdr/src/libchdr_chd.c"
-    "${BPCE_DEPS}/libchdr/src/libchdr_flac.c"
-    "${BPCE_DEPS}/libchdr/src/libchdr_huffman.c"
-    "${BPCE_DEPS}/zstd/lib/common/entropy_common.c"
-    "${BPCE_DEPS}/zstd/lib/common/error_private.c"
-    "${BPCE_DEPS}/zstd/lib/common/fse_decompress.c"
-    "${BPCE_DEPS}/zstd/lib/common/zstd_common.c"
-    "${BPCE_DEPS}/zstd/lib/common/xxhash.c"
-    "${BPCE_DEPS}/zstd/lib/decompress/huf_decompress.c"
-    "${BPCE_DEPS}/zstd/lib/decompress/zstd_ddict.c"
-    "${BPCE_DEPS}/zstd/lib/decompress/zstd_decompress.c"
-    "${BPCE_DEPS}/zstd/lib/decompress/zstd_decompress_block.c"
     "${BPCE_LR}/streams/file_stream.c"
     "${BPCE_LR}/streams/file_stream_transforms.c"
     "${BPCE_LR}/file/file_path.c"
@@ -311,11 +341,11 @@ target_include_directories(storm_engine_pce PRIVATE
     "${BPCE_MDFN}/hw_cpu"
     "${BPCE_MDFN}/hw_misc"
     "${BPCE_LR}/include"
-    "${BPCE_DEPS}/zlib-1.2.11"
-    "${BPCE_DEPS}/lzma-19.00/include"
-    "${BPCE_DEPS}/libchdr/include"
-    "${BPCE_DEPS}/zstd/lib"
 )
+if(ANDROID)
+    # Reuse geargrafx_core's single libchdr and Android NDK -lz inside unified libstorm_grafx_core.so
+    target_include_directories(storm_engine_pce PRIVATE "${GG_DEPS_DIR}/libchdr/include")
+endif()
 target_compile_definitions(storm_engine_pce PRIVATE
     MEDNAFEN_VERSION_NUMERIC=931
     __LIBRETRO__
@@ -341,7 +371,7 @@ endif()
 if(ANDROID)
     # Linked statically into storm_grafx_core below via localized relocatable object
 else()
-    target_link_libraries(storm_engine_pce PRIVATE storm_common)
+    target_link_libraries(storm_engine_pce PRIVATE storm_common storm_beetle_chdr)
     if(WIN32)
         set_target_properties(storm_engine_pce PROPERTIES PREFIX "" OUTPUT_NAME "storm_engine_pce")
     endif()
@@ -366,34 +396,6 @@ set(BPCFX_C_SRC
     "${BPCFX_MDFN}/state.c"
     "${BPCFX_MDFN}/mednafen_md5.c"
     "${BPCFX_MDFN}/pcfx/jrevdct.c"
-    "${BPCFX_DEPS}/zlib-1.2.11/adler32.c"
-    "${BPCFX_DEPS}/zlib-1.2.11/crc32.c"
-    "${BPCFX_DEPS}/zlib-1.2.11/inffast.c"
-    "${BPCFX_DEPS}/zlib-1.2.11/inflate.c"
-    "${BPCFX_DEPS}/zlib-1.2.11/inftrees.c"
-    "${BPCFX_DEPS}/lzma-19.00/src/Alloc.c"
-    "${BPCFX_DEPS}/lzma-19.00/src/Bra86.c"
-    "${BPCFX_DEPS}/lzma-19.00/src/BraIA64.c"
-    "${BPCFX_DEPS}/lzma-19.00/src/CpuArch.c"
-    "${BPCFX_DEPS}/lzma-19.00/src/Delta.c"
-    "${BPCFX_DEPS}/lzma-19.00/src/LzFind.c"
-    "${BPCFX_DEPS}/lzma-19.00/src/Lzma86Dec.c"
-    "${BPCFX_DEPS}/lzma-19.00/src/LzmaDec.c"
-    "${BPCFX_DEPS}/lzma-19.00/src/LzmaEnc.c"
-    "${BPCFX_DEPS}/libchdr/src/libchdr_bitstream.c"
-    "${BPCFX_DEPS}/libchdr/src/libchdr_cdrom.c"
-    "${BPCFX_DEPS}/libchdr/src/libchdr_chd.c"
-    "${BPCFX_DEPS}/libchdr/src/libchdr_flac.c"
-    "${BPCFX_DEPS}/libchdr/src/libchdr_huffman.c"
-    "${BPCFX_DEPS}/zstd/lib/common/entropy_common.c"
-    "${BPCFX_DEPS}/zstd/lib/common/error_private.c"
-    "${BPCFX_DEPS}/zstd/lib/common/fse_decompress.c"
-    "${BPCFX_DEPS}/zstd/lib/common/zstd_common.c"
-    "${BPCFX_DEPS}/zstd/lib/common/xxhash.c"
-    "${BPCFX_DEPS}/zstd/lib/decompress/huf_decompress.c"
-    "${BPCFX_DEPS}/zstd/lib/decompress/zstd_ddict.c"
-    "${BPCFX_DEPS}/zstd/lib/decompress/zstd_decompress.c"
-    "${BPCFX_DEPS}/zstd/lib/decompress/zstd_decompress_block.c"
     "${BPCFX_LR}/streams/file_stream.c"
     "${BPCFX_LR}/streams/file_stream_transforms.c"
     "${BPCFX_LR}/file/file_path.c"
@@ -477,11 +479,11 @@ target_include_directories(storm_engine_pcfx PRIVATE
     "${BPCFX_MDFN}/hw_cpu"
     "${BPCFX_MDFN}/hw_misc"
     "${BPCFX_LR}/include"
-    "${BPCFX_DEPS}/zlib-1.2.11"
-    "${BPCFX_DEPS}/lzma-19.00/include"
-    "${BPCFX_DEPS}/libchdr/include"
-    "${BPCFX_DEPS}/zstd/lib"
 )
+if(ANDROID)
+    # Reuse geargrafx_core's single libchdr and Android NDK -lz inside unified libstorm_grafx_core.so
+    target_include_directories(storm_engine_pcfx PRIVATE "${GG_DEPS_DIR}/libchdr/include")
+endif()
 target_compile_definitions(storm_engine_pcfx PRIVATE
     MEDNAFEN_VERSION_NUMERIC=9365
     __LIBRETRO__
@@ -508,7 +510,7 @@ endif()
 if(ANDROID)
     # Linked statically into storm_grafx_core below via localized relocatable object
 else()
-    target_link_libraries(storm_engine_pcfx PRIVATE storm_common)
+    target_link_libraries(storm_engine_pcfx PRIVATE storm_common storm_beetle_chdr)
     if(WIN32)
         set_target_properties(storm_engine_pcfx PROPERTIES PREFIX "" OUTPUT_NAME "storm_engine_pcfx")
     endif()

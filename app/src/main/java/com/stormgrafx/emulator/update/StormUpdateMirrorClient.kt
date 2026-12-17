@@ -113,7 +113,8 @@ object StormUpdateMirrorClient {
         preferredSource: String = "auto",
         updateChannel: String = "stable",
     ): UpdateCheckResult = withContext(Dispatchers.IO) {
-        val includePrerelease = updateChannel.equals("beta", ignoreCase = true)
+        // Stable-only updater policy: pre-release/beta builds are never offered
+        val includePrerelease = false
         coroutineScope {
             val ghTask = async { fetchGitHubReleasesOutcome(includePrerelease) }
             val sgwTask = async { fetchSgwReleasesOutcome(includePrerelease) }
@@ -146,7 +147,8 @@ object StormUpdateMirrorClient {
                 bestGh != null && bestSgw != null ->
                     if (compareVersions(bestSgw.version, bestGh.version) >= 0) bestSgw.version else bestGh.version
                 bestSgw != null -> bestSgw.version
-                else -> bestGh!!.version
+                bestGh != null -> bestGh.version
+                else -> return@coroutineScope UpdateCheckResult.UpToDate(cleanCur)
             }
 
             val sgwForHighest = bestSgw?.takeIf { compareVersions(it.version, highestVer) == 0 }

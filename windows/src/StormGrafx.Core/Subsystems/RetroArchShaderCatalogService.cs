@@ -112,7 +112,7 @@ public sealed class RetroArchShaderCatalogService
     {
         if (!s_http.DefaultRequestHeaders.UserAgent.Any())
         {
-            s_http.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GRAFX/1.9.0");
+            s_http.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GRAFX/1.10.3");
         }
     }
 
@@ -138,15 +138,28 @@ public sealed class RetroArchShaderCatalogService
     {
         if (string.IsNullOrWhiteSpace(keyOrPath)) return null;
         EnsureLoaded();
-        string norm = keyOrPath.Trim().Replace('\\', '/');
+        string norm = NormalizePathKey(keyOrPath);
+        bool bareFileName = !norm.Contains('/');
         lock (_lock)
         {
-            return _entries.FirstOrDefault(e =>
-                string.Equals(e.Id, norm, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(e.PresetPath.Replace('\\', '/'), norm, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(e.FullPath.Replace('\\', '/'), norm, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(Path.GetFileName(e.FullPath), Path.GetFileName(norm), StringComparison.OrdinalIgnoreCase));
+            return _entries.FirstOrDefault(e => string.Equals(e.Id, keyOrPath.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? _entries.FirstOrDefault(e => string.Equals(NormalizePathKey(e.PresetPath), norm, StringComparison.OrdinalIgnoreCase))
+                ?? _entries.FirstOrDefault(e => string.Equals(NormalizePathKey(e.FullPath), norm, StringComparison.OrdinalIgnoreCase))
+                ?? (bareFileName
+                    ? _entries.FirstOrDefault(e => string.Equals(Path.GetFileName(e.FullPath), Path.GetFileName(norm), StringComparison.OrdinalIgnoreCase))
+                    : null);
         }
+    }
+
+    public static string NormalizePathKey(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
+        string p = path.Trim().Replace('\\', '/');
+        while (p.Contains("//", StringComparison.Ordinal))
+        {
+            p = p.Replace("//", "/", StringComparison.Ordinal);
+        }
+        return p;
     }
 
     public string ResolveShaderFullPath(string? pathOrRel)
@@ -456,6 +469,9 @@ public sealed class RetroArchShaderCatalogService
     private void LoadCatalogLocked()
     {
         string? bundledDir = ResolveBundledShadersDir();
+        bool bundledCatalogLoaded = false;
+        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenPresetPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrEmpty(bundledDir))
         {
             string catFile = Path.Combine(bundledDir, "shaders_catalog.json");
@@ -467,19 +483,44 @@ public sealed class RetroArchShaderCatalogService
                     var items = JsonSerializer.Deserialize(json, ShaderCatalogJsonContext.Default.ListShaderCatalogEntry);
                     if (items != null)
                     {
+                        bundledCatalogLoaded = items.Count > 0;
                         foreach (var item in items)
                         {
                             if (string.IsNullOrWhiteSpace(item.Name) && !string.IsNullOrWhiteSpace(item.Title)) item.Name = item.Title;
                             if (string.IsNullOrWhiteSpace(item.PresetPath) && !string.IsNullOrWhiteSpace(item.Path)) item.PresetPath = item.Path;
-                            if (!string.IsNullOrWhiteSpace(item.Group) && item.Category == "crt") item.Category = item.Group;
-                            string resolved = ResolveShaderFullPath(item.PresetPath);
+                            if (!string.IsNullOrWhiteSpace(item.Group) && (string.IsNullOrWhiteSpace(item.Category) || string.Equals(item.Category, "crt", StringComparison.OrdinalIgnoreCase) && !string.Equals(item.Group, "crt", StringComparison.OrdinalIgnoreCase)))
+                            {
+                                item.Category = item.Group;
+                            }
+                            string resolved = string.Empty;
+                            if (item.PresetPath.EndsWith(".glsl", StringComparison.OrdinalIgnoreCase)
+                                && !string.IsNullOrWhiteSpace(item.SlangpFallback))
+                            {
+                                resolved = ResolveShaderFullPath(item.SlangpFallback);
+                                if (!string.IsNullOrEmpty(resolved))
+                                {
+                                    item.PresetPath = item.SlangpFallback;
+                                    item.Format = "slangp";
+                                }
+                            }
+                            if (string.IsNullOrEmpty(resolved))
+                            {
+                                resolved = ResolveShaderFullPath(item.PresetPath);
+                            }
                             if (string.IsNullOrEmpty(resolved) && !string.IsNullOrWhiteSpace(item.SlangpFallback))
                             {
                                 resolved = ResolveShaderFullPath(item.SlangpFallback);
+                                if (!string.IsNullOrEmpty(resolved))
+                                {
+                                    item.PresetPath = item.SlangpFallback;
+                                }
                             }
                             if (!string.IsNullOrEmpty(resolved))
                             {
-                                item.FullPath = resolved;
+                                string normFull = Path.GetFullPath(resolved);
+                                if (!string.IsNullOrWhiteSpace(item.Id) && !seenIds.Add(item.Id.Trim())) continue;
+                                if (!seenPresetPaths.Add(normFull)) continue;
+                                item.FullPath = normFull;
                                 item.IsCustom = false;
                                 _entries.Add(item);
                             }
@@ -493,13 +534,14 @@ public sealed class RetroArchShaderCatalogService
             }
         }
 
-        // Scan user custom shaders and downloaded RetroArch packs
-        var seenPresetPaths = new HashSet<string>(_entries.Select(e => e.FullPath), StringComparer.OrdinalIgnoreCase);
+        // Scan user custom shaders and downloaded RetroArch packs (skip extra preset scan on bundledDir when catalog JSON loaded)
         var seenSingle = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (string root in GetSearchRoots())
         {
             if (!Directory.Exists(root)) continue;
+            bool isBundled = !string.IsNullOrEmpty(bundledDir) &&
+                string.Equals(Path.GetFullPath(root), Path.GetFullPath(bundledDir), StringComparison.OrdinalIgnoreCase);
             bool isUserDir = root.StartsWith(StormGrafxPaths.ShadersDirectory, StringComparison.OrdinalIgnoreCase);
 
             foreach (string file in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
@@ -512,39 +554,46 @@ public sealed class RetroArchShaderCatalogService
                     {
                         _singleShaders.Add(full);
                     }
-                    if (isUserDir && !seenPresetPaths.Contains(full))
+                    if (isUserDir && seenPresetPaths.Add(full))
                     {
-                        seenPresetPaths.Add(full);
-                        _entries.Add(new ShaderCatalogEntry
+                        string uid = "user:" + Path.GetRelativePath(root, full).Replace('\\', '/');
+                        if (seenIds.Add(uid))
                         {
-                            Id = "user:" + Path.GetRelativePath(root, full).Replace('\\', '/'),
-                            Name = Path.GetFileName(full),
-                            Category = "custom",
-                            PresetPath = full,
-                            Passes = 1,
-                            Format = ext.TrimStart('.'),
-                            IsCustom = true,
-                            FullPath = full
-                        });
+                            _entries.Add(new ShaderCatalogEntry
+                            {
+                                Id = uid,
+                                Name = Path.GetFileName(full),
+                                Category = "custom",
+                                PresetPath = full,
+                                Passes = 1,
+                                Format = ext.TrimStart('.'),
+                                IsCustom = true,
+                                FullPath = full
+                            });
+                        }
                     }
                 }
                 else if (ext is ".slangp" or ".glslp")
                 {
+                    if (isBundled && bundledCatalogLoaded) continue;
                     string full = Path.GetFullPath(file);
-                    if (!seenPresetPaths.Contains(full))
+                    if (seenPresetPaths.Add(full))
                     {
-                        seenPresetPaths.Add(full);
-                        _entries.Add(new ShaderCatalogEntry
+                        string pid = (isUserDir ? "user:" : "extra:") + Path.GetRelativePath(root, full).Replace('\\', '/');
+                        if (seenIds.Add(pid))
                         {
-                            Id = (isUserDir ? "user:" : "extra:") + Path.GetRelativePath(root, full).Replace('\\', '/'),
-                            Name = Path.GetFileNameWithoutExtension(full),
-                            Category = isUserDir ? "custom" : InferCategory(full),
-                            PresetPath = full,
-                            Passes = 1,
-                            Format = ext.TrimStart('.'),
-                            IsCustom = isUserDir,
-                            FullPath = full
-                        });
+                            _entries.Add(new ShaderCatalogEntry
+                            {
+                                Id = pid,
+                                Name = Path.GetFileNameWithoutExtension(full),
+                                Category = isUserDir ? "custom" : InferCategory(full),
+                                PresetPath = full,
+                                Passes = 1,
+                                Format = ext.TrimStart('.'),
+                                IsCustom = isUserDir,
+                                FullPath = full
+                            });
+                        }
                     }
                 }
             }
@@ -709,9 +758,11 @@ public sealed class RetroArchShaderCatalogService
     {
         string p = path.Replace('\\', '/').ToLowerInvariant();
         if (p.Contains("/crt/")) return "crt";
-        if (p.Contains("/handheld/")) return "handheld";
-        if (p.Contains("/edge-smoothing/") || p.Contains("xbr") || p.Contains("hq")) return "pixel";
-        return "aa_ntsc";
+        if (p.Contains("/handheld/") || p.Contains("dot.")) return "handheld";
+        if (p.Contains("/pixel") || p.Contains("nearest") || p.Contains("sharp-bilinear") || p.Contains("pixellate")) return "pixel";
+        if (p.Contains("/edge-smoothing/") || p.Contains("/anti-aliasing/") || p.Contains("/sharpen/") || p.Contains("xbr") || p.Contains("hq") || p.Contains("fsr") || p.Contains("scalefx")) return "upscale_aa";
+        if (p.Contains("/ntsc/") || p.Contains("/vhs/") || p.Contains("ntsc") || p.Contains("vhs") || p.Contains("bloom")) return "analog_fx";
+        return "analog_fx";
     }
 
     private static IEnumerable<string> GetSearchRoots()

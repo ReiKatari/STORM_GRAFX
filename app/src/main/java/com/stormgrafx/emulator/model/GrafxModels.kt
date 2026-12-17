@@ -17,7 +17,7 @@ enum class ConsoleSystem(
     PC_ENGINE(NativeCore.PLATFORM_PC_ENGINE, "NEC PC Engine", "NEC PC Engine", 170, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX, "tg16_pce"),
     TURBOEXPRESS(NativeCore.PLATFORM_TURBOEXPRESS, "NEC TurboExpress", "NEC TurboExpress", 648, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX, "tg16_pce"),
     TGCD(NativeCore.PLATFORM_TGCD, "NEC TurboGrafx-CD", "NEC TurboGrafx-CD", 171, false, BiosPolicy.REQUIRED, NativeCore.CORE_GEARGRAFX, "tgcd_pcecd"),
-    PC_ENGINE_CD(NativeCore.PLATFORM_PC_ENGINE_CD, "NEC PC Engine CD-ROM2", "NEC PC Engine CD-ROM2", 171, false, BiosPolicy.REQUIRED, NativeCore.CORE_GEARGRAFX, "tgcd_pcecd"),
+    PC_ENGINE_CD(NativeCore.PLATFORM_PC_ENGINE_CD, "NEC PC Engine CD", "NEC PC Engine CD", 171, false, BiosPolicy.REQUIRED, NativeCore.CORE_GEARGRAFX, "tgcd_pcecd"),
     SGFX(NativeCore.PLATFORM_SGFX, "NEC SuperGrafx", "NEC SuperGrafx", 172, false, BiosPolicy.NOT_REQUIRED, NativeCore.CORE_GEARGRAFX, "sgfx"),
     PCFX(NativeCore.PLATFORM_PCFX, "NEC PC-FX", "NEC PC-FX", 177, false, BiosPolicy.REQUIRED, NativeCore.CORE_BEETLE_PCFX, "pcfx"),
     PC6001(NativeCore.PLATFORM_PC6001, "NEC PC-6001", "NEC PC-6001", 173, true, BiosPolicy.BUILTIN_COMPATIBLE, NativeCore.CORE_PC6001VX, "pc6001_6601"),
@@ -29,6 +29,9 @@ enum class ConsoleSystem(
 
     val isHuCardConsole: Boolean
         get() = this == TG16 || this == PC_ENGINE || this == TURBOEXPRESS || this == SGFX || this == TGCD || this == PC_ENGINE_CD
+
+    val isArcadeSystem: Boolean
+        get() = false
 
     fun matchesLinkedGroup(other: ConsoleSystem): Boolean =
         this == other || linkedGroup == other.linkedGroup
@@ -250,7 +253,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 10,
+    val layoutVersion: Int = 11,
     val layoutPreset: String = OverlayLayoutPreset.TURBOPAD.key,
     val buttonStyle: String = "tg16_charcoal",
     val customAccentColorHex: String = "",
@@ -283,7 +286,7 @@ data class SystemOverlayProfile(
     val showTranslateBtn: Boolean = false,
     val showSixBtnToggle: Boolean = true,
     val showMouseToggle: Boolean = true,
-    val showRightStick: Boolean = true,
+    val showRightStick: Boolean = false,
     val rightStickMode: RightStickMode = RightStickMode.AUTO,
     val rightStickDeadzonePercent: Int = 20,
     val rightStickSensitivity: Float = 1.2f,
@@ -291,6 +294,9 @@ data class SystemOverlayProfile(
     val separateFaceButtons: Boolean = false,
     val buttonSpacingPercent: Int = 150,
     val useAnalogStick: Boolean = false,
+    val leftControlMode: Int = 0, // 0 = Recessed Cross D-Pad, 1 = Virtual Stick, 2 = Invisible Floating Stick
+    val leftHandedMode: Boolean = false,
+    val dpadStyle: String = "sculpted",
     val swapDpadAndStick: Boolean = false,
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(
         useCustom = false, screenPreset = 1, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.32f, widthFraction = 0.94f, heightFraction = 0.46f, aspectMode = 0, rotationDeg = 0,
@@ -308,7 +314,31 @@ data class SystemOverlayProfile(
     val lPos: CustomControlPos = CustomControlPos(0.100f, 0.340f, 1.0f),
     val rPos: CustomControlPos = CustomControlPos(0.895f, 0.340f, 1.0f),
     val quickStripPos: CustomControlPos = CustomControlPos(0.500f, 0.068f, 1.0f),
-)
+) {
+    fun effectiveLeftControlMode(isArcadeSystem: Boolean = false): Int =
+        LeftControlModePolicy.resolveEffectiveMode(leftControlMode, useAnalogStick, isArcadeSystem)
+}
+
+object LeftControlModePolicy {
+    fun allowedModes(isArcadeSystem: Boolean): List<Int> =
+        if (isArcadeSystem) listOf(1, 2) else listOf(0, 1, 2)
+
+    fun resolveEffectiveMode(leftControlMode: Int, useAnalogStick: Boolean, isArcadeSystem: Boolean): Int {
+        val raw = when {
+            leftControlMode in 0..2 -> leftControlMode
+            useAnalogStick -> 1
+            else -> 0
+        }
+        return if (isArcadeSystem && raw == 0) 1 else raw
+    }
+
+    fun nextMode(leftControlMode: Int, useAnalogStick: Boolean, isArcadeSystem: Boolean): Int {
+        val allowed = allowedModes(isArcadeSystem)
+        val cur = resolveEffectiveMode(leftControlMode, useAnalogStick, isArcadeSystem)
+        val idx = allowed.indexOf(cur)
+        return allowed[(idx + 1) % allowed.size]
+    }
+}
 
 @Serializable
 data class CheatItem(
@@ -339,6 +369,19 @@ data class RomEntry(
     val customName: String = "",
     val lastPlayedEpochMs: Long = 0L,
     val totalPlaySeconds: Long = 0L,
+    val isCloudSgw: Boolean = false,
+    val sgwGameId: Int = 0,
+    val sgwReleaseId: Int = 0,
+    val sgwDownloadUrl: String = "",
+    val sgwFallbackUrls: List<String> = emptyList(),
+    val sgwCoverUrl: String? = null,
+    val sgwFileName: String = "",
+    val sgwIsStormTeam: Boolean = false,
+    val sgwTranslator: String = "",
+    val sgwVersion: String = "",
+    val sgwFileSizeBytes: Long = 0L,
+    val sgwHasTranslation: Boolean = false,
+    val stagedLocalPath: String = "",
 ) {
     val consoleSystem: ConsoleSystem get() = ConsoleSystem.fromPlatform(platform)
     val platformLabel: String get() = consoleSystem.label
@@ -386,6 +429,7 @@ data class GrafxCoreConfig(
     val arcadeCardEnabled: Boolean = true,
     val pc88Model: Int = 0,
     val pc98CpuClockMhz: Int = 25,
+    val pc98KeyboardUs: Boolean = false,
     val colorCorrectionMode: Int = NativeCore.CC_NONE,
     val lcdGhosting: Int = 14,
     val videoFilter: Int = NativeCore.FILTER_CRT_SHADOW,
@@ -399,20 +443,24 @@ data class GrafxCoreConfig(
     val rewindEnabled: Boolean = true,
     val rewindBufferMb: Int = 16,
     val rewindInterval: Int = 1,
+    val rewindSpeedMultiplier: Float = 1.0f,
     val biosDirPath: String = "/storage/emulated/0/STORM GRAFX/bios",
     val dynamicRateControl: Boolean = true,
     val drcMaxSkew: Float = 0.005f,
     val fastForwardMultiplier: Float = 2.0f,
+    val swapPlayersP1P2: Boolean = false,
     val showBootSplash: Boolean = false,
     val showLibretroCovers: Boolean = true,
     val showRaCovers: Boolean = false,
-    val showPlatformBadge: Boolean = true,
+    val showPlatformBadge: Boolean = false,
     val showRegionBadge: Boolean = true,
     val showHardwareBadges: Boolean = true,
     val showRaBadge: Boolean = true,
     val romDisplayNameMode: Int = 0,
     val graphicsBackend: Int = 1,
     val customVulkanDriverPath: String = "",
+    val vkShaderCacheEnabled: Boolean = true,
+    val sharedConsoleBram: Boolean = false,
     val maliCompatProfileAuto: Boolean = true,
     val vulkanCompositorMode: Int = 0,
     val resolutionScale: Int = 1,
@@ -448,7 +496,174 @@ data class GrafxCoreConfig(
     val mpLastHostIp: String = "",
     val mpRoomName: String = "STORM-ROOM",
     val mpPort: Int = 5500,
-)
+    val sgwDirectPlayEnabled: Boolean = false,
+) {
+    val showFps: Boolean get() = showFpsCounter
+}
+
+object GamepadAxisBinding {
+    const val AXIS_FLAG: Int = 0x40000000
+    const val NEGATIVE_FLAG: Int = 0x20000000
+    private const val AXIS_MASK: Int = 0x0000FFFF
+
+    const val CAPTURE_THRESHOLD: Float = 0.50f
+    const val PRESS_THRESHOLD: Float = 0.45f
+    const val RELEASE_THRESHOLD: Float = 0.30f
+
+    val CANDIDATE_AXES: IntArray = intArrayOf(
+        android.view.MotionEvent.AXIS_Z,
+        android.view.MotionEvent.AXIS_RZ,
+        android.view.MotionEvent.AXIS_RX,
+        android.view.MotionEvent.AXIS_RY,
+        android.view.MotionEvent.AXIS_X,
+        android.view.MotionEvent.AXIS_Y,
+        android.view.MotionEvent.AXIS_HAT_X,
+        android.view.MotionEvent.AXIS_HAT_Y,
+        android.view.MotionEvent.AXIS_LTRIGGER,
+        android.view.MotionEvent.AXIS_RTRIGGER,
+        android.view.MotionEvent.AXIS_BRAKE,
+        android.view.MotionEvent.AXIS_GAS,
+    )
+
+    fun encode(axis: Int, positive: Boolean): Int {
+        val sign = if (positive) 0 else NEGATIVE_FLAG
+        return AXIS_FLAG or sign or (axis and AXIS_MASK)
+    }
+
+    fun isAxis(code: Int): Boolean = code != 0 && (code and AXIS_FLAG) != 0
+    fun axisCode(code: Int): Int = code and AXIS_MASK
+    fun isPositive(code: Int): Boolean = (code and NEGATIVE_FLAG) == 0
+
+    fun isTriggerAxis(axis: Int): Boolean =
+        axis == android.view.MotionEvent.AXIS_LTRIGGER ||
+            axis == android.view.MotionEvent.AXIS_RTRIGGER ||
+            axis == android.view.MotionEvent.AXIS_BRAKE ||
+            axis == android.view.MotionEvent.AXIS_GAS
+
+    fun readAxisDeflection(
+        axis: Int,
+        rawValue: Float,
+        isPositive: Boolean,
+        rangeMin: Float = 0f,
+        rangeMax: Float = 1f,
+    ): Float {
+        return if (isTriggerAxis(axis)) {
+            val span = rangeMax - rangeMin
+            val norm = if (rangeMin < -0.1f && span > 0.1f) {
+                ((rawValue - rangeMin) / span).coerceIn(0f, 1f)
+            } else {
+                rawValue.coerceIn(0f, 1f)
+            }
+            if (isPositive) norm else 0f
+        } else {
+            if (isPositive) rawValue else -rawValue
+        }
+    }
+
+    fun nextHysteresisState(currentlyActive: Boolean, deflection: Float): Boolean =
+        if (currentlyActive) deflection >= RELEASE_THRESHOLD else deflection >= PRESS_THRESHOLD
+
+    fun detectCapture(
+        deviceId: Int,
+        baselines: MutableMap<Pair<Int, Int>, Float>,
+        axisValues: (Int) -> Float,
+        rangeMinProvider: (Int) -> Float = { 0f },
+    ): Int? {
+        for (axis in CANDIDATE_AXES) {
+            val current = axisValues(axis)
+            val key = deviceId to axis
+            val isTrig = isTriggerAxis(axis)
+            val baseline = baselines[key]
+            if (baseline == null) {
+                val inferredRest = when {
+                    isTrig && current < 0.25f -> current
+                    !isTrig && kotlin.math.abs(current) < 0.25f -> current
+                    else -> 0.0f
+                }
+                baselines[key] = inferredRest
+                val delta = current - inferredRest
+                val triggered = if (isTrig) delta >= CAPTURE_THRESHOLD else kotlin.math.abs(delta) >= CAPTURE_THRESHOLD
+                if (triggered) {
+                    return encode(axis, isTrig || delta >= 0f)
+                }
+            } else {
+                val delta = current - baseline
+                val triggered = if (isTrig) delta >= CAPTURE_THRESHOLD else kotlin.math.abs(delta) >= CAPTURE_THRESHOLD
+                if (triggered) {
+                    return encode(axis, isTrig || delta >= 0f)
+                }
+            }
+        }
+        return null
+    }
+
+    fun label(code: Int): String {
+        if (!isAxis(code)) return ""
+        val axis = axisCode(code)
+        val pos = isPositive(code)
+        return when (axis) {
+            android.view.MotionEvent.AXIS_Z -> if (pos) "RS ->" else "RS <-"
+            android.view.MotionEvent.AXIS_RZ -> if (pos) "RS Down" else "RS Up"
+            android.view.MotionEvent.AXIS_RX -> if (pos) "RX ->" else "RX <-"
+            android.view.MotionEvent.AXIS_RY -> if (pos) "RY Down" else "RY Up"
+            android.view.MotionEvent.AXIS_X -> if (pos) "LS ->" else "LS <-"
+            android.view.MotionEvent.AXIS_Y -> if (pos) "LS Down" else "LS Up"
+            android.view.MotionEvent.AXIS_HAT_X -> if (pos) "HAT ->" else "HAT <-"
+            android.view.MotionEvent.AXIS_HAT_Y -> if (pos) "HAT Down" else "HAT Up"
+            android.view.MotionEvent.AXIS_LTRIGGER,
+            android.view.MotionEvent.AXIS_BRAKE -> "LT"
+            android.view.MotionEvent.AXIS_RTRIGGER,
+            android.view.MotionEvent.AXIS_GAS -> "RT"
+            else -> {
+                val raw = runCatching { android.view.MotionEvent.axisToString(axis) }.getOrNull()
+                    ?.takeIf { it.isNotBlank() && !it.startsWith("0x") }
+                    ?: "AXIS_$axis"
+                val name = raw.removePrefix("AXIS_")
+                if (pos) "$name +" else "$name -"
+            }
+        }
+    }
+
+    fun formatAxisChip(code: Int): String = label(code)
+}
+
+enum class GrafxBackAction {
+    FINISH_MISSING_BIOS,
+    DISMISS_HARDCORE_CONFIRM,
+    DISMISS_RA_ACCOUNT,
+    DISMISS_RAM_FINDER,
+    DISMISS_OVERLAY_PICKER,
+    DISMISS_SKIN_PICKER,
+    DISMISS_SWAP_MEDIA,
+    CLOSE_KEYBOARD,
+    RESUME_GAMEPLAY,
+    OPEN_PAUSE_MENU,
+}
+
+object GrafxBackNavigation {
+    fun resolve(
+        missingBiosOpen: Boolean,
+        hardcoreConfirmOpen: Boolean,
+        raAccountOpen: Boolean,
+        ramFinderOpen: Boolean,
+        overlayPickerOpen: Boolean,
+        skinPickerOpen: Boolean,
+        swapMediaOpen: Boolean,
+        keyboardOpen: Boolean,
+        pauseMenuOpen: Boolean,
+    ): GrafxBackAction = when {
+        missingBiosOpen -> GrafxBackAction.FINISH_MISSING_BIOS
+        hardcoreConfirmOpen -> GrafxBackAction.DISMISS_HARDCORE_CONFIRM
+        raAccountOpen -> GrafxBackAction.DISMISS_RA_ACCOUNT
+        ramFinderOpen -> GrafxBackAction.DISMISS_RAM_FINDER
+        overlayPickerOpen -> GrafxBackAction.DISMISS_OVERLAY_PICKER
+        skinPickerOpen -> GrafxBackAction.DISMISS_SKIN_PICKER
+        swapMediaOpen -> GrafxBackAction.DISMISS_SWAP_MEDIA
+        keyboardOpen -> GrafxBackAction.CLOSE_KEYBOARD
+        pauseMenuOpen -> GrafxBackAction.RESUME_GAMEPLAY
+        else -> GrafxBackAction.OPEN_PAUSE_MENU
+    }
+}
 
 enum class PhysicalAction(val defaultKeyCode: Int, val coreKeyMask: Int = 0) {
     UP(android.view.KeyEvent.KEYCODE_DPAD_UP, NativeCore.KEY_UP),
@@ -471,4 +686,51 @@ enum class PhysicalAction(val defaultKeyCode: Int, val coreKeyMask: Int = 0) {
     TRANSLATE(android.view.KeyEvent.KEYCODE_F9),
     TOGGLE_KEYBOARD(android.view.KeyEvent.KEYCODE_F12),
     OPEN_MENU(android.view.KeyEvent.KEYCODE_BUTTON_MODE),
+}
+
+class RewindStepAccumulator(initial: Float = 0f) {
+    var accumulated: Float = initial
+        private set
+
+    fun nextSteps(speedMultiplier: Float): Int {
+        val clamped = speedMultiplier.coerceIn(0.5f, 4.0f)
+        accumulated += clamped
+        val steps = accumulated.toInt()
+        if (steps > 0) {
+            accumulated -= steps.toFloat()
+        }
+        return steps
+    }
+
+    fun reset() {
+        accumulated = 0f
+    }
+}
+
+object PlayerPortRouter {
+    fun resolvePhysicalPort(slotIndex: Int, swapP1P2: Boolean, maxPorts: Int = 5): Int {
+        val safeSlot = slotIndex.coerceIn(0, maxPorts - 1)
+        if (!swapP1P2) return safeSlot
+        return when (safeSlot) {
+            0 -> 1
+            1 -> 0
+            else -> safeSlot
+        }
+    }
+
+    fun computePortMask(
+        port: Int,
+        @Suppress("UNUSED_PARAMETER") activeVirtualPort: Int = 0,
+        touchMask: Int,
+        physicalMask: Int,
+        axisActionMask: Int,
+        rightStickMask: Int,
+    ): Int {
+        var combined = physicalMask or axisActionMask
+        // Touch overlay is strictly Single-Player ONLY (always drives P1 / Port 0).
+        if (port == 0) {
+            combined = combined or touchMask or rightStickMask
+        }
+        return combined
+    }
 }

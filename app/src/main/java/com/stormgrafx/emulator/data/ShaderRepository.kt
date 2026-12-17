@@ -1,25 +1,20 @@
 package com.stormgrafx.emulator.data
 
 import android.content.Context
-import android.content.res.AssetManager
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.documentfile.provider.DocumentFile
 import androidx.preference.PreferenceManager
 import androidx.compose.ui.res.stringResource
-import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.StormGrafxApplication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONArray
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 
 data class ShaderPassConfig(
@@ -81,20 +76,25 @@ data class RetroArchShaderPreset(
         if (descriptionRes != 0) stringResource(descriptionRes) else description
 }
 
-object ShaderRepository {
+object ShaderRepository : ShaderRepositoryBase() {
 
-    const val SHADER_EXTRACT_VERSION = "5"
-    private const val STAMP_FILE_NAME = ".storm_shaders_stamp"
+    const val SHADER_EXTRACT_VERSION = "7"
 
     const val CATEGORY_ALL = "all"
+
     const val CATEGORY_HANDHELD = "handheld"
+
     const val CATEGORY_CRT = "crt"
+
     const val CATEGORY_PIXEL = "pixel"
+
     const val CATEGORY_AA_NTSC = "aa_ntsc"
+
     const val CATEGORY_UPSCALE_AA = "upscale_aa"
+
     const val CATEGORY_ANALOG_FX = "analog_fx"
+
     const val CATEGORY_CUSTOM = "custom"
-    private const val PREF_FAVORITE_SHADERS = "grafx_favorite_shader_ids"
 
     fun getFavoriteShaderIds(context: Context): Set<String> {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
@@ -153,41 +153,6 @@ object ShaderRepository {
         CATEGORY_CUSTOM,
     )
 
-    private const val SLANG_PACK_URL = "https://github.com/libretro/slang-shaders/archive/refs/heads/master.zip"
-    private const val GLSL_PACK_URL = "https://github.com/libretro/glsl-shaders/archive/refs/heads/master.zip"
-
-    private val SHADER_EXTENSIONS = setOf("slangp", "slang", "glslp", "glsl")
-    private val PACK_ALLOWED_EXTENSIONS = setOf(
-        "slangp", "slang", "glslp", "glsl", "inc", "h", "hlsl", "png", "jpg", "jpeg", "tga", "bmp"
-    )
-
-    private data class BuiltInDef(
-        val file: String,
-        @StringRes val displayNameRes: Int,
-        @StringRes val descRes: Int,
-    )
-
-    private val BUILT_INS = listOf(
-        BuiltInDef("crt-scanlines.slangp", R.string.shader_preset_crt_name, R.string.shader_preset_crt_desc),
-        BuiltInDef("lcd3x-sharp.slangp", R.string.shader_preset_lcd3x_name, R.string.shader_preset_lcd3x_desc),
-        BuiltInDef("sharp-bilinear.slangp", R.string.shader_preset_sharp_bilinear_name, R.string.shader_preset_sharp_bilinear_desc),
-        BuiltInDef("fsr1-easu-rcas.slangp", R.string.shader_preset_fsr1_name, R.string.shader_preset_fsr1_desc),
-        BuiltInDef("fsr3-temporal-rcas.slangp", R.string.shader_preset_fsr3_name, R.string.shader_preset_fsr3_desc),
-        BuiltInDef("xbrz-smooth.slangp", R.string.shader_preset_xbrz_name, R.string.shader_preset_xbrz_desc),
-        BuiltInDef("vibrant-hd.slangp", R.string.shader_preset_vibrant_name, R.string.shader_preset_vibrant_desc),
-    )
-
-    private val BUILTIN_RES_MAP = BUILT_INS.associateBy { it.file }
-
-    private val downloadClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(90, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .followSslRedirects(true)
-            .build()
-    }
-
     @Synchronized
     fun ensureBuiltInShaders(context: Context): File {
         val dir = File(context.filesDir, "shaders").apply { mkdirs() }
@@ -208,58 +173,14 @@ object ShaderRepository {
         return dir
     }
 
-    private fun copyAssetDirRecursively(assets: AssetManager, assetPath: String, outDir: File) {
-        val children = assets.list(assetPath) ?: return
-        if (children.isEmpty()) {
-            // Single file
-            outDir.parentFile?.mkdirs()
-            assets.open(assetPath).use { inp ->
-                FileOutputStream(outDir).use { outp -> inp.copyTo(outp) }
-            }
-            return
-        }
-        outDir.mkdirs()
-        for (child in children) {
-            val childAsset = "$assetPath/$child"
-            val subList = assets.list(childAsset)
-            val target = File(outDir, child)
-            if (!subList.isNullOrEmpty()) {
-                copyAssetDirRecursively(assets, childAsset, target)
-            } else {
-                runCatching {
-                    assets.open(childAsset).use { inp ->
-                        FileOutputStream(target).use { outp -> inp.copyTo(outp) }
-                    }
-                }
-            }
-        }
-    }
-
-    fun getCustomShadersDir(context: Context): File =
-        File(context.filesDir, "custom_shaders").apply { mkdirs() }
-
     fun getShaderCacheDir(context: Context): File =
         File(context.filesDir, "shader_cache").apply { mkdirs() }
-
-    fun getRetroArchPackDir(context: Context): File =
-        File(context.filesDir, "retroarch_pack").apply { mkdirs() }
 
     fun isRetroArchPackInstalled(context: Context): Boolean {
         val packDir = getRetroArchPackDir(context)
         val slangCount = File(packDir, "slang-shaders").listFiles()?.size ?: 0
         val glslCount = File(packDir, "glsl-shaders").listFiles()?.size ?: 0
         return slangCount > 0 || glslCount > 0
-    }
-
-    fun friendlyFormatLabel(format: String?, path: String = ""): String {
-        val raw = (format?.takeIf { it.isNotBlank() } ?: File(path).extension).lowercase()
-        return when (raw) {
-            "glsl" -> ".slangp/.glsl"
-            "glslp" -> ".slangp/.glslp"
-            "slang" -> ".slang"
-            "slangp" -> ".slangp"
-            else -> raw.ifBlank { ".slangp" }
-        }
     }
 
     fun friendlyPresetTitle(path: String): String {
@@ -294,26 +215,32 @@ object ShaderRepository {
                     val format = obj.optString("format", File(presetPath).extension.lowercase())
                     val target = File(builtInDir, presetPath)
                     val fallbackFile = fallback?.let { File(builtInDir, it) }
+                    val preferFallbackSlangp = fallbackFile != null &&
+                        fallbackFile.exists() &&
+                        fallbackFile.extension.equals("slangp", ignoreCase = true) &&
+                        !target.extension.equals("slangp", ignoreCase = true)
                     val resolved = when {
+                        preferFallbackSlangp -> fallbackFile!!.absolutePath
                         target.exists() -> target.absolutePath
                         fallbackFile != null && fallbackFile.exists() -> fallbackFile.absolutePath
                         else -> continue
                     }
+                    val resolvedExt = File(resolved).extension.lowercase()
                     items.add(
                         BundledShaderPreset(
                             id = id,
                             name = name,
                             category = category,
-                            presetPath = presetPath,
+                            presetPath = if (preferFallbackSlangp) fallback!! else presetPath,
                             resolvedPath = resolved,
                             slangpFallback = fallback,
-                            passes = if (format.equals("glsl", true)) {
+                            passes = if (resolvedExt == "glsl") {
                                 RetroArchShaderConverter.parsePresetPasses(File(resolved)).size.coerceAtLeast(1)
                             } else {
                                 passes
                             },
                             featured = featured,
-                            format = format,
+                            format = resolvedExt,
                             isCustom = false,
                         )
                     )
@@ -343,10 +270,61 @@ object ShaderRepository {
             }
         }
 
-        return items.sortedWith(
+        return deduplicateBundledPresets(items).sortedWith(
             compareByDescending<BundledShaderPreset> { it.id == "dot_glsl" || it.presetPath.endsWith("dot.glsl", true) }
                 .thenByDescending { it.featured }
         )
+    }
+
+    internal fun normalizeShaderPath(path: String?): String =
+        path.orEmpty().trim().replace('\\', '/').replace(Regex("/+"), "/").lowercase()
+
+    internal fun deduplicateBundledPresets(items: List<BundledShaderPreset>): List<BundledShaderPreset> {
+        val out = ArrayList<BundledShaderPreset>(items.size)
+        val seenIds = HashSet<String>()
+        val seenResolved = HashSet<String>()
+        val seenBuiltInPresetPaths = HashSet<String>()
+        for (item in items) {
+            val idKey = item.id.trim().lowercase()
+            if (idKey.isNotEmpty() && !seenIds.add(idKey)) continue
+            val normResolved = normalizeShaderPath(item.resolvedPath)
+            if (normResolved.isNotEmpty() && !seenResolved.add(normResolved)) continue
+            if (!item.isCustom) {
+                val normPreset = normalizeShaderPath(item.slangpFallback?.takeIf { it.isNotBlank() } ?: item.presetPath)
+                if (normPreset.isNotEmpty() && !seenBuiltInPresetPaths.add(normPreset)) continue
+            }
+            out.add(item)
+        }
+        return out
+    }
+
+    internal fun deduplicatePresets(items: List<RetroArchShaderPreset>): List<RetroArchShaderPreset> {
+        val out = ArrayList<RetroArchShaderPreset>(items.size)
+        val seenIds = HashSet<String>()
+        val seenPaths = HashSet<String>()
+        for (item in items) {
+            val idKey = item.id.trim().lowercase()
+            if (idKey.isNotEmpty() && !seenIds.add(idKey)) continue
+            val normPath = normalizeShaderPath(item.path)
+            if (normPath.isNotEmpty() && !seenPaths.add(normPath)) continue
+            out.add(item)
+        }
+        return out
+    }
+
+    internal fun resolveSingleSelectedPreset(
+        presets: List<RetroArchShaderPreset>,
+        selectedPresetId: String?,
+        activeShaderPath: String,
+        offPreset: RetroArchShaderPreset,
+    ): RetroArchShaderPreset {
+        if (selectedPresetId != null) {
+            if (selectedPresetId.isEmpty()) return offPreset
+            presets.firstOrNull { it.id == selectedPresetId }?.let { return it }
+        }
+        val normActive = normalizeShaderPath(activeShaderPath)
+        if (normActive.isEmpty()) return offPreset
+        return presets.firstOrNull { normalizeShaderPath(it.path) == normActive } ?: offPreset
     }
 
     fun listCatalogPresets(
@@ -356,7 +334,7 @@ object ShaderRepository {
     ): List<BundledShaderPreset> {
         val bundled = loadBundledCatalog(context)
         val customPresets = scanCustomAndPackPresets(context)
-        val combined = bundled + customPresets
+        val combined = deduplicateBundledPresets(bundled + customPresets)
         val trimmedQuery = query.trim().lowercase()
 
         return combined.filter { item ->
@@ -378,58 +356,6 @@ object ShaderRepository {
                 .thenByDescending { it.featured }
                 .thenBy { it.isCustom }
         )
-    }
-
-    private fun scanCustomAndPackPresets(context: Context): List<BundledShaderPreset> {
-        val out = mutableListOf<BundledShaderPreset>()
-        val seenPaths = mutableSetOf<String>()
-
-        fun scanRoot(root: File, sourceTag: String) {
-            if (!root.exists()) return
-            root.walkTopDown()
-                .filter { it.isFile && it.extension.lowercase() in SHADER_EXTENSIONS }
-                .sortedBy { it.relativeTo(root).path.lowercase() }
-                .forEach { file ->
-                    // Inside pack dirs, prefer presets (.slangp / .glslp) or standalone shaders in custom_shaders root
-                    val ext = file.extension.lowercase()
-                    val isPackRoot = sourceTag == "pack"
-                    if (isPackRoot && (ext == "slang" || ext == "glsl")) {
-                        return@forEach
-                    }
-                    val abs = file.absolutePath
-                    if (!seenPaths.add(abs)) return@forEach
-                    val rel = file.relativeTo(root).path.replace('\\', '/')
-                    val passCount = RetroArchShaderConverter.parsePresetPasses(file).size.coerceAtLeast(1)
-                    out.add(
-                        BundledShaderPreset(
-                            id = "${sourceTag}_$rel",
-                            name = if (ext == "glsl" || ext == "glslp") "${file.nameWithoutExtension} (${friendlyFormatLabel(ext)})" else file.nameWithoutExtension,
-                            category = if (isPackRoot) inferCategoryFromPath(rel) else CATEGORY_CUSTOM,
-                            presetPath = rel,
-                            resolvedPath = abs,
-                            passes = passCount,
-                            featured = false,
-                            format = ext,
-                            isCustom = true,
-                        )
-                    )
-                }
-        }
-
-        scanRoot(getCustomShadersDir(context), "custom")
-        scanRoot(getRetroArchPackDir(context), "pack")
-        return out
-    }
-
-    private fun inferCategoryFromPath(relPath: String): String {
-        val lower = relPath.lowercase()
-        return when {
-            lower.contains("handheld") || lower.contains("dot") || lower.contains("lcd") -> CATEGORY_HANDHELD
-            lower.contains("crt") -> CATEGORY_CRT
-            lower.contains("anti-aliasing") || lower.contains("ntsc") || lower.contains("vhs") ||
-                lower.contains("sharpen") || lower.contains("blur") -> CATEGORY_AA_NTSC
-            else -> CATEGORY_PIXEL
-        }
     }
 
     fun listAvailableShaderFiles(context: Context): List<ShaderFileEntry> {
@@ -500,7 +426,7 @@ object ShaderRepository {
                 )
             )
         }
-        return result
+        return deduplicatePresets(result)
     }
 
     fun preparePresetForLibrashader(
@@ -554,88 +480,6 @@ object ShaderRepository {
         }.getOrNull()
     }
 
-    private fun importShaderZipPack(
-        context: Context,
-        uri: Uri,
-        safeZipName: String,
-        customDir: File,
-    ): RetroArchShaderPreset? {
-        val packFolderName = safeZipName.substringBeforeLast('.').ifBlank { "shader_pack" }
-        val packRoot = File(customDir, packFolderName).apply {
-            if (exists()) deleteRecursively()
-            mkdirs()
-        }
-        val canonicalPackRoot = packRoot.canonicalPath + File.separator
-        val extractedShaders = mutableListOf<File>()
-
-        val ok = runCatching {
-            context.contentResolver.openInputStream(uri)?.use { rawIn ->
-                ZipInputStream(BufferedInputStream(rawIn)).use { zis ->
-                    var entry = zis.nextEntry
-                    val buffer = ByteArray(16 * 1024)
-                    while (entry != null) {
-                        if (!entry.isDirectory) {
-                            val entryName = entry.name.replace('\\', '/').trimStart('/')
-                            val outFile = File(packRoot, entryName)
-                            val canonicalTarget = outFile.canonicalPath
-                            if (canonicalTarget.startsWith(canonicalPackRoot)) {
-                                val ext = outFile.extension.lowercase()
-                                if (ext in PACK_ALLOWED_EXTENSIONS) {
-                                    outFile.parentFile?.mkdirs()
-                                    FileOutputStream(outFile).use { fos ->
-                                        while (true) {
-                                            val read = zis.read(buffer)
-                                            if (read <= 0) break
-                                            fos.write(buffer, 0, read)
-                                        }
-                                    }
-                                    if (ext in SHADER_EXTENSIONS) {
-                                        extractedShaders.add(outFile)
-                                    }
-                                }
-                            }
-                        }
-                        zis.closeEntry()
-                        entry = zis.nextEntry
-                    }
-                }
-            } ?: return null
-            true
-        }.getOrDefault(false)
-
-        if (!ok || extractedShaders.isEmpty()) {
-            packRoot.deleteRecursively()
-            return null
-        }
-
-        val primary = extractedShaders.sortedWith(
-            compareBy<File>(
-                {
-                    when (it.extension.lowercase()) {
-                        "slangp" -> 0
-                        "glslp" -> 1
-                        "slang" -> 2
-                        "glsl" -> 3
-                        else -> 4
-                    }
-                },
-                { it.relativeTo(packRoot).path.count { ch -> ch == '/' || ch == '\\' } },
-                { it.name.lowercase() },
-            )
-        ).first()
-
-        return RetroArchShaderPreset(
-            id = "${packFolderName}/${primary.name}",
-            name = primary.nameWithoutExtension,
-            description = primary.absolutePath,
-            path = primary.absolutePath,
-            isBuiltIn = false,
-            category = CATEGORY_CUSTOM,
-            passes = RetroArchShaderConverter.parsePresetPasses(primary).size.coerceAtLeast(1),
-            format = primary.extension.lowercase(),
-        )
-    }
-
     suspend fun downloadOfficialRetroArchPack(
         context: Context,
         onProgress: (Float, String) -> Unit = { _, _ -> },
@@ -678,39 +522,6 @@ object ShaderRepository {
 
             onProgress(1.0f, "RetroArch Pack ready ($totalFiles files)")
             totalFiles
-        }
-    }
-
-    private fun downloadFileWithProgress(
-        url: String,
-        destFile: File,
-        onFraction: (Float) -> Unit,
-    ) {
-        val request = Request.Builder().url(url).build()
-        downloadClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IllegalStateException("HTTP ${response.code} downloading $url")
-            }
-            val body = response.body ?: throw IllegalStateException("Empty body for $url")
-            val totalBytes = body.contentLength()
-            var downloaded = 0L
-            val buffer = ByteArray(32 * 1024)
-            body.byteStream().use { inp ->
-                FileOutputStream(destFile).use { out ->
-                    while (true) {
-                        val read = inp.read(buffer)
-                        if (read <= 0) break
-                        out.write(buffer, 0, read)
-                        downloaded += read
-                        val frac = if (totalBytes > 0L) {
-                            (downloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-                        } else {
-                            (downloaded.toFloat() / (16f * 1024f * 1024f)).coerceIn(0f, 0.95f)
-                        }
-                        onFraction(frac)
-                    }
-                }
-            }
         }
     }
 

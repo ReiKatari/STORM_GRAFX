@@ -102,6 +102,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+
+
 @Composable
 fun RomDetailsCompactTopBar(
     rom: RomEntry,
@@ -321,7 +323,7 @@ fun RomOverviewTab(
 }
 
 @Composable
-private fun ScanlinesOverlay(modifier: Modifier = Modifier) {
+internal fun ScanlinesOverlay(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -338,7 +340,7 @@ private fun ScanlinesOverlay(modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HeroShowcaseCard(
+internal fun HeroShowcaseCard(
     rom: RomEntry,
     boxArtPath: String?,
     installedMeta: SgwInstalledMeta?,
@@ -501,7 +503,7 @@ private fun HeroShowcaseCard(
 }
 
 @Composable
-private fun OverviewActionDeck(
+internal fun OverviewActionDeck(
     rom: RomEntry,
     initialFocusRequester: FocusRequester,
     onLaunchRom: () -> Unit,
@@ -600,287 +602,5 @@ private fun OverviewActionDeck(
                 modifier = Modifier.weight(1f),
             )
         }
-    }
-}
-
-@Composable
-private fun QuickActionTile(
-    icon: ImageVector,
-    iconTint: Color,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = watermelon
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(12.dp)
-
-    Row(
-        modifier = modifier
-            .height(44.dp)
-            .clip(shape)
-            .background(colors.surface)
-            .border(
-                width = if (isFocused) 1.5.dp else 1.dp,
-                color = if (isFocused) colors.green else colors.line,
-                shape = shape,
-            )
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(17.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = label,
-            color = colors.text,
-            fontFamily = SpaceGrotesk,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun RomTechPassportCard(
-    rom: RomEntry,
-    hasSaveFile: Boolean,
-    onOpenCover: () -> Unit,
-) {
-    val colors = watermelon
-    val context = LocalContext.current
-    var expanded by rememberSaveable { mutableStateOf(true) }
-    val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
-    val lastPlayed = remember(rom.lastPlayedEpochMs) {
-        if (rom.lastPlayedEpochMs > 0L) dateFormat.format(Date(rom.lastPlayedEpochMs))
-        else context.getString(R.string.rom_info_never_played)
-    }
-
-    val formattedSize = if (rom.romSize <= 0L) {
-        "-"
-    } else {
-        val mb = rom.romSize / (1024.0 * 1024.0)
-        if (mb >= 1.0) stringResource(R.string.unit_mb_fmt, mb)
-        else stringResource(R.string.unit_kb_fmt, rom.romSize / 1024.0)
-    }
-    val crcHex = remember(rom.crc32) {
-        if (rom.crc32 != 0L) rom.crc32.toString(16).uppercase(Locale.ROOT).padStart(8, '0') else "-"
-    }
-    val hwSummary = remember(rom.platform, rom.hwFlags) {
-        buildList {
-            if (rom.hasCdAudio) add("CD-ROM")
-            if (rom.consoleSystem.isHuCardConsole && !rom.hasCdAudio) add("HuCard")
-            if (rom.hasSixButton) add("6-BTN")
-            if (rom.requiresBios) add("BIOS")
-            if (rom.consoleSystem.isComputer) add("Keyboard")
-        }.joinToString(", ")
-    }
-    val platformFullSpec = remember(rom.platform, rom.platformLabel) {
-        rom.consoleSystem.label
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.surface)
-            .border(1.dp, colors.line, RoundedCornerShape(16.dp))
-            .padding(14.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = !expanded },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(1.5.dp))
-                    .background(colors.green),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.v870_rom_header_passport),
-                color = colors.text2,
-                fontFamily = SpaceGrotesk,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.6.sp,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                contentDescription = null,
-                tint = colors.text3,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-
-        AnimatedVisibility(visible = expanded) {
-            Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    RomInfoChip(stringResource(R.string.v870_rom_header_platform), platformFullSpec, Modifier.weight(1f))
-                    RomInfoChip(stringResource(R.string.v870_rom_header_format), rom.fileExtension, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    RomInfoChip(
-                        stringResource(R.string.rom_info_game_code_label),
-                        rom.gameCode.ifBlank { "-" },
-                        Modifier.weight(1f),
-                        accentValue = rom.gameCode.isNotBlank(),
-                    )
-                    RomInfoChip(
-                        stringResource(R.string.v870_rom_header_sav_status),
-                        stringResource(if (hasSaveFile) R.string.v870_rom_header_sav_found else R.string.v870_rom_header_sav_none),
-                        Modifier.weight(1f),
-                        accentValue = hasSaveFile,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    RomInfoChip(stringResource(R.string.info_size), formattedSize, Modifier.weight(1f))
-                    RomInfoChip("CRC32", crcHex, Modifier.weight(1f))
-                }
-
-                PassportTextRow(stringResource(R.string.rom_info_last_played_label), lastPlayed)
-                PassportTextRow(stringResource(R.string.info_filename), rom.fileName)
-                if (hwSummary.isNotBlank()) {
-                    PassportTextRow(stringResource(R.string.rom_info_hardware_label), hwSummary)
-                }
-                if (rom.md5.isNotBlank()) {
-                    PassportTextRow("MD5", rom.md5.uppercase(Locale.ROOT), mono = true)
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                ) {
-                    if (rom.gameCode.isNotBlank()) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.surface2)
-                                .border(1.dp, colors.line, RoundedCornerShape(10.dp))
-                                .clickable {
-                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                    cm?.setPrimaryClip(ClipData.newPlainText("GameCode", rom.gameCode))
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.v870_rom_header_gamecode_copied, rom.gameCode),
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                                .padding(horizontal = 10.dp, vertical = 9.dp),
-                        ) {
-                            Icon(Icons.Filled.ContentCopy, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.v870_rom_header_copy_gamecode),
-                                color = colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(10.dp))
-                            .clickable(onClick = onOpenCover)
-                            .padding(horizontal = 10.dp, vertical = 9.dp),
-                    ) {
-                        Icon(Icons.Filled.Image, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.v870_rom_header_view_cover),
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RomInfoChip(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    accentValue: Boolean = false,
-) {
-    val colors = watermelon
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (accentValue) colors.green.copy(alpha = 0.10f) else colors.surface2)
-            .border(1.dp, if (accentValue) colors.green.copy(alpha = 0.45f) else colors.line, RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(
-            text = label.uppercase(Locale.ROOT),
-            color = colors.text3,
-            fontFamily = SpaceGrotesk,
-            fontSize = 9.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = value,
-            color = if (accentValue) colors.green else colors.text,
-            fontFamily = WatermelonMono,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun PassportTextRow(
-    label: String,
-    value: String,
-    mono: Boolean = false,
-) {
-    val colors = watermelon
-    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(
-            text = label,
-            color = colors.text3,
-            fontFamily = SpaceGrotesk,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            text = value,
-            color = colors.text2,
-            fontFamily = if (mono) WatermelonMono else Manrope,
-            fontSize = if (mono) 10.5.sp else 12.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }

@@ -6,11 +6,11 @@
 
 <p align="center">
   <strong>Флагманский кроссплатформенный эмулятор консолей и компьютеров NEC (11 систем + единое ядро STORM CORE + STORM COMPILER + Vulkan 1.1 / GLES3 / librashader / SkSL + 32 арт-рамки и 24 3D-скина + 34 шейдера RetroArch + интерактивная клавиатура/мышь/смена дисков NEC + ARM Mali PanVK Driver Hub + интерфейс STORM Watermelon / AuroraFluid)</strong><br />
-  Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
+  Платформы: <code>Android (arm64-v8a, armeabi-v7a)</code> и <code>Windows x64</code>
 </p>
 
 <p align="center">
-  <strong>Версия 1.5.0</strong> -
+  <strong>Версия 1.10.3</strong> -
   <a href="https://github.com/ReiKatari/STORM_GRAFX">GitHub Repository</a> -
   <a href="https://github.com/ReiKatari/STORM_GRAFX/releases/latest">Последний релиз (Latest Release)</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GRAFX">Страница на STORM GAMES WORLD</a> -
@@ -24,7 +24,7 @@
 
 **STORM GRAFX** - это 100% бесплатный эмулятор с открытым исходным кодом (MPL-2.0, без рекламы, без платных подписок и без телеметрии) для полной линейки консолей и компьютеров **NEC** на **Android 8.0+ (API 26+)** и **Windows 10/11 (x64)**.
 
-Проект выполнен в фирменной дизайн-системе экосистемы **STORM** (**Watermelon** на Android и **AuroraFluid** на Windows), открывается в истинно полноэкранном режиме, полностью локализован на **11 языков** (`ru`, `en`, `de`, `es`, `fr`, `it`, `pt`, `ja`, `zh`, `ko`, `hi`) и объединяет **единое ядро STORM CORE для всех 11 систем NEC**, **STORM COMPILER**, **Vulkan 1.1 / OpenGL ES 3.2 / SkiaSharp SkSL**, **официальные шейдеры RetroArch (`dot.glsl` + 34 пресета, `.glsl`/`.glslp`/`.slang`/`.slangp` через `librashader` и SkSL)**, **32 художественные рамки NEC и 24 процедурных 3D-скина**, **RetroAchievements (`rcheevos`)** и **единый 11-платформенный каталог STORM GAMES WORLD**.
+Проект выполнен в фирменной дизайн-системе экосистемы **STORM** (**Watermelon** на Android и **AuroraFluid** на Windows), открывается в истинно полноэкранном режиме, полностью локализован на **12 языков** (`ru`, `en`, `de`, `es`, `fr`, `it`, `pt-BR`, `id`, `ja`, `zh-Hans`, `ko`, `hi`) и объединяет **единое ядро STORM CORE для всех 11 систем NEC**, **STORM COMPILER**, **Vulkan 1.1 / OpenGL ES 3.2 / SkiaSharp SkSL**, **официальные шейдеры RetroArch (`dot.glsl` + 34 пресета, `.glsl`/`.glslp`/`.slang`/`.slangp` через `librashader` и SkSL)**, **32 художественные рамки NEC и 24 процедурных 3D-скина**, **RetroAchievements (`rcheevos`)** и **единый 11-платформенный каталог STORM GAMES WORLD**.
 
 ---
 

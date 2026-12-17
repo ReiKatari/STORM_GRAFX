@@ -247,18 +247,22 @@ public:
         return KP6_UNKNOWN;
     }
 
-    void ApplyGamepad(uint32_t mask) {
+    static BYTE EncodeJoyByte(uint32_t mask) {
+        BYTE joy = 0;
+        if (mask & STORM_KEY_UP)    joy |= 0x01;
+        if (mask & STORM_KEY_DOWN)  joy |= 0x02;
+        if (mask & STORM_KEY_LEFT)  joy |= 0x04;
+        if (mask & STORM_KEY_RIGHT) joy |= 0x08;
+        if (mask & STORM_KEY_I)     joy |= 0x10;
+        if (mask & STORM_KEY_II)    joy |= 0x20;
+        return joy;
+    }
+
+    void ApplyGamepad(uint32_t mask0, uint32_t mask1 = 0u) {
         if (!vm || !vm->key) return;
-        BYTE joy0 = 0;
-        if (mask & STORM_KEY_UP)    joy0 |= 0x01;
-        if (mask & STORM_KEY_DOWN)  joy0 |= 0x02;
-        if (mask & STORM_KEY_LEFT)  joy0 |= 0x04;
-        if (mask & STORM_KEY_RIGHT) joy0 |= 0x08;
-        if (mask & STORM_KEY_I)     joy0 |= 0x10;
-        if (mask & STORM_KEY_II)    joy0 |= 0x20;
-        vm->key->UpdateMatrixJoy(joy0, 0);
-        bool run_now = (mask & STORM_KEY_RUN) != 0;
-        bool sel_now = (mask & STORM_KEY_SELECT) != 0;
+        vm->key->UpdateMatrixJoy(EncodeJoyByte(mask0), EncodeJoyByte(mask1));
+        bool run_now = (mask0 & STORM_KEY_RUN) != 0;
+        bool sel_now = (mask0 & STORM_KEY_SELECT) != 0;
         if (run_now != prev_run_) {
             vm->key->UpdateMatrixP6Key(KP6_RETURN, run_now);
             prev_run_ = run_now;
@@ -293,6 +297,12 @@ public:
     uint8_t ReadMem(uint32_t addr) const {
         return (vm && vm->mem) ? vm->mem->Read(static_cast<WORD>(addr & 0xFFFFu)) : 0u;
     }
+
+    bool WriteMem(uint32_t addr, uint8_t val) {
+        if (!vm || !vm->mem) return false;
+        vm->mem->Write(static_cast<WORD>(addr & 0xFFFFu), val);
+        return true;
+    }
 };
 
 namespace {
@@ -307,6 +317,10 @@ struct Pc6001Instance {
     fs::path temp_rom_dir;
     bool loaded = false;
     uint32_t last_keys = 0;
+    uint32_t last_keys_p2 = 0;
+    /* GRAFX-026: Cache serialized savestate between serialize_size() and serialize() to avoid double disk write */
+    std::vector<uint8_t> cached_state;
+    bool cached_state_valid = false;
 
     void prepare_rom_dir(int plat, const char* bios_dir, const char* save_dir) {
         std::error_code ec;
@@ -374,7 +388,7 @@ static StormEngineInstance* p6_create(const StormEngineCallbacks* cb, void* user
     if (cb) inst->cb = *cb;
     inst->user = user;
     storm_grafx_get_default_config(&inst->cfg);
-    inst->compiler.configure(1, STORM_COMPILER_AUTO, 128, "STORM COMPILER (Z80 P6)");
+    inst->compiler.configure(1, STORM_COMPILER_COMPATIBILITY, 64, "STORM COMPILER (Z80 P6 Interpreter)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -387,8 +401,8 @@ static void p6_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, in
     if (!inst || !cfg) return;
     inst->cfg = *cfg;
     inst->platform = platform;
-    inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
-                             cfg->storm_compiler_cache_mb, "STORM COMPILER (Z80 P6)", platform);
+    inst->compiler.configure(cfg->enable_storm_compiler, STORM_COMPILER_COMPATIBILITY,
+                             cfg->storm_compiler_cache_mb, "STORM COMPILER (Z80 P6 Interpreter)", platform);
 }
 
 static int p6_load_media(StormEngineInstance* h, int platform, const char* file_path,
@@ -459,6 +473,8 @@ static void p6_unload_media(StormEngineInstance* h) {
     if (!inst) return;
     inst->el.reset();
     inst->loaded = false;
+    inst->cached_state.clear();
+    inst->cached_state_valid = false;
 }
 
 static void p6_reset(StormEngineInstance* h) {
@@ -466,22 +482,20 @@ static void p6_reset(StormEngineInstance* h) {
     if (inst && inst->el && inst->loaded) {
         inst->el->ResetVm();
         inst->compiler.reset();
+        inst->cached_state_valid = false;
     }
 }
 
 static int p6_run_frame(StormEngineInstance* h) {
     auto* inst = reinterpret_cast<Pc6001Instance*>(h);
     if (!inst || !inst->el || !inst->loaded) return STORM_ERR_NOT_LOADED;
-
-    if (inst->compiler.is_enabled()) {
-        inst->compiler.lookup_fast_pc(inst->el->GetPC(), static_cast<uint32_t>(inst->platform));
-    }
+    inst->cached_state_valid = false;
 
     {
         std::lock_guard<std::mutex> lk(storm_p6_osd::g_mutex);
         storm_p6_osd::g_audio_samples.clear();
     }
-    inst->el->ApplyGamepad(inst->last_keys);
+    inst->el->ApplyGamepad(inst->last_keys, inst->last_keys_p2);
     inst->el->StepOneFrame();
 
     std::vector<uint32_t> fb_copy;
@@ -505,9 +519,10 @@ static int p6_run_frame(StormEngineInstance* h) {
 
 static void p6_set_keys(StormEngineInstance* h, int port, uint32_t mask) {
     auto* inst = reinterpret_cast<Pc6001Instance*>(h);
-    if (!inst || port != 0) return;
-    inst->last_keys = mask;
-    if (inst->el) inst->el->ApplyGamepad(mask);
+    if (!inst || (port != 0 && port != 1)) return;
+    if (port == 0) inst->last_keys = mask;
+    else inst->last_keys_p2 = mask;
+    if (inst->el) inst->el->ApplyGamepad(inst->last_keys, inst->last_keys_p2);
 }
 
 static void p6_set_analog(StormEngineInstance*, int16_t, int16_t, int16_t, int16_t) {}
@@ -531,34 +546,43 @@ static int p6_swap_media(StormEngineInstance* h, int slot, const char* path) {
     return inst->el->MountTape(fs::u8path(path)) ? STORM_OK : STORM_ERR_LOAD_FAILED;
 }
 
+static bool p6_capture_state_cached(Pc6001Instance* inst) {
+    if (!inst || !inst->el || !inst->loaded) return false;
+    if (inst->cached_state_valid && !inst->cached_state.empty()) return true;
+    fs::path tmp = inst->temp_rom_dir / "state_tmp.dds";
+    if (!inst->el->DokoDemoSave(tmp)) return false;
+    std::ifstream f(tmp, std::ios::binary | std::ios::ate);
+    size_t sz = f ? static_cast<size_t>(f.tellg()) : 0;
+    if (sz == 0) {
+        std::error_code ec;
+        fs::remove(tmp, ec);
+        return false;
+    }
+    inst->cached_state.resize(sz);
+    f.seekg(0);
+    f.read(reinterpret_cast<char*>(inst->cached_state.data()), static_cast<std::streamsize>(sz));
+    const bool ok = f.good() || f.eof();
+    f.close();
+    std::error_code ec;
+    fs::remove(tmp, ec);
+    inst->cached_state_valid = ok;
+    if (!ok) inst->cached_state.clear();
+    return ok;
+}
+
 static size_t p6_serialize_size(StormEngineInstance* h) {
     auto* inst = reinterpret_cast<Pc6001Instance*>(h);
-    if (!inst || !inst->el || !inst->loaded) return 0;
-    fs::path tmp = inst->temp_rom_dir / "state_probe.dds";
-    if (!inst->el->DokoDemoSave(tmp)) return 0;
-    std::error_code ec;
-    auto sz = fs::file_size(tmp, ec);
-    fs::remove(tmp, ec);
-    return ec ? 0 : static_cast<size_t>(sz);
+    if (!p6_capture_state_cached(inst)) return 0;
+    return inst->cached_state.size();
 }
 
 static int p6_serialize(StormEngineInstance* h, void* dst, size_t cap, size_t* out_size) {
     auto* inst = reinterpret_cast<Pc6001Instance*>(h);
     if (!inst || !inst->el || !inst->loaded || !out_size) return STORM_ERR_NOT_LOADED;
-    fs::path tmp = inst->temp_rom_dir / "state_tmp.dds";
-    if (!inst->el->DokoDemoSave(tmp)) return STORM_ERR_LOAD_FAILED;
-    std::ifstream f(tmp, std::ios::binary | std::ios::ate);
-    size_t sz = f ? static_cast<size_t>(f.tellg()) : 0;
-    if (sz == 0 || sz > cap) {
-        std::error_code ec;
-        fs::remove(tmp, ec);
-        return STORM_ERR_INVALID_ARG;
-    }
-    f.seekg(0);
-    f.read(reinterpret_cast<char*>(dst), static_cast<std::streamsize>(sz));
-    f.close();
-    std::error_code ec;
-    fs::remove(tmp, ec);
+    if (!p6_capture_state_cached(inst)) return STORM_ERR_LOAD_FAILED;
+    const size_t sz = inst->cached_state.size();
+    if (sz == 0 || sz > cap) return STORM_ERR_INVALID_ARG;
+    std::memcpy(dst, inst->cached_state.data(), sz);
     *out_size = sz;
     return STORM_OK;
 }
@@ -566,6 +590,7 @@ static int p6_serialize(StormEngineInstance* h, void* dst, size_t cap, size_t* o
 static int p6_unserialize(StormEngineInstance* h, const void* src, size_t size) {
     auto* inst = reinterpret_cast<Pc6001Instance*>(h);
     if (!inst || !inst->el || !inst->loaded || !src || size == 0) return STORM_ERR_INVALID_ARG;
+    inst->cached_state_valid = false;
     fs::path tmp = inst->temp_rom_dir / "state_load.dds";
     {
         std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
@@ -577,16 +602,31 @@ static int p6_unserialize(StormEngineInstance* h, const void* src, size_t size) 
     return ok ? STORM_OK : STORM_ERR_LOAD_FAILED;
 }
 
-static size_t p6_read_memory(StormEngineInstance* h, int, uint32_t addr, uint8_t* dst, size_t len) {
+static size_t p6_get_memory_size(StormEngineInstance* h, int) {
     auto* inst = reinterpret_cast<Pc6001Instance*>(h);
-    if (!inst || !inst->el || !inst->loaded || !dst) return 0;
-    for (size_t i = 0; i < len; ++i) {
-        dst[i] = inst->el->ReadMem(addr + static_cast<uint32_t>(i));
-    }
-    return len;
+    return (inst && inst->el && inst->loaded) ? 0x10000u : 0u;
 }
 
-static int p6_write_memory(StormEngineInstance*, int, uint32_t, const uint8_t*, size_t) { return STORM_ERR_INVALID_ARG; }
+static size_t p6_read_memory(StormEngineInstance* h, int, uint32_t addr, uint8_t* dst, size_t len) {
+    auto* inst = reinterpret_cast<Pc6001Instance*>(h);
+    if (!inst || !inst->el || !inst->loaded || !dst || addr >= 0x10000u) return 0;
+    size_t avail = std::min<size_t>(len, 0x10000u - addr);
+    for (size_t i = 0; i < avail; ++i) {
+        dst[i] = inst->el->ReadMem(addr + static_cast<uint32_t>(i));
+    }
+    return avail;
+}
+
+static int p6_write_memory(StormEngineInstance* h, int, uint32_t addr, const uint8_t* src, size_t len) {
+    auto* inst = reinterpret_cast<Pc6001Instance*>(h);
+    if (!inst || !inst->el || !inst->loaded || !src || len == 0 || addr >= 0x10000u) return STORM_ERR_INVALID_ARG;
+    size_t avail = std::min<size_t>(len, 0x10000u - addr);
+    for (size_t i = 0; i < avail; ++i) {
+        if (!inst->el->WriteMem(addr + static_cast<uint32_t>(i), src[i])) return STORM_ERR_INVALID_ARG;
+    }
+    inst->cached_state_valid = false;
+    return STORM_OK;
+}
 static int p6_get_sram(StormEngineInstance*, const uint8_t**, size_t*) { return STORM_ERR_NOT_LOADED; }
 static int p6_set_sram(StormEngineInstance*, const uint8_t*, size_t) { return STORM_ERR_NOT_LOADED; }
 static void p6_clear_cheats(StormEngineInstance*) {}
@@ -594,8 +634,15 @@ static int p6_add_cheat(StormEngineInstance*, uint32_t, uint32_t, const char*) {
 
 static void p6_get_compiler_stats(StormEngineInstance* h, StormCompilerStats* out_stats) {
     auto* inst = reinterpret_cast<Pc6001Instance*>(h);
-    if (inst && out_stats) inst->compiler.get_stats(out_stats);
+    if (inst && out_stats) {
+        inst->compiler.get_stats(out_stats);
+        out_stats->native_jit_active = 0;
+    }
 }
+
+static void p6_set_overclock(StormEngineInstance*, int) {}
+static void p6_set_turbo_speed(StormEngineInstance*, int, int, int) {}
+static void p6_set_keyboard_layout(StormEngineInstance*, int) {}
 
 static const StormEngineVTable kPc6001VTable = {
     STORM_CORE_PC6001VX,
@@ -623,6 +670,10 @@ static const StormEngineVTable kPc6001VTable = {
     p6_clear_cheats,
     p6_add_cheat,
     p6_get_compiler_stats,
+    p6_get_memory_size,
+    p6_set_overclock,
+    p6_set_turbo_speed,
+    p6_set_keyboard_layout,
 };
 
 } // namespace

@@ -109,9 +109,17 @@ public class SingleScreenSessionView : Grid
     private float _lastOverlayRx;
     private float _lastOverlayRy;
     private bool _lastKnownFastForward;
+    private bool _lastKnownRewind;
     private List<OverlayHitbox> _hitboxes = [];
     private List<OverlayActionHitbox> _quickActionHitboxes = [];
     private OverlayQuickAction? _pressedQuickAction;
+    private readonly StormSpeedRadialWheelOverlay _speedRadialWheel;
+    private readonly SpeedHotkeyGestureHandler _ffHudGesture;
+    private readonly SpeedHotkeyGestureHandler _rwHudGesture;
+    private readonly SpeedHotkeyGestureHandler _ffOverlayGesture;
+    private readonly SpeedHotkeyGestureHandler _rwOverlayGesture;
+    private DispatcherTimer? _overlayHoldTimer;
+    private Point _lastQuickActionAnchor;
     private uint _keyboardMask;
     private uint _pointerOverlayMask;
     private int _activeSlot;
@@ -161,13 +169,13 @@ public class SingleScreenSessionView : Grid
         _collapsibleHudLabels.Add(kbBtn.Label);
         actionsWrap.Children.Add(kbBtn.Btn);
 
-        var rwBtn = CreateHudPill(AuroraIconKind.RewindVortex, GrafxLoc.T("HudRewindBtn"), Color.Parse("#38BDF8"), PerformRewind);
+        var rwBtn = CreateHudPill(AuroraIconKind.RewindVortex, GrafxLoc.T("HudRewindBtn"), Color.Parse("#38BDF8"), null);
         _rwBtn = rwBtn.Btn;
         _rwLabel = rwBtn.Label;
         _collapsibleHudLabels.Add(rwBtn.Label);
         actionsWrap.Children.Add(rwBtn.Btn);
 
-        var ffPair = CreateHudPill(AuroraIconKind.FastForwardBolt, GrafxLoc.Format("HudFastForwardFmt", 1.0f), Color.Parse("#F59E0B"), ToggleFastForward);
+        var ffPair = CreateHudPill(AuroraIconKind.FastForwardBolt, GrafxLoc.Format("HudFastForwardFmt", 1.0f), Color.Parse("#F59E0B"), null);
         _ffBtn = ffPair.Btn;
         _ffText = ffPair.Label;
         actionsWrap.Children.Add(ffPair.Btn);
@@ -217,7 +225,8 @@ public class SingleScreenSessionView : Grid
             FontWeight = FontWeight.SemiBold,
             Foreground = new SolidColorBrush(Color.Parse("#CBD5E1")),
             HorizontalAlignment = HorizontalAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Center
+            VerticalAlignment = VerticalAlignment.Center,
+            IsVisible = StormGrafxUiState.Instance.Settings.ShowFpsOverlay
         };
         hudGrid.Children.Add(_statsText);
         Grid.SetColumn(_statsText, 1);
@@ -502,6 +511,16 @@ public class SingleScreenSessionView : Grid
         Children.Add(_pauseOverlay);
         Grid.SetRowSpan(_pauseOverlay, 2);
 
+        _speedRadialWheel = new StormSpeedRadialWheelOverlay();
+        _stageHost.Children.Add(_speedRadialWheel);
+
+        _ffHudGesture = CreateFastForwardGestureHandler(() => GetHudAnchorPoint(_ffBtn));
+        _rwHudGesture = CreateRewindGestureHandler(() => GetHudAnchorPoint(_rwBtn));
+        _ffOverlayGesture = CreateFastForwardGestureHandler(() => _lastQuickActionAnchor);
+        _rwOverlayGesture = CreateRewindGestureHandler(() => _lastQuickActionAnchor);
+        SpeedHotkeyGestureHandler.AttachToButton(_ffBtn, _ffHudGesture);
+        SpeedHotkeyGestureHandler.AttachToButton(_rwBtn, _rwHudGesture);
+
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         _uiTimer.Tick += OnUiTick;
 
@@ -534,6 +553,27 @@ public class SingleScreenSessionView : Grid
                 SetPauseOverlay(true);
             }
         });
+        emu.PauseToggleRequested += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (StormGrafxUiState.Instance.IsEmulationActive)
+            {
+                TogglePauseMenu();
+            }
+        });
+        emu.ToggleKeyboardRequested += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (StormGrafxUiState.Instance.IsEmulationActive && !_pauseOverlay.IsVisible)
+            {
+                ToggleNecKeyboardMode();
+            }
+        });
+        emu.SwapMediaRequested += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (StormGrafxUiState.Instance.IsEmulationActive && !_pauseOverlay.IsVisible)
+            {
+                _ = PickAndSwapMediaAsync(0);
+            }
+        });
         emu.RaSessionActivated += (session, hardcore) => Dispatcher.UIThread.Post(() =>
         {
             UpdateHardcoreHudButtons();
@@ -548,6 +588,7 @@ public class SingleScreenSessionView : Grid
         KeyUp += OnViewKeyUp;
         LostFocus += (_, _) =>
         {
+            StormGrafxUiState.Instance.Emulator.SetKeyboardRewindHold(false);
             _keyboardMask = 0;
             _pointerOverlayMask = 0;
             _pressedQuickAction = null;
@@ -716,6 +757,13 @@ public class SingleScreenSessionView : Grid
         string txt = GrafxLoc.Format("HudFastForwardFmt", emu.IsFastForward ? emu.FastForwardMultiplier : 1.0f);
         _ffText.Text = txt;
         ToolTip.SetTip(_ffBtn, txt);
+        Color ffAccent = Color.Parse("#F59E0B");
+        _ffBtn.Background = new SolidColorBrush(emu.IsFastForward ? Color.FromArgb(145, ffAccent.R, ffAccent.G, ffAccent.B) : Color.FromArgb(40, ffAccent.R, ffAccent.G, ffAccent.B));
+        _ffBtn.BorderBrush = new SolidColorBrush(emu.IsFastForward ? ffAccent : Color.FromArgb(100, ffAccent.R, ffAccent.G, ffAccent.B));
+
+        Color rwAccent = Color.Parse("#38BDF8");
+        _rwBtn.Background = new SolidColorBrush(emu.IsRewindActive ? Color.FromArgb(145, rwAccent.R, rwAccent.G, rwAccent.B) : Color.FromArgb(40, rwAccent.R, rwAccent.G, rwAccent.B));
+        _rwBtn.BorderBrush = new SolidColorBrush(emu.IsRewindActive ? rwAccent : Color.FromArgb(100, rwAccent.R, rwAccent.G, rwAccent.B));
     }
 
     private void UpdateHardcoreHudButtons()
@@ -844,9 +892,10 @@ public class SingleScreenSessionView : Grid
             PushFrameToViewport();
         }
 
-        if (emu.IsFastForward != _lastKnownFastForward)
+        if (emu.IsFastForward != _lastKnownFastForward || emu.IsRewindActive != _lastKnownRewind)
         {
             _lastKnownFastForward = emu.IsFastForward;
+            _lastKnownRewind = emu.IsRewindActive;
             UpdateFastForwardLabel();
         }
 
@@ -896,6 +945,7 @@ public class SingleScreenSessionView : Grid
             string jitTxt = cStats.compiled_blocks > 0
                 ? $" | JIT:{cStats.compiled_blocks} ({cStats.fast_dispatch_hit_rate:P0})"
                 : string.Empty;
+            _statsText.IsVisible = StormGrafxUiState.Instance.Settings.ShowFpsOverlay;
             _statsText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){jitTxt}";
         }
     }
@@ -1118,6 +1168,7 @@ public class SingleScreenSessionView : Grid
         var active = new HashSet<OverlayQuickAction>();
         if (emu.IsPaused || _pauseOverlay.IsVisible) active.Add(OverlayQuickAction.Pause);
         if (emu.IsFastForward) active.Add(OverlayQuickAction.FastForward);
+        if (emu.IsRewindActive) active.Add(OverlayQuickAction.Rewind);
         if (settings.SixButtonPad) active.Add(OverlayQuickAction.SixButtonToggle);
         if (IsMouseForwardingEnabled()) active.Add(OverlayQuickAction.MouseToggle);
         if (IsNecKeyboardActive()) active.Add(OverlayQuickAction.KeyboardToggle);
@@ -1187,7 +1238,26 @@ public class SingleScreenSessionView : Grid
             if (qa.Bounds.Contains(pt.Position))
             {
                 _pressedQuickAction = qa.Action;
+                _lastQuickActionAnchor = qa.Bounds.Center;
                 e.Pointer.Capture(_overlayImage);
+                if (qa.Action is OverlayQuickAction.FastForward or OverlayQuickAction.Rewind)
+                {
+                    var handler = qa.Action == OverlayQuickAction.FastForward ? _ffOverlayGesture : _rwOverlayGesture;
+                    StopOverlayHoldTimer();
+                    if (handler.OnPressDown(Environment.TickCount64))
+                    {
+                        _overlayHoldTimer = new DispatcherTimer
+                        {
+                            Interval = TimeSpan.FromMilliseconds(SpeedHotkeyGestureHandler.HoldThresholdMs)
+                        };
+                        _overlayHoldTimer.Tick += (_, _) =>
+                        {
+                            StopOverlayHoldTimer();
+                            handler.OnHoldTimerFired(Environment.TickCount64);
+                        };
+                        _overlayHoldTimer.Start();
+                    }
+                }
                 RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
                 e.Handled = true;
                 return;
@@ -1249,6 +1319,16 @@ public class SingleScreenSessionView : Grid
         if (_pressedQuickAction is { } qa)
         {
             _pressedQuickAction = null;
+            if (qa is OverlayQuickAction.FastForward or OverlayQuickAction.Rewind)
+            {
+                StopOverlayHoldTimer();
+                var handler = qa == OverlayQuickAction.FastForward ? _ffOverlayGesture : _rwOverlayGesture;
+                handler.OnRelease(Environment.TickCount64);
+                UpdateFastForwardLabel();
+                RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
+                e.Handled = true;
+                return;
+            }
             var pt = e.GetCurrentPoint(_overlayImage);
             bool inside = _quickActionHitboxes.Any(box => box.Action == qa && box.Bounds.Contains(pt.Position));
             if (inside)
@@ -1322,6 +1402,9 @@ public class SingleScreenSessionView : Grid
 
     private void ReleaseOverlayButtons()
     {
+        StopOverlayHoldTimer();
+        if (_pressedQuickAction == OverlayQuickAction.FastForward) _ffOverlayGesture.OnCancel();
+        if (_pressedQuickAction == OverlayQuickAction.Rewind) _rwOverlayGesture.OnCancel();
         _isPointerDownOnOverlay = false;
         _pressedQuickAction = null;
         _pointerOverlayMask = 0;
@@ -1369,6 +1452,15 @@ public class SingleScreenSessionView : Grid
         }
 
         var settings = StormGrafxUiState.Instance.Settings;
+        if (e.Key == Key.F3 && !IsNecKeyboardActive())
+        {
+            settings.ShowFpsOverlay = !settings.ShowFpsOverlay;
+            _statsText.IsVisible = settings.ShowFpsOverlay;
+            StormGrafxUiState.Instance.SaveSettings();
+            StormGrafxUiState.Instance.NotifyStatus(GrafxLoc.T(settings.ShowFpsOverlay ? "HudFpsOverlayOn" : "HudFpsOverlayOff"));
+            e.Handled = true;
+            return;
+        }
         if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "QuickSave", Key.F5))
         {
             PerformQuickSave(_activeSlot);
@@ -1439,7 +1531,7 @@ public class SingleScreenSessionView : Grid
         }
         if (MatchesBinding(e.Key, settings.KeyBindings, "Rewind"))
         {
-            PerformRewind();
+            StormGrafxUiState.Instance.Emulator.SetKeyboardRewindHold(true);
             e.Handled = true;
             return;
         }
@@ -1467,6 +1559,12 @@ public class SingleScreenSessionView : Grid
         }
 
         var settings = StormGrafxUiState.Instance.Settings;
+        if (MatchesBinding(e.Key, settings.KeyBindings, "Rewind"))
+        {
+            StormGrafxUiState.Instance.Emulator.SetKeyboardRewindHold(false);
+            e.Handled = true;
+            return;
+        }
         if (MatchesBinding(e.Key, settings.KeyBindings, "HoldFastForward") ||
             (MatchesBinding(e.Key, settings.KeyBindings, "FastForward") && !string.Equals(settings.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase)))
         {
@@ -1671,6 +1769,8 @@ public class SingleScreenSessionView : Grid
         _pauseOverlay.IsVisible = open;
         if (open)
         {
+            StopOverlayHoldTimer();
+            _speedRadialWheel.IsVisible = false;
             _keyboardMask = 0;
             _pointerOverlayMask = 0;
             _pressedQuickAction = null;
@@ -1762,7 +1862,81 @@ public class SingleScreenSessionView : Grid
         }
     }
 
-    private static (TextBlock Label, Button Btn) CreateHudPill(AuroraIconKind icon, string text, Color accent, Action onClick)
+    private void StopOverlayHoldTimer()
+    {
+        if (_overlayHoldTimer != null)
+        {
+            _overlayHoldTimer.Stop();
+            _overlayHoldTimer = null;
+        }
+    }
+
+    private Point GetHudAnchorPoint(Control btn)
+    {
+        double w = _stageHost.Bounds.Width > 0 ? _stageHost.Bounds.Width : 900.0;
+        double x = Math.Clamp(btn.Bounds.Center.X, 140.0, Math.Max(140.0, w - 140.0));
+        return new Point(x, 140.0);
+    }
+
+    private SpeedHotkeyGestureHandler CreateFastForwardGestureHandler(Func<Point> getAnchor) => new(
+        isActive: () => StormGrafxUiState.Instance.Emulator.IsFastForward,
+        onSetActive: active =>
+        {
+            var emu = StormGrafxUiState.Instance.Emulator;
+            float mult = StormGrafxUiState.Instance.Settings.FastForwardMultiplier;
+            emu.SetFastForward(active, active ? mult : 1.0f);
+            UpdateFastForwardLabel();
+        },
+        onOpenSpeedWheel: () =>
+        {
+            var s = StormGrafxUiState.Instance.Settings;
+            var emu = StormGrafxUiState.Instance.Emulator;
+            _speedRadialWheel.Show(
+                isRewind: false,
+                anchor: getAnchor(),
+                containerW: _stageHost.Bounds.Width,
+                containerH: _stageHost.Bounds.Height,
+                currentSpeed: s.FastForwardMultiplier,
+                onSelectSpeed: mult =>
+                {
+                    float eff = mult <= 0f ? 8.0f : Math.Clamp(mult, 1.5f, 8.0f);
+                    s.FastForwardMultiplier = eff;
+                    StormGrafxUiState.Instance.SaveSettings(notify: false);
+                    if (emu.IsFastForward)
+                    {
+                        emu.SetFastForward(true, eff);
+                    }
+                    UpdateFastForwardLabel();
+                });
+        });
+
+    private SpeedHotkeyGestureHandler CreateRewindGestureHandler(Func<Point> getAnchor) => new(
+        isActive: () => StormGrafxUiState.Instance.Emulator.IsRewindActive,
+        onSetActive: active =>
+        {
+            StormGrafxUiState.Instance.Emulator.SetRewindLatched(active);
+            UpdateFastForwardLabel();
+        },
+        onOpenSpeedWheel: () =>
+        {
+            var s = StormGrafxUiState.Instance.Settings;
+            var emu = StormGrafxUiState.Instance.Emulator;
+            _speedRadialWheel.Show(
+                isRewind: true,
+                anchor: getAnchor(),
+                containerW: _stageHost.Bounds.Width,
+                containerH: _stageHost.Bounds.Height,
+                currentSpeed: s.RewindSpeedMultiplier,
+                onSelectSpeed: mult =>
+                {
+                    float eff = Math.Clamp(mult, 0.5f, 4.0f);
+                    s.RewindSpeedMultiplier = eff;
+                    emu.SetRewindSpeedMultiplier(eff);
+                    StormGrafxUiState.Instance.SaveSettings(notify: false);
+                });
+        });
+
+    private static (TextBlock Label, Button Btn) CreateHudPill(AuroraIconKind icon, string text, Color accent, Action? onClick)
     {
         var btn = new Button
         {
@@ -1782,11 +1956,14 @@ public class SingleScreenSessionView : Grid
         var tb = new TextBlock { Text = text, FontSize = 11, FontWeight = FontWeight.Medium, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         s.Children.Add(tb);
         btn.Content = s;
-        btn.Click += (_, _) =>
+        if (onClick != null)
         {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            onClick();
-        };
+            btn.Click += (_, _) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                onClick();
+            };
+        }
         return (tb, btn);
     }
 }

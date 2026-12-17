@@ -125,7 +125,7 @@ public class BentoHardwareCard : AuroraGlassCard
     {
         var s = StormGrafxUiState.Instance.Settings;
         var selPlat = StormGrafxUiState.Instance.SelectedRom?.Platform ?? StormPlatform.Tg16;
-        _coreVal.Text = "STORM CORE (11 NEC)";
+        _coreVal.Text = "STORM CORE (13 NEC)";
         _compilerVal.Text = s.EnableStormCompiler ? GrafxLoc.T($"CompilerMode{Math.Clamp(s.StormCompilerMode, 0, 4)}") : GrafxLoc.T("CompilerMode0");
 
         if (_statLabels.Count >= 3)

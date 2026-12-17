@@ -156,6 +156,13 @@ static void MDFN_FASTCALL mem_wbyte(v810_timestamp_t &timestamp, uint32 A, uint8
  {
   RAMLPCHECK;
   RAM[A] = V;
+#ifdef STORM_V810_COMPILER_HOOK
+  {
+   const uint32_t _pg = (A >> 12) & 511u;
+   if (g_storm_v810_ram_code_pages[_pg >> 6] & (1ULL << (_pg & 63u)))
+    storm_v810_on_ram_write(A);
+  }
+#endif
  }
  else if(A <= 0x00FFFFFF)
  {
@@ -197,6 +204,13 @@ static void MDFN_FASTCALL mem_whword(v810_timestamp_t &timestamp, uint32 A, uint
  {
   RAMLPCHECK;
   *(uint16*)&RAM[A] = htole16(V);
+#ifdef STORM_V810_COMPILER_HOOK
+  {
+   const uint32_t _pg = (A >> 12) & 511u;
+   if (g_storm_v810_ram_code_pages[_pg >> 6] & (1ULL << (_pg & 63u)))
+    storm_v810_on_ram_write(A);
+  }
+#endif
  }
  else if(A <= 0x00FFFFFF)
  {
@@ -262,6 +276,13 @@ static void MDFN_FASTCALL mem_wword(v810_timestamp_t &timestamp, uint32 A, uint3
  {
   RAMLPCHECK;
   *(uint32*)&RAM[A] = htole32(V);
+#ifdef STORM_V810_COMPILER_HOOK
+  {
+   const uint32_t _pg = (A >> 12) & 511u;
+   if (g_storm_v810_ram_code_pages[_pg >> 6] & (1ULL << (_pg & 63u)))
+    storm_v810_on_ram_write(A);
+  }
+#endif
  }
  else if(A <= 0x00FFFFFF)
  {

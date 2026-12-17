@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_hotkey_circle">Círculo</string>
+    <string name="overlay_hotkey_minimal">Minimalista</string>
+    <string name="overlay_hotkey_pill">Cápsula compacta</string>
+    <string name="overlay_hotkey_rounded_square">Quadrado arredondado</string>
+    <string name="overlay_icon_bolt">Raio</string>
+    <string name="overlay_icon_bookmark">Compartimento</string>
+    <string name="overlay_icon_camera">Captura</string>
+    <string name="overlay_icon_ff">Avanço rápido</string>
+    <string name="overlay_icon_flash">Disparo rápido</string>
+    <string name="overlay_icon_gamepad">Controle</string>
+    <string name="overlay_icon_heart">Coração</string>
+    <string name="overlay_icon_history">Retroceder</string>
+    <string name="overlay_icon_load">Carregar</string>
+    <string name="overlay_icon_menu">Menu principal</string>
+    <string name="overlay_icon_play">Iniciar</string>
+    <string name="overlay_icon_reset">Redefinir</string>
+    <string name="overlay_icon_save">Salvar</string>
+    <string name="overlay_icon_shield">Escudo</string>
+    <string name="overlay_icon_star">Estrela</string>
+    <string name="overlay_icon_target">Alvo</string>
+    <string name="overlay_icon_text">Texto</string>
+    <string name="overlay_icon_tune">Configurações</string>
+    <string name="overlay_section_accent_color">COR DE DESTAQUE DOS CONTROLES</string>
+    <string name="overlay_section_button_icons">ÍCONES DE BOTÕES E ATALHOS</string>
+    <string name="overlay_section_hotkeys_style">ESTILO DOS ATALHOS</string>
+    <string name="overlay_section_stick_style">ESTILO DO ANALÓGICO</string>
+    <string name="overlay_stick_arcade_octo">Guia octogonal (Arcade)</string>
+    <string name="overlay_stick_classic">Clássico 3D</string>
+    <string name="overlay_stick_minimal_dot">Ponto mínimo</string>
+    <string name="overlay_stick_neon_ring">Anel neon</string>
+    <string name="overlay_stick_tactile_concave">Pegada côncava</string>
+    <string name="overlay_swatch_amber">Ambar</string>
+    <string name="overlay_swatch_auto">Automatico</string>
+    <string name="overlay_swatch_cobalt">Cobalto</string>
+    <string name="overlay_swatch_crimson">Carmesim</string>
+    <string name="overlay_swatch_cyan">Ciano</string>
+    <string name="overlay_swatch_emerald">Esmeralda</string>
+    <string name="overlay_swatch_gold">Dourado</string>
+    <string name="overlay_swatch_pearl">Perola</string>
+    <string name="overlay_swatch_pink">Rosa Neon</string>
+    <string name="overlay_swatch_violet">Violeta</string>
+</resources>

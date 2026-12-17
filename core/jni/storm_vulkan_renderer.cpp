@@ -212,6 +212,7 @@ struct VkFuncs {
     PFN_vkFreeMemory freeMemory = nullptr;
     PFN_vkMapMemory mapMemory = nullptr;
     PFN_vkUnmapMemory unmapMemory = nullptr;
+    PFN_vkFlushMappedMemoryRanges flushMappedMemoryRanges = nullptr;
     PFN_vkCmdPipelineBarrier cmdPipelineBarrier = nullptr;
     PFN_vkCmdCopyBufferToImage cmdCopyBufferToImage = nullptr;
     PFN_vkCmdBlitImage cmdBlitImage = nullptr;
@@ -495,6 +496,7 @@ struct VkFuncs {
         g(freeMemory, "vkFreeMemory");
         g(mapMemory, "vkMapMemory");
         g(unmapMemory, "vkUnmapMemory");
+        g(flushMappedMemoryRanges, "vkFlushMappedMemoryRanges");
         g(cmdPipelineBarrier, "vkCmdPipelineBarrier");
         g(cmdCopyBufferToImage, "vkCmdCopyBufferToImage");
         g(cmdBlitImage, "vkCmdBlitImage");
@@ -580,6 +582,7 @@ struct VkFuncs {
         d(freeMemory, "vkFreeMemory");
         d(mapMemory, "vkMapMemory");
         d(unmapMemory, "vkUnmapMemory");
+        d(flushMappedMemoryRanges, "vkFlushMappedMemoryRanges");
         d(cmdPipelineBarrier, "vkCmdPipelineBarrier");
         d(cmdCopyBufferToImage, "vkCmdCopyBufferToImage");
         d(cmdBlitImage, "vkCmdBlitImage");
@@ -634,6 +637,7 @@ struct FrameSlot {
     VkDeviceMemory staging_mem = VK_NULL_HANDLE;
     void* mapped_ptr = nullptr;
     VkDeviceSize staging_bytes = 0;
+    bool staging_coherent = true;
 };
 
 struct OffscreenTarget {
@@ -644,6 +648,15 @@ struct OffscreenTarget {
     VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
     uint32_t w = 0;
     uint32_t h = 0;
+};
+
+/* GRAFX-032: Cached per-resolution ping-pong target pair so PCE 256/341/512 & PC-FX 640x480
+   resolution switches hit existing VkImages with zero vkDeviceWaitIdle stalls. */
+struct RawResPair {
+    uint32_t w = 0;
+    uint32_t h = 0;
+    OffscreenTarget targets[2]{};
+    bool valid[2] = {false, false};
 };
 
 class VulkanRenderer {
@@ -796,7 +809,7 @@ public:
         VkApplicationInfo app{};
         app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
         app.pApplicationName = "STORM GRAFX";
-        app.applicationVersion = VK_MAKE_VERSION(1, 6, 0);
+        app.applicationVersion = VK_MAKE_VERSION(1, 10, 0);
         app.pEngineName = "STORM GRAFX Core";
         app.apiVersion = req_api;
 
@@ -914,6 +927,7 @@ public:
         driver_ver_ = props.driverVersion;
         max_samplers_ = props.limits.maxPerStageDescriptorSamplers;
         max_storage_images_ = props.limits.maxPerStageDescriptorStorageImages;
+        non_coherent_atom_size_ = std::max<VkDeviceSize>(1, props.limits.nonCoherentAtomSize);
         vk_.getPhysicalDeviceMemoryProperties(phys_, &mem_props_);
         vk_.getDeviceQueue(device_, queue_family_, 0, &queue_);
 
@@ -996,7 +1010,7 @@ public:
                     return true;
                 }
                 if (++consecutive_failures_ >= 20) {
-                    LOGE("Vulkan swapchain recreate failed 3 times, triggering GLES3 fallback");
+                    LOGE("Vulkan swapchain recreate failed 20 times, triggering GLES3 fallback");
                     ready_ = false;
                     return false;
                 }
@@ -1036,23 +1050,26 @@ public:
         const size_t raw_count = static_cast<size_t>(w) * static_cast<size_t>(h);
         const size_t frame_bytes = raw_count * 4;
 
-        // Ensure raw GPU textures + per-frame staging buffer
-        if (!ensure_raw_images_locked(static_cast<uint32_t>(w), static_cast<uint32_t>(h)) ||
-            !ensure_staging_locked(slot, frame_bytes)) {
+        // GRAFX-032: Acquire cached resolution pair (zero vkDeviceWaitIdle on PCE 256/341/512 & PC-FX switches)
+        RawResPair* active_pair = ensure_raw_pair_locked(static_cast<uint32_t>(w), static_cast<uint32_t>(h));
+        if (!active_pair || !ensure_staging_locked(slot, frame_bytes)) {
             return (++consecutive_failures_ < 3);
         }
+        OffscreenTarget* cur_pair_targets = active_pair->targets;
+        bool* cur_pair_valid = active_pair->valid;
 
         // Advance active raw slot only when a new emulation frame was produced
-        const bool size_changed = (cached_w_ != w || cached_h_ != h || raw_mirror_[0].size() != raw_count);
-        bool upload_needed = size_changed || (last_uploaded_seq_ != cur_seq) || !raw_valid_[cur_raw_];
+        const bool size_changed = (cached_w_ != w || cached_h_ != h || last_frame_mirror_.size() != raw_count);
+        bool upload_needed = size_changed || (last_uploaded_seq_ != cur_seq) || !cur_pair_valid[cur_raw_];
         if (size_changed) {
-            raw_mirror_[0].assign(rgba, rgba + raw_count);
-            raw_mirror_[1].assign(rgba, rgba + raw_count);
+            last_frame_mirror_.assign(rgba, rgba + raw_count);
             cached_w_ = w;
             cached_h_ = h;
             cur_raw_ = 0;
-            raw_valid_[0] = false;
-            raw_valid_[1] = false;
+            cur_pair_valid[0] = false;
+            cur_pair_valid[1] = false;
+            prev_dirty_min_y_ = 0;
+            prev_dirty_max_y_ = h - 1;
             fsr3_history_valid_ = false;
             fsr3_frame_idx_ = 0;
             last_uploaded_seq_ = cur_seq;
@@ -1065,40 +1082,50 @@ public:
 
         int dirty_min_y = 0;
         int dirty_max_y = h - 1;
-        bool full_upload = !raw_valid_[cur_raw_];
+        bool full_upload = !cur_pair_valid[cur_raw_];
         if (upload_needed) {
+            int frame_dirty_min = 0;
+            int frame_dirty_max = h - 1;
             if (!full_upload) {
-                // Dirty-row tracking via StormCompiler::diff_segment_64
-                // SPECTRUM uses fast 64-byte segment memcmp
+                /* GRAFX-033: Compare incoming frame N against authoritative frame N-1 mirror, then
+                   upload the union of dirty(N, N-1) and prev_dirty(N-1, N-2) so ping-pong target N-2
+                   is 100% consistent with ZERO stale rows. */
                 const uint8_t* new_bytes = reinterpret_cast<const uint8_t*>(rgba);
-                const uint8_t* old_bytes = reinterpret_cast<const uint8_t*>(raw_mirror_[cur_raw_].data());
+                const uint8_t* old_bytes = reinterpret_cast<const uint8_t*>(last_frame_mirror_.data());
                 const size_t row_bytes = static_cast<size_t>(w) * 4;
-                dirty_min_y = h;
-                dirty_max_y = -1;
+                frame_dirty_min = h;
+                frame_dirty_max = -1;
                 for (int y = 0; y < h; ++y) {
                     const uint8_t* nr = new_bytes + static_cast<size_t>(y) * row_bytes;
                     const uint8_t* orow = old_bytes + static_cast<size_t>(y) * row_bytes;
-                    bool row_dirty = false;
-                    size_t off = 0;
-                    for (; off + 64 <= row_bytes; off += 64) {
-                        if (std::memcmp(nr + off, orow + off, 64) != 0) {
-                            row_dirty = true;
-                            break;
-                        }
-                    }
-                    if (!row_dirty && off < row_bytes) {
-                        if (std::memcmp(nr + off, orow + off, row_bytes - off) != 0) {
-                            row_dirty = true;
-                        }
-                    }
-                    if (row_dirty) {
-                        if (y < dirty_min_y) dirty_min_y = y;
-                        dirty_max_y = y;
+                    if (std::memcmp(nr, orow, row_bytes) != 0) {
+                        if (y < frame_dirty_min) frame_dirty_min = y;
+                        frame_dirty_max = y;
                     }
                 }
-                if (dirty_max_y < dirty_min_y) {
+                if (frame_dirty_max >= frame_dirty_min) {
+                    const size_t moff = static_cast<size_t>(frame_dirty_min) * row_bytes;
+                    const size_t mlen = static_cast<size_t>(frame_dirty_max - frame_dirty_min + 1) * row_bytes;
+                    std::memcpy(reinterpret_cast<uint8_t*>(last_frame_mirror_.data()) + moff, new_bytes + moff, mlen);
+                }
+                if (frame_dirty_max < frame_dirty_min && prev_dirty_max_y_ < prev_dirty_min_y_) {
                     upload_needed = false;
+                } else if (frame_dirty_max < frame_dirty_min) {
+                    dirty_min_y = prev_dirty_min_y_;
+                    dirty_max_y = prev_dirty_max_y_;
+                } else if (prev_dirty_max_y_ < prev_dirty_min_y_) {
+                    dirty_min_y = frame_dirty_min;
+                    dirty_max_y = frame_dirty_max;
+                } else {
+                    dirty_min_y = std::min(frame_dirty_min, prev_dirty_min_y_);
+                    dirty_max_y = std::max(frame_dirty_max, prev_dirty_max_y_);
                 }
+                prev_dirty_min_y_ = frame_dirty_min;
+                prev_dirty_max_y_ = frame_dirty_max;
+            } else {
+                std::memcpy(last_frame_mirror_.data(), rgba, frame_bytes);
+                prev_dirty_min_y_ = 0;
+                prev_dirty_max_y_ = h - 1;
             }
 
             if (upload_needed) {
@@ -1106,14 +1133,26 @@ public:
                     dirty_min_y = 0;
                     dirty_max_y = h - 1;
                 }
+                dirty_min_y = std::clamp(dirty_min_y, 0, h - 1);
+                dirty_max_y = std::clamp(dirty_max_y, dirty_min_y, h - 1);
                 const size_t row_bytes = static_cast<size_t>(w) * 4;
                 const size_t copy_offset = static_cast<size_t>(dirty_min_y) * row_bytes;
                 const size_t copy_bytes = static_cast<size_t>(dirty_max_y - dirty_min_y + 1) * row_bytes;
-                std::memcpy(reinterpret_cast<uint8_t*>(raw_mirror_[cur_raw_].data()) + copy_offset,
-                            reinterpret_cast<const uint8_t*>(rgba) + copy_offset, copy_bytes);
                 if (slot.mapped_ptr) {
                     std::memcpy(slot.mapped_ptr,
                                 reinterpret_cast<const uint8_t*>(rgba) + copy_offset, copy_bytes);
+                    /* GRAFX-033: Flush non-coherent staging memory before GPU transfer read */
+                    if (!slot.staging_coherent && vk_.flushMappedMemoryRanges && slot.staging_mem) {
+                        VkDeviceSize atom = std::max<VkDeviceSize>(1, non_coherent_atom_size_);
+                        VkDeviceSize aligned_sz = ((copy_bytes + atom - 1) / atom) * atom;
+                        if (aligned_sz > slot.staging_bytes) aligned_sz = VK_WHOLE_SIZE;
+                        VkMappedMemoryRange rng{};
+                        rng.sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE;
+                        rng.memory = slot.staging_mem;
+                        rng.offset = 0;
+                        rng.size = aligned_sz;
+                        vk_.flushMappedMemoryRanges(device_, 1, &rng);
+                    }
                 }
             }
         }
@@ -1131,8 +1170,14 @@ public:
         const bool want_fg = can_gpu_post && fg_midpoint && fg_pipe_ != VK_NULL_HANDLE &&
                              ensure_offscreen_locked(fg_target_, static_cast<uint32_t>(w), static_cast<uint32_t>(h));
 
-        const int eff_fsr = (!librashader_has_preset() && can_gpu_post && (post.fsr_mode == 1 || post.fsr_mode == 2))
-            ? post.fsr_mode : 0;
+        /* GRAFX-031: Honor display_mode == STORM_VIDEO_FILTER_FSR1 / FSR3 on Vulkan too */
+        int req_fsr = post.fsr_mode;
+        if (req_fsr == 0) {
+            if (display_mode == STORM_VIDEO_FILTER_FSR1) req_fsr = 1;
+            else if (display_mode == STORM_VIDEO_FILTER_FSR3) req_fsr = 2;
+        }
+        const int eff_fsr = (!librashader_has_preset() && can_gpu_post && (req_fsr == 1 || req_fsr == 2))
+            ? req_fsr : 0;
 
         uint32_t fsr_st_w = static_cast<uint32_t>(w);
         uint32_t fsr_st_h = static_cast<uint32_t>(h);
@@ -1203,8 +1248,8 @@ public:
 
         if (upload_needed) {
             const uint32_t dirty_h = static_cast<uint32_t>(dirty_max_y - dirty_min_y + 1);
-            transition_image(slot.cmd, raw_targets_[cur_raw_].img,
-                             full_upload ? VK_IMAGE_LAYOUT_UNDEFINED : raw_targets_[cur_raw_].layout,
+            transition_image(slot.cmd, cur_pair_targets[cur_raw_].img,
+                             full_upload ? VK_IMAGE_LAYOUT_UNDEFINED : cur_pair_targets[cur_raw_].layout,
                              VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                              VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT,
                              VK_ACCESS_TRANSFER_WRITE_BIT,
@@ -1215,25 +1260,25 @@ public:
             region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
             region.imageOffset = { 0, dirty_min_y, 0 };
             region.imageExtent = { static_cast<uint32_t>(w), dirty_h, 1 };
-            vk_.cmdCopyBufferToImage(slot.cmd, slot.staging_buf, raw_targets_[cur_raw_].img,
+            vk_.cmdCopyBufferToImage(slot.cmd, slot.staging_buf, cur_pair_targets[cur_raw_].img,
                                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
-            raw_targets_[cur_raw_].layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-            raw_valid_[cur_raw_] = true;
+            cur_pair_targets[cur_raw_].layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+            cur_pair_valid[cur_raw_] = true;
 
             // Bootstrap previous frame slot on very first upload
-            if (!raw_valid_[prev_raw]) {
-                transition_image(slot.cmd, raw_targets_[prev_raw].img,
+            if (!cur_pair_valid[prev_raw]) {
+                transition_image(slot.cmd, cur_pair_targets[prev_raw].img,
                                  VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                  0, VK_ACCESS_TRANSFER_WRITE_BIT,
                                  VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
-                vk_.cmdCopyBufferToImage(slot.cmd, slot.staging_buf, raw_targets_[prev_raw].img,
+                vk_.cmdCopyBufferToImage(slot.cmd, slot.staging_buf, cur_pair_targets[prev_raw].img,
                                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
-                transition_image(slot.cmd, raw_targets_[prev_raw].img,
+                transition_image(slot.cmd, cur_pair_targets[prev_raw].img,
                                  VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                                  VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
                                  VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-                raw_targets_[prev_raw].layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-                raw_valid_[prev_raw] = true;
+                cur_pair_targets[prev_raw].layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                cur_pair_valid[prev_raw] = true;
             }
         }
 
@@ -1251,20 +1296,20 @@ public:
             t.layout = target_layout;
         };
 
-        OffscreenTarget* active_src = &raw_targets_[cur_raw_];
+        OffscreenTarget* active_src = &cur_pair_targets[cur_raw_];
 
         // 1. Optional GPU Frame Generation midpoint pass
         if (want_fg) {
-            ensure_layout(raw_targets_[prev_raw], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+            ensure_layout(cur_pair_targets[prev_raw], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                           VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-            ensure_layout(raw_targets_[cur_raw_], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+            ensure_layout(cur_pair_targets[cur_raw_], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                           VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
             PushConstantsData pc{};
             pc.v0[0] = 1.0f / static_cast<float>(w);
             pc.v0[1] = 1.0f / static_cast<float>(h);
             pc.v0[2] = post.frame_gen_alpha;
             record_fullscreen_pass(slot.cmd, fg_pipe_, fg_target_,
-                                   raw_targets_[prev_raw].view, raw_targets_[cur_raw_].view, raw_targets_[cur_raw_].view,
+                                   cur_pair_targets[prev_raw].view, cur_pair_targets[cur_raw_].view, cur_pair_targets[cur_raw_].view,
                                    false, pc, 0);
             fg_target_.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             active_src = &fg_target_;
@@ -1299,7 +1344,7 @@ public:
         } else if (run_fsr_gpu) {
             ensure_layout(*active_src, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                           VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-            ensure_layout(raw_targets_[prev_raw], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+            ensure_layout(cur_pair_targets[prev_raw], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                           VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
 
             const float sharp = std::clamp(post.rcas_sharpness + fsr_quality_sharpness_bias(post.fsr_quality), 0.0f, 1.0f);
@@ -1311,7 +1356,7 @@ public:
                 epc.v0[3] = 1.0f / static_cast<float>(h);
                 epc.v1[0] = 0.0f;
                 record_fullscreen_pass(slot.cmd, easu_pipe_, fsr_stage1_target_,
-                                       active_src->view, raw_targets_[prev_raw].view, raw_targets_[prev_raw].view,
+                                       active_src->view, cur_pair_targets[prev_raw].view, cur_pair_targets[prev_raw].view,
                                        false, epc, 1);
                 fsr_stage1_target_.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             } else {
@@ -1329,7 +1374,7 @@ public:
                 tpc.v1[2] = fsr3_history_valid_ ? 0.0f : 1.0f;
                 tpc.v1[3] = 0.0f;
                 record_fullscreen_pass(slot.cmd, temporal_pipe_, fsr_stage1_target_,
-                                       active_src->view, raw_targets_[prev_raw].view, fsr_history_target_.view,
+                                       active_src->view, cur_pair_targets[prev_raw].view, fsr_history_target_.view,
                                        false, tpc, 1);
                 fsr_stage1_target_.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             }
@@ -2053,12 +2098,15 @@ private:
 
     bool ensure_staging_locked(FrameSlot& slot, VkDeviceSize bytes) {
         if (slot.staging_buf && slot.staging_bytes >= bytes && slot.mapped_ptr) return true;
-        vk_.deviceWaitIdle(device_);
-        destroy_slot_staging_locked(slot);
+        if (slot.staging_buf) {
+            vk_.deviceWaitIdle(device_);
+            destroy_slot_staging_locked(slot);
+        }
 
+        /* GRAFX-032: Pre-allocate at least 2 MB (1024x512 RGBA) so PCE/PC-FX res switches never reallocate */
         VkBufferCreateInfo bci{};
         bci.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-        bci.size = std::max<VkDeviceSize>(bytes, 256);
+        bci.size = std::max<VkDeviceSize>(bytes, 1024u * 512u * 4u);
         bci.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
         bci.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
         if (vk_.createBuffer(device_, &bci, nullptr, &slot.staging_buf) != VK_SUCCESS) {
@@ -2068,6 +2116,11 @@ private:
         VkMemoryRequirements breq{};
         vk_.getBufferMemoryRequirements(device_, slot.staging_buf, &breq);
         uint32_t memType = find_mem_type(breq.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        bool coherent = true;
+        if (memType == UINT32_MAX) {
+            memType = find_mem_type(breq.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
+            coherent = false;
+        }
         if (memType == UINT32_MAX) {
             destroy_slot_staging_locked(slot);
             return false;
@@ -2081,14 +2134,11 @@ private:
             return false;
         }
         slot.staging_bytes = bci.size;
+        slot.staging_coherent = coherent;
         return true;
     }
 
-    bool ensure_offscreen_locked(OffscreenTarget& t, uint32_t w, uint32_t h) {
-        if (t.img && t.w == w && t.h == h) return true;
-        vk_.deviceWaitIdle(device_);
-        destroy_offscreen_locked(t);
-
+    bool alloc_offscreen_no_wait_locked(OffscreenTarget& t, uint32_t w, uint32_t h) {
         VkImageCreateInfo ici{};
         ici.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
         ici.imageType = VK_IMAGE_TYPE_2D;
@@ -2144,9 +2194,39 @@ private:
         return true;
     }
 
-    bool ensure_raw_images_locked(uint32_t w, uint32_t h) {
-        return ensure_offscreen_locked(raw_targets_[0], w, h) &&
-               ensure_offscreen_locked(raw_targets_[1], w, h);
+    bool ensure_offscreen_locked(OffscreenTarget& t, uint32_t w, uint32_t h) {
+        if (t.img && t.w == w && t.h == h) return true;
+        if (t.img) {
+            vk_.deviceWaitIdle(device_);
+            destroy_offscreen_locked(t);
+        }
+        return alloc_offscreen_no_wait_locked(t, w, h);
+    }
+
+    RawResPair* ensure_raw_pair_locked(uint32_t w, uint32_t h) {
+        for (auto& entry : raw_pool_) {
+            if (entry.w == w && entry.h == h && entry.targets[0].img && entry.targets[1].img) {
+                return &entry;
+            }
+        }
+        /* Evict oldest only if pool exceeds 6 cached resolutions */
+        if (raw_pool_.size() >= 6) {
+            vk_.deviceWaitIdle(device_);
+            destroy_offscreen_locked(raw_pool_.front().targets[0]);
+            destroy_offscreen_locked(raw_pool_.front().targets[1]);
+            raw_pool_.erase(raw_pool_.begin());
+        }
+        RawResPair pair{};
+        pair.w = w;
+        pair.h = h;
+        if (!alloc_offscreen_no_wait_locked(pair.targets[0], w, h) ||
+            !alloc_offscreen_no_wait_locked(pair.targets[1], w, h)) {
+            destroy_offscreen_locked(pair.targets[0]);
+            destroy_offscreen_locked(pair.targets[1]);
+            return nullptr;
+        }
+        raw_pool_.push_back(pair);
+        return &raw_pool_.back();
     }
 
     bool ensure_fsr_targets_locked(uint32_t st_w, uint32_t st_h, bool need_history) {
@@ -2419,8 +2499,11 @@ private:
             save_pipeline_cache_locked();
             librashader_reset_vk();
 
-            destroy_offscreen_locked(raw_targets_[0]);
-            destroy_offscreen_locked(raw_targets_[1]);
+            for (auto& pair : raw_pool_) {
+                destroy_offscreen_locked(pair.targets[0]);
+                destroy_offscreen_locked(pair.targets[1]);
+            }
+            raw_pool_.clear();
             destroy_offscreen_locked(fg_target_);
             destroy_offscreen_locked(fsr_stage1_target_);
             destroy_offscreen_locked(fsr_history_target_);
@@ -2467,9 +2550,9 @@ private:
         if (window_) { ANativeWindow_release(window_); window_ = nullptr; }
         if (vk_.lib) { dlclose(vk_.lib); vk_.lib = nullptr; }
         swap_images_.clear();
-        raw_mirror_[0].clear();
-        raw_mirror_[1].clear();
-        raw_valid_[0] = raw_valid_[1] = false;
+        last_frame_mirror_.clear();
+        prev_dirty_min_y_ = 0;
+        prev_dirty_max_y_ = -1;
         cached_w_ = cached_h_ = 0;
         last_uploaded_seq_ = 0;
         fsr3_history_valid_ = false;
@@ -2524,7 +2607,7 @@ private:
     VkPipeline depth3d_pipe_ = VK_NULL_HANDLE;
     bool gpu_post_ready_ = false;
 
-    OffscreenTarget raw_targets_[2]{};
+    std::vector<RawResPair> raw_pool_;
     OffscreenTarget fg_target_{};
     OffscreenTarget fsr_stage1_target_{};
     OffscreenTarget fsr_history_target_{};
@@ -2532,10 +2615,12 @@ private:
     OffscreenTarget depth_target_{};
     OffscreenTarget shader_out_target_{};
 
-    std::vector<uint32_t> raw_mirror_[2];
-    bool raw_valid_[2] = {false, false};
+    std::vector<uint32_t> last_frame_mirror_;
+    int prev_dirty_min_y_ = 0;
+    int prev_dirty_max_y_ = -1;
     int cur_raw_ = 0;
     int cached_w_ = 0, cached_h_ = 0;
+    VkDeviceSize non_coherent_atom_size_ = 64;
     uint64_t last_uploaded_seq_ = 0;
     bool fsr3_history_valid_ = false;
     int fsr3_frame_idx_ = 0;

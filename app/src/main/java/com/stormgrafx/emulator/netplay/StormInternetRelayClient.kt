@@ -3,6 +3,7 @@ package com.stormgrafx.emulator.netplay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -317,6 +318,28 @@ class StormInternetRelayClient(
 
     private val outboundQueue = ConcurrentLinkedQueue<OutboundRelayPacket>()
     private var relayJob: Job? = null
+    @Volatile var attachedNativeHandle: Long = 0L
+
+    fun drainNativeOutbound(nativeHandle: Long) {
+        if (nativeHandle == 0L) return
+        val lines = runCatching { NativeCore.nativeNetplayDrainOutbound(nativeHandle) }.getOrNull() ?: return
+        for (line in lines) {
+            val parts = line.split('|')
+            if (parts.size < 5) continue
+            val frame = parts[0].toLongOrNull()?.toInt() ?: continue
+            val channel = parts[1].toIntOrNull() ?: 0
+            val slot = parts[2].toIntOrNull() ?: 0
+            val flags = parts[3].toIntOrNull() ?: 0
+            val mask = parts[4].toLongOrNull() ?: 0L
+            val payload = byteArrayOf(
+                (mask and 0xFFL).toByte(),
+                ((mask shr 8) and 0xFFL).toByte(),
+                ((mask shr 16) and 0xFFL).toByte(),
+                ((mask shr 24) and 0xFFL).toByte(),
+            )
+            enqueueOutboundPacket(frame, channel, slot, flags, payload)
+        }
+    }
 
     private suspend fun postJson(bodyJson: String): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
@@ -454,6 +477,9 @@ class StormInternetRelayClient(
                     )
                 }
             }
+            if (nativeHandle != 0L) {
+                runCatching { NativeCore.nativeNetplaySetRelayInfo(nativeHandle, parsed.playerCount, lastPingMs) }
+            }
             parsed
         }
     }
@@ -472,22 +498,28 @@ class StormInternetRelayClient(
         nativeHandle: Long,
         onTelemetry: ((playerCount: Int, pingMs: Int) -> Unit)? = null,
     ) {
+        if (nativeHandle != 0L) attachedNativeHandle = nativeHandle
         relayJob?.cancel()
         relayJob = scope.launch(Dispatchers.IO) {
             var tick = 0
             while (isActive && activeRoomCode.isNotBlank()) {
+                val h = attachedNativeHandle
+                drainNativeOutbound(h)
                 flushOutboundPackets()
-                val pull = pullPackets(nativeHandle)
+                val pull = pullPackets(h)
                 pull.onSuccess { resp ->
                     onTelemetry?.invoke(resp.playerCount, lastPingMs)
                 }
                 if (tick % 40 == 0) {
                     heartbeat().onSuccess { (players, _) ->
+                        if (h != 0L) {
+                            runCatching { NativeCore.nativeNetplaySetRelayInfo(h, players, lastPingMs) }
+                        }
                         onTelemetry?.invoke(players, lastPingMs)
                     }
                 }
                 tick++
-                delay(50L)
+                delay(20L)
             }
         }
     }
@@ -495,7 +527,56 @@ class StormInternetRelayClient(
     fun stopRelayLoop() {
         relayJob?.cancel()
         relayJob = null
+        attachedNativeHandle = 0L
         outboundQueue.clear()
         activeRoomCode = ""
+    }
+}
+
+sealed class PendingNetplaySession {
+    data class Local(val gameTitle: String) : PendingNetplaySession()
+    data class LanHost(val gameTitle: String, val roomName: String, val port: Int) : PendingNetplaySession()
+    data class LanClient(val hostIp: String, val port: Int) : PendingNetplaySession()
+    data class Internet(val nativeMode: Int, val roomCode: String, val playerSlot: Int, val gameTitle: String) : PendingNetplaySession()
+}
+
+object StormGrafxRelaySessionHolder {
+    val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val client: StormInternetRelayClient = StormInternetRelayClient(defaultEmulator = "GRAFX")
+    @Volatile var pendingSession: PendingNetplaySession? = null
+
+    fun attachToNativeHandle(nativeHandle: Long) {
+        if (nativeHandle == 0L) return
+        when (val p = pendingSession) {
+            is PendingNetplaySession.Local -> {
+                NativeCore.nativeNetplayStartLocal(nativeHandle, p.gameTitle)
+            }
+            is PendingNetplaySession.LanHost -> {
+                NativeCore.nativeNetplayStartLanHost(nativeHandle, p.gameTitle, p.roomName, p.port)
+            }
+            is PendingNetplaySession.LanClient -> {
+                NativeCore.nativeNetplayStartLanClient(nativeHandle, p.hostIp, p.port)
+            }
+            is PendingNetplaySession.Internet -> {
+                NativeCore.nativeNetplayStartInternet(nativeHandle, p.nativeMode, p.roomCode, p.playerSlot, p.gameTitle)
+                client.attachedNativeHandle = nativeHandle
+                if (client.activeRoomCode.isNotBlank()) {
+                    client.startRelayLoop(scope, nativeHandle)
+                }
+            }
+            null -> {
+                if (client.activeRoomCode.isNotBlank()) {
+                    client.attachedNativeHandle = nativeHandle
+                }
+            }
+        }
+    }
+
+    fun clearSession(nativeHandle: Long = 0L) {
+        pendingSession = null
+        client.stopRelayLoop()
+        if (nativeHandle != 0L) {
+            runCatching { NativeCore.nativeNetplayStop(nativeHandle) }
+        }
     }
 }

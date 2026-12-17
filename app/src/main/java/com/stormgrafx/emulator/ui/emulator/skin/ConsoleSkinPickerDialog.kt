@@ -14,18 +14,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -74,6 +76,7 @@ import com.stormgrafx.emulator.data.ImageBezelDef
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
 import com.stormgrafx.emulator.ui.common.StormDsSwitch
+import com.stormgrafx.emulator.ui.common.StormPlatformDropdown
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
 import com.stormgrafx.emulator.ui.theme.WatermelonMono
 import com.stormgrafx.emulator.ui.theme.watermelon
@@ -152,328 +155,383 @@ fun ConsoleSkinPickerDialog(
         subtitle = stringResource(R.string.skin_subtitle),
         icon = Icons.Filled.Devices,
         iconTint = colors.green,
-        maxWidth = 760.dp,
-        maxHeightFraction = 0.85f,
-        showBottomBackButton = true,
+        fullScreen = true,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
-            Spacer(Modifier.height(10.dp))
-
-            // NEC 11-System Tabs
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp),
-            ) {
-                ConsoleSystem.entries.forEach { sys ->
-                    val selected = sys == activeTab
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) colors.green else colors.surface2)
-                            .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                            .clickable { activeTab = sys }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = sys.label,
-                            color = if (selected) Color(0xFF05060A) else colors.text,
-                            fontFamily = WatermelonMono,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            // NEC 13-System Dropdown Selector with bespoke ic_plat_*.png icons
+            item(span = { GridItemSpan(2) }) {
+                StormPlatformDropdown(
+                    selectedSystem = activeTab,
+                    onSelectSystem = { activeTab = it },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             // Master Enable Console Bezel / 3D Shell Switch
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                    Text(
-                        text = stringResource(R.string.ctrl_enable_3d_shell),
-                        color = colors.text,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = stringResource(R.string.ctrl_enable_3d_shell_sub),
-                        color = colors.text2,
-                        fontSize = 11.sp,
+            item(span = { GridItemSpan(2) }) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp, vertical = 2.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text(
+                            text = stringResource(R.string.ctrl_enable_3d_shell),
+                            color = colors.text,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = stringResource(R.string.ctrl_enable_3d_shell_sub),
+                            color = colors.text2,
+                            fontSize = 11.sp,
+                        )
+                    }
+                    StormDsSwitch(
+                        checked = activeProfile.enable3dShell,
+                        onCheckedChange = { checked -> GrafxPrefs.set3dShellEnabled(activeTab, checked) },
                     )
                 }
-                StormDsSwitch(
-                    checked = activeProfile.enable3dShell,
-                    onCheckedChange = { checked -> GrafxPrefs.set3dShellEnabled(activeTab, checked) },
-                )
             }
 
             // Night dimming slider
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(stringResource(R.string.skin_brightness_fmt, activeTab.label), color = colors.text2, fontSize = 12.sp)
-                    Text("$dimming%", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            item(span = { GridItemSpan(2) }) {
+                Column(modifier = Modifier.padding(horizontal = 2.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(stringResource(R.string.skin_brightness_fmt, activeTab.label), color = colors.text2, fontSize = 12.sp)
+                        Text("$dimming%", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Slider(
+                        value = dimming.toFloat(),
+                        onValueChange = { GrafxPrefs.setSkinDimming(activeTab, it.toInt()) },
+                        valueRange = 30f..100f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = colors.green,
+                            activeTrackColor = colors.green,
+                            inactiveTrackColor = colors.surface3,
+                        ),
+                    )
                 }
-                Slider(
-                    value = dimming.toFloat(),
-                    onValueChange = { GrafxPrefs.setSkinDimming(activeTab, it.toInt()) },
-                    valueRange = 30f..100f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = colors.green,
-                        activeTrackColor = colors.green,
-                        inactiveTrackColor = colors.surface3,
-                    ),
-                )
             }
 
             // Sub-tabs: Artistic Bezels vs 3D Shells
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 4.dp),
-            ) {
-                listOf(
-                    SkinPickerCategory.ARTISTIC_BEZELS to R.string.skin_tab_artistic_bezels,
-                    SkinPickerCategory.SHELLS_3D to R.string.skin_tab_3d_shells,
-                ).forEach { (cat, labelRes) ->
-                    val selected = activeCategory == cat
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) colors.green else colors.surface2)
-                            .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                            .clickable { activeCategory = cat }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(labelRes),
-                            color = if (selected) Color(0xFF05060A) else colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+            item(span = { GridItemSpan(2) }) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                ) {
+                    listOf(
+                        SkinPickerCategory.ARTISTIC_BEZELS to R.string.skin_tab_artistic_bezels,
+                        SkinPickerCategory.SHELLS_3D to R.string.skin_tab_3d_shells,
+                    ).forEach { (cat, labelRes) ->
+                        val selected = activeCategory == cat
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selected) colors.green else colors.surface2)
+                                .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
+                                .clickable { activeCategory = cat }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(labelRes),
+                                color = if (selected) Color(0xFF05060A) else colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                softWrap = true,
+                            )
+                        }
                     }
                 }
             }
 
             if (activeCategory == SkinPickerCategory.ARTISTIC_BEZELS) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.green.copy(alpha = 0.65f), RoundedCornerShape(9.dp))
-                            .clickable { bezelImportLauncher.launch(arrayOf("*/*")) }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                item(span = { GridItemSpan(2) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Add, contentDescription = null, tint = colors.green, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text(
-                                text = stringResource(R.string.skin_import_bezel),
-                                color = colors.green,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(colors.greenDim)
+                                .border(1.dp, colors.green.copy(alpha = 0.65f), RoundedCornerShape(9.dp))
+                                .clickable { bezelImportLauncher.launch(arrayOf("*/*")) }
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Add, contentDescription = null, tint = colors.green, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = stringResource(R.string.skin_import_bezel),
+                                    color = colors.green,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
                         }
                     }
                 }
 
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .heightIn(max = 400.dp),
-                    contentPadding = PaddingValues(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(bezels, key = { "${activeTab.name}_${it.key}" }) { bezel ->
-                        val isSelected = bezel.key.equals(selectedKey, ignoreCase = true)
-                        val accentCol = remember(bezel.accentHex) {
-                            runCatching { Color(android.graphics.Color.parseColor(bezel.accentHex)) }
-                                .getOrDefault(colors.green)
-                        }
-                        val styleLabelRes = when (bezel.variantStyle) {
-                            "hardware_studio" -> R.string.skin_bezel_style_hardware_studio
-                            "jp_edition" -> R.string.skin_bezel_style_jp_edition
-                            "crt_monitor" -> R.string.skin_bezel_style_crt_monitor
-                            "custom" -> R.string.skin_bezel_style_custom
-                            else -> R.string.skin_bezel_style_side_art
-                        }
-
-                        Column(
+                // Explicit "None / Без безела" card inside the full-screen scrollable grid
+                item(key = "${activeTab.name}_bezel_none") {
+                    val isNoneSelected = selectedKey.equals(GrafxSkinId.NONE.key, ignoreCase = true)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (isNoneSelected) colors.green.copy(alpha = 0.14f) else colors.surface2)
+                            .border(
+                                width = if (isNoneSelected) 2.dp else 1.dp,
+                                color = if (isNoneSelected) colors.green else colors.line,
+                                shape = RoundedCornerShape(14.dp),
+                            )
+                            .clickable {
+                                GrafxPrefs.setSkinKey(activeTab, GrafxSkinId.NONE.key)
+                            }
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (isSelected) colors.green.copy(alpha = 0.14f) else colors.surface2)
-                                .border(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) colors.green else colors.line,
-                                    shape = RoundedCornerShape(14.dp),
-                                )
-                                .clickable {
-                                    GrafxPrefs.setSkinKey(activeTab, bezel.key)
-                                }
-                                .padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                                .aspectRatio(16f / 9f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF070A12))
+                                .border(0.8.dp, colors.line, RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(16f / 9f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF070A12))
-                                    .border(0.8.dp, colors.line, RoundedCornerShape(10.dp)),
-                            ) {
-                                BezelThumbnailPreview(
-                                    bezel = bezel,
-                                    dimming = dimming,
-                                    modifier = Modifier.fillMaxSize(),
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                drawRoundRect(
+                                    color = Color(0xFF334155),
+                                    topLeft = Offset(10f, 10f),
+                                    size = Size((size.width - 20f).coerceAtLeast(8f), (size.height - 20f).coerceAtLeast(8f)),
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(10f, 10f),
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f),
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .padding(5.dp)
-                                        .clip(RoundedCornerShape(5.dp))
-                                        .background(Color(0xCC090D16))
-                                        .border(0.75.dp, accentCol.copy(alpha = 0.7f), RoundedCornerShape(5.dp))
-                                        .padding(horizontal = 5.dp, vertical = 2.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(styleLabelRes),
-                                        color = accentCol,
-                                        fontFamily = WatermelonMono,
-                                        fontSize = 8.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                                if (isSelected) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .padding(5.dp)
-                                            .size(22.dp)
-                                            .clip(CircleShape)
-                                            .background(colors.green),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(Icons.Filled.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
-                                    }
-                                }
                             }
-                            Spacer(Modifier.height(6.dp))
                             Text(
-                                text = bezel.title,
-                                color = if (isSelected) colors.green else colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                text = stringResource(R.string.screen_preset_fullscreen),
+                                color = Color(0xFF94A3B8),
+                                fontFamily = WatermelonMono,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
-                                minLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                lineHeight = 14.sp,
-                                modifier = Modifier.fillMaxWidth(),
+                                softWrap = true,
+                                modifier = Modifier.padding(horizontal = 8.dp),
                             )
+                            if (isNoneSelected) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(5.dp)
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.green),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Icons.Filled.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
+                                }
+                            }
                         }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.skin_bezel_none),
+                            color = if (isNoneSelected) colors.green else colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 11.sp,
+                            fontWeight = if (isNoneSelected) FontWeight.Bold else FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 3,
+                            minLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Ellipsis,
+                            lineHeight = 14.sp,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                        )
+                    }
+                }
+
+                items(bezels, key = { "${activeTab.name}_${it.key}" }) { bezel ->
+                    val isSelected = bezel.key.equals(selectedKey, ignoreCase = true)
+                    val accentCol = remember(bezel.accentHex) {
+                        runCatching { Color(android.graphics.Color.parseColor(bezel.accentHex)) }
+                            .getOrDefault(colors.green)
+                    }
+                    val styleLabelRes = when (bezel.variantStyle) {
+                        "hardware_art" -> R.string.skin_bezel_style_hardware_art
+                        "classic_cartridge" -> R.string.skin_bezel_style_classic_cartridge
+                        "super_border" -> R.string.skin_bezel_style_super_border
+                        "cyber_arcade" -> R.string.skin_bezel_style_cyber_arcade
+                        "museum_dark" -> R.string.skin_bezel_style_museum_dark
+                        "retro_magazine" -> R.string.skin_bezel_style_retro_magazine
+                        "hardware_studio" -> R.string.skin_bezel_style_hardware_studio
+                        "jp_edition" -> R.string.skin_bezel_style_jp_edition
+                        "crt_monitor" -> R.string.skin_bezel_style_crt_monitor
+                        "custom" -> R.string.skin_bezel_style_custom
+                        else -> R.string.skin_bezel_style_side_art
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (isSelected) colors.green.copy(alpha = 0.14f) else colors.surface2)
+                            .border(
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color = if (isSelected) colors.green else colors.line,
+                                shape = RoundedCornerShape(14.dp),
+                            )
+                            .clickable {
+                                GrafxPrefs.setSkinKey(activeTab, bezel.key)
+                            }
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(16f / 9f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF070A12))
+                                .border(0.8.dp, colors.line, RoundedCornerShape(10.dp)),
+                        ) {
+                            BezelThumbnailPreview(
+                                bezel = bezel,
+                                dimming = dimming,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(5.dp)
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(Color(0xCC090D16))
+                                    .border(0.75.dp, accentCol.copy(alpha = 0.7f), RoundedCornerShape(5.dp))
+                                    .padding(horizontal = 5.dp, vertical = 2.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(styleLabelRes),
+                                    color = accentCol,
+                                    fontFamily = WatermelonMono,
+                                    fontSize = 8.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            if (isSelected) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(5.dp)
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.green),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Icons.Filled.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = bezel.title,
+                            color = if (isSelected) colors.green else colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 11.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 3,
+                            minLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Ellipsis,
+                            lineHeight = 14.sp,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                        )
                     }
                 }
             } else {
-                // 2-Column Live Canvas Preview Grid for 24 Procedural 3D Hardware Shells
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .heightIn(max = 420.dp),
-                    contentPadding = PaddingValues(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(skins, key = { "${activeTab.name}_${it.key}" }) { skin ->
-                        val isSelected = skin.key.equals(selectedKey, ignoreCase = true)
-                        Column(
+                // 2-Column Live Canvas Preview Grid for Procedural 3D Hardware Shells
+                items(skins, key = { "${activeTab.name}_${it.key}" }) { skin ->
+                    val isSelected = skin.key.equals(selectedKey, ignoreCase = true)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (isSelected) colors.green.copy(alpha = 0.14f) else colors.surface2)
+                            .border(
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color = if (isSelected) colors.green else colors.line,
+                                shape = RoundedCornerShape(14.dp),
+                            )
+                            .clickable {
+                                GrafxPrefs.setSkinKey(activeTab, skin.key)
+                            }
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (isSelected) colors.green.copy(alpha = 0.14f) else colors.surface2)
-                                .border(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) colors.green else colors.line,
-                                    shape = RoundedCornerShape(14.dp),
-                                )
-                                .clickable {
-                                    GrafxPrefs.setSkinKey(activeTab, skin.key)
-                                }
-                                .padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                                .aspectRatio(0.85f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF0A0E17))
+                                .border(0.8.dp, colors.line, RoundedCornerShape(10.dp)),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(0.85f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF0A0E17))
-                                    .border(0.8.dp, colors.line, RoundedCornerShape(10.dp)),
-                            ) {
-                                SkinMiniPreview(
-                                    system = activeTab,
-                                    skinId = skin,
-                                    dimming = dimming,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                if (isSelected) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .padding(6.dp)
-                                            .size(22.dp)
-                                            .clip(CircleShape)
-                                            .background(colors.green),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(Icons.Filled.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
-                                    }
+                            SkinMiniPreview(
+                                system = activeTab,
+                                skinId = skin,
+                                dimming = dimming,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            if (isSelected) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(6.dp)
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.green),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Icons.Filled.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
                                 }
                             }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = skin.localizedLabel(context),
-                                color = if (isSelected) colors.green else colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                minLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                lineHeight = 14.sp,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
                         }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = skin.localizedLabel(context),
+                            color = if (isSelected) colors.green else colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 11.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 3,
+                            minLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Ellipsis,
+                            lineHeight = 14.sp,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                        )
                     }
                 }
             }
@@ -574,11 +632,15 @@ private fun SkinMiniPreview(
         if (skinId == GrafxSkinId.NONE) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = "FULLSCREEN",
+                    text = stringResource(R.string.screen_preset_fullscreen),
                     color = Color(0xFF94A3B8),
                     fontFamily = WatermelonMono,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    softWrap = true,
+                    modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }
         }
@@ -587,6 +649,7 @@ private fun SkinMiniPreview(
             screenRect = rect,
             dimmingPercent = dimming,
             modifier = Modifier.fillMaxSize(),
+            system = system,
         )
     }
 }

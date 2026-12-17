@@ -26,6 +26,7 @@ using StormGrafx.UI.Views.Settings;
 using StormGrafx.UI.Views.Skins;
 using StormGrafx.UI.Views.StatusBar;
 using StormGrafx.UI.Views.TitleBar;
+using StormGrafx.UI.Windows;
 
 namespace StormGrafx.UI.Views;
 
@@ -49,6 +50,7 @@ public class StormGrafxMainView : Grid
     private readonly StormStatusBar _statusBar;
     private readonly DropImportOverlay _dropOverlay;
     private readonly AuroraModalHost _modalHost;
+    private SettingsWindow? _settingsWindow;
 
     private AuroraSearchBox? _searchBox;
     private Button? _fileMenuBtn;
@@ -140,23 +142,22 @@ public class StormGrafxMainView : Grid
 
         KeyDown += OnRootKeyDown;
         StormGrafxUiState.Instance.NavSectionChanged += OnNavSectionChanged;
-        StormGrafxUiState.Instance.SettingsTabRequested += tabIdx =>
-        {
-            StormGrafxUiState.Instance.SetNavSection(NavSectionKind.Settings);
-            _settingsView.OpenTab(tabIdx);
-        };
+        StormGrafxUiState.Instance.OpenSettingsWindowRequested += OpenSettingsWindow;
+        StormGrafxUiState.Instance.SettingsTabRequested += tabIdx => OpenSettingsWindow(tabIdx);
         StormGrafxUiState.Instance.CatalogUpdatesRequested += () => _catalogView.OpenUpdatesTab();
         StormGrafxUiState.Instance.EmulationStarted += _ => SwitchToEmulation(true);
         StormGrafxUiState.Instance.EmulationStopped += () => SwitchToEmulation(false);
         StormGrafxUiState.Instance.Emulator.BiosMissing += (plat, report) => Dispatcher.UIThread.Post(() =>
         {
             StormGrafxUiState.Instance.NotifyStatus(GrafxLoc.Format("BiosMissingRequiredFmt", report.PlatformName));
-            StormGrafxUiState.Instance.RequestSettingsTab(0);
+            StormGrafxUiState.Instance.RequestOpenSettingsWindow(4);
         });
         StormGrafxUiState.Instance.FullscreenChanged += OnFullscreenChanged;
         StormGrafxUiState.Instance.UpdateCheckRequested += manual => _ = CheckAndShowUpdateModalAsync(manual);
         StormGrafxUiState.Instance.RomModalRequested += ShowRomModal;
         StormGrafxUiState.Instance.CoverViewerRequested += ShowCoverViewer;
+        StormGrafxUiState.Instance.DeleteRomRequested += rom => Dispatcher.UIThread.Post(() => ShowDeleteConfirmModal(rom));
+        StormGrafxUiState.Instance.CloudStreamLaunchRequested += rom => Dispatcher.UIThread.Post(() => _ = ShowCloudStreamLaunchModalAsync(rom));
         GrafxLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyHeaderTextsAndTheme);
         StormThemeBrushes.BindTheme(this, ApplyHeaderTextsAndTheme);
 
@@ -173,7 +174,7 @@ public class StormGrafxMainView : Grid
         try
         {
             await StormGrafxUiState.Instance.Library.ScanDirectoriesAsync(StormGrafxUiState.Instance.Settings.RomDirectories);
-            if (StormGrafxUiState.Instance.Settings.AutoCheckGameUpdates)
+            if (StormGrafxUiState.Instance.Settings.AutoCheckGameUpdates || StormGrafxUiState.Instance.Settings.SgwDirectPlayEnabled)
             {
                 await StormGrafxUiState.Instance.RefreshCatalogAndUpdatesAsync(forceRefresh: false);
             }
@@ -195,7 +196,7 @@ public class StormGrafxMainView : Grid
         _fileMenuBtn = CreateMenuButton(GrafxLoc.T("MenuFile"), ShowFileMenu);
         _emuMenuBtn = CreateMenuButton(GrafxLoc.T("MenuEmulation"), ShowEmulationMenu);
         _skinsMenuBtn = CreateMenuButton(GrafxLoc.T("MenuSkins"), _ => StormGrafxUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays));
-        _configMenuBtn = CreateMenuButton(GrafxLoc.T("MenuSettings"), _ => StormGrafxUiState.Instance.SetNavSection(NavSectionKind.Settings));
+        _configMenuBtn = CreateMenuButton(GrafxLoc.T("MenuSettings"), _ => OpenSettingsWindow(null));
         _helpMenuBtn = CreateMenuButton(GrafxLoc.T("MenuHelp"), ShowHelpMenu);
 
         menuStrip.Children.Add(_fileMenuBtn);
@@ -355,6 +356,166 @@ public class StormGrafxMainView : Grid
         flyout.ShowAt(anchor, true);
     }
 
+    private void ShowDeleteConfirmModal(GrafxRomRecord rom)
+    {
+        if (rom.IsCloudSgw) return;
+        var card = new AuroraGlassCard { Width = 460, Padding = new Thickness(22), SpotlightEnabled = true };
+        var sp = new StackPanel { Spacing = 12 };
+        sp.Children.Add(new TextBlock
+        {
+            Text = GrafxLoc.T("DeleteGameConfirmTitle"),
+            FontSize = 16,
+            FontWeight = FontWeight.Black,
+            Foreground = StormThemeBrushes.PrimaryText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        sp.Children.Add(new TextBlock
+        {
+            Text = GrafxLoc.Format("DeleteGameConfirmMsgFmt", rom.GetDisplayTitle(), rom.FileName),
+            FontSize = 12.5,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        var btnRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 6, 0, 0)
+        };
+        var cancelBtn = new AuroraVolumetricButton { Height = 34, MinWidth = 110, Padding = new Thickness(14, 0) };
+        cancelBtn.Content = new TextBlock { Text = GrafxLoc.T("ActionCancel"), FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+        cancelBtn.Click += (_, _) => _modalHost.Dismiss();
+
+        var deleteBtn = new AuroraVolumetricButton { Height = 34, MinWidth = 120, Padding = new Thickness(14, 0) };
+        deleteBtn.Background = new SolidColorBrush(Color.Parse("#EF4444"));
+        deleteBtn.Content = new TextBlock { Text = GrafxLoc.T("ActionDelete"), FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+        deleteBtn.Click += (_, _) =>
+        {
+            _modalHost.Dismiss();
+            var (ok, err) = StormGrafxUiState.Instance.DeleteRomFromDisk(rom);
+            StormGrafxUiState.Instance.NotifyStatus(ok
+                ? GrafxLoc.Format("DeleteGameSuccessFmt", rom.GetDisplayTitle())
+                : GrafxLoc.Format("DeleteGameFailedFmt", err ?? GrafxLoc.T("CommonError")));
+        };
+        btnRow.Children.Add(cancelBtn);
+        btnRow.Children.Add(deleteBtn);
+        sp.Children.Add(btnRow);
+        card.Content = sp;
+        _modalHost.Show(card);
+    }
+
+    private async Task ShowCloudStreamLaunchModalAsync(GrafxRomRecord rom)
+    {
+        var cts = new CancellationTokenSource();
+        var card = new AuroraGlassCard { Width = 460, Padding = new Thickness(22), SpotlightEnabled = true };
+        var sp = new StackPanel { Spacing = 10 };
+        sp.Children.Add(new TextBlock
+        {
+            Text = GrafxLoc.T("SgwStreamLaunchingTitle"),
+            FontSize = 15,
+            FontWeight = FontWeight.Black,
+            Foreground = StormThemeBrushes.Accent,
+            TextWrapping = TextWrapping.Wrap
+        });
+        sp.Children.Add(new TextBlock
+        {
+            Text = rom.GetDisplayTitle(),
+            FontSize = 13,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        var statusText = new TextBlock
+        {
+            Text = GrafxLoc.T("SgwStreamPreparing"),
+            FontSize = 11.5,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap
+        };
+        sp.Children.Add(statusText);
+        var progBar = new ProgressBar
+        {
+            Minimum = 0,
+            Maximum = 100,
+            IsIndeterminate = true,
+            Height = 8,
+            Foreground = new SolidColorBrush(Color.Parse("#10B981"))
+        };
+        sp.Children.Add(progBar);
+        var statsText = new TextBlock
+        {
+            Text = string.Empty,
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText
+        };
+        sp.Children.Add(statsText);
+        var cancelBtn = new AuroraVolumetricButton { Height = 34, MinWidth = 120, HorizontalAlignment = HorizontalAlignment.Right };
+        cancelBtn.Content = new TextBlock { Text = GrafxLoc.T("ActionCancel"), FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        cancelBtn.Click += (_, _) =>
+        {
+            try { cts.Cancel(); } catch { }
+            _modalHost.Dismiss();
+        };
+        sp.Children.Add(cancelBtn);
+        card.Content = sp;
+        _modalHost.Show(card);
+
+        var progress = new Progress<StormGrafx.Core.Subsystems.SgwDownloadProgress>(p =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!string.IsNullOrWhiteSpace(p.StatusText)) statusText.Text = p.StatusText;
+                else statusText.Text = GrafxLoc.T("SgwStreamDownloading");
+                if (p.TotalBytes > 0)
+                {
+                    progBar.IsIndeterminate = false;
+                    double pct = Math.Clamp(p.DownloadedBytes * 100.0 / p.TotalBytes, 0.0, 100.0);
+                    progBar.Value = pct;
+                    statsText.Text = $"{p.DownloadedBytes / (1024.0 * 1024.0):0.0} MB / {p.TotalBytes / (1024.0 * 1024.0):0.0} MB ({pct:0}%)";
+                }
+                else if (p.DownloadedBytes > 0)
+                {
+                    statsText.Text = $"{p.DownloadedBytes / (1024.0 * 1024.0):0.0} MB";
+                }
+            });
+        });
+
+        try
+        {
+            var res = await StormGrafx.Core.Subsystems.SgwDirectPlayService.StreamAndPrepareRomAsync(
+                rom,
+                StormGrafxUiState.Instance.CatalogService,
+                StormGrafxUiState.Instance.Library,
+                progress,
+                cts.Token);
+            if (!cts.IsCancellationRequested)
+            {
+                _modalHost.Dismiss();
+                if (res.Success)
+                {
+                    StormGrafxUiState.Instance.StartEmulation(rom);
+                }
+                else
+                {
+                    StormGrafxUiState.Instance.NotifyStatus(res.ErrorMessage ?? GrafxLoc.Format("UiLaunchFailedFmt", rom.FileName));
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _modalHost.Dismiss();
+            StormGrafxUiState.Instance.NotifyStatus(ex.Message);
+        }
+        finally
+        {
+            cts.Dispose();
+        }
+    }
+
     private void ShowAboutModal()
     {
         var card = new AuroraGlassCard { Width = 500, Padding = new Thickness(22), SpotlightEnabled = true };
@@ -378,7 +539,7 @@ public class StormGrafxMainView : Grid
         AddLink(GrafxLoc.T("ThirdPartyLicensesLink"), "https://github.com/ReiKatari/STORM_GRAFX/blob/main/THIRD_PARTY_LICENSES.md");
         sp.Children.Add(linkRow);
 
-        var closeBtn = new AuroraVolumetricButton { Height = 32, Width = 140, HorizontalAlignment = HorizontalAlignment.Right };
+        var closeBtn = new AuroraVolumetricButton { IsHero = true, Height = 34, Width = 140, HorizontalAlignment = HorizontalAlignment.Right };
         closeBtn.Content = new TextBlock { Text = GrafxLoc.T("ActionClose"), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         closeBtn.Click += (_, _) => _modalHost.Dismiss();
         sp.Children.Add(closeBtn);
@@ -563,6 +724,26 @@ public class StormGrafxMainView : Grid
         _centerGrid.Margin = _navDock.IsVisible ? new Thickness(0, 0, 0, 76) : new Thickness(0);
     }
 
+    private void OpenSettingsWindow(int? tabIndex)
+    {
+        if (_settingsWindow != null)
+        {
+            if (tabIndex.HasValue) _settingsWindow.OpenTab(tabIndex.Value);
+            if (_settingsWindow.WindowState == WindowState.Minimized)
+            {
+                _settingsWindow.WindowState = WindowState.Normal;
+            }
+            _settingsWindow.Activate();
+            return;
+        }
+        var win = new SettingsWindow(tabIndex ?? 0);
+        _settingsWindow = win;
+        win.Closed += (_, _) => { if (ReferenceEquals(_settingsWindow, win)) _settingsWindow = null; };
+        var owner = _hostWindow ?? TopLevel.GetTopLevel(this) as Window;
+        if (owner != null) win.Show(owner);
+        else win.Show();
+    }
+
     public bool TryDismissOpenModal()
     {
         if (!_modalHost.IsOpen) return false;
@@ -579,6 +760,12 @@ public class StormGrafxMainView : Grid
 
     private void OnRootKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.OemComma && (e.KeyModifiers & KeyModifiers.Control) != 0)
+        {
+            OpenSettingsWindow(null);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.K && (e.KeyModifiers & KeyModifiers.Control) != 0)
         {
             ShowCommandPalette();

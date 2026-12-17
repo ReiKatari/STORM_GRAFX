@@ -26,6 +26,8 @@ public enum StormKeyMask : uint
     ModeB = 1u << 13,
     TurboI = 1u << 14,
     TurboII = 1u << 15,
+    TurboIMed = 1u << 16,
+    TurboIIMed = 1u << 17,
 }
 
 public enum StormPlatform : int
@@ -54,7 +56,7 @@ public static class StormPlatformExtensions
         StormPlatform.PcEngine => "NEC PC Engine",
         StormPlatform.TurboExpress => "NEC TurboExpress",
         StormPlatform.TgCd => "NEC TurboGrafx-CD",
-        StormPlatform.PcEngineCd => "NEC PC Engine CD-ROM2",
+        StormPlatform.PcEngineCd => "NEC PC Engine CD",
         StormPlatform.Sgx => "NEC SuperGrafx",
         StormPlatform.Pcfx => "NEC PC-FX",
         StormPlatform.Pc6001 => "NEC PC-6001",
@@ -119,6 +121,7 @@ public enum StormColorCorrectionMode : int
     Pc98Crt = 4,
     Pc6001Green = 5,
     ModernBoost = 6,
+    Pc98Amber = 7,
 }
 
 public enum StormVideoFilter : int
@@ -142,6 +145,12 @@ public enum StormUpscaleMode : int
     Mmpx = 3,
     LcdHd = 4,
     CrtHd = 5,
+    Scale3x = 6,
+    Xbrz2x = 7,
+    Xbrz3x = 8,
+    Xbrz4x = 9,
+    Fsr1Easu = 10,
+    Fsr3Sharp = 11,
 }
 
 public enum StormAudioHighpassMode : int
@@ -166,6 +175,10 @@ public enum StormMemoryRegion : int
     Vram = 3,
     Io = 4,
     SystemBus = 5,
+    CdRam = 6,
+    SysCardRam = 7,
+    ArcadeRam = 8,
+    Bram = 9,
 }
 
 public enum StormSearchCmp : int

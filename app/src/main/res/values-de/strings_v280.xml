@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_hotkey_circle">Kreis</string>
+    <string name="overlay_hotkey_minimal">Minimalistisch</string>
+    <string name="overlay_hotkey_pill">Kompakte Pille</string>
+    <string name="overlay_hotkey_rounded_square">Abgerundetes Quadrat</string>
+    <string name="overlay_icon_bolt">Blitz</string>
+    <string name="overlay_icon_bookmark">Steckplatz</string>
+    <string name="overlay_icon_camera">Bildschirmfoto</string>
+    <string name="overlay_icon_ff">Vorspulen</string>
+    <string name="overlay_icon_flash">Schnellfeuer</string>
+    <string name="overlay_icon_gamepad">Controller</string>
+    <string name="overlay_icon_heart">Herz</string>
+    <string name="overlay_icon_history">Rücklauf</string>
+    <string name="overlay_icon_load">Laden</string>
+    <string name="overlay_icon_menu">Menü</string>
+    <string name="overlay_icon_play">Start</string>
+    <string name="overlay_icon_reset">Zurücksetzen</string>
+    <string name="overlay_icon_save">Speichern</string>
+    <string name="overlay_icon_shield">Schild</string>
+    <string name="overlay_icon_star">Stern</string>
+    <string name="overlay_icon_target">Ziel</string>
+    <string name="overlay_icon_text">Beschriftung</string>
+    <string name="overlay_icon_tune">Einstellungen</string>
+    <string name="overlay_section_accent_color">AKZENTFARBE DER STEUERUNG</string>
+    <string name="overlay_section_button_icons">TASTEN- &amp; HOTKEY-SYMBOLE</string>
+    <string name="overlay_section_hotkeys_style">HOTKEY-STIL</string>
+    <string name="overlay_section_stick_style">ANALOG-STICK-STIL</string>
+    <string name="overlay_stick_arcade_octo">Achteck-Führung (Arcade)</string>
+    <string name="overlay_stick_classic">Klassisch 3D</string>
+    <string name="overlay_stick_minimal_dot">Minimaler Punkt</string>
+    <string name="overlay_stick_neon_ring">Neon-Ring</string>
+    <string name="overlay_stick_tactile_concave">Konkaver Griff</string>
+    <string name="overlay_swatch_amber">Bernstein</string>
+    <string name="overlay_swatch_auto">Automatisch</string>
+    <string name="overlay_swatch_cobalt">Kobalt</string>
+    <string name="overlay_swatch_crimson">Karmesin</string>
+    <string name="overlay_swatch_cyan">Cyan</string>
+    <string name="overlay_swatch_emerald">Smaragd</string>
+    <string name="overlay_swatch_gold">Gold</string>
+    <string name="overlay_swatch_pearl">Perlweiss</string>
+    <string name="overlay_swatch_pink">Neonpink</string>
+    <string name="overlay_swatch_violet">Violett</string>
+</resources>

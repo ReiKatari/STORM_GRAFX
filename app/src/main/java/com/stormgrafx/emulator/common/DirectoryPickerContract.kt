@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import androidx.activity.result.contract.ActivityResultContract
+import com.stormgrafx.emulator.data.RemovableStorageHelper
 
 enum class DirectoryPermission {
     READ,
@@ -48,13 +49,5 @@ class DirectoryPickerContract(
 }
 
 fun Context.takePersistableDirectoryPermission(uri: Uri) {
-    val rwFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-    val rwOk = runCatching {
-        contentResolver.takePersistableUriPermission(uri, rwFlags)
-    }.isSuccess
-    if (!rwOk) {
-        runCatching {
-            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    }
+    RemovableStorageHelper.takePersistableUriPermissionSafe(contentResolver, uri)
 }

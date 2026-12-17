@@ -247,7 +247,12 @@ public static class BiosInspection
         var expected = ExpectedFilesFor(platform);
         var entries = new List<BiosFileEntryReport>(expected.Count);
         string[] existingFiles = Directory.Exists(effectiveDir)
-            ? Directory.GetFiles(effectiveDir, "*.*", SearchOption.AllDirectories)
+            ? Directory.EnumerateFiles(effectiveDir, "*.*", new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                IgnoreInaccessible = true,
+                AttributesToSkip = FileAttributes.System | FileAttributes.Hidden
+            }).ToArray()
             : [];
 
         bool hasRequired = policy == BiosPolicy.Required;
@@ -351,6 +356,7 @@ public sealed partial class GrafxRomLibrary
 
     public event Action? LibraryChanged;
     public event Action<GrafxRomRecord>? CoverArtUpdated;
+    public void NotifyCoverArtUpdated(GrafxRomRecord rom) => CoverArtUpdated?.Invoke(rom);
 
     public IReadOnlyList<GrafxRomRecord> AllRoms
     {
@@ -385,6 +391,20 @@ public sealed partial class GrafxRomLibrary
     public Task RescanAsync(IEnumerable<string>? userFolders = null, CancellationToken ct = default)
         => ScanDirectoriesAsync(userFolders, ct);
 
+    private static bool IsVolumeUnavailable(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        try
+        {
+            string? root = Path.GetPathRoot(path);
+            return !string.IsNullOrWhiteSpace(root) && !Directory.Exists(root);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private void LoadCache()
     {
         try
@@ -398,7 +418,10 @@ public sealed partial class GrafxRomLibrary
                 lock (_syncLock)
                 {
                     _roms.Clear();
-                    _roms.AddRange(list.Where(r => !string.IsNullOrWhiteSpace(r.FilePath) && File.Exists(r.FilePath)));
+                    _roms.AddRange(list.Where(r =>
+                        !string.IsNullOrWhiteSpace(r.FilePath) &&
+                        !r.IsCloudSgw &&
+                        (File.Exists(r.FilePath) || IsVolumeUnavailable(r.FilePath))));
                 }
             }
         }
@@ -414,7 +437,8 @@ public sealed partial class GrafxRomLibrary
             Directory.CreateDirectory(StormGrafxPaths.CacheDirectory);
             lock (_syncLock)
             {
-                string json = JsonSerializer.Serialize(_roms, GrafxJsonContext.Default.ListGrafxRomRecord);
+                var localOnly = _roms.Where(r => !r.IsCloudSgw).ToList();
+                string json = JsonSerializer.Serialize(localOnly, GrafxJsonContext.Default.ListGrafxRomRecord);
                 File.WriteAllText(StormGrafxPaths.LibraryCachePath, json);
             }
         }
@@ -525,13 +549,18 @@ public sealed partial class GrafxRomLibrary
 
         var discovered = new List<GrafxRomRecord>();
         var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var unreachableDirs = new List<string>();
 
         await Task.Run(() =>
         {
             foreach (string dir in dirs)
             {
                 if (ct.IsCancellationRequested) break;
-                if (!Directory.Exists(dir)) continue;
+                if (!Directory.Exists(dir))
+                {
+                    unreachableDirs.Add(dir);
+                    continue;
+                }
 
                 try
                 {
@@ -557,6 +586,23 @@ public sealed partial class GrafxRomLibrary
                     if (string.IsNullOrWhiteSpace(rec.RaHash)) rec.RaHash = prev.RaHash;
                 }
             }
+
+            // Preserve cached ROMs from temporarily disconnected USB / MicroSD drives
+            foreach (var prev in _roms)
+            {
+                if (prev.IsCloudSgw || seenPaths.Contains(prev.FilePath)) continue;
+                bool underUnreachable = unreachableDirs.Any(d =>
+                {
+                    string prefix = d.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                    return prev.FilePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+                });
+                if (underUnreachable || IsVolumeUnavailable(prev.FilePath))
+                {
+                    discovered.Add(prev);
+                    seenPaths.Add(prev.FilePath);
+                }
+            }
+
             _roms.Clear();
             _roms.AddRange(discovered);
         }
@@ -574,10 +620,17 @@ public sealed partial class GrafxRomLibrary
     {
         if (depth > 8 || ct.IsCancellationRequested) return;
 
+        var enumOpts = new EnumerationOptions
+        {
+            RecurseSubdirectories = false,
+            IgnoreInaccessible = true,
+            AttributesToSkip = FileAttributes.System | FileAttributes.Hidden
+        };
+
         string[] files;
         try
         {
-            files = Directory.GetFiles(dir);
+            files = Directory.EnumerateFiles(dir, "*", enumOpts).ToArray();
         }
         catch
         {
@@ -603,7 +656,7 @@ public sealed partial class GrafxRomLibrary
         string[] subDirs;
         try
         {
-            subDirs = Directory.GetDirectories(dir);
+            subDirs = Directory.EnumerateDirectories(dir, "*", enumOpts).ToArray();
         }
         catch
         {
@@ -882,29 +935,37 @@ public sealed partial class GrafxRomLibrary
         GrafxPlatformFilter filter,
         GrafxSortMode sortMode)
     {
-        IEnumerable<GrafxRomRecord> q;
-        lock (_syncLock) q = _roms.ToList();
+        List<GrafxRomRecord> snapshot;
+        lock (_syncLock) snapshot = _roms.ToList();
+        return FilterAndSort(snapshot, searchQuery, filter, sortMode);
+    }
 
-        q = filter switch
+    public static IReadOnlyList<GrafxRomRecord> FilterAndSort(
+        IEnumerable<GrafxRomRecord> source,
+        string searchQuery,
+        GrafxPlatformFilter filter,
+        GrafxSortMode sortMode)
+    {
+        IEnumerable<GrafxRomRecord> q = filter switch
         {
-            GrafxPlatformFilter.Tg16 => q.Where(r => StormPlatform.Tg16.MatchesLinkedGroup(r.Platform)),
-            GrafxPlatformFilter.PcEngine => q.Where(r => StormPlatform.PcEngine.MatchesLinkedGroup(r.Platform)),
-            GrafxPlatformFilter.TgCd => q.Where(r => StormPlatform.TgCd.MatchesLinkedGroup(r.Platform)),
-            GrafxPlatformFilter.PcEngineCd => q.Where(r => StormPlatform.PcEngineCd.MatchesLinkedGroup(r.Platform)),
-            GrafxPlatformFilter.Sgx => q.Where(r => r.Platform == StormPlatform.Sgx),
-            GrafxPlatformFilter.TurboExpress => q.Where(r => StormPlatform.TurboExpress.MatchesLinkedGroup(r.Platform)),
-            GrafxPlatformFilter.Pcfx => q.Where(r => r.Platform == StormPlatform.Pcfx),
-            GrafxPlatformFilter.Pc6001 => q.Where(r => StormPlatform.Pc6001.MatchesLinkedGroup(r.Platform)),
-            GrafxPlatformFilter.Pc6601 => q.Where(r => StormPlatform.Pc6601.MatchesLinkedGroup(r.Platform)),
-            GrafxPlatformFilter.Pc8001 => q.Where(r => r.Platform == StormPlatform.Pc8001),
-            GrafxPlatformFilter.Pc8801 => q.Where(r => r.Platform == StormPlatform.Pc8801),
-            GrafxPlatformFilter.Pc9801 => q.Where(r => r.Platform == StormPlatform.Pc9801),
-            GrafxPlatformFilter.Pc9821 => q.Where(r => r.Platform == StormPlatform.Pc9821),
-            GrafxPlatformFilter.Favorites => q.Where(r => r.IsFavorite),
-            GrafxPlatformFilter.RecentlyPlayed => q.Where(r => r.LastPlayedUtc.HasValue).OrderByDescending(r => r.LastPlayedUtc),
-            GrafxPlatformFilter.RusTranslations => q.Where(r => SgwCatalogService.HasRussianTranslationMarker(r)),
-            GrafxPlatformFilter.WithAchievements => q.Where(r => r.RaGameId > 0 || !string.IsNullOrWhiteSpace(r.RaHash) || !string.IsNullOrWhiteSpace(r.Md5)),
-            _ => q,
+            GrafxPlatformFilter.Tg16 => source.Where(r => StormPlatform.Tg16.MatchesLinkedGroup(r.Platform)),
+            GrafxPlatformFilter.PcEngine => source.Where(r => StormPlatform.PcEngine.MatchesLinkedGroup(r.Platform)),
+            GrafxPlatformFilter.TgCd => source.Where(r => StormPlatform.TgCd.MatchesLinkedGroup(r.Platform)),
+            GrafxPlatformFilter.PcEngineCd => source.Where(r => StormPlatform.PcEngineCd.MatchesLinkedGroup(r.Platform)),
+            GrafxPlatformFilter.Sgx => source.Where(r => r.Platform == StormPlatform.Sgx),
+            GrafxPlatformFilter.TurboExpress => source.Where(r => StormPlatform.TurboExpress.MatchesLinkedGroup(r.Platform)),
+            GrafxPlatformFilter.Pcfx => source.Where(r => r.Platform == StormPlatform.Pcfx),
+            GrafxPlatformFilter.Pc6001 => source.Where(r => StormPlatform.Pc6001.MatchesLinkedGroup(r.Platform)),
+            GrafxPlatformFilter.Pc6601 => source.Where(r => StormPlatform.Pc6601.MatchesLinkedGroup(r.Platform)),
+            GrafxPlatformFilter.Pc8001 => source.Where(r => r.Platform == StormPlatform.Pc8001),
+            GrafxPlatformFilter.Pc8801 => source.Where(r => r.Platform == StormPlatform.Pc8801),
+            GrafxPlatformFilter.Pc9801 => source.Where(r => r.Platform == StormPlatform.Pc9801),
+            GrafxPlatformFilter.Pc9821 => source.Where(r => r.Platform == StormPlatform.Pc9821),
+            GrafxPlatformFilter.Favorites => source.Where(r => r.IsFavorite),
+            GrafxPlatformFilter.RecentlyPlayed => source.Where(r => r.LastPlayedUtc.HasValue).OrderByDescending(r => r.LastPlayedUtc),
+            GrafxPlatformFilter.RusTranslations => source.Where(r => SgwCatalogService.HasRussianTranslationMarker(r)),
+            GrafxPlatformFilter.WithAchievements => source.Where(r => r.RaGameId > 0 || !string.IsNullOrWhiteSpace(r.RaHash) || !string.IsNullOrWhiteSpace(r.Md5)),
+            _ => source,
         };
 
         if (!string.IsNullOrWhiteSpace(searchQuery))
@@ -927,6 +988,114 @@ public sealed partial class GrafxRomLibrary
         };
 
         return q.ToList();
+    }
+
+    public (bool Success, string? ErrorMessage) DeleteRomFromDisk(GrafxRomRecord rom, GrafxAppSettings settings)
+    {
+        if (rom.IsCloudSgw || rom.FilePath.StartsWith("sgw://", StringComparison.OrdinalIgnoreCase))
+        {
+            return (false, "Cloud SGW entries cannot be deleted from disk.");
+        }
+
+        try
+        {
+            string fullPath = rom.FilePath;
+            string ext = Path.GetExtension(fullPath).ToLowerInvariant();
+            if (ext is ".cue" or ".ccd" or ".toc")
+            {
+                DeleteSafeCueCompanions(fullPath);
+            }
+
+            if (File.Exists(fullPath))
+            {
+                File.Delete(fullPath);
+            }
+
+            lock (_syncLock)
+            {
+                _roms.RemoveAll(r => string.Equals(r.FilePath, fullPath, StringComparison.OrdinalIgnoreCase));
+            }
+            settings.FavoriteRoms.RemoveAll(p => string.Equals(p, fullPath, StringComparison.OrdinalIgnoreCase));
+            settings.RecentRoms.RemoveAll(p => string.Equals(p, fullPath, StringComparison.OrdinalIgnoreCase));
+            SaveCache();
+            GrafxSettingsStore.Save(settings);
+            LibraryChanged?.Invoke();
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    private static void DeleteSafeCueCompanions(string descriptorPath)
+    {
+        try
+        {
+            string? dir = Path.GetDirectoryName(descriptorPath);
+            if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir) || !File.Exists(descriptorPath)) return;
+
+            var referenced = ParseCueReferencedFiles(descriptorPath);
+            if (referenced.Count == 0) return;
+
+            var otherRefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string other in Directory.EnumerateFiles(dir))
+            {
+                if (string.Equals(other, descriptorPath, StringComparison.OrdinalIgnoreCase)) continue;
+                string ext = Path.GetExtension(other).ToLowerInvariant();
+                if (ext is not (".cue" or ".ccd" or ".toc" or ".m3u")) continue;
+                foreach (string name in ParseCueReferencedFiles(other))
+                {
+                    otherRefs.Add(name);
+                }
+            }
+
+            foreach (string fileName in referenced)
+            {
+                if (otherRefs.Contains(fileName)) continue;
+                string compPath = Path.Combine(dir, fileName);
+                if (File.Exists(compPath))
+                {
+                    try { File.Delete(compPath); } catch { }
+                }
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    private static List<string> ParseCueReferencedFiles(string path)
+    {
+        var list = new List<string>();
+        try
+        {
+            string cueFileName = Path.GetFileName(path);
+            foreach (string rawLine in File.ReadLines(path))
+            {
+                string line = rawLine.Trim();
+                if (line.StartsWith("FILE ", StringComparison.OrdinalIgnoreCase))
+                {
+                    int firstQuote = line.IndexOf('"');
+                    int lastQuote = line.LastIndexOf('"');
+                    string? extracted = firstQuote >= 0 && lastQuote > firstQuote
+                        ? line.Substring(firstQuote + 1, lastQuote - firstQuote - 1)
+                        : line.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).FirstOrDefault();
+                    if (!string.IsNullOrWhiteSpace(extracted))
+                    {
+                        string leaf = Path.GetFileName(extracted.Trim());
+                        if (!string.IsNullOrWhiteSpace(leaf) && !string.Equals(leaf, cueFileName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            list.Add(leaf);
+                        }
+                    }
+                }
+            }
+        }
+        catch
+        {
+        }
+        return list;
     }
 
     public void SyncFavoritesAndRecents(GrafxAppSettings settings)

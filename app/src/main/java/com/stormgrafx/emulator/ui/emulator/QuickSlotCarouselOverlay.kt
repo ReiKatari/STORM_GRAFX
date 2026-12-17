@@ -14,16 +14,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
@@ -58,6 +62,9 @@ import androidx.compose.ui.unit.sp
 import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.data.RomRepository
 import com.stormgrafx.emulator.model.RomEntry
+import com.stormgrafx.emulator.ui.common.UnifiedBackButton
+import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgrafx.emulator.ui.common.stormIsLandscape
 import com.stormgrafx.emulator.ui.common.bouncingClickable
 import com.stormgrafx.emulator.ui.theme.Manrope
 import com.stormgrafx.emulator.ui.theme.watermelon
@@ -106,6 +113,7 @@ fun QuickSlotCarouselOverlay(
         }
     }
 
+    val isLandscape = stormIsLandscape()
     BackHandler(onBack = onDismiss)
 
     Box(
@@ -131,16 +139,27 @@ fun QuickSlotCarouselOverlay(
         Column(
             modifier = Modifier
                 .fillMaxWidth(0.96f)
-                .clip(RoundedCornerShape(20.dp))
-                .background(colors.surface)
-                .border(1.dp, colors.line, RoundedCornerShape(20.dp))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { /* consume clicks inside modal */ }
-                .padding(vertical = 16.dp),
+                .let { if (isLandscape) it.fillMaxHeight() else it }
+                .stormHorizontalSafePadding()
+                .navigationBarsPadding()
+                .padding(vertical = if (isLandscape) 4.dp else 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = isLandscape)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.line, RoundedCornerShape(20.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { /* consume clicks inside modal */ }
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = if (isLandscape) 10.dp else 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
             // Header Row
             Row(
                 modifier = Modifier
@@ -220,6 +239,9 @@ fun QuickSlotCarouselOverlay(
                     )
                 }
             }
+            }
+            Spacer(Modifier.height(if (isLandscape) 4.dp else 6.dp))
+            UnifiedBackButton(onClick = onDismiss)
         }
 
         RequestInitialFocus(firstSlotFocusRequester)

@@ -86,7 +86,10 @@ public sealed class StormGrafxUiState
     public event Action<StormPlatform, SystemBiosReport>? BiosMissingRequested;
     public event Action? RomUpdatesChanged;
     public event Action<int>? SettingsTabRequested;
+    public event Action<int?>? OpenSettingsWindowRequested;
     public event Action? CatalogUpdatesRequested;
+    public event Action<GrafxRomRecord>? DeleteRomRequested;
+    public event Action<GrafxRomRecord>? CloudStreamLaunchRequested;
 
     private StormGrafxUiState()
     {
@@ -193,9 +196,24 @@ public sealed class StormGrafxUiState
         {
             Avalonia.Threading.Dispatcher.UIThread.Post(() => RomSelected?.Invoke(rom));
         }
-        if (rom != null && Settings.ShowLibretroCovers && string.IsNullOrWhiteSpace(rom.CoverLocalPath))
+        if (rom != null && string.IsNullOrWhiteSpace(rom.CoverLocalPath))
         {
-            _ = Library.EnsureCoverArtAsync(rom);
+            if (rom.IsCloudSgw && !string.IsNullOrWhiteSpace(rom.SgwCoverUrl))
+            {
+                _ = Task.Run(async () =>
+                {
+                    string? path = await CatalogService.GetOrDownloadCoverPathAsync(SgwDirectPlayService.ToCatalogGame(rom)).ConfigureAwait(false);
+                    if (!string.IsNullOrWhiteSpace(path))
+                    {
+                        rom.CoverLocalPath = path;
+                        Library.NotifyCoverArtUpdated(rom);
+                    }
+                });
+            }
+            else if (Settings.ShowLibretroCovers)
+            {
+                _ = Library.EnsureCoverArtAsync(rom);
+            }
         }
     }
 
@@ -208,6 +226,18 @@ public sealed class StormGrafxUiState
         else
         {
             Avalonia.Threading.Dispatcher.UIThread.Post(() => SettingsTabRequested?.Invoke(tabIndex));
+        }
+    }
+
+    public void RequestOpenSettingsWindow(int? tabIndex = null)
+    {
+        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+        {
+            OpenSettingsWindowRequested?.Invoke(tabIndex);
+        }
+        else
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => OpenSettingsWindowRequested?.Invoke(tabIndex));
         }
     }
 
@@ -285,6 +315,27 @@ public sealed class StormGrafxUiState
         }
 
         SelectRom(target);
+        if (target.IsCloudSgw)
+        {
+            if (string.IsNullOrWhiteSpace(target.StreamedLocalPath) || !File.Exists(target.StreamedLocalPath))
+            {
+                string? cached = SgwDirectPlayService.FindCachedStreamedPath(target);
+                if (!string.IsNullOrWhiteSpace(cached) && File.Exists(cached))
+                {
+                    target.StreamedLocalPath = cached;
+                }
+                else
+                {
+                    CloudStreamLaunchRequested?.Invoke(target);
+                    return true;
+                }
+            }
+        }
+        else if (string.IsNullOrWhiteSpace(target.FilePath) || !File.Exists(target.FilePath))
+        {
+            NotifyStatus(GrafxLoc.Format("UiLaunchFailedFmt", target.FileName));
+            return false;
+        }
         bool ok = Emulator.LoadAndStartRom(target, Settings, Cheats, RetroAchievements);
         if (!ok)
         {
@@ -301,7 +352,13 @@ public sealed class StormGrafxUiState
             : target.RaHash;
         if (string.IsNullOrWhiteSpace(raHash))
         {
-            raHash = RetroAchievements.ComputeRomHash(target.FilePath, target.Platform);
+            string hashPath = target.IsCloudSgw && !string.IsNullOrWhiteSpace(target.StreamedLocalPath)
+                ? target.StreamedLocalPath
+                : target.FilePath;
+            if (!string.IsNullOrWhiteSpace(hashPath) && File.Exists(hashPath))
+            {
+                raHash = RetroAchievements.ComputeRomHash(hashPath, target.Platform);
+            }
         }
         if (!string.IsNullOrWhiteSpace(raHash))
         {
@@ -414,9 +471,48 @@ public sealed class StormGrafxUiState
     public void RequestRomModal(GrafxRomRecord rom, int tabIndex = 0) => RomModalRequested?.Invoke(rom, tabIndex);
     public void RequestCoverViewer(GrafxRomRecord rom) => CoverViewerRequested?.Invoke(rom);
 
+    public void RequestDeleteRom(GrafxRomRecord rom)
+    {
+        if (rom.IsCloudSgw) return;
+        DeleteRomRequested?.Invoke(rom);
+    }
+
+    public (bool Success, string? ErrorMessage) DeleteRomFromDisk(GrafxRomRecord rom)
+    {
+        if (rom.IsCloudSgw) return (false, GrafxLoc.T("SgwCloudReadOnlyNote"));
+        if (IsEmulationActive && string.Equals(Emulator.ActiveRomKey, rom.FileName, StringComparison.OrdinalIgnoreCase))
+        {
+            StopEmulation();
+        }
+        var res = Library.DeleteRomFromDisk(rom, Settings);
+        if (res.Success)
+        {
+            if (SelectedRom != null && string.Equals(SelectedRom.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase))
+            {
+                SelectRom(GetEffectiveLibraryRoms().FirstOrDefault());
+            }
+            RecomputeLibraryUpdates();
+            StateChanged?.Invoke();
+        }
+        return res;
+    }
+
+    public void SetSgwDirectPlayEnabled(bool enabled)
+    {
+        if (Settings.SgwDirectPlayEnabled == enabled) return;
+        Settings.SgwDirectPlayEnabled = enabled;
+        SaveSettings();
+        if (enabled && CatalogGames.Count == 0)
+        {
+            _ = RefreshCatalogAndUpdatesAsync(forceRefresh: false);
+        }
+        FilterChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
     public SgwGameUpdateInfo? GetUpdateForRom(GrafxRomRecord? rom)
     {
-        if (rom == null || string.IsNullOrWhiteSpace(rom.FilePath)) return null;
+        if (rom == null || rom.IsCloudSgw || string.IsNullOrWhiteSpace(rom.FilePath)) return null;
         return AvailableRomUpdates.TryGetValue(rom.FilePath, out var info) ? info : null;
     }
 
@@ -484,12 +580,22 @@ public sealed class StormGrafxUiState
         return res;
     }
 
+    public IReadOnlyList<GrafxRomRecord> GetEffectiveLibraryRoms()
+    {
+        var localRoms = Library.AllRoms;
+        if (!Settings.SgwDirectPlayEnabled || CatalogGames.Count == 0)
+        {
+            return localRoms;
+        }
+        return SgwDirectPlayService.MergeCloudCatalogIntoLibrary(localRoms, CatalogGames, CatalogService, Settings);
+    }
+
     public (int TotalModCount, List<(string Tag, int Count)> Options) GetAvailableModOptions()
-        => RomModTagExtractor.CollectAvailableModOptions(Library.AllRoms);
+        => RomModTagExtractor.CollectAvailableModOptions(GetEffectiveLibraryRoms());
 
     public IReadOnlyList<GrafxRomRecord> GetFilteredRoms()
     {
-        var list = Library.Query(SearchQuery, ActiveFilter, ActiveSort);
+        var list = GrafxRomLibrary.FilterAndSort(GetEffectiveLibraryRoms(), SearchQuery, ActiveFilter, ActiveSort);
         if (!string.IsNullOrWhiteSpace(ActiveModFilter))
         {
             list = list.Where(r => RomModTagExtractor.MatchesFilter(r.FileName, r.Title, ActiveModFilter)).ToList();
@@ -508,7 +614,9 @@ public sealed class StormGrafxUiState
     public static Color GetPlatformBadgeColor(StormPlatform platform) => platform switch
     {
         StormPlatform.Tg16 => Color.Parse("#FF5500"),
+        StormPlatform.PcEngine => Color.Parse("#F97316"),
         StormPlatform.TgCd => Color.Parse("#0EA5E9"),
+        StormPlatform.PcEngineCd => Color.Parse("#0284C7"),
         StormPlatform.Sgx => Color.Parse("#7C3AED"),
         StormPlatform.TurboExpress => Color.Parse("#F59E0B"),
         StormPlatform.Pcfx => Color.Parse("#4F46E5"),

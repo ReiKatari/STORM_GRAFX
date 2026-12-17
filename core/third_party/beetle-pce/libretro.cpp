@@ -20,6 +20,7 @@
 #include "mednafen/mempatcher.h"
 #include "mednafen/cdrom/cdromif.h"
 #include "mednafen/cdrom/CDUtility.h"
+#include "mednafen/cdrom/scsicd.h"
 
 #ifdef _MSC_VER
 #include "mednafen/msvc_compat.h"
@@ -680,6 +681,96 @@ end:
 }
 
 static std::vector<CDIF *> CDInterfaces;   // FIXME: Cleanup on error out.
+static bool pce_cd_ejected = false;
+static unsigned pce_cd_index = 0;
+
+static bool pce_disk_set_eject_state(bool ejected)
+{
+   if (!PCE_IsCD)
+      return false;
+   pce_cd_ejected = ejected;
+   if (ejected)
+      SCSICD_SetDisc(true, NULL, false);
+   else if (pce_cd_index < CDInterfaces.size() && CDInterfaces[pce_cd_index])
+      SCSICD_SetDisc(false, CDInterfaces[pce_cd_index], false);
+   return true;
+}
+
+static bool pce_disk_get_eject_state(void)
+{
+   return pce_cd_ejected;
+}
+
+static unsigned pce_disk_get_image_index(void)
+{
+   return pce_cd_index;
+}
+
+static bool pce_disk_set_image_index(unsigned index)
+{
+   if (!PCE_IsCD || index >= CDInterfaces.size())
+      return false;
+   pce_cd_index = index;
+   if (!pce_cd_ejected && CDInterfaces[pce_cd_index])
+      SCSICD_SetDisc(false, CDInterfaces[pce_cd_index], false);
+   return true;
+}
+
+static unsigned pce_disk_get_num_images(void)
+{
+   return (unsigned)CDInterfaces.size();
+}
+
+static bool pce_disk_replace_image_index(unsigned index, const struct retro_game_info *info)
+{
+   if (!PCE_IsCD)
+      return false;
+   if (index >= CDInterfaces.size())
+      CDInterfaces.resize(index + 1, NULL);
+
+   if (!info || !info->path || !info->path[0])
+   {
+      if (CDInterfaces[index])
+      {
+         if (pce_cd_index == index)
+            SCSICD_SetDisc(true, NULL, false);
+         delete CDInterfaces[index];
+         CDInterfaces[index] = NULL;
+      }
+      return true;
+   }
+
+   CDIF *new_cd = CDIF_Open(info->path, cdimagecache);
+   if (!new_cd)
+      return false;
+
+   if (pce_cd_index == index)
+      SCSICD_SetDisc(true, NULL, false);
+   if (CDInterfaces[index])
+      delete CDInterfaces[index];
+   CDInterfaces[index] = new_cd;
+   pce_cd_index = index;
+   if (!pce_cd_ejected)
+      SCSICD_SetDisc(false, CDInterfaces[pce_cd_index], false);
+   return true;
+}
+
+static bool pce_disk_add_image_index(void)
+{
+   CDInterfaces.push_back(NULL);
+   return true;
+}
+
+static struct retro_disk_control_callback pce_disk_interface =
+{
+   pce_disk_set_eject_state,
+   pce_disk_get_eject_state,
+   pce_disk_get_image_index,
+   pce_disk_set_image_index,
+   pce_disk_get_num_images,
+   pce_disk_replace_image_index,
+   pce_disk_add_image_index,
+};
 // TODO: LoadCommon()
 
 static bool MDFNI_LoadCD(const char *path, const char *ext)
@@ -701,8 +792,10 @@ static bool MDFNI_LoadCD(const char *path, const char *ext)
       for(unsigned i = 0; i < file_list.size(); i++)
       {
          CDIF *cdif = CDIF_Open(file_list[i].c_str(), cdimagecache);
-         CDInterfaces.push_back(cdif);
+         if (cdif)
+            CDInterfaces.push_back(cdif);
       }
+      ret = !CDInterfaces.empty();
    }
    else
    {
@@ -714,6 +807,8 @@ static bool MDFNI_LoadCD(const char *path, const char *ext)
          CDInterfaces.push_back(cdif);
       }
    }
+   pce_cd_ejected = false;
+   pce_cd_index = 0;
 
    if (!ret)
    {
@@ -926,6 +1021,7 @@ void retro_init(void)
 
    bool yes = true;
    environ_cb(RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS, &yes);
+   environ_cb(RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE, &pce_disk_interface);
 
    setting_pce_initial_scanline = 0;
    setting_pce_last_scanline = 242;

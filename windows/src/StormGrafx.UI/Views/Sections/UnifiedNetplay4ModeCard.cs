@@ -16,9 +16,17 @@ using StormGrafx.UI.Common;
 
 namespace StormGrafx.UI.Views.Sections;
 
+public static class StormGrafxRelayHolder
+{
+    public static StormInternetRelayClient Instance { get; } = new("GRAFX");
+    public static bool LocalRelayConnected { get; set; }
+    public static int RelayPlayers { get; set; } = 1;
+    public static int RelayPing { get; set; }
+}
+
 public sealed class UnifiedNetplay4ModeCard : AuroraGlassCard
 {
-    private readonly StormInternetRelayClient _relay = new("GRAFX");
+    private readonly StormInternetRelayClient _relay = StormGrafxRelayHolder.Instance;
     private readonly TextBlock _titleBlock;
     private readonly TextBlock _statusBlock;
     private readonly TextBlock _descBlock;
@@ -105,11 +113,22 @@ public sealed class UnifiedNetplay4ModeCard : AuroraGlassCard
 
         _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _statusTimer.Tick += (_, _) => RefreshStatusText();
-        AttachedToVisualTree += (_, _) => _statusTimer.Start();
+        AttachedToVisualTree += (_, _) =>
+        {
+            if (!string.IsNullOrWhiteSpace(_relay.ActiveRoomCode))
+            {
+                _roomCodeBox.Text = _relay.ActiveRoomCode;
+            }
+            _localRelayConnected = StormGrafxRelayHolder.LocalRelayConnected;
+            _relayPlayers = StormGrafxRelayHolder.RelayPlayers;
+            _relayPing = StormGrafxRelayHolder.RelayPing;
+            _statusTimer.Start();
+            RefreshStatusText();
+        };
         DetachedFromVisualTree += (_, _) =>
         {
+            // Keep relay loop alive while navigating away or entering gameplay.
             _statusTimer.Stop();
-            _relay.StopRelayLoop();
         };
 
         GrafxLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
@@ -200,6 +219,7 @@ public sealed class UnifiedNetplay4ModeCard : AuroraGlassCard
         nint ctx = GetNativeCtx();
         if (ctx != nint.Zero) NativeCoreBindings.NetplayStartLocal(ctx, GetGameTitle());
         _localRelayConnected = true;
+        StormGrafxRelayHolder.LocalRelayConnected = true;
         _feedbackBlock.Text = GrafxLoc.T("Np4LocalStarted");
         RefreshStatusText();
     }
@@ -212,6 +232,7 @@ public sealed class UnifiedNetplay4ModeCard : AuroraGlassCard
         nint ctx = GetNativeCtx();
         if (ctx != nint.Zero) NativeCoreBindings.NetplayStartLanHost(ctx, GetGameTitle(), room, port);
         _localRelayConnected = true;
+        StormGrafxRelayHolder.LocalRelayConnected = true;
         _feedbackBlock.Text = GrafxLoc.Format("Np4RoomCreatedFmt", $"{room}:{port}");
         RefreshStatusText();
     }
@@ -224,6 +245,7 @@ public sealed class UnifiedNetplay4ModeCard : AuroraGlassCard
         nint ctx = GetNativeCtx();
         if (ctx != nint.Zero) NativeCoreBindings.NetplayStartLanClient(ctx, ip, port);
         _localRelayConnected = true;
+        StormGrafxRelayHolder.LocalRelayConnected = true;
         _feedbackBlock.Text = GrafxLoc.Format("Np4RoomJoinedFmt", $"{ip}:{port}", 2);
         RefreshStatusText();
     }
@@ -278,9 +300,12 @@ public sealed class UnifiedNetplay4ModeCard : AuroraGlassCard
             {
                 _relayPlayers = players;
                 _relayPing = ping;
+                StormGrafxRelayHolder.RelayPlayers = players;
+                StormGrafxRelayHolder.RelayPing = ping;
                 Dispatcher.UIThread.Post(RefreshStatusText);
             });
             _localRelayConnected = true;
+            StormGrafxRelayHolder.LocalRelayConnected = true;
             _feedbackBlock.Text = GrafxLoc.Format("Np4RoomCreatedFmt", session.RoomCode);
             RefreshStatusText();
         });
@@ -312,9 +337,12 @@ public sealed class UnifiedNetplay4ModeCard : AuroraGlassCard
             {
                 _relayPlayers = players;
                 _relayPing = ping;
+                StormGrafxRelayHolder.RelayPlayers = players;
+                StormGrafxRelayHolder.RelayPing = ping;
                 Dispatcher.UIThread.Post(RefreshStatusText);
             });
             _localRelayConnected = true;
+            StormGrafxRelayHolder.LocalRelayConnected = true;
             _feedbackBlock.Text = GrafxLoc.Format("Np4RoomJoinedFmt", session.RoomCode, session.PlayerSlot + 1);
             RefreshStatusText();
         });
@@ -357,6 +385,9 @@ public sealed class UnifiedNetplay4ModeCard : AuroraGlassCard
         nint ctx = GetNativeCtx();
         if (ctx != nint.Zero) NativeCoreBindings.NetplayStop(ctx);
         _localRelayConnected = false;
+        StormGrafxRelayHolder.LocalRelayConnected = false;
+        StormGrafxRelayHolder.RelayPlayers = 1;
+        StormGrafxRelayHolder.RelayPing = 0;
         _feedbackBlock.Text = GrafxLoc.T("Np4StatusIdle");
         RefreshStatusText();
     }

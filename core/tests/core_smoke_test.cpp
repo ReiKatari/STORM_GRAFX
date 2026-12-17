@@ -307,7 +307,7 @@ static bool test_b2_optimizations_and_netplay() {
     });
     uint32_t last_seq = 0;
     uint32_t reads = 0;
-    while (!prod_done.load(std::memory_order_acquire) || tb.try_acquire_read(&out_ptr)) {
+    while (true) {
         TestFrame* f = nullptr;
         if (tb.try_acquire_read(&f)) {
             if (!f || f->seq <= last_seq) {
@@ -322,6 +322,8 @@ static bool test_b2_optimizations_and_netplay() {
             }
             last_seq = f->seq;
             ++reads;
+        } else if (prod_done.load(std::memory_order_acquire)) {
+            break;
         } else {
             std::this_thread::yield();
         }
@@ -388,15 +390,15 @@ static bool test_b2_optimizations_and_netplay() {
         storm_grafx_destroy(host); storm_grafx_destroy(cli);
         return false;
     }
-    storm_grafx_netplay_send_input(host, 100u, 0u, 0x1234u);
-    storm_grafx_netplay_send_input(cli, 101u, 1u, 0x5678u);
+    storm_grafx_netplay_send_input(host, 0x00123456u, 0u, 0x1234u);
+    storm_grafx_netplay_send_input(cli, 0x00234567u, 1u, 0x5678u);
     bool got_cli_rx = false, got_host_rx = false;
     for (int w = 0; w < 100 && (!got_cli_rx || !got_host_rx); ++w) {
         if (!got_cli_rx && storm_grafx_netplay_poll_input(cli, &rf, &rs, &rm) == 1) {
-            if (rf == 100u && rs == 0u && rm == 0x1234u) got_cli_rx = true;
+            if (rf == 0x00123456u && rs == 0u && rm == 0x1234u) got_cli_rx = true;
         }
         if (!got_host_rx && storm_grafx_netplay_poll_input(host, &rf, &rs, &rm) == 1) {
-            if (rf == 101u && rs == 1u && rm == 0x5678u) got_host_rx = true;
+            if (rf == 0x00234567u && rs == 1u && rm == 0x5678u) got_host_rx = true;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
@@ -434,7 +436,263 @@ static bool test_b2_optimizations_and_netplay() {
     storm_grafx_netplay_stop(host);
     storm_grafx_destroy(cli);
     storm_grafx_destroy(host);
-    std::printf("[PASS] B2 Netplay (Local loopback + TCP LAN 127.0.0.1:%u + Local-over-Internet relay)\n", tcp_port);
+    std::printf("[PASS] B2 Netplay (Local loopback + 32-bit frame TCP LAN 127.0.0.1:%u + Local-over-Internet relay)\n", tcp_port);
+    return true;
+}
+
+static bool test_wave1_regressions(const fs::path& media_dir,
+                                   const fs::path& bios_dir,
+                                   const fs::path& roms_dir) {
+    /* 1. WSOLA > 2x Fast-Forward Stress + Lock-Free SPSC Audio Consumer */
+    {
+        StormGrafxContext* ctx = storm_grafx_create();
+        if (!ctx) return false;
+        StormGrafxConfig cfg{};
+        storm_grafx_get_default_config(&cfg);
+        cfg.preferred_platform_hint = STORM_PLATFORM_TG16;
+        std::snprintf(cfg.bios_dir, sizeof(cfg.bios_dir), "%s", bios_dir.string().c_str());
+        storm_grafx_set_config(ctx, &cfg);
+        if (storm_grafx_load_rom_file(ctx, (roms_dir / "test_tg16.pce").string().c_str()) != STORM_OK) {
+            std::printf("[FAIL] Wave1 WSOLA: failed to load test_tg16.pce\n");
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+
+        std::atomic<bool> stop_audio{false};
+        std::atomic<uint64_t> total_consumed{0};
+        std::thread audio_consumer([&]() {
+            int16_t buf[1024]{};
+            while (!stop_audio.load(std::memory_order_acquire)) {
+                int got = storm_grafx_read_audio(ctx, buf, 512);
+                if (got > 0) total_consumed.fetch_add(static_cast<uint64_t>(got), std::memory_order_relaxed);
+                int q = storm_grafx_get_audio_queued_frames(ctx);
+                storm_grafx_set_audio_buffer_level(ctx, static_cast<float>(q) / 4096.0f);
+                std::this_thread::yield();
+            }
+        });
+
+        const float speeds[] = {1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 8.0f, 16.0f, 1.0f};
+        for (float spd : speeds) {
+            storm_grafx_set_fast_forward(ctx, spd);
+            for (int f = 0; f < 12; ++f) {
+                if (storm_grafx_run_frame(ctx) != STORM_OK) {
+                    stop_audio.store(true, std::memory_order_release);
+                    audio_consumer.join();
+                    std::printf("[FAIL] Wave1 WSOLA: run_frame failed at %.1fx\n", spd);
+                    storm_grafx_destroy(ctx);
+                    return false;
+                }
+            }
+        }
+        stop_audio.store(true, std::memory_order_release);
+        audio_consumer.join();
+        if (total_consumed.load() == 0) {
+            std::printf("[FAIL] Wave1 WSOLA/SPSC: consumer read 0 audio frames\n");
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+        storm_grafx_destroy(ctx);
+        std::printf("[PASS] Wave1 WSOLA 1x..16x + Lock-Free SPSC Audio (%llu frames consumed, 0 crashes)\n",
+                    static_cast<unsigned long long>(total_consumed.load()));
+    }
+
+    /* 2. Platform 12 (PC Engine) & Platform 13 (PC Engine CD) BIOS Guard + Boot */
+    {
+        char rep[1024] = {};
+        if (storm_grafx_check_bios(STORM_PLATFORM_PC_ENGINE, "Z:/nonexistent_bios_dir_storm", rep, sizeof(rep)) != STORM_OK) {
+            std::printf("[FAIL] Wave1 Platform 12 (PC_ENGINE) unexpectedly required BIOS\n");
+            return false;
+        }
+        if (storm_grafx_check_bios(STORM_PLATFORM_PC_ENGINE_CD, "Z:/nonexistent_bios_dir_storm", rep, sizeof(rep)) != STORM_ERR_BIOS_MISSING) {
+            std::printf("[FAIL] Wave1 Platform 13 (PC_ENGINE_CD) did not fail on missing BIOS\n");
+            return false;
+        }
+        if (storm_grafx_check_bios(STORM_PLATFORM_PC_ENGINE_CD, bios_dir.string().c_str(), rep, sizeof(rep)) != STORM_OK) {
+            std::printf("[FAIL] Wave1 Platform 13 (PC_ENGINE_CD) failed with valid bios_dir\n");
+            return false;
+        }
+        if (!test_system_boot("PC Engine (Plat 12)", STORM_PLATFORM_PC_ENGINE,
+                              (roms_dir / "test_tg16.pce").string(), bios_dir.string(), 60, true, true, 3)) {
+            return false;
+        }
+        if (!test_system_boot("PC Engine CD (Plat 13)", STORM_PLATFORM_PC_ENGINE_CD,
+                              (roms_dir / "test_tgcd.cue").string(), bios_dir.string(), 60, false, true, 3)) {
+            return false;
+        }
+    }
+
+    /* 3. 5P Multitap, Held-Only 3-Pos Turbo, Core Cheats, Full RAM Search, Atomic Saves, IPS Patch, Enums */
+    {
+        StormGrafxContext* ctx = storm_grafx_create();
+        if (!ctx) return false;
+        StormGrafxConfig cfg{};
+        storm_grafx_get_default_config(&cfg);
+        cfg.preferred_platform_hint = STORM_PLATFORM_TG16;
+        cfg.color_correction_mode = STORM_COLOR_CORRECTION_PC98_AMBER;
+        std::snprintf(cfg.bios_dir, sizeof(cfg.bios_dir), "%s", bios_dir.string().c_str());
+        storm_grafx_set_config(ctx, &cfg);
+
+        if (storm_grafx_load_rom_file(ctx, (roms_dir / "test_tg16.pce").string().c_str()) != STORM_OK) {
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+        StormGrafxRomInfo info_before{};
+        storm_grafx_get_rom_info(ctx, &info_before);
+
+        /* 5-player multitap + 3-position held-only turbo + overclock */
+        storm_grafx_set_performance(ctx, 150, 0);
+        for (int p = 0; p < 5; ++p) {
+            storm_grafx_set_turbo_speed(ctx, p, STORM_TURBO_MED, STORM_TURBO_HIGH);
+            storm_grafx_set_keys_port(ctx, p, STORM_KEY_I | STORM_KEY_TURBO_I | STORM_KEY_TURBO_II);
+        }
+        storm_grafx_run_frame(ctx);
+        for (int p = 0; p < 5; ++p) storm_grafx_set_keys_port(ctx, p, 0);
+
+        /* Core RAM Cheat + Full RAM Search */
+        storm_grafx_cheats_clear(ctx);
+        if (storm_grafx_cheat_add(ctx, "TestWRAM", "00000010:5A", 1) != STORM_OK) {
+            std::printf("[FAIL] Wave1 Cheat add failed\n");
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+        storm_grafx_run_frame(ctx);
+        uint8_t val = 0;
+        storm_grafx_read_memory(ctx, STORM_MEM_WRAM, 0x10, &val, 1);
+        if (val != 0x5Au) {
+            std::printf("[FAIL] Wave1 Core RAM cheat expected 0x5A at WRAM[0x10], got 0x%02X\n", val);
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+        if (storm_grafx_mem_search_reset(ctx, STORM_MEM_WRAM, 1) <= 0) {
+            std::printf("[FAIL] Wave1 mem_search_reset failed\n");
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+        int matches = storm_grafx_mem_search_filter(ctx, STORM_SEARCH_EQ, 0x5Au);
+        uint32_t addrs[64]{}, vals[64]{};
+        int got_res = storm_grafx_mem_search_get_results(ctx, addrs, vals, 64);
+        bool found_10 = false;
+        for (int i = 0; i < got_res; ++i) {
+            if (addrs[i] == 0x10u && vals[i] == 0x5Au) { found_10 = true; break; }
+        }
+        if (matches <= 0 || !found_10) {
+            std::printf("[FAIL] Wave1 mem_search failed to locate cheated WRAM[0x10]=0x5A (matches=%d)\n", matches);
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+        storm_grafx_cheats_clear(ctx);
+
+        /* UpscaleMode 0..11 alignment sweep */
+        const int modes[] = {
+            STORM_UPSCALE_NONE, STORM_UPSCALE_XBRZ, STORM_UPSCALE_SCALE_EPX, STORM_UPSCALE_MMPX,
+            STORM_UPSCALE_LCD_HD, STORM_UPSCALE_CRT_HD, STORM_UPSCALE_SCALE3X,
+            STORM_UPSCALE_XBRZ_2X, STORM_UPSCALE_XBRZ_3X, STORM_UPSCALE_XBRZ_4X,
+            STORM_UPSCALE_FSR1_EASU, STORM_UPSCALE_FSR3_SHARP
+        };
+        for (int m : modes) {
+            storm_grafx_set_upscale(ctx, 2, m);
+            int uw = 0, uh = 0;
+            storm_grafx_get_upscaled_size(ctx, &uw, &uh);
+            if (uw <= 0 || uh <= 0) {
+                std::printf("[FAIL] Wave1 UpscaleMode %d invalid size %dx%d\n", m, uw, uh);
+                storm_grafx_destroy(ctx);
+                return false;
+            }
+            std::vector<uint32_t> upbuf(static_cast<size_t>(uw) * static_cast<size_t>(uh), 0);
+            int ow = 0, oh = 0;
+            if (storm_grafx_copy_upscaled_frame(ctx, upbuf.data(), uw, STORM_PIXEL_FORMAT_RGBA8888, &ow, &oh) != STORM_OK) {
+                std::printf("[FAIL] Wave1 copy_upscaled_frame failed for mode %d\n", m);
+                storm_grafx_destroy(ctx);
+                return false;
+            }
+        }
+        storm_grafx_set_upscale(ctx, 1, STORM_UPSCALE_NONE);
+
+        /* Atomic .tmp SaveState & SRAM write check */
+        fs::path tmp_dir = media_dir / "wave1_tmp";
+        std::error_code ec;
+        fs::create_directories(tmp_dir, ec);
+        fs::path st_path = tmp_dir / "atomic_test.st0";
+        fs::path sr_path = tmp_dir / "atomic_test.srm";
+        if (storm_grafx_save_state_file(ctx, st_path.string().c_str()) != STORM_OK || !fs::exists(st_path)) {
+            std::printf("[FAIL] Wave1 atomic save_state_file failed\n");
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+        if (fs::exists(st_path.string() + ".tmp")) {
+            std::printf("[FAIL] Wave1 atomic save left .tmp file behind\n");
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+        storm_grafx_save_sram_file(ctx, sr_path.string().c_str());
+
+        /* IPS Soft Patch File Test (GRAFX-056) */
+        fs::path ips_path = tmp_dir / "test_patch.ips";
+        {
+            const uint8_t ips_bytes[] = {
+                'P','A','T','C','H',
+                0x00, 0x00, 0x20, /* offset 0x20 */
+                0x00, 0x04,       /* length 4 */
+                0xDE, 0xAD, 0xBE, 0xEF,
+                'E','O','F'
+            };
+            if (FILE* f = std::fopen(ips_path.string().c_str(), "wb")) {
+                std::fwrite(ips_bytes, 1, sizeof(ips_bytes), f);
+                std::fclose(f);
+            }
+        }
+        if (storm_grafx_apply_patch_file(ctx, ips_path.string().c_str()) != STORM_OK) {
+            std::printf("[FAIL] Wave1 storm_grafx_apply_patch_file failed\n");
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+        StormGrafxRomInfo info_after{};
+        storm_grafx_get_rom_info(ctx, &info_after);
+        if (info_after.crc32 == info_before.crc32) {
+            std::printf("[FAIL] Wave1 IPS patch did not change ROM CRC32 (0x%08X)\n", info_after.crc32);
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+        if (storm_grafx_run_frame(ctx) != STORM_OK) {
+            std::printf("[FAIL] Wave1 run_frame after IPS patch failed\n");
+            storm_grafx_destroy(ctx);
+            return false;
+        }
+        storm_grafx_destroy(ctx);
+
+        /* RetroAchievements PCE-CD Disc Hashing (rcheevos without RC_HASH_NO_DISC) */
+        fs::path ra_bin = tmp_dir / "ra_pcecd_test.bin";
+        fs::path ra_cue = tmp_dir / "ra_pcecd_test.cue";
+        {
+            std::vector<uint8_t> disc(4u * 2048u, 0);
+            /* Sector 1 header for rc_hash_pce_cd */
+            uint8_t* s1 = disc.data() + 2048u;
+            s1[0] = 0; s1[1] = 0; s1[2] = 2; /* boot program starts at sector 2 */
+            s1[3] = 2;                       /* 2 sectors to hash */
+            std::memcpy(s1 + 32, "PC Engine CD-ROM SYSTEM", 23);
+            std::memcpy(s1 + 106, "STORM GRAFX TEST DISC ", 22);
+            for (size_t i = 0; i < 4096; ++i) disc[4096u + i] = static_cast<uint8_t>((i * 37u) ^ 0x5Au);
+            if (FILE* f = std::fopen(ra_bin.string().c_str(), "wb")) {
+                std::fwrite(disc.data(), 1, disc.size(), f);
+                std::fclose(f);
+            }
+            if (FILE* f = std::fopen(ra_cue.string().c_str(), "wb")) {
+                const char* cue_txt = "FILE \"ra_pcecd_test.bin\" BINARY\n  TRACK 01 MODE1/2048\n    INDEX 01 00:00:00\n";
+                std::fwrite(cue_txt, 1, std::strlen(cue_txt), f);
+                std::fclose(f);
+            }
+        }
+        char ra_hash[33] = {};
+        int ra_rc = storm_grafx_compute_ra_hash(ra_cue.string().c_str(), STORM_PLATFORM_PC_ENGINE_CD, ra_hash);
+        fs::remove_all(tmp_dir, ec);
+        if (ra_rc != STORM_OK || std::strlen(ra_hash) != 32) {
+            std::printf("[FAIL] Wave1 RA PCE-CD disc hash failed (rc=%d hash='%s')\n", ra_rc, ra_hash);
+            return false;
+        }
+        std::printf("[PASS] Wave1 5P Multitap + Turbo + Cheats + MemSearch + AtomicSave + Enums(0..11) + IPS(0x%08X->0x%08X) + RA-CD(%s)\n",
+                    info_before.crc32, info_after.crc32, ra_hash);
+    }
+
     return true;
 }
 
@@ -451,8 +709,9 @@ int main(int argc, char** argv) {
 
     int fails = 0;
 
-    if (std::strcmp(storm_grafx_version(), STORM_GRAFX_VERSION_STRING) != 0) {
-        std::printf("[FAIL] Expected version '%s', got '%s'\n", STORM_GRAFX_VERSION_STRING, storm_grafx_version());
+    if (std::strcmp(storm_grafx_version(), "1.10.3") != 0 ||
+        std::strcmp(storm_grafx_version(), STORM_GRAFX_VERSION_STRING) != 0) {
+        std::printf("[FAIL] Expected version '1.10.3', got '%s'\n", storm_grafx_version());
         ++fails;
     } else {
         std::printf("[PASS] Core version == %s\n", storm_grafx_version());
@@ -553,6 +812,7 @@ int main(int argc, char** argv) {
                                        (roms_dir / "test_pc9821.fdi").string(), bios_dir.string())) ++fails;
 
     if (!test_b2_optimizations_and_netplay()) ++fails;
+    if (!test_wave1_regressions(media_dir, bios_dir, roms_dir)) ++fails;
     std::printf("=== Summary: %d failures ===\n", fails);
     return fails == 0 ? 0 : 1;
 }

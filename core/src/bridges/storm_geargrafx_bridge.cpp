@@ -29,6 +29,8 @@
 
 namespace {
 
+static constexpr int kGgMaxPorts = 5;
+
 static std::string to_lower_str(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
@@ -43,6 +45,17 @@ static bool has_cd_ext(const char* path) {
     return ext == ".cue" || ext == ".chd" || ext == ".ccd" || ext == ".toc" || ext == ".m3u";
 }
 
+static GG_Controllers port_to_gg_controller(int port) {
+    switch (port) {
+        case 0: return GG_CONTROLLER_1;
+        case 1: return GG_CONTROLLER_2;
+        case 2: return GG_CONTROLLER_3;
+        case 3: return GG_CONTROLLER_4;
+        case 4: return GG_CONTROLLER_5;
+        default: return GG_CONTROLLER_1;
+    }
+}
+
 struct GeargrafxInstance {
     StormEngineCallbacks cb{};
     void* user = nullptr;
@@ -53,7 +66,10 @@ struct GeargrafxInstance {
 
     std::vector<uint32_t> frame_rgba;
     std::vector<int16_t> audio_buf;
-    uint32_t last_keys[2] = {0, 0};
+    std::vector<uint8_t> sram_pack_buf;
+    uint32_t last_keys[kGgMaxPorts] = {0, 0, 0, 0, 0};
+    int turbo_speed_i[kGgMaxPorts] = {0, 0, 0, 0, 0};
+    int turbo_speed_ii[kGgMaxPorts] = {0, 0, 0, 0, 0};
     int16_t analog_lx = 0;
     int16_t analog_ly = 0;
     int16_t analog_rx = 0;
@@ -63,9 +79,19 @@ struct GeargrafxInstance {
     bool loaded = false;
     uint64_t frame_count = 0;
 
+    void apply_controller_types() {
+        if (!core || !core->GetInput()) return;
+        auto base_ctype = cfg.six_button_pad ? GG_CONTROLLER_AVENUE_PAD_6 : GG_CONTROLLER_STANDARD;
+        core->GetInput()->EnableTurboTap(true);
+        core->GetInput()->SetControllerType(GG_CONTROLLER_1, mouse_enabled ? GG_CONTROLLER_MOUSE : base_ctype);
+        for (int p = 1; p < kGgMaxPorts; ++p) {
+            core->GetInput()->SetControllerType(port_to_gg_controller(p), base_ctype);
+        }
+    }
+
     void apply_keys_port(int port, uint32_t mask) {
-        if (!core || port < 0 || port > 1) return;
-        GG_Controllers ctrl = (port == 0) ? GG_CONTROLLER_1 : GG_CONTROLLER_2;
+        if (!core || port < 0 || port >= kGgMaxPorts) return;
+        GG_Controllers ctrl = port_to_gg_controller(port);
         struct Map { uint32_t storm; GG_Keys gg; };
         static const Map kMaps[] = {
             {STORM_KEY_UP, GG_KEY_UP},
@@ -81,14 +107,37 @@ struct GeargrafxInstance {
             {STORM_KEY_RUN, GG_KEY_RUN},
             {STORM_KEY_SELECT, GG_KEY_SELECT},
         };
-        /* Turbo toggles alternate I / II at 15 Hz */
+
         uint32_t eff = mask;
         if (port == 0 && mouse_enabled) {
             if (mouse_buttons & 1u) eff |= STORM_KEY_I;
             if (mouse_buttons & 2u) eff |= STORM_KEY_II;
         }
-        if ((eff & STORM_KEY_TURBO_I) && ((frame_count & 2u) == 0)) eff |= STORM_KEY_I;
-        if ((eff & STORM_KEY_TURBO_II) && ((frame_count & 2u) == 0)) eff |= STORM_KEY_II;
+
+        /* Held-only 3-position Turbo switch (GRAFX-061): OFF / MED ~7.5Hz / HIGH ~15Hz */
+        int spd_i = turbo_speed_i[port];
+        if (spd_i <= 0) {
+            if (eff & STORM_KEY_TURBO_I) spd_i = STORM_TURBO_HIGH;
+            else if (eff & STORM_KEY_TURBO_I_MED) spd_i = STORM_TURBO_MED;
+        }
+        int spd_ii = turbo_speed_ii[port];
+        if (spd_ii <= 0) {
+            if (eff & STORM_KEY_TURBO_II) spd_ii = STORM_TURBO_HIGH;
+            else if (eff & STORM_KEY_TURBO_II_MED) spd_ii = STORM_TURBO_MED;
+        }
+
+        if ((eff & STORM_KEY_I) && spd_i > STORM_TURBO_OFF) {
+            const bool on = (spd_i >= STORM_TURBO_HIGH)
+                ? ((frame_count & 2u) == 0u)
+                : ((frame_count & 4u) == 0u);
+            if (!on) eff &= ~STORM_KEY_I;
+        }
+        if ((eff & STORM_KEY_II) && spd_ii > STORM_TURBO_OFF) {
+            const bool on = (spd_ii >= STORM_TURBO_HIGH)
+                ? ((frame_count & 2u) == 0u)
+                : ((frame_count & 4u) == 0u);
+            if (!on) eff &= ~STORM_KEY_II;
+        }
 
         for (const auto& m : kMaps) {
             if (eff & m.storm) core->KeyPressed(ctrl, m.gg);
@@ -107,7 +156,7 @@ static StormEngineInstance* gg_create(const StormEngineCallbacks* cb, void* user
     inst->core->Init(nullptr, GG_PIXEL_RGBA8888);
     inst->frame_rgba.resize(1024 * 512, 0xFF000000u);
     inst->audio_buf.resize(8192 * 2, 0);
-    inst->compiler.configure(1, STORM_COMPILER_AUTO, 128, "STORM COMPILER (HuC6280)");
+    inst->compiler.configure(1, STORM_COMPILER_COMPATIBILITY, 64, "STORM COMPILER (HuC6280 Interpreter)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -120,13 +169,10 @@ static void gg_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, in
     if (!inst || !cfg) return;
     inst->cfg = *cfg;
     inst->platform = platform;
-    inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
-                             cfg->storm_compiler_cache_mb, "STORM COMPILER (HuC6280)", platform);
-    if (inst->core && inst->core->GetInput()) {
-        auto base_ctype = cfg->six_button_pad ? GG_CONTROLLER_AVENUE_PAD_6 : GG_CONTROLLER_STANDARD;
-        inst->core->GetInput()->SetControllerType(GG_CONTROLLER_1, inst->mouse_enabled ? GG_CONTROLLER_MOUSE : base_ctype);
-        inst->core->GetInput()->SetControllerType(GG_CONTROLLER_2, base_ctype);
-    }
+    /* Honest interpreter telemetry (GRAFX-019) */
+    inst->compiler.configure(cfg->enable_storm_compiler, STORM_COMPILER_COMPATIBILITY,
+                             cfg->storm_compiler_cache_mb, "STORM COMPILER (HuC6280 Interpreter)", platform);
+    inst->apply_controller_types();
 }
 
 static int gg_load_media(StormEngineInstance* h, int platform, const char* file_path,
@@ -139,6 +185,8 @@ static int gg_load_media(StormEngineInstance* h, int platform, const char* file_
 
     if (platform == STORM_PLATFORM_SGX) {
         inst->core->GetMedia()->SetConsoleType(GG_CONSOLE_SGX);
+    } else if (platform == STORM_PLATFORM_PC_ENGINE) {
+        inst->core->GetMedia()->SetConsoleType(GG_CONSOLE_PCE);
     } else if (platform == STORM_PLATFORM_TG16 || platform == STORM_PLATFORM_TURBOEXPRESS) {
         std::string low_name = file_path ? to_lower_str(file_path) : "";
         if (low_name.find("(usa)") != std::string::npos ||
@@ -159,10 +207,14 @@ static int gg_load_media(StormEngineInstance* h, int platform, const char* file_
         inst->core->GetMedia()->SetConsoleType(GG_CONSOLE_AUTO);
     }
 
-    if (platform == STORM_PLATFORM_TGCD || (file_path && has_cd_ext(file_path))) {
+    const bool is_cd_platform =
+        (platform == STORM_PLATFORM_TGCD || platform == STORM_PLATFORM_PC_ENGINE_CD ||
+         (file_path && has_cd_ext(file_path)));
+
+    if (is_cd_platform) {
         std::string syscard = storm::resolve_bios_file(
             bios_dir, {"tgcd", "pcecd", "pce"},
-            {"syscard3.pce", "syscard3u.pce", "syscard3j.pce", "syscard2.pce", "syscard1.pce", "gexpress.pce"});
+            {"syscard3.pce", "syscard3u.pce", "syscard3j.pce", "syscard2.pce", "syscard2u.pce", "syscard1.pce", "gexpress.pce", "gecard.pce"});
         GG_LOG("gg_load_media: CD platform=%d file='%s' syscard='%s'",
                platform, file_path ? file_path : "(null)", syscard.c_str());
         if (syscard.empty()) {
@@ -200,9 +252,7 @@ static int gg_load_media(StormEngineInstance* h, int platform, const char* file_
     }
     GG_LOG("gg_load_media: load OK for '%s'", file_path ? file_path : "(null)");
 
-    auto base_ctype = inst->cfg.six_button_pad ? GG_CONTROLLER_AVENUE_PAD_6 : GG_CONTROLLER_STANDARD;
-    inst->core->GetInput()->SetControllerType(GG_CONTROLLER_1, inst->mouse_enabled ? GG_CONTROLLER_MOUSE : base_ctype);
-    inst->core->GetInput()->SetControllerType(GG_CONTROLLER_2, base_ctype);
+    inst->apply_controller_types();
     inst->core->Pause(false);
     inst->loaded = true;
     inst->frame_count = 0;
@@ -227,16 +277,8 @@ static int gg_run_frame(StormEngineInstance* h) {
     if (!inst || !inst->core || !inst->loaded) return STORM_ERR_NOT_LOADED;
 
     ++inst->frame_count;
-    inst->apply_keys_port(0, inst->last_keys[0]);
-    inst->apply_keys_port(1, inst->last_keys[1]);
-
-    if (inst->compiler.is_enabled() && inst->core->GetHuC6280() && inst->core->GetMemory()) {
-        auto* ps = inst->core->GetHuC6280()->GetState();
-        if (ps && ps->PC) {
-            uint16_t pc = ps->PC->GetValue();
-            uint8_t bank = inst->core->GetMemory()->GetBank(pc);
-            inst->compiler.lookup_fast_pc(pc, bank);
-        }
+    for (int p = 0; p < kGgMaxPorts; ++p) {
+        inst->apply_keys_port(p, inst->last_keys[p]);
     }
 
     int sample_count = 0;
@@ -279,10 +321,7 @@ static void gg_set_mouse_enabled(StormEngineInstance* h, int enabled) {
     bool en = (enabled != 0);
     if (inst->mouse_enabled == en) return;
     inst->mouse_enabled = en;
-    if (inst->core && inst->core->GetInput()) {
-        auto base_ctype = inst->cfg.six_button_pad ? GG_CONTROLLER_AVENUE_PAD_6 : GG_CONTROLLER_STANDARD;
-        inst->core->GetInput()->SetControllerType(GG_CONTROLLER_1, en ? GG_CONTROLLER_MOUSE : base_ctype);
-    }
+    inst->apply_controller_types();
     if (!en) {
         inst->mouse_buttons = 0;
         inst->apply_keys_port(0, inst->last_keys[0]);
@@ -333,6 +372,32 @@ static int gg_unserialize(StormEngineInstance* h, const void* src, size_t size) 
     return inst->core->LoadState(static_cast<const u8*>(src), size) ? STORM_OK : STORM_ERR_LOAD_FAILED;
 }
 
+static size_t gg_get_memory_size(StormEngineInstance* h, int region) {
+    auto* inst = reinterpret_cast<GeargrafxInstance*>(h);
+    if (!inst || !inst->core || !inst->core->GetMemory()) return 0;
+    Memory* mem = inst->core->GetMemory();
+    switch (region) {
+        case STORM_MEM_WRAM:
+            return static_cast<size_t>(std::max(0, mem->GetWorkingRAMSize()));
+        case STORM_MEM_CD_RAM:
+            return static_cast<size_t>(std::max(0, mem->GetCDROMRAMSize()));
+        case STORM_MEM_SYSCARD_RAM:
+            return static_cast<size_t>(std::max(0, mem->GetCardRAMSize()));
+        case STORM_MEM_ARCADE_RAM:
+            return static_cast<size_t>(std::max(0, mem->GetArcadeCardRAMSize()));
+        case STORM_MEM_BRAM:
+        case STORM_MEM_CART_RAM: {
+            size_t b = static_cast<size_t>(std::max(0, mem->GetBackupRAMSize()));
+            if (b > 0) return b;
+            return static_cast<size_t>(std::max(0, mem->GetCardRAMSize()));
+        }
+        case STORM_MEM_SYSTEM_BUS:
+            return 0x10000u;
+        default:
+            return 0;
+    }
+}
+
 static size_t gg_read_memory(StormEngineInstance* h, int region, uint32_t addr, uint8_t* dst, size_t len) {
     auto* inst = reinterpret_cast<GeargrafxInstance*>(h);
     if (!inst || !inst->core || !inst->core->GetMemory() || !dst || len == 0) return 0;
@@ -344,6 +409,19 @@ static size_t gg_read_memory(StormEngineInstance* h, int region, uint32_t addr, 
             base = mem->GetWorkingRAM();
             cap = static_cast<size_t>(std::max(0, mem->GetWorkingRAMSize()));
             break;
+        case STORM_MEM_CD_RAM:
+            base = mem->GetCDROMRAM();
+            cap = static_cast<size_t>(std::max(0, mem->GetCDROMRAMSize()));
+            break;
+        case STORM_MEM_SYSCARD_RAM:
+            base = mem->GetCardRAM();
+            cap = static_cast<size_t>(std::max(0, mem->GetCardRAMSize()));
+            break;
+        case STORM_MEM_ARCADE_RAM:
+            base = mem->GetArcadeRAM();
+            cap = static_cast<size_t>(std::max(0, mem->GetArcadeCardRAMSize()));
+            break;
+        case STORM_MEM_BRAM:
         case STORM_MEM_CART_RAM:
             base = mem->GetBackupRAM();
             cap = static_cast<size_t>(std::max(0, mem->GetBackupRAMSize()));
@@ -372,43 +450,98 @@ static int gg_write_memory(StormEngineInstance* h, int region, uint32_t addr, co
     auto* inst = reinterpret_cast<GeargrafxInstance*>(h);
     if (!inst || !inst->core || !inst->core->GetMemory() || !src || len == 0) return STORM_ERR_INVALID_ARG;
     Memory* mem = inst->core->GetMemory();
-    if (region == STORM_MEM_WRAM) {
-        uint8_t* base = mem->GetWorkingRAM();
-        size_t cap = static_cast<size_t>(std::max(0, mem->GetWorkingRAMSize()));
-        if (!base || addr >= cap) return STORM_ERR_INVALID_ARG;
-        size_t avail = std::min(len, cap - static_cast<size_t>(addr));
-        std::memcpy(base + addr, src, avail);
-        inst->compiler.mark_smc_page(addr);
-        return STORM_OK;
+    uint8_t* base = nullptr;
+    size_t cap = 0;
+    switch (region) {
+        case STORM_MEM_WRAM:
+            base = mem->GetWorkingRAM();
+            cap = static_cast<size_t>(std::max(0, mem->GetWorkingRAMSize()));
+            break;
+        case STORM_MEM_CD_RAM:
+            base = mem->GetCDROMRAM();
+            cap = static_cast<size_t>(std::max(0, mem->GetCDROMRAMSize()));
+            break;
+        case STORM_MEM_SYSCARD_RAM:
+            base = mem->GetCardRAM();
+            cap = static_cast<size_t>(std::max(0, mem->GetCardRAMSize()));
+            break;
+        case STORM_MEM_ARCADE_RAM:
+            base = mem->GetArcadeRAM();
+            cap = static_cast<size_t>(std::max(0, mem->GetArcadeCardRAMSize()));
+            break;
+        case STORM_MEM_BRAM:
+        case STORM_MEM_CART_RAM:
+            base = mem->GetBackupRAM();
+            cap = static_cast<size_t>(std::max(0, mem->GetBackupRAMSize()));
+            break;
+        case STORM_MEM_SYSTEM_BUS:
+            for (size_t i = 0; i < len; ++i) {
+                mem->TryPoke(static_cast<u16>((addr + i) & 0xFFFFu), src[i]);
+            }
+            return STORM_OK;
+        default:
+            return STORM_ERR_INVALID_ARG;
     }
-    if (region == STORM_MEM_SYSTEM_BUS) {
-        for (size_t i = 0; i < len; ++i) {
-            mem->TryPoke(static_cast<u16>((addr + i) & 0xFFFFu), src[i]);
-        }
-        inst->compiler.mark_smc_page(addr);
-        return STORM_OK;
-    }
-    return STORM_ERR_INVALID_ARG;
+    if (!base || addr >= cap) return STORM_ERR_INVALID_ARG;
+    size_t avail = std::min(len, cap - static_cast<size_t>(addr));
+    std::memcpy(base + addr, src, avail);
+    return STORM_OK;
 }
 
+/* GRAFX-049: Persist BackupRAM (standard 2 KB HUBM) AND HuCard CardRAM (e.g. Populous 32 KB) */
 static int gg_get_sram(StormEngineInstance* h, const uint8_t** out_ptr, size_t* out_size) {
     auto* inst = reinterpret_cast<GeargrafxInstance*>(h);
     if (!inst || !inst->core || !inst->core->GetMemory() || !out_ptr || !out_size) return STORM_ERR_NOT_LOADED;
     Memory* mem = inst->core->GetMemory();
-    *out_ptr = mem->GetBackupRAM();
-    *out_size = static_cast<size_t>(std::max(0, mem->GetBackupRAMSize()));
-    return (*out_ptr && *out_size > 0) ? STORM_OK : STORM_ERR_NOT_LOADED;
+    const uint8_t* bram = mem->GetBackupRAM();
+    const size_t bram_sz = static_cast<size_t>(std::max(0, mem->GetBackupRAMSize()));
+    const uint8_t* cram = mem->GetCardRAM();
+    const size_t cram_sz = static_cast<size_t>(std::max(0, mem->GetCardRAMSize()));
+    const bool is_hucard_cram = (cram && cram_sz > 0 && inst->core->GetMedia() && !inst->core->GetMedia()->IsCDROM());
+
+    if (bram && bram_sz > 0 && is_hucard_cram) {
+        inst->sram_pack_buf.resize(bram_sz + cram_sz);
+        std::memcpy(inst->sram_pack_buf.data(), bram, bram_sz);
+        std::memcpy(inst->sram_pack_buf.data() + bram_sz, cram, cram_sz);
+        *out_ptr = inst->sram_pack_buf.data();
+        *out_size = inst->sram_pack_buf.size();
+        return STORM_OK;
+    }
+    if (bram && bram_sz > 0) {
+        *out_ptr = bram;
+        *out_size = bram_sz;
+        return STORM_OK;
+    }
+    if (cram && cram_sz > 0) {
+        *out_ptr = cram;
+        *out_size = cram_sz;
+        return STORM_OK;
+    }
+    return STORM_ERR_NOT_LOADED;
 }
 
 static int gg_set_sram(StormEngineInstance* h, const uint8_t* data, size_t size) {
     auto* inst = reinterpret_cast<GeargrafxInstance*>(h);
-    if (!inst || !inst->core || !inst->core->GetMemory() || !data) return STORM_ERR_INVALID_ARG;
+    if (!inst || !inst->core || !inst->core->GetMemory() || !data || size == 0) return STORM_ERR_INVALID_ARG;
     Memory* mem = inst->core->GetMemory();
-    uint8_t* dst = mem->GetBackupRAM();
-    size_t cap = static_cast<size_t>(std::max(0, mem->GetBackupRAMSize()));
-    if (!dst || cap == 0) return STORM_ERR_NOT_LOADED;
-    std::memcpy(dst, data, std::min(cap, size));
-    return STORM_OK;
+    uint8_t* bram = mem->GetBackupRAM();
+    const size_t bram_sz = static_cast<size_t>(std::max(0, mem->GetBackupRAMSize()));
+    uint8_t* cram = mem->GetCardRAM();
+    const size_t cram_sz = static_cast<size_t>(std::max(0, mem->GetCardRAMSize()));
+
+    if (bram && bram_sz > 0) {
+        const size_t n = std::min(bram_sz, size);
+        std::memcpy(bram, data, n);
+        if (size > bram_sz && cram && cram_sz > 0) {
+            std::memcpy(cram, data + bram_sz, std::min(cram_sz, size - bram_sz));
+        }
+        return STORM_OK;
+    }
+    if (cram && cram_sz > 0) {
+        std::memcpy(cram, data, std::min(cram_sz, size));
+        return STORM_OK;
+    }
+    return STORM_ERR_NOT_LOADED;
 }
 
 static void gg_clear_cheats(StormEngineInstance* h) {
@@ -427,8 +560,22 @@ static int gg_add_cheat(StormEngineInstance* h, uint32_t addr, uint32_t val, con
 
 static void gg_get_compiler_stats(StormEngineInstance* h, StormCompilerStats* out_stats) {
     auto* inst = reinterpret_cast<GeargrafxInstance*>(h);
-    if (inst && out_stats) inst->compiler.get_stats(out_stats);
+    if (inst && out_stats) {
+        inst->compiler.get_stats(out_stats);
+        out_stats->native_jit_active = 0;
+    }
 }
+
+static void gg_set_overclock(StormEngineInstance*, int) {}
+
+static void gg_set_turbo_speed(StormEngineInstance* h, int port, int speed_i, int speed_ii) {
+    auto* inst = reinterpret_cast<GeargrafxInstance*>(h);
+    if (!inst || port < 0 || port >= kGgMaxPorts) return;
+    inst->turbo_speed_i[port] = std::clamp<int>(speed_i, STORM_TURBO_OFF, STORM_TURBO_HIGH);
+    inst->turbo_speed_ii[port] = std::clamp<int>(speed_ii, STORM_TURBO_OFF, STORM_TURBO_HIGH);
+}
+
+static void gg_set_keyboard_layout(StormEngineInstance*, int) {}
 
 static const StormEngineVTable kGeargrafxVTable = {
     STORM_CORE_GEARGRAFX,
@@ -456,6 +603,10 @@ static const StormEngineVTable kGeargrafxVTable = {
     gg_clear_cheats,
     gg_add_cheat,
     gg_get_compiler_stats,
+    gg_get_memory_size,
+    gg_set_overclock,
+    gg_set_turbo_speed,
+    gg_set_keyboard_layout,
 };
 
 } // namespace

@@ -1,7 +1,9 @@
 package com.stormgrafx.emulator.data
 
 import android.content.Context
+import android.content.res.AssetManager
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.provider.OpenableColumns
 import com.stormgrafx.emulator.model.BiosPolicy
@@ -13,10 +15,14 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import ru.stormgames.grafx.NativeCore
 import java.io.File
+import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.Locale
 
 object BiosRepository {
+    private const val BIOS_EXTRACT_STAMP_FILE = ".bios_extract_v2"
+    private const val BIOS_EXTRACT_STAMP_VALUE = "v2_1.10.0"
+
     private val KNOWN_MD5_MAP = mapOf(
         "ff1a674273fe3540ccef576376407d1d" to "syscard3.pce",
         "38179df8f4ac870017db21ebcbf53114" to "syscard3.pce",
@@ -33,7 +39,7 @@ object BiosRepository {
     )
 
     @Volatile
-    private var bundledManifestCache: Map<String, Pair<Long, String>>? = null
+    private var extractionCheckedInProcess: Boolean = false
 
     fun expectedFilesFor(system: ConsoleSystem): List<String> = when (system) {
         ConsoleSystem.TG16, ConsoleSystem.PC_ENGINE, ConsoleSystem.TURBOEXPRESS, ConsoleSystem.SGFX -> emptyList()
@@ -44,10 +50,6 @@ object BiosRepository {
         ConsoleSystem.PC8801 -> listOf("N88.ROM", "N88_0.ROM", "N88_1.ROM", "N88_2.ROM", "N88_3.ROM", "DISK.ROM")
         ConsoleSystem.PC9801, ConsoleSystem.PC9821 -> listOf("BIOS.ROM", "FONT.ROM", "SOUND.ROM", "ITF.ROM")
     }
-
-    private fun md5Hex(bytes: ByteArray): String =
-        MessageDigest.getInstance("MD5").digest(bytes)
-            .joinToString("") { "%02x".format(it) }.lowercase(Locale.ROOT)
 
     private fun fileSizeAndMd5(file: File): Pair<Long, String>? {
         if (!file.isFile) return null
@@ -68,75 +70,45 @@ object BiosRepository {
         }.getOrNull()
     }
 
-    private fun getBundledManifest(assets: android.content.res.AssetManager): Map<String, Pair<Long, String>> {
-        bundledManifestCache?.let { return it }
-        val result = linkedMapOf<String, Pair<Long, String>>()
-        fun walk(assetPath: String, relPath: String) {
-            val list = assets.list(assetPath) ?: return
-            if (list.isEmpty()) {
-                val bytes = assets.open(assetPath).use { it.readBytes() }
-                result[relPath] = bytes.size.toLong() to md5Hex(bytes)
-                return
-            }
-            for (child in list) {
-                val nextRel = if (relPath.isEmpty()) child else "$relPath/$child"
-                walk("$assetPath/$child", nextRel)
-            }
-        }
-        runCatching { walk("bios", "") }
-        if (result.isNotEmpty()) {
-            bundledManifestCache = result
-        }
-        return result
-    }
-
     private fun isValidUserImportedBios(file: File, md5: String): Boolean {
         val mapped = KNOWN_MD5_MAP[md5] ?: return false
-        return file.name.equals(mapped, ignoreCase = true) ||
-            (mapped == "gexpress.pce" && file.name.equals("gecard.pce", ignoreCase = true)) ||
-            (mapped == "pcfx.rom" && file.name.equals("pcfxbios.bin", ignoreCase = true))
+        return file.name.equals(mapped, ignoreCase = true)
     }
 
-    private fun isDirWritableAndReadable(dir: File): Boolean {
-        return runCatching {
-            if (!dir.exists() && !dir.mkdirs()) return@runCatching false
-            if (!dir.isDirectory || !dir.canRead() || !dir.canWrite()) return@runCatching false
-            val probe = File(dir, ".storm_bios_probe_${System.nanoTime()}.tmp")
-            probe.writeText("ok")
-            val readBack = probe.readText()
-            probe.delete()
-            readBack == "ok"
-        }.getOrDefault(false)
+    private fun isDirWritableAndReadable(dir: File): Boolean = runCatching {
+        if (!dir.exists() && !dir.mkdirs()) return false
+        if (!dir.isDirectory || !dir.canRead() || !dir.canWrite()) return false
+        val probe = File(dir, ".storm_bios_probe")
+        probe.writeText("ok")
+        val ok = probe.isFile && probe.readText() == "ok"
+        probe.delete()
+        ok
+    }.getOrDefault(false)
+
+    private fun isStampUpToDate(dir: File): Boolean {
+        val stamp = File(dir, BIOS_EXTRACT_STAMP_FILE)
+        return runCatching { stamp.isFile && stamp.readText().trim() == BIOS_EXTRACT_STAMP_VALUE }.getOrDefault(false)
     }
 
-    private fun verifyBundledBiosInDir(context: Context, dir: File): Boolean {
-        if (!dir.isDirectory) return false
-        val manifest = getBundledManifest(context.assets)
-        if (manifest.isEmpty()) return false
-        for ((relPath, expected) in manifest) {
-            val (expectedSize, expectedMd5) = expected
-            val f = File(dir, relPath)
-            if (!f.isFile || f.length() != expectedSize) return false
-            val actual = fileSizeAndMd5(f) ?: return false
-            if (actual.first != expectedSize) return false
-            if (actual.second != expectedMd5 && !isValidUserImportedBios(f, actual.second)) {
-                return false
-            }
-        }
-        return true
+    private fun writeStamp(dir: File) {
+        runCatching { File(dir, BIOS_EXTRACT_STAMP_FILE).writeText(BIOS_EXTRACT_STAMP_VALUE) }
     }
 
     fun effectiveBiosDir(context: Context): File {
         val fallback = File(context.filesDir, "bios").apply { mkdirs() }
-        if (!verifyBundledBiosInDir(context, fallback)) {
-            extractAndVerifyDir(context.assets, fallback)
-        }
+        val configured = GrafxPrefs.coreConfigState.value.biosDirPath.trim()
         val canUseExtPerm =
-            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R ||
-                Environment.isExternalStorageManager()
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
+        if (configured.isNotEmpty()) {
+            val f = File(configured)
+            val isExt = configured.startsWith("/storage/") || configured.startsWith("/sdcard/")
+            if ((!isExt || canUseExtPerm) && f.isDirectory && f.canRead()) {
+                return f
+            }
+        }
         if (canUseExtPerm) {
             val external = File("/storage/emulated/0/STORM GRAFX/bios")
-            if (isDirWritableAndReadable(external) && verifyBundledBiosInDir(context, external)) {
+            if (external.isDirectory && external.canRead()) {
                 return external
             }
         }
@@ -173,65 +145,80 @@ object BiosRepository {
         )
     }
 
+    suspend fun ensureBundledBiosExtractedAsync(context: Context) = withContext(Dispatchers.IO) {
+        ensureBundledBiosExtracted(context)
+    }
+
     @Synchronized
     fun ensureBundledBiosExtracted(context: Context) {
         val internalDir = File(context.filesDir, "bios").apply { mkdirs() }
-        runCatching { extractAndVerifyDir(context.assets, internalDir) }
+        val internalReady = isStampUpToDate(internalDir)
+        if (extractionCheckedInProcess && internalReady) return
 
-        val canUseExtPerm =
-            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R ||
-                Environment.isExternalStorageManager()
-        if (canUseExtPerm) {
-            val external = File("/storage/emulated/0/STORM GRAFX/bios")
-            if (isDirWritableAndReadable(external)) {
-                runCatching { extractAndVerifyDir(context.assets, external) }
+        if (!internalReady) {
+            if (runCatching { extractAssetTreeToDir(context.assets, internalDir) }.isSuccess) {
+                writeStamp(internalDir)
             }
         }
+
+        val canUseExtPerm =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
+        if (canUseExtPerm) {
+            val external = File("/storage/emulated/0/STORM GRAFX/bios")
+            if (!isStampUpToDate(external) && isDirWritableAndReadable(external)) {
+                if (runCatching { extractAssetTreeToDir(context.assets, external) }.isSuccess) {
+                    writeStamp(external)
+                }
+            }
+        }
+        extractionCheckedInProcess = true
     }
 
-    private fun extractAndVerifyDir(assets: android.content.res.AssetManager, targetRoot: File) {
+    private fun extractAssetTreeToDir(assets: AssetManager, targetRoot: File) {
         targetRoot.mkdirs()
-        copyAndVerifyAssetTree(assets, "bios", targetRoot)
+        copyAssetTree(assets, "bios", targetRoot, ByteArray(16384))
     }
 
-    private fun copyAndVerifyAssetTree(
-        assets: android.content.res.AssetManager,
+    private fun copyAssetTree(
+        assets: AssetManager,
         assetPath: String,
         target: File,
+        copyBuf: ByteArray,
     ) {
         val list = assets.list(assetPath) ?: return
         if (list.isEmpty()) {
             target.parentFile?.mkdirs()
-            val assetBytes = assets.open(assetPath).use { it.readBytes() }
-            val assetSize = assetBytes.size.toLong()
-            val assetMd5 = md5Hex(assetBytes)
-
-            val existing = fileSizeAndMd5(target)
-            val alreadyMatchesAsset = existing != null &&
-                existing.first == assetSize &&
-                existing.second == assetMd5
-            val validUserImported = existing != null &&
-                existing.first > 0L &&
-                isValidUserImportedBios(target, existing.second)
-
-            if (!alreadyMatchesAsset && !validUserImported) {
-                val tmp = File(target.parentFile, ".${target.name}.tmp")
-                java.io.FileOutputStream(tmp).use { out ->
-                    out.write(assetBytes)
-                    out.flush()
-                    out.fd.sync()
+            // Preserve valid user-imported BIOS files (checked via KNOWN_MD5_MAP)
+            if (target.isFile && target.length() > 0L) {
+                val existing = fileSizeAndMd5(target)
+                if (existing != null && isValidUserImportedBios(target, existing.second)) {
+                    return
+                }
+            }
+            val tmp = File(target.parentFile, ".${target.name}.tmp")
+            runCatching {
+                assets.open(assetPath).use { inp ->
+                    FileOutputStream(tmp).use { out ->
+                        while (true) {
+                            val rd = inp.read(copyBuf)
+                            if (rd <= 0) break
+                            out.write(copyBuf, 0, rd)
+                        }
+                    }
                 }
                 if (target.exists()) target.delete()
                 if (!tmp.renameTo(target)) {
-                    target.writeBytes(assetBytes)
+                    tmp.copyTo(target, overwrite = true)
                     tmp.delete()
                 }
+            }.onFailure {
+                tmp.delete()
             }
             return
         }
         target.mkdirs()
         for (child in list) {
-            copyAndVerifyAssetTree(assets, "$assetPath/$child", File(target, child))
+            copyAssetTree(assets, "$assetPath/$child", File(target, child), copyBuf)
         }
     }
 

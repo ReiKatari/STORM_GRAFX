@@ -143,6 +143,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.stats.PlayerStatsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.emulator.overlay.LayoutEditorActivity"
             android:theme="@style/EmulatorTheme"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"

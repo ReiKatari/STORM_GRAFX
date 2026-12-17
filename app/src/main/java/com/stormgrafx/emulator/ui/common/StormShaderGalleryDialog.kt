@@ -84,7 +84,9 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 
-private enum class ShaderPreviewKind {
+
+
+internal enum class ShaderPreviewKind {
     OFF,
     CRT,
     LCD,
@@ -94,15 +96,15 @@ private enum class ShaderPreviewKind {
     CUSTOM,
 }
 
-private fun resolvePreviewKind(preset: RetroArchShaderPreset?): ShaderPreviewKind {
+internal fun resolvePreviewKind(preset: RetroArchShaderPreset?): ShaderPreviewKind {
     if (preset == null || preset.path.isBlank()) return ShaderPreviewKind.OFF
     val key = "${preset.id} ${preset.name} ${preset.category}".lowercase()
     return when {
         preset.category == "crt" || key.contains("crt") || key.contains("scanline") || key.contains("lottes") || key.contains("geom") -> ShaderPreviewKind.CRT
         preset.category == "handheld" || key.contains("lcd") || key.contains("dot") || key.contains("subpixel") -> ShaderPreviewKind.LCD
-        preset.category == "upscale_aa" || key.contains("xbr") || key.contains("fsr") || key.contains("scale") -> ShaderPreviewKind.UPSCALE
-        preset.category == "analog_fx" || key.contains("ntsc") || key.contains("vhs") || key.contains("vibrant") -> ShaderPreviewKind.ANALOG
-        preset.category == "pixel" || key.contains("pixel") || key.contains("sharp") -> ShaderPreviewKind.PIXEL
+        preset.category == "upscale_aa" || preset.category == "upscaling" || key.contains("xbr") || key.contains("fsr") || key.contains("scale") || key.contains("fxaa") || key.contains("smaa") || key.contains("sharpen") -> ShaderPreviewKind.UPSCALE
+        preset.category == "analog_fx" || preset.category == "aa_ntsc" || key.contains("ntsc") || key.contains("vhs") || key.contains("vibrant") || key.contains("dither") || key.contains("color") || key.contains("pocket") -> ShaderPreviewKind.ANALOG
+        preset.category == "pixel" || key.contains("pixel") || key.contains("sharp") || key.contains("nearest") || key.contains("bilinear") || key.contains("hq") || key.contains("sabr") -> ShaderPreviewKind.PIXEL
         !preset.isBuiltIn || preset.category == "custom" -> ShaderPreviewKind.CUSTOM
         else -> ShaderPreviewKind.PIXEL
     }
@@ -127,6 +129,7 @@ fun StormShaderGalleryDialog(
     var selectedCategory by remember { mutableStateOf("all") }
     var searchQuery by remember { mutableStateOf("") }
     var pendingPath by remember(activeShaderPath) { mutableStateOf(activeShaderPath) }
+    var pendingPresetId by remember(activeShaderPath) { mutableStateOf<String?>(null) }
     var splitRatio by remember { mutableFloatStateOf(0.5f) }
 
     LaunchedEffect(refreshTick) {
@@ -146,9 +149,13 @@ fun StormShaderGalleryDialog(
         )
     }
 
-    val pendingPreset = remember(presets, pendingPath) {
-        presets.firstOrNull { it.path == pendingPath }
-            ?: if (pendingPath.isBlank()) offPreset else presets.firstOrNull { it.path.equals(pendingPath, ignoreCase = true) }
+    val pendingPreset = remember(presets, pendingPresetId, pendingPath, offPreset) {
+        ShaderRepository.resolveSingleSelectedPreset(
+            presets = presets,
+            selectedPresetId = pendingPresetId,
+            activeShaderPath = pendingPath,
+            offPreset = offPreset,
+        )
     }
 
     val fileImportLauncher = rememberLauncherForActivityResult(
@@ -159,6 +166,7 @@ fun StormShaderGalleryDialog(
                 val name = DocumentFile.fromSingleUri(context, uri)?.name ?: "custom.slangp"
                 val imported = ShaderRepository.importCustomShader(context, uri, name)
                 if (imported != null) {
+                    pendingPresetId = imported.id
                     pendingPath = imported.path
                     selectedCategory = "custom"
                     refreshTick++
@@ -179,6 +187,7 @@ fun StormShaderGalleryDialog(
                 val importedList = ShaderRepository.importCustomShaderFolder(context, uri)
                 if (importedList.isNotEmpty()) {
                     val first = importedList.first()
+                    pendingPresetId = first.id
                     pendingPath = first.path
                     selectedCategory = "custom"
                     refreshTick++
@@ -208,13 +217,18 @@ fun StormShaderGalleryDialog(
     )
 
     val nonOffPresets = remember(presets) { presets.filter { it.path.isNotBlank() } }
+    fun matchesCategory(preset: RetroArchShaderPreset, catId: String): Boolean = when (catId) {
+        "upscale_aa" -> preset.category.equals("upscale_aa", ignoreCase = true) || preset.category.equals("upscaling", ignoreCase = true)
+        "analog_fx" -> preset.category.equals("analog_fx", ignoreCase = true) || preset.category.equals("aa_ntsc", ignoreCase = true)
+        else -> preset.category.equals(catId, ignoreCase = true)
+    }
     val filteredPresets = remember(presets, nonOffPresets, selectedCategory, searchQuery, favoriteIds) {
         val catFiltered = when (selectedCategory) {
             "all" -> presets
             "builtin" -> listOf(offPreset) + nonOffPresets.filter { it.isBuiltIn }
             "favorites" -> nonOffPresets.filter { it.id in favoriteIds }
             "custom" -> nonOffPresets.filter { !it.isBuiltIn || it.category == "custom" }
-            else -> nonOffPresets.filter { it.category.equals(selectedCategory, ignoreCase = true) }
+            else -> nonOffPresets.filter { matchesCategory(it, selectedCategory) }
         }
         val q = searchQuery.trim().lowercase()
         if (q.isEmpty()) {
@@ -354,42 +368,34 @@ fun StormShaderGalleryDialog(
                 }
             }
 
-            // 3. Category Filter Chips
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-            ) {
-                categories.forEach { (catId, label) ->
-                    val count = when (catId) {
-                        "all" -> presets.size
-                        "builtin" -> nonOffPresets.count { it.isBuiltIn } + 1
-                        "favorites" -> nonOffPresets.count { it.id in favoriteIds }
-                        "custom" -> nonOffPresets.count { !it.isBuiltIn || it.category == "custom" }
-                        else -> nonOffPresets.count { it.category.equals(catId, ignoreCase = true) }
-                    }
-                    val sel = selectedCategory == catId
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (sel) colors.green else colors.surface2)
-                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(10.dp))
-                            .clickable { selectedCategory = catId }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "$label ($count)",
-                            color = if (sel) onAccent else colors.text2,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 11.sp,
-                            fontWeight = if (sel) FontWeight.Bold else FontWeight.SemiBold,
-                            maxLines = 1,
-                        )
-                    }
+            // 3. Category Filter Dropdown (Zero Horizontal Strip)
+            val catOptions = categories.map { (catId, label) ->
+                val count = when (catId) {
+                    "all" -> presets.size
+                    "builtin" -> nonOffPresets.count { it.isBuiltIn } + 1
+                    "favorites" -> nonOffPresets.count { it.id in favoriteIds }
+                    "custom" -> nonOffPresets.count { !it.isBuiltIn || it.category == "custom" }
+                    else -> nonOffPresets.count { matchesCategory(it, catId) }
                 }
+                StormDropdownOption(
+                    key = catId,
+                    label = label,
+                    vectorIcon = Icons.Filled.AutoAwesome,
+                    countBadge = count.toString(),
+                )
             }
+            val activeCatOpt = catOptions.firstOrNull { it.key == selectedCategory } ?: catOptions.first()
+            StormIconDropdown(
+                selectedKey = selectedCategory,
+                options = catOptions,
+                triggerLabel = activeCatOpt.label,
+                triggerVectorIcon = Icons.Filled.AutoAwesome,
+                triggerCountBadge = activeCatOpt.countBadge,
+                highlighted = selectedCategory != "all",
+                accentColor = colors.green,
+                onSelect = { selectedCategory = it },
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             // 4. Shader Preset List
             LazyColumn(
@@ -398,8 +404,9 @@ fun StormShaderGalleryDialog(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                items(filteredPresets, key = { "${it.id}_${it.path}" }) { preset ->
-                    val isPending = pendingPath == preset.path
+                items(filteredPresets, key = { it.id.ifBlank { it.path } }) { preset ->
+                    val isPending = preset.id == pendingPreset.id &&
+                        ShaderRepository.normalizeShaderPath(preset.path) == ShaderRepository.normalizeShaderPath(pendingPreset.path)
                     val isFav = preset.id.isNotBlank() && preset.id in favoriteIds
                     val shape = RoundedCornerShape(12.dp)
                     Row(
@@ -414,7 +421,10 @@ fun StormShaderGalleryDialog(
                                 color = if (isPending) colors.green else colors.line,
                                 shape = shape,
                             )
-                            .clickable { pendingPath = preset.path }
+                            .clickable {
+                                pendingPresetId = preset.id
+                                pendingPath = preset.path
+                            }
                             .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -537,328 +547,5 @@ fun StormShaderGalleryDialog(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun ShaderLiveSplitPreviewCard(
-    preset: RetroArchShaderPreset?,
-    splitRatio: Float,
-    onSplitRatioChange: (Float) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = watermelon
-    val previewKind = remember(preset) { resolvePreviewKind(preset) }
-    var animTick by remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(33L)
-            animTick = (animTick + 0.045f) % 62.8318f
-        }
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(180.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF05070B))
-            .border(1.2.dp, colors.line, RoundedCornerShape(14.dp))
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    if (size.width > 0) {
-                        onSplitRatioChange(offset.x / size.width.toFloat())
-                    }
-                }
-            }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ ->
-                    change.consume()
-                    if (size.width > 0) {
-                        onSplitRatioChange(change.position.x / size.width.toFloat())
-                    }
-                }
-            },
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val splitX = (size.width * splitRatio).coerceIn(12f, size.width - 12f)
-
-            // Left side: BEFORE (raw crisp NEC / PC-Engine pixels)
-            clipRect(left = 0f, top = 0f, right = splitX, bottom = size.height) {
-                drawGrafxDemoScene(animTick = animTick, kind = ShaderPreviewKind.OFF)
-            }
-
-            // Right side: AFTER (live dynamic shader effect)
-            clipRect(left = splitX, top = 0f, right = size.width, bottom = size.height) {
-                drawGrafxDemoScene(animTick = animTick, kind = previewKind)
-                drawShaderOverlayPass(kind = previewKind, animTick = animTick)
-            }
-
-            // Split divider line + circular handle
-            drawLine(
-                color = colors.green,
-                start = Offset(splitX, 0f),
-                end = Offset(splitX, size.height),
-                strokeWidth = 3f,
-            )
-            val cy = size.height * 0.5f
-            drawCircle(
-                color = colors.surface,
-                radius = 16f,
-                center = Offset(splitX, cy),
-            )
-            drawCircle(
-                color = colors.green,
-                radius = 16f,
-                center = Offset(splitX, cy),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5f),
-            )
-            // Left / right arrows inside handle
-            drawLine(
-                color = colors.green,
-                start = Offset(splitX - 7f, cy),
-                end = Offset(splitX + 7f, cy),
-                strokeWidth = 2.2f,
-            )
-        }
-
-        // Top-left BEFORE badge
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(8.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(Color.Black.copy(alpha = 0.72f))
-                .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
-                .padding(horizontal = 7.dp, vertical = 3.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.shader_preview_before),
-                color = Color.White,
-                fontFamily = WatermelonMono,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-
-        // Top-right AFTER badge
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(8.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(Color.Black.copy(alpha = 0.72f))
-                .border(1.dp, colors.green.copy(alpha = 0.7f), RoundedCornerShape(6.dp))
-                .padding(horizontal = 7.dp, vertical = 3.dp),
-        ) {
-            Text(
-                text = "${stringResource(R.string.shader_preview_after)} - ${preset?.localizedName() ?: stringResource(R.string.shader_off_name)}",
-                color = colors.green,
-                fontFamily = WatermelonMono,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-private fun DrawScope.drawGrafxDemoScene(animTick: Float, kind: ShaderPreviewKind) {
-    val w = size.width
-    val h = size.height
-    val border = 14f
-
-    // Classic NEC PC-Engine border + starfield background
-    val paperTint = if (kind == ShaderPreviewKind.ANALOG) Color(0xFF0A1424) else Color(0xFF000018)
-    drawRect(color = Color(0xFF001C36), size = size)
-    drawRect(
-        color = paperTint,
-        topLeft = Offset(border, border),
-        size = Size(w - border * 2f, h - border * 2f),
-    )
-
-    // Classic NEC PC-Engine diagonal 4-color rainbow stripe in corner
-    val stripeColors = listOf(
-        Color(0xFFFF1E1E),
-        Color(0xFFFFFF00),
-        Color(0xFF00FF3B),
-        Color(0xFF00E5FF),
-    )
-    val stripeWidth = 18f
-    stripeColors.forEachIndexed { idx, c ->
-        val sx = w - border - 130f + idx * stripeWidth
-        val path = Path().apply {
-            moveTo(sx, border)
-            lineTo(sx + stripeWidth, border)
-            lineTo(sx + stripeWidth - 46f, h - border)
-            lineTo(sx - 46f, h - border)
-            close()
-        }
-        val adjColor = when (kind) {
-            ShaderPreviewKind.ANALOG -> Color(
-                red = (c.red * 0.95f + 0.05f).coerceIn(0f, 1f),
-                green = c.green * 0.88f,
-                blue = (c.blue * 1.05f).coerceIn(0f, 1f),
-            )
-            ShaderPreviewKind.CRT -> Color(
-                red = (c.red * 1.05f).coerceIn(0f, 1f),
-                green = c.green,
-                blue = (c.blue * 1.05f).coerceIn(0f, 1f),
-            )
-            else -> c
-        }
-        drawPath(path = path, color = adjColor)
-    }
-
-    // Animated starfield pixels
-    val px = 4f
-    for (i in 0 until 24) {
-        val sx = ((i * 53f + animTick * (14f + (i % 3) * 8f)) % (w - border * 2f)) + border
-        val sy = ((i * 29f) % (h - border * 2f)) + border
-        val alpha = 0.45f + 0.45f * sin(animTick * 2f + i).toFloat()
-        drawRect(
-            color = Color.White.copy(alpha = alpha.coerceIn(0.2f, 1f)),
-            topLeft = Offset(sx, sy),
-            size = Size(px, px),
-        )
-    }
-
-    // Pixel-art castle / attribute tile blocks along bottom
-    val tile = 12f
-    val floorY = h - border - tile * 2f
-    val cols = ((w - border * 2f) / tile).toInt()
-    for (col in 0 until cols) {
-        val brickColor = if (col % 2 == 0) Color(0xFFD7263D) else Color(0xFFFFB703)
-        drawRect(
-            color = brickColor,
-            topLeft = Offset(border + col * tile, floorY + tile),
-            size = Size(tile - 1f, tile - 1f),
-        )
-        if (col % 4 == 0) {
-            drawRect(
-                color = Color(0xFF00E5FF),
-                topLeft = Offset(border + col * tile, floorY),
-                size = Size(tile - 1f, tile - 1f),
-            )
-        }
-    }
-
-    // Animated ZX pixel spaceship sprite (diagonal & curved edges to showcase upscalers/CRT/LCD)
-    val shipX = w * 0.24f + sin(animTick.toDouble()).toFloat() * (w * 0.14f)
-    val shipY = h * 0.42f + sin(animTick * 1.7).toFloat() * 14f
-    val shipGrid = arrayOf(
-        "00011000",
-        "00122100",
-        "01233210",
-        "12344321",
-        "11222211",
-        "01011010",
-    )
-    val cell = if (kind == ShaderPreviewKind.UPSCALE) 6.5f else 6.5f
-    shipGrid.forEachIndexed { r, row ->
-        row.forEachIndexed { cIdx, ch ->
-            if (ch != '0') {
-                val col = when (ch) {
-                    '1' -> Color(0xFFE2E8F0)
-                    '2' -> Color(0xFF00E5FF)
-                    '3' -> Color(0xFFFF2E55)
-                    else -> Color(0xFFFFD23F)
-                }
-                val x = shipX + cIdx * cell
-                val y = shipY + r * cell
-                if (kind == ShaderPreviewKind.UPSCALE) {
-                    drawCircle(color = col, radius = cell * 0.56f, center = Offset(x + cell * 0.5f, y + cell * 0.5f))
-                } else {
-                    drawRect(color = col, topLeft = Offset(x, y), size = Size(cell, cell))
-                }
-            }
-        }
-    }
-
-    // Moving laser pulse
-    val pulseX = ((animTick * 90f) % (w - border * 3f)) + border
-    drawRect(
-        color = Color(0xFF00FF66),
-        topLeft = Offset(pulseX, shipY + 18f),
-        size = Size(18f, 4f),
-    )
-}
-
-private fun DrawScope.drawShaderOverlayPass(kind: ShaderPreviewKind, animTick: Float) {
-    val w = size.width
-    val h = size.height
-    when (kind) {
-        ShaderPreviewKind.CRT -> {
-            // Horizontal CRT scanlines + RGB aperture grille + soft vignette
-            var y = 0f
-            while (y < h) {
-                drawLine(
-                    color = Color.Black.copy(alpha = 0.42f),
-                    start = Offset(0f, y),
-                    end = Offset(w, y),
-                    strokeWidth = 1.6f,
-                )
-                y += 4f
-            }
-            var x = 0f
-            while (x < w) {
-                drawLine(color = Color(0x1AFF0040), start = Offset(x, 0f), end = Offset(x, h), strokeWidth = 1f)
-                drawLine(color = Color(0x1A00FF66), start = Offset(x + 2f, 0f), end = Offset(x + 2f, h), strokeWidth = 1f)
-                drawLine(color = Color(0x1A00A8FF), start = Offset(x + 4f, 0f), end = Offset(x + 4f, h), strokeWidth = 1f)
-                x += 6f
-            }
-            drawRect(color = Color(0x1200E5FF), size = size)
-        }
-        ShaderPreviewKind.LCD -> {
-            // Handheld dot-matrix / LCD grid lines
-            val step = 5f
-            var y = 0f
-            while (y < h) {
-                drawLine(color = Color.Black.copy(alpha = 0.36f), start = Offset(0f, y), end = Offset(w, y), strokeWidth = 1f)
-                y += step
-            }
-            var x = 0f
-            while (x < w) {
-                drawLine(color = Color.Black.copy(alpha = 0.30f), start = Offset(x, 0f), end = Offset(x, h), strokeWidth = 1f)
-                x += step
-            }
-            drawRect(color = Color(0x149BBC0F), size = size)
-        }
-        ShaderPreviewKind.PIXEL -> {
-            // Crisp pixel-edge micro-grid contrast
-            val step = 6f
-            var y = 0f
-            while (y < h) {
-                drawLine(color = Color.Black.copy(alpha = 0.16f), start = Offset(0f, y), end = Offset(w, y), strokeWidth = 0.8f)
-                y += step
-            }
-        }
-        ShaderPreviewKind.UPSCALE -> {
-            // Subtle RCAS edge clarity highlight
-            drawRect(color = Color.White.copy(alpha = 0.04f), size = size)
-        }
-        ShaderPreviewKind.ANALOG -> {
-            // NTSC chroma scan jitter + warm composite tint
-            val drift = abs(sin((animTick * 1.4f).toDouble())).toFloat()
-            var y = 0f
-            while (y < h) {
-                val shift = sin((y * 0.18f + animTick * 3f).toDouble()).toFloat() * 0.08f
-                drawLine(
-                    color = Color(0xFFAA44FF).copy(alpha = (0.12f + abs(shift) * drift).coerceIn(0.05f, 0.25f)),
-                    start = Offset(0f, y),
-                    end = Offset(w, y),
-                    strokeWidth = 1.5f,
-                )
-                y += 5f
-            }
-            drawRect(color = Color(0x14FF8800), size = size)
-        }
-        ShaderPreviewKind.CUSTOM -> {
-            val shimmer = 0.06f + 0.04f * sin((animTick * (PI / 2.0)).toDouble()).toFloat()
-            drawRect(color = Color(0xFF00E5FF).copy(alpha = shimmer.coerceIn(0.02f, 0.15f)), size = size)
-        }
-        ShaderPreviewKind.OFF -> Unit
     }
 }

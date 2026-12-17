@@ -25,7 +25,7 @@ namespace StormGrafx.UI.Views.Skins;
 /// </summary>
 public class GrafxSkinAndOverlayViews : Grid
 {
-    private readonly WrapPanel _tabsRow;
+    private readonly ComboBox _platformCombo;
     private readonly StackPanel _bodyStack;
     private readonly TextBlock _titleText;
     private readonly TextBlock _subtitleText;
@@ -33,6 +33,7 @@ public class GrafxSkinAndOverlayViews : Grid
     private Grid? _ovGrid;
     private Border? _previewFrame;
     private int _selectedSystemTab;
+    private bool _suppressPlatformCombo;
 
     public GrafxSkinAndOverlayViews()
     {
@@ -46,13 +47,25 @@ public class GrafxSkinAndOverlayViews : Grid
         hStack.Children.Add(_titleText);
         hStack.Children.Add(_subtitleText);
 
-        _tabsRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         var platforms = GrafxAppSettings.AllNecPlatforms;
-        for (int i = 0; i < platforms.Length; i++)
+        _platformCombo = new ComboBox
         {
-            AddSystemTab(i, GrafxRomRecord.GetPlatformFullName(platforms[i]));
-        }
-        hStack.Children.Add(_tabsRow);
+            MinWidth = 280,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
+            ItemsSource = platforms.Select(p => new DropdownOptionItem(
+                GrafxRomRecord.GetPlatformFullName(p),
+                StormDropdownIcons.ForPlatform(p))).ToArray(),
+            SelectedIndex = 0
+        };
+        _platformCombo.SelectionChanged += (_, _) =>
+        {
+            if (_suppressPlatformCombo || _platformCombo.SelectedIndex < 0) return;
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            _selectedSystemTab = _platformCombo.SelectedIndex;
+            RefreshBody();
+        };
+        hStack.Children.Add(_platformCombo);
 
         headerCard.Content = hStack;
         Children.Add(headerCard);
@@ -105,35 +118,6 @@ public class GrafxSkinAndOverlayViews : Grid
         }
     }
 
-    private void AddSystemTab(int idx, string code)
-    {
-        var b = new Border
-        {
-            Height = 32,
-            Margin = new Thickness(0, 0, 6, 6),
-            Padding = new Thickness(12, 4),
-            CornerRadius = new CornerRadius(9),
-            BorderThickness = new Thickness(1.4),
-            Cursor = new Cursor(StandardCursorType.Hand),
-            Child = new TextBlock
-            {
-                Text = code,
-                FontSize = 11.5,
-                FontWeight = FontWeight.Bold,
-                Foreground = Brushes.White,
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Center
-            }
-        };
-        b.PointerPressed += (_, _) =>
-        {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            _selectedSystemTab = idx;
-            RefreshBody();
-        };
-        _tabsRow.Children.Add(b);
-    }
-
     public void RefreshBody()
     {
         _titleText.Foreground = StormThemeBrushes.Accent;
@@ -142,16 +126,17 @@ public class GrafxSkinAndOverlayViews : Grid
         var platforms = GrafxAppSettings.AllNecPlatforms;
         _selectedSystemTab = Math.Clamp(_selectedSystemTab, 0, platforms.Length - 1);
 
-        for (int i = 0; i < _tabsRow.Children.Count && i < platforms.Length; i++)
+        _suppressPlatformCombo = true;
+        try
         {
-            if (_tabsRow.Children[i] is Border b)
+            if (_platformCombo.SelectedIndex != _selectedSystemTab)
             {
-                bool sel = i == _selectedSystemTab;
-                Color c = StormGrafxUiState.GetPlatformBadgeColor(platforms[i]);
-                b.Background = sel ? new SolidColorBrush(Color.FromArgb(205, c.R, c.G, c.B)) : StormThemeBrushes.RowSurface;
-                b.BorderBrush = new SolidColorBrush(sel ? c : Color.FromArgb(85, c.R, c.G, c.B));
-                if (b.Child is TextBlock tb) tb.Foreground = sel ? Brushes.White : StormThemeBrushes.BodyText;
+                _platformCombo.SelectedIndex = _selectedSystemTab;
             }
+        }
+        finally
+        {
+            _suppressPlatformCombo = false;
         }
 
         _bodyStack.Children.Clear();
@@ -239,14 +224,14 @@ public class GrafxSkinAndOverlayViews : Grid
             Foreground = StormThemeBrushes.Accent
         });
 
-        controlsCol.Children.Add(CreateCombo(GrafxLoc.T("StudioOverlayLayoutLabel"), Enum.GetNames<OverlayBezelStyle>().Select(n => n == "None" ? GrafxLoc.T("SkinNoneLabel") : n).ToArray(), (int)prof.OverlayLayout, idx =>
+        controlsCol.Children.Add(CreateCombo(GrafxLoc.T("StudioOverlayLayoutLabel"), Enum.GetValues<OverlayBezelStyle>().Select(GetLocalizedOverlayLayoutName).ToArray(), (int)prof.OverlayLayout, idx =>
         {
             prof.OverlayLayout = (OverlayBezelStyle)idx;
             StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
             UpdateOverlayPreview(plat, prof);
         }));
 
-        controlsCol.Children.Add(CreateCombo(GrafxLoc.T("StudioBtnStyleLabel"), Enum.GetNames<OverlayButtonStyle>(), (int)prof.ButtonStyle, idx =>
+        controlsCol.Children.Add(CreateCombo(GrafxLoc.T("StudioBtnStyleLabel"), Enum.GetValues<OverlayButtonStyle>().Select(GetLocalizedButtonStyleName).ToArray(), (int)prof.ButtonStyle, idx =>
         {
             prof.ButtonStyle = (OverlayButtonStyle)idx;
             StormGrafxUiState.Instance.NotifySkinOrOverlayChanged();
@@ -534,6 +519,35 @@ public class GrafxSkinAndOverlayViews : Grid
         };
         return tile;
     }
+
+    public static string GetLocalizedOverlayLayoutName(OverlayBezelStyle style) => style switch
+    {
+        OverlayBezelStyle.None => GrafxLoc.T("SkinNoneLabel"),
+        OverlayBezelStyle.MinimalFrame => GrafxLoc.T("OverlayLayoutMinimalFrame"),
+        OverlayBezelStyle.ClassicBezel => GrafxLoc.T("OverlayLayoutClassicBezel"),
+        OverlayBezelStyle.GlassDeck => GrafxLoc.T("OverlayLayoutGlassDeck"),
+        OverlayBezelStyle.RetroPlastic => GrafxLoc.T("OverlayLayoutRetroPlastic"),
+        OverlayBezelStyle.StormNeonDeck => GrafxLoc.T("OverlayLayoutStormNeonDeck"),
+        OverlayBezelStyle.CyberGrid => GrafxLoc.T("OverlayLayoutCyberGrid"),
+        OverlayBezelStyle.TrinitronBezel => GrafxLoc.T("OverlayLayoutTrinitronBezel"),
+        _ => style.ToString(),
+    };
+
+    public static string GetLocalizedButtonStyleName(OverlayButtonStyle style) => style switch
+    {
+        OverlayButtonStyle.Tg16Charcoal => GrafxLoc.T("OverlayBtnTg16Charcoal"),
+        OverlayButtonStyle.PceWhite => GrafxLoc.T("OverlayBtnPceWhite"),
+        OverlayButtonStyle.CoreGrafxCyan => GrafxLoc.T("OverlayBtnCoreGrafxCyan"),
+        OverlayButtonStyle.TurboDuoBlue => GrafxLoc.T("OverlayBtnTurboDuoBlue"),
+        OverlayButtonStyle.SuperGrafxViolet => GrafxLoc.T("OverlayBtnSuperGrafxViolet"),
+        OverlayButtonStyle.PcfxIndigo => GrafxLoc.T("OverlayBtnPcfxIndigo"),
+        OverlayButtonStyle.NecComputerBeige => GrafxLoc.T("OverlayBtnNecComputerBeige"),
+        OverlayButtonStyle.StormNeon => GrafxLoc.T("OverlayBtnStormNeon"),
+        OverlayButtonStyle.MatteDark => GrafxLoc.T("OverlayBtnMatteDark"),
+        OverlayButtonStyle.CrystalGlass => GrafxLoc.T("OverlayBtnCrystalGlass"),
+        OverlayButtonStyle.Cyberpunk => GrafxLoc.T("OverlayBtnCyberpunk"),
+        _ => style.ToString(),
+    };
 
     private static Grid CreateCombo(string label, string[] options, int selectedIdx, Action<int> onChanged)
     {

@@ -17,6 +17,7 @@ public sealed class BezelEntry
     public string VariantStyle { get; set; } = "side_art";
     public string Title { get; set; } = string.Empty;
     public string AssetFile { get; set; } = string.Empty;
+    public string PortraitAssetFile { get; set; } = string.Empty;
     public int CutLeft { get; set; }
     public int CutTop { get; set; }
     public int CutRight { get; set; }
@@ -24,12 +25,21 @@ public sealed class BezelEntry
     public int CanvasW { get; set; } = 1280;
     public int CanvasH { get; set; } = 720;
     public string AccentHex { get; set; } = "#38BDF8";
+    public int PortraitCutLeft { get; set; }
+    public int PortraitCutTop { get; set; }
+    public int PortraitCutRight { get; set; }
+    public int PortraitCutBottom { get; set; }
+    public int PortraitCanvasW { get; set; } = 1080;
+    public int PortraitCanvasH { get; set; } = 2400;
 
     [JsonIgnore]
     public bool IsCustom { get; set; }
 
     [JsonIgnore]
     public string FullPath { get; set; } = string.Empty;
+
+    [JsonIgnore]
+    public string PortraitFullPath { get; set; } = string.Empty;
 }
 
 [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
@@ -76,11 +86,21 @@ public sealed class BezelCatalogService
         string sysCode = MapPlatformCode(platform);
         lock (_lock)
         {
-            var platMatches = _entries.Where(e => string.Equals(e.System, sysCode, StringComparison.OrdinalIgnoreCase)).ToList();
-            var universal = _entries.Where(e => string.Equals(e.System, "ALL", StringComparison.OrdinalIgnoreCase)).ToList();
+            var platMatches = _entries.Where(e => !e.IsCustom && string.Equals(e.System, sysCode, StringComparison.OrdinalIgnoreCase)).ToList();
             var custom = _entries.Where(e => e.IsCustom).ToList();
-            var result = new List<BezelEntry>(platMatches.Count + universal.Count + custom.Count);
-            result.AddRange(platMatches);
+            if (platMatches.Count > 0)
+            {
+                var exactResult = new List<BezelEntry>(platMatches.Count + custom.Count);
+                exactResult.AddRange(platMatches);
+                foreach (var c in custom)
+                {
+                    if (!exactResult.Any(r => string.Equals(r.Id, c.Id, StringComparison.OrdinalIgnoreCase)))
+                        exactResult.Add(c);
+                }
+                return exactResult;
+            }
+            var universal = _entries.Where(e => !e.IsCustom && string.Equals(e.System, "ALL", StringComparison.OrdinalIgnoreCase)).ToList();
+            var result = new List<BezelEntry>(universal.Count + custom.Count);
             foreach (var u in universal)
             {
                 if (!result.Any(r => string.Equals(r.Id, u.Id, StringComparison.OrdinalIgnoreCase)))
@@ -125,6 +145,8 @@ public sealed class BezelCatalogService
         {
             var found = _entries.FirstOrDefault(e => string.Equals(e.Id, trimmed, StringComparison.OrdinalIgnoreCase));
             if (found != null) return found;
+            found = _entries.FirstOrDefault(e => e.Id.EndsWith("__" + trimmed, StringComparison.OrdinalIgnoreCase));
+            if (found != null) return found;
             found = _entries.FirstOrDefault(e => string.Equals(e.FullPath, trimmed, StringComparison.OrdinalIgnoreCase));
             if (found != null) return found;
         }
@@ -146,7 +168,7 @@ public sealed class BezelCatalogService
         return null;
     }
 
-    public SKBitmap? LoadBezelBitmap(string key)
+    public SKBitmap? LoadBezelBitmap(string key, bool isPortrait = false)
     {
         if (string.IsNullOrWhiteSpace(key) || string.Equals(key.Trim(), "none", StringComparison.OrdinalIgnoreCase))
         {
@@ -154,7 +176,9 @@ public sealed class BezelCatalogService
         }
 
         var entry = FindBezel(key);
-        string path = entry?.FullPath ?? (File.Exists(key) ? key : string.Empty);
+        string path = isPortrait && !string.IsNullOrEmpty(entry?.PortraitFullPath) && File.Exists(entry.PortraitFullPath)
+            ? entry.PortraitFullPath
+            : (entry?.FullPath ?? (File.Exists(key) ? key : string.Empty));
         if (string.IsNullOrEmpty(path) || !File.Exists(path))
         {
             return null;
@@ -293,15 +317,19 @@ public sealed class BezelCatalogService
             {
                 if (string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.AssetFile))
                     continue;
-                string rel = item.AssetFile.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
-                string full = Path.Combine(assetsRoot, rel);
-                if (!File.Exists(full))
-                {
-                    full = Path.Combine(assetsDir, Path.GetFileName(rel));
-                }
+                string full = ResolveAssetPath(assetsRoot, assetsDir, item.AssetFile);
                 if (File.Exists(full))
                 {
                     item.FullPath = full;
+                    string pRel = !string.IsNullOrWhiteSpace(item.PortraitAssetFile)
+                        ? item.PortraitAssetFile
+                        : DerivePortraitAssetRel(item.AssetFile);
+                    if (!string.IsNullOrWhiteSpace(pRel))
+                    {
+                        string pFull = ResolveAssetPath(assetsRoot, assetsDir, pRel);
+                        if (File.Exists(pFull))
+                            item.PortraitFullPath = pFull;
+                    }
                     item.IsCustom = false;
                     _entries.Add(item);
                 }
@@ -463,6 +491,27 @@ public sealed class BezelCatalogService
         cutB = cutT + fallbackH;
     }
 
+    private static string ResolveAssetPath(string assetsRoot, string assetsDir, string assetFile)
+    {
+        string rel = assetFile.Trim().TrimStart('.', '/', '\\')
+            .Replace('/', Path.DirectorySeparatorChar)
+            .Replace('\\', Path.DirectorySeparatorChar);
+        string[] candidates =
+        [
+            Path.Combine(assetsRoot, rel),
+            Path.Combine(assetsDir, rel),
+            Path.Combine(assetsDir, Path.GetFileName(rel)),
+        ];
+        return candidates.FirstOrDefault(File.Exists) ?? candidates[0];
+    }
+
+    private static string DerivePortraitAssetRel(string assetFile)
+    {
+        string ext = Path.GetExtension(assetFile);
+        if (string.IsNullOrEmpty(ext)) return string.Empty;
+        return assetFile[..^ext.Length] + "_portrait" + ext;
+    }
+
     private static string? ResolveBundledBezelsDir()
     {
         string[] candidates =
@@ -471,6 +520,7 @@ public sealed class BezelCatalogService
             Path.Combine(AppContext.BaseDirectory, "bezels"),
             @"F:\STORM GRAFX\windows\src\StormGrafx.Desktop\assets\bezels",
             @"F:\STORM GRAFX\windows\assets\bezels",
+            @"F:\STORM GRAFX\app\src\main\assets\bezels",
         ];
         return candidates.FirstOrDefault(Directory.Exists);
     }
@@ -478,9 +528,11 @@ public sealed class BezelCatalogService
     public static string MapPlatformCode(StormPlatform platform) => platform switch
     {
         StormPlatform.Tg16 => "TG16",
-        StormPlatform.TgCd => "TGCD",
-        StormPlatform.Sgx => "SGFX",
+        StormPlatform.PcEngine => "PC_ENGINE",
         StormPlatform.TurboExpress => "TURBOEXPRESS",
+        StormPlatform.TgCd => "TGCD",
+        StormPlatform.PcEngineCd => "PC_ENGINE_CD",
+        StormPlatform.Sgx => "SGFX",
         StormPlatform.Pcfx => "PCFX",
         StormPlatform.Pc6001 => "PC6001",
         StormPlatform.Pc6601 => "PC6601",

@@ -8,25 +8,36 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
+using Storm.AuroraFluid.Kit.Themes;
+using StormGrafx.Core.Configuration;
 using StormGrafx.Core.Library;
 using StormGrafx.Core.Localization;
-using StormGrafx.Core.Configuration;
 using StormGrafx.UI.Common;
 
 namespace StormGrafx.UI.Views.Bento;
 
+/// <summary>
+/// List view table matching STORM SWITCH Gold Parity:
+/// - Widened columns so ZERO localized headers clip (ОБЛОЖКА, НАЗВАНИЕ ИГРЫ, ПЛАТФОРМА, РЕГИОН, КОД, РАЗМЕР, CRC32, ЗАПУСКОВ, ДАТА ЗАПУСКА)
+/// - Leading cover thumbnail
+/// - Centered column headers + alternating row stripes
+/// - Full official NEC platform names
+/// </summary>
 public class CollectorTableView : Border
 {
-    private const string WideColumns = "70,*,90,80,90,95,85,125";
-    private const string NarrowColumns = "66,*,76,0,76,0,0,108";
+    private const string WideColumns = "84,*,164,82,78,80,86,86,126";
+    private const string NarrowColumns = "84,*,146,78,0,78,0,0,118";
 
     private readonly Grid _header;
     private readonly StackPanel _rowsStack;
     private readonly List<Border> _headerCells = [];
     private readonly List<TextBlock> _headerTexts = [];
-    private readonly List<(GrafxRomRecord Rom, Grid Row, List<Border> AllCells, List<TextBlock> BodyTexts, List<Control> SecondaryCols)> _rows = [];
+    private readonly List<(GrafxRomRecord Rom, int RowIndex, Grid Row, List<Border> AllCells, List<TextBlock> BodyTexts, List<Control> SecondaryCols)> _rows = [];
     private bool _isNarrow;
+
+    public Func<IReadOnlyList<GrafxRomRecord>>? CustomRomProvider { get; set; }
 
     public CollectorTableView()
     {
@@ -42,14 +53,15 @@ public class CollectorTableView : Border
             ColumnDefinitions = new ColumnDefinitions(WideColumns)
         };
 
-        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColPlatform"), 0));
+        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColCover"), 0));
         _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColGameTitle"), 1));
-        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColRegion"), 2));
-        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColCode"), 3));
-        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColSize"), 4));
-        _header.Children.Add(CreateHeaderCell("CRC32", 5));
-        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColPlays"), 6));
-        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColLastPlayed"), 7));
+        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColPlatform"), 2));
+        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColRegion"), 3));
+        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColCode"), 4));
+        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColSize"), 5));
+        _header.Children.Add(CreateHeaderCell("CRC32", 6));
+        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColPlays"), 7));
+        _header.Children.Add(CreateHeaderCell(GrafxLoc.T("ColLastPlayed"), 8));
         mainGrid.Children.Add(_header);
 
         _rowsStack = new StackPanel();
@@ -67,7 +79,7 @@ public class CollectorTableView : Border
         {
             if (ch.Property == BoundsProperty && Bounds.Width > 0)
             {
-                bool narrow = Bounds.Width < 820;
+                bool narrow = Bounds.Width < 920;
                 if (narrow != _isNarrow)
                 {
                     _isNarrow = narrow;
@@ -97,9 +109,9 @@ public class CollectorTableView : Border
             BorderBrush = StormThemeBrushes.SubtleBorder;
             _header.Background = StormThemeBrushes.CardSurface;
             var subtle = StormThemeBrushes.SubtleBorder;
-            var sec = StormThemeBrushes.SecondaryText;
+            var primary = StormThemeBrushes.PrimaryText;
             foreach (var cell in _headerCells) cell.BorderBrush = subtle;
-            foreach (var tb in _headerTexts) tb.Foreground = sec;
+            foreach (var tb in _headerTexts) tb.Foreground = primary;
             RefreshRows();
         });
         RefreshRows();
@@ -111,16 +123,18 @@ public class CollectorTableView : Border
         {
             BorderBrush = StormThemeBrushes.SubtleBorder,
             BorderThickness = new Thickness(col > 0 ? 1 : 0, 0, 0, 1),
-            Padding = new Thickness(8, 0),
+            Padding = new Thickness(6, 0),
             VerticalAlignment = VerticalAlignment.Stretch
         };
         var tb = new TextBlock
         {
             Text = title,
-            FontSize = 10,
+            FontSize = 10.5,
             FontWeight = FontWeight.Bold,
-            Foreground = StormThemeBrushes.SecondaryText,
+            Foreground = StormThemeBrushes.PrimaryText,
+            HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
+            TextAlignment = TextAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis
         };
         border.Child = tb;
@@ -136,13 +150,22 @@ public class CollectorTableView : Border
         _header.ColumnDefinitions = new ColumnDefinitions(cols);
         for (int i = 0; i < _headerCells.Count; i++)
         {
-            if (i is 3 or 5 or 6) _headerCells[i].IsVisible = !_isNarrow;
+            if (i is 4 or 6 or 7) _headerCells[i].IsVisible = !_isNarrow;
         }
         foreach (var item in _rows)
         {
             item.Row.ColumnDefinitions = new ColumnDefinitions(cols);
             foreach (var c in item.SecondaryCols) c.IsVisible = !_isNarrow;
         }
+    }
+
+    private static IBrush GetRowBaseBrush(int rowIndex)
+    {
+        if (rowIndex % 2 == 0) return Brushes.Transparent;
+        var theme = AuroraThemeManager.Instance.CurrentTheme;
+        return new SolidColorBrush(theme.IsDark
+            ? Color.FromArgb(24, 255, 255, 255)
+            : Color.FromArgb(130, 226, 232, 240));
     }
 
     public void UpdateSelectionVisual(GrafxRomRecord? selected)
@@ -152,10 +175,12 @@ public class CollectorTableView : Border
             Dispatcher.UIThread.Post(() => UpdateSelectionVisual(selected));
             return;
         }
+        var acc = StormThemeBrushes.AccentPrimaryColor;
+        var selBrush = new SolidColorBrush(Color.FromArgb(56, acc.R, acc.G, acc.B));
         foreach (var item in _rows)
         {
             bool isSel = selected != null && string.Equals(selected.FilePath, item.Rom.FilePath, StringComparison.OrdinalIgnoreCase);
-            item.Row.Background = isSel ? StormThemeBrushes.HoverSurface : Brushes.Transparent;
+            item.Row.Background = isSel ? selBrush : GetRowBaseBrush(item.RowIndex);
         }
     }
 
@@ -166,16 +191,17 @@ public class CollectorTableView : Border
             Dispatcher.UIThread.Post(ApplyLocalization);
             return;
         }
-        if (_headerTexts.Count >= 8)
+        if (_headerTexts.Count >= 9)
         {
-            _headerTexts[0].Text = GrafxLoc.T("ColPlatform");
+            _headerTexts[0].Text = GrafxLoc.T("ColCover");
             _headerTexts[1].Text = GrafxLoc.T("ColGameTitle");
-            _headerTexts[2].Text = GrafxLoc.T("ColRegion");
-            _headerTexts[3].Text = GrafxLoc.T("ColCode");
-            _headerTexts[4].Text = GrafxLoc.T("ColSize");
-            _headerTexts[5].Text = "CRC32";
-            _headerTexts[6].Text = GrafxLoc.T("ColPlays");
-            _headerTexts[7].Text = GrafxLoc.T("ColLastPlayed");
+            _headerTexts[2].Text = GrafxLoc.T("ColPlatform");
+            _headerTexts[3].Text = GrafxLoc.T("ColRegion");
+            _headerTexts[4].Text = GrafxLoc.T("ColCode");
+            _headerTexts[5].Text = GrafxLoc.T("ColSize");
+            _headerTexts[6].Text = "CRC32";
+            _headerTexts[7].Text = GrafxLoc.T("ColPlays");
+            _headerTexts[8].Text = GrafxLoc.T("ColLastPlayed");
         }
         RefreshRows();
     }
@@ -189,21 +215,25 @@ public class CollectorTableView : Border
         }
         _rowsStack.Children.Clear();
         _rows.Clear();
-        var roms = StormGrafxUiState.Instance.GetFilteredRoms();
+        var roms = CustomRomProvider != null ? CustomRomProvider() : StormGrafxUiState.Instance.GetFilteredRoms();
         var selected = StormGrafxUiState.Instance.SelectedRom;
         string cols = _isNarrow ? NarrowColumns : WideColumns;
         var subtle = StormThemeBrushes.SubtleBorder;
         var bodyText = StormThemeBrushes.BodyText;
+        var acc = StormThemeBrushes.AccentPrimaryColor;
+        var selBrush = new SolidColorBrush(Color.FromArgb(56, acc.R, acc.G, acc.B));
 
-        foreach (var rom in roms)
+        for (int idx = 0; idx < roms.Count; idx++)
         {
+            var rom = roms[idx];
+            int rowIndex = idx;
             bool isSel = string.Equals(selected?.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase);
             Color platColor = StormGrafxUiState.GetPlatformBadgeColor(rom.Platform);
 
             var row = new Grid
             {
-                Height = 42,
-                Background = isSel ? StormThemeBrushes.HoverSurface : Brushes.Transparent,
+                Height = 48,
+                Background = isSel ? selBrush : GetRowBaseBrush(rowIndex),
                 Cursor = new Cursor(StandardCursorType.Hand),
                 ColumnDefinitions = new ColumnDefinitions(cols)
             };
@@ -212,43 +242,90 @@ public class CollectorTableView : Border
             var bodyTexts = new List<TextBlock>();
             var secCols = new List<Control>();
 
-            var platCell = new Border
+            // Column 0: Leading Cover Thumbnail
+            var thumbHost = new Border
+            {
+                Width = 34,
+                Height = 34,
+                CornerRadius = new CornerRadius(6),
+                ClipToBounds = true,
+                Background = new SolidColorBrush(Color.FromArgb(40, platColor.R, platColor.G, platColor.B)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(120, platColor.R, platColor.G, platColor.B)),
+                BorderThickness = new Thickness(1),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var coverBmp = BitmapHelper.LoadBitmapCached(rom.CoverLocalPath);
+            if (coverBmp != null)
+            {
+                thumbHost.Child = new Image { Source = coverBmp, Stretch = Stretch.UniformToFill };
+            }
+            else
+            {
+                thumbHost.Child = new AuroraVectorIcon
+                {
+                    Kind = AuroraIconKind.RomCartridge,
+                    Size = 18,
+                    CustomColorOverride = new SolidColorBrush(platColor),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+            }
+            var thumbCell = new Border
             {
                 BorderBrush = subtle,
                 BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(8, 0),
-                Child = new Border
-                {
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Child = BentoRomCard.CreateTagBadge(rom.PlatformFullName, platColor, true)
-                }
+                Padding = new Thickness(4, 0),
+                Child = thumbHost
             };
-            allCells.Add(platCell);
-            row.Children.Add(platCell);
+            Grid.SetColumn(thumbCell, 0);
+            allCells.Add(thumbCell);
+            row.Children.Add(thumbCell);
 
-            row.Children.Add(CreateDataCell(rom.GetDisplayTitle(), 1, subtle, bodyText, allCells, bodyTexts, bold: true));
-            row.Children.Add(CreateDataCell(GrafxLoc.LocalizeRegion(rom.Region), 2, subtle, bodyText, allCells, bodyTexts, hexColor: "#38BDF8"));
+            // Column 1: Game Title
+            row.Children.Add(CreateDataCell(rom.GetDisplayTitle(), 1, subtle, bodyText, allCells, bodyTexts, bold: true, center: false));
 
-            var codeCell = CreateDataCell(string.IsNullOrWhiteSpace(rom.GameCode) ? "-" : rom.GameCode, 3, subtle, bodyText, allCells, bodyTexts);
+            // Column 2: Full Official Platform Name
+            row.Children.Add(CreateDataCell(rom.PlatformFullName, 2, subtle, bodyText, allCells, bodyTexts, center: true));
+
+            // Column 3: Region
+            row.Children.Add(CreateDataCell(GrafxLoc.LocalizeRegion(rom.Region), 3, subtle, bodyText, allCells, bodyTexts, hexColor: "#38BDF8", center: true));
+
+            // Column 4: Game Code
+            var codeCell = CreateDataCell(string.IsNullOrWhiteSpace(rom.GameCode) ? "-" : rom.GameCode, 4, subtle, bodyText, allCells, bodyTexts, center: true);
             codeCell.IsVisible = !_isNarrow;
             secCols.Add(codeCell);
             row.Children.Add(codeCell);
 
-            row.Children.Add(CreateDataCell(BentoRomCard.FormatRomSize(rom.RomSize), 4, subtle, bodyText, allCells, bodyTexts));
+            // Column 5: Size
+            row.Children.Add(CreateDataCell(BentoRomCard.FormatRomSize(rom.RomSize), 5, subtle, bodyText, allCells, bodyTexts, center: true));
 
-            var crcCell = CreateDataCell(rom.Crc32Hex, 5, subtle, bodyText, allCells, bodyTexts, hexColor: "#A855F7");
+            // Column 6: CRC32
+            var crcCell = CreateDataCell(rom.Crc32Hex, 6, subtle, bodyText, allCells, bodyTexts, hexColor: "#A855F7", center: true);
             crcCell.IsVisible = !_isNarrow;
             secCols.Add(crcCell);
             row.Children.Add(crcCell);
 
-            var playCell = CreateDataCell(rom.PlayCount.ToString(), 6, subtle, bodyText, allCells, bodyTexts);
+            // Column 7: Plays
+            var playCell = CreateDataCell(rom.PlayCount.ToString(), 7, subtle, bodyText, allCells, bodyTexts, center: true);
             playCell.IsVisible = !_isNarrow;
             secCols.Add(playCell);
             row.Children.Add(playCell);
 
-            row.Children.Add(CreateDataCell(rom.LastPlayedUtc.HasValue ? $"{rom.LastPlayedUtc.Value.ToLocalTime():dd.MM.yyyy HH:mm}" : "-", 7, subtle, bodyText, allCells, bodyTexts));
+            // Column 8: Last Played
+            row.Children.Add(CreateDataCell(rom.LastPlayedUtc.HasValue ? $"{rom.LastPlayedUtc.Value.ToLocalTime():dd.MM.yyyy HH:mm}" : "-", 8, subtle, bodyText, allCells, bodyTexts, center: true));
 
+            row.PointerEntered += (_, _) =>
+            {
+                if (!string.Equals(StormGrafxUiState.Instance.SelectedRom?.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase))
+                    row.Background = StormThemeBrushes.HoverSurface;
+            };
+            row.PointerExited += (_, _) =>
+            {
+                if (!string.Equals(StormGrafxUiState.Instance.SelectedRom?.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase))
+                    row.Background = GetRowBaseBrush(rowIndex);
+            };
+            row.ContextMenu = BentoRomCard.BuildRomContextMenu(rom);
             row.PointerPressed += (_, _) =>
             {
                 AuroraTactileFeedbackService.Instance.PlayClick();
@@ -256,7 +333,7 @@ public class CollectorTableView : Border
             };
             row.DoubleTapped += (_, _) => StormGrafxUiState.Instance.StartEmulation(rom);
 
-            _rows.Add((rom, row, allCells, bodyTexts, secCols));
+            _rows.Add((rom, rowIndex, row, allCells, bodyTexts, secCols));
             _rowsStack.Children.Add(row);
         }
     }
@@ -269,7 +346,8 @@ public class CollectorTableView : Border
         List<Border> allCells,
         List<TextBlock> bodyTexts,
         bool bold = false,
-        string? hexColor = null)
+        string? hexColor = null,
+        bool center = false)
     {
         var border = new Border
         {
@@ -284,7 +362,9 @@ public class CollectorTableView : Border
             FontSize = 11.5,
             FontWeight = bold ? FontWeight.Bold : FontWeight.Normal,
             Foreground = hexColor != null ? new SolidColorBrush(Color.Parse(hexColor)) : defaultTextBrush,
+            HorizontalAlignment = center ? HorizontalAlignment.Center : HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center,
+            TextAlignment = center ? TextAlignment.Center : TextAlignment.Left,
             TextTrimming = TextTrimming.CharacterEllipsis
         };
         border.Child = tb;

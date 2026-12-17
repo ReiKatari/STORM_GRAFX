@@ -71,6 +71,7 @@ public static class RetroArchShaderEditorPanel
         // 1. Live Before/After Split-Slider Preview BEFORE Apply Changes + Category Filter + Search
         string currentPresetPath = prof.RetroArchShaderPath ?? string.Empty;
         string stagedPresetPath = currentPresetPath;
+        string stagedPresetId = catalog.FindPreset(currentPresetPath)?.Id ?? string.Empty;
         string activeCategory = "all";
         string searchQuery = string.Empty;
 
@@ -108,6 +109,7 @@ public static class RetroArchShaderEditorPanel
         var searchBox = new AuroraSearchBox { PlaceholderText = GrafxLoc.T("ShaderSearchHint"), HorizontalAlignment = HorizontalAlignment.Stretch };
         var presetCombo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
         var presetValues = new List<string>();
+        var presetIds = new List<string>();
         bool suppressPresetChange = false;
 
         void RefreshCatalogList()
@@ -120,6 +122,7 @@ public static class RetroArchShaderEditorPanel
                 ("handheld", GrafxLoc.T("ShaderCatHandheld")),
                 ("pixel", GrafxLoc.T("ShaderCatPixel")),
                 ("upscale", GrafxLoc.T("ShaderCatUpscale")),
+                ("analog", L("ShaderCatAnalog", "Analog / NTSC")),
                 ("custom", GrafxLoc.T("ShaderCatCustom")),
             ];
             foreach (var (ck, cl) in cats)
@@ -143,31 +146,47 @@ public static class RetroArchShaderEditorPanel
             var presetLabels = new List<string> { GrafxLoc.T("StudioShaderOffBuiltin") };
             presetValues.Clear();
             presetValues.Add(string.Empty);
+            presetIds.Clear();
+            presetIds.Add(string.Empty);
             string qLow = searchQuery.Trim().ToLowerInvariant();
             foreach (var pr in presets)
             {
                 string mode = StormShaderPreviewControl.ResolveModeFromPath(pr.PresetPath, pr.Category);
+                string cat = (pr.Category ?? string.Empty).Trim().ToLowerInvariant();
                 bool catOk = activeCategory == "all" ||
-                    (activeCategory == "crt" && mode == "crt") ||
-                    (activeCategory == "handheld" && (mode == "lcd" || mode == "rgb")) ||
-                    (activeCategory == "pixel" && (mode == "nearest" || mode == "sharp")) ||
-                    (activeCategory == "upscale" && (mode == "xbrz" || mode == "sharp")) ||
+                    (activeCategory == "crt" && (cat == "crt" || mode == "crt")) ||
+                    (activeCategory == "handheld" && (cat == "handheld" || mode == "lcd" || mode == "rgb")) ||
+                    (activeCategory == "pixel" && (cat == "pixel" || mode == "nearest" || mode == "sharp")) ||
+                    (activeCategory == "upscale" && (cat is "upscale_aa" or "upscaling" or "upscale" || mode == "xbrz" || mode == "sharp")) ||
+                    (activeCategory == "analog" && (cat is "analog_fx" or "aa_ntsc" or "analog" || mode == "analog" || mode == "custom")) ||
                     (activeCategory == "custom" && pr.IsCustom);
-                bool qOk = string.IsNullOrEmpty(qLow) || pr.Name.ToLowerInvariant().Contains(qLow);
+                bool qOk = string.IsNullOrEmpty(qLow) || pr.Name.ToLowerInvariant().Contains(qLow) || pr.PresetPath.ToLowerInvariant().Contains(qLow);
                 if (!catOk || !qOk) continue;
 
                 string tag = pr.IsCustom ? "[Custom] " : pr.Format.Equals("glsl", StringComparison.OrdinalIgnoreCase) ? "[GLSL] " : string.Empty;
                 string passTxt = pr.Passes > 1 ? $" ({pr.Passes}p)" : string.Empty;
                 presetLabels.Add($"{tag}{pr.Name}{passTxt}");
                 presetValues.Add(pr.PresetPath);
+                presetIds.Add(pr.Id);
             }
             int selPresetIdx = 0;
-            if (!string.IsNullOrWhiteSpace(stagedPresetPath))
+            if (!string.IsNullOrWhiteSpace(stagedPresetId))
             {
+                int byId = presetIds.FindIndex(id => string.Equals(id, stagedPresetId, StringComparison.OrdinalIgnoreCase));
+                if (byId > 0) selPresetIdx = byId;
+            }
+            if (selPresetIdx == 0 && !string.IsNullOrWhiteSpace(stagedPresetPath))
+            {
+                string normStaged = RetroArchShaderCatalogService.NormalizePathKey(stagedPresetPath);
                 int idx = presetValues.FindIndex(v =>
                     !string.IsNullOrEmpty(v) &&
-                    (string.Equals(v, stagedPresetPath, StringComparison.OrdinalIgnoreCase)
-                     || string.Equals(Path.GetFileName(v), Path.GetFileName(stagedPresetPath), StringComparison.OrdinalIgnoreCase)));
+                    string.Equals(RetroArchShaderCatalogService.NormalizePathKey(v), normStaged, StringComparison.OrdinalIgnoreCase));
+                if (idx <= 0 && !normStaged.Contains('/'))
+                {
+                    idx = presetValues.FindIndex(v =>
+                        !string.IsNullOrEmpty(v) &&
+                        string.Equals(Path.GetFileName(v), Path.GetFileName(normStaged), StringComparison.OrdinalIgnoreCase));
+                }
                 if (idx > 0) selPresetIdx = idx;
             }
             suppressPresetChange = true;
@@ -180,6 +199,7 @@ public static class RetroArchShaderEditorPanel
         {
             if (suppressPresetChange || presetCombo.SelectedIndex < 0 || presetCombo.SelectedIndex >= presetValues.Count) return;
             stagedPresetPath = presetValues[presetCombo.SelectedIndex];
+            stagedPresetId = presetCombo.SelectedIndex < presetIds.Count ? presetIds[presetCombo.SelectedIndex] : string.Empty;
             previewCtrl.SetPreviewState(StormShaderPreviewControl.ResolveModeFromPath(stagedPresetPath), stagedPresetPath, accentColor);
         };
         searchBox.TextChanged += (_, _) => { searchQuery = searchBox.Text ?? string.Empty; RefreshCatalogList(); };

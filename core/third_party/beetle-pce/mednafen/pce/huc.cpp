@@ -45,7 +45,7 @@ uint8 *PopRAM = NULL; // 0x8000
 uint8 SaveRAM[2048];
 uint8 *CDRAM = NULL; //262144;
 
-static uint8 *SysCardRAM = NULL;
+uint8 *SysCardRAM = NULL;
 
 static void Cleanup(void)
 {

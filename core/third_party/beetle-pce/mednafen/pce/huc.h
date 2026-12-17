@@ -30,9 +30,12 @@ extern bool PCE_IsCD;
 extern bool IsPopulous;
 extern bool IsTsushin;
 
+class ArcadeCard;
 extern uint8 *TsushinRAM;
 extern uint8 *PopRAM;
 extern uint8 SaveRAM[2048];
 extern uint8 *CDRAM;
+extern uint8 *SysCardRAM;
+extern ArcadeCard *arcade_card;
 
 #endif

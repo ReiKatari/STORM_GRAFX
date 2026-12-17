@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_hotkey_circle">圆形</string>
+    <string name="overlay_hotkey_minimal">极简</string>
+    <string name="overlay_hotkey_pill">紧凑胶囊</string>
+    <string name="overlay_hotkey_rounded_square">圆角方形</string>
+    <string name="overlay_icon_bolt">闪电</string>
+    <string name="overlay_icon_bookmark">槽位</string>
+    <string name="overlay_icon_camera">截图</string>
+    <string name="overlay_icon_ff">快进</string>
+    <string name="overlay_icon_flash">连发</string>
+    <string name="overlay_icon_gamepad">手柄</string>
+    <string name="overlay_icon_heart">心形</string>
+    <string name="overlay_icon_history">倒带</string>
+    <string name="overlay_icon_load">读档</string>
+    <string name="overlay_icon_menu">菜单</string>
+    <string name="overlay_icon_play">播放</string>
+    <string name="overlay_icon_reset">重置</string>
+    <string name="overlay_icon_save">存档</string>
+    <string name="overlay_icon_shield">盾牌</string>
+    <string name="overlay_icon_star">星形</string>
+    <string name="overlay_icon_target">准星</string>
+    <string name="overlay_icon_text">文本</string>
+    <string name="overlay_icon_tune">设置</string>
+    <string name="overlay_section_accent_color">按键强调色</string>
+    <string name="overlay_section_button_icons">按键与快捷键图标</string>
+    <string name="overlay_section_hotkeys_style">快捷键样式</string>
+    <string name="overlay_section_stick_style">摇杆样式</string>
+    <string name="overlay_stick_arcade_octo">八角挡板 (街机)</string>
+    <string name="overlay_stick_classic">经典 3D</string>
+    <string name="overlay_stick_minimal_dot">极简圆点</string>
+    <string name="overlay_stick_neon_ring">霓虹光环</string>
+    <string name="overlay_stick_tactile_concave">凹面握感</string>
+    <string name="overlay_swatch_amber">琥珀色</string>
+    <string name="overlay_swatch_auto">自动</string>
+    <string name="overlay_swatch_cobalt">钴蓝</string>
+    <string name="overlay_swatch_crimson">绯红</string>
+    <string name="overlay_swatch_cyan">青色</string>
+    <string name="overlay_swatch_emerald">翠绿</string>
+    <string name="overlay_swatch_gold">金色</string>
+    <string name="overlay_swatch_pearl">珍珠白</string>
+    <string name="overlay_swatch_pink">霓虹粉</string>
+    <string name="overlay_swatch_violet">紫罗兰</string>
+</resources>

@@ -88,6 +88,53 @@ static GLuint compile_shader(GLenum type, const char* src) {
     return s;
 }
 
+static const char* kFallbackGles2Vert = R"GLSL(
+attribute vec2 a_pos;
+attribute vec2 a_uv;
+varying vec2 v_uv;
+void main() {
+    v_uv = a_uv;
+    gl_Position = vec4(a_pos, 0.0, 1.0);
+}
+)GLSL";
+
+static const char* kFallbackGles2Frag = R"GLSL(
+precision mediump float;
+uniform sampler2D u_tex;
+varying vec2 v_uv;
+void main() {
+    gl_FragColor = vec4(texture2D(u_tex, v_uv).rgb, 1.0);
+}
+)GLSL";
+
+static GLuint link_program_gles2(const char* vs_src, const char* fs_src) {
+    GLuint vs = compile_shader(GL_VERTEX_SHADER, vs_src);
+    GLuint fs = compile_shader(GL_FRAGMENT_SHADER, fs_src);
+    if (!vs || !fs) {
+        if (vs) glDeleteShader(vs);
+        if (fs) glDeleteShader(fs);
+        return 0;
+    }
+    GLuint prog = glCreateProgram();
+    glAttachShader(prog, vs);
+    glAttachShader(prog, fs);
+    glBindAttribLocation(prog, 0, "a_pos");
+    glBindAttribLocation(prog, 1, "a_uv");
+    glLinkProgram(prog);
+    glDeleteShader(vs);
+    glDeleteShader(fs);
+    GLint ok = 0;
+    glGetProgramiv(prog, GL_LINK_STATUS, &ok);
+    if (!ok) {
+        char log[1024] = {};
+        glGetProgramInfoLog(prog, sizeof(log) - 1, nullptr, log);
+        LOGE("GLES2 program link failed: %s", log);
+        glDeleteProgram(prog);
+        return 0;
+    }
+    return prog;
+}
+
 static GLuint link_program(const char* vs_src, const char* fs_src) {
     GLint num_fmts = 0;
     glGetIntegerv(GL_NUM_PROGRAM_BINARY_FORMATS, &num_fmts);
@@ -671,35 +718,49 @@ public:
         destroy();
 
         const GLubyte* gl_ver = glGetString(GL_VERSION);
+        std::string ver_str;
         if (gl_ver) {
+            ver_str = reinterpret_cast<const char*>(gl_ver);
             std::lock_guard<std::mutex> lock(g_gles_ver_mu);
-            g_gles_version_str = reinterpret_cast<const char*>(gl_ver);
+            g_gles_version_str = ver_str;
         }
+        is_gles2_ = (ver_str.find("OpenGL ES 2.") != std::string::npos);
 
-        std::string body = shader_source.empty()
-            ? std::string(kFallbackShader)
-            : strip_version_directive(shader_source);
+        if (!is_gles2_) {
+            std::string body = shader_source.empty()
+                ? std::string(kFallbackShader)
+                : strip_version_directive(shader_source);
 
-        std::string vs_src = "#version 300 es\n#define STORM_VERTEX_SHADER\n" + body;
-        std::string fs_src = "#version 300 es\n#define STORM_FRAGMENT_SHADER\n" + body;
+            std::string vs_src = "#version 300 es\n#define STORM_VERTEX_SHADER\n" + body;
+            std::string fs_src = "#version 300 es\n#define STORM_FRAGMENT_SHADER\n" + body;
 
-        prog_ = link_program(vs_src.c_str(), fs_src.c_str());
-        if (!prog_ && !shader_source.empty()) {
-            std::string fb(kFallbackShader);
-            prog_ = link_program(
-                ("#version 300 es\n#define STORM_VERTEX_SHADER\n" + fb).c_str(),
-                ("#version 300 es\n#define STORM_FRAGMENT_SHADER\n" + fb).c_str());
+            prog_ = link_program(vs_src.c_str(), fs_src.c_str());
+            if (!prog_ && !shader_source.empty()) {
+                std::string fb(kFallbackShader);
+                prog_ = link_program(
+                    ("#version 300 es\n#define STORM_VERTEX_SHADER\n" + fb).c_str(),
+                    ("#version 300 es\n#define STORM_FRAGMENT_SHADER\n" + fb).c_str());
+            }
+            if (!prog_) {
+                /* Driver rejected ES 3.00 shaders: cleanly downgrade to GLES 2.0 path */
+                is_gles2_ = true;
+            }
+        }
+        if (is_gles2_) {
+            prog_ = link_program_gles2(kFallbackGles2Vert, kFallbackGles2Frag);
         }
         if (!prog_) {
             return false;
         }
 
-        // Compile optional Frame Gen, AMD FSR 1/3, and 2.5D Depth programs (fallback safely if driver rejects)
-        prog_fg_ = link_program(kPostVertexShader, kFrameGenFragmentShader);
-        prog_easu_ = link_program(kPostVertexShader, kFsr1EasuFragmentShader);
-        prog_temporal_ = link_program(kPostVertexShader, kFsr3TemporalFragmentShader);
-        prog_rcas_ = link_program(kPostVertexShader, kFsrRcasFragmentShader);
-        prog_depth3d_ = link_program(kPostVertexShader, kDepth3dFragmentShader);
+        // Compile optional Frame Gen, AMD FSR 1/3, and 2.5D Depth programs (GLES 3.0+ only)
+        if (!is_gles2_) {
+            prog_fg_ = link_program(kPostVertexShader, kFrameGenFragmentShader);
+            prog_easu_ = link_program(kPostVertexShader, kFsr1EasuFragmentShader);
+            prog_temporal_ = link_program(kPostVertexShader, kFsr3TemporalFragmentShader);
+            prog_rcas_ = link_program(kPostVertexShader, kFsrRcasFragmentShader);
+            prog_depth3d_ = link_program(kPostVertexShader, kDepth3dFragmentShader);
+        }
 
         glGenTextures(2, tex_);
         for (int i = 0; i < 2; ++i) {
@@ -716,32 +777,37 @@ public:
             -1.0f,  1.0f, 0.0f, 0.0f,
              1.0f,  1.0f, 1.0f, 0.0f,
         };
-        glGenVertexArrays(1, &vao_);
         glGenBuffers(1, &vbo_);
-        glBindVertexArray(vao_);
+        if (!is_gles2_) {
+            glGenVertexArrays(1, &vao_);
+            glBindVertexArray(vao_);
+        }
         glBindBuffer(GL_ARRAY_BUFFER, vbo_);
         glBufferData(GL_ARRAY_BUFFER, sizeof(quad_flipped), quad_flipped, GL_STATIC_DRAW);
-        glEnableVertexAttribArray(0);
-        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
-        glEnableVertexAttribArray(1);
-        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
+        if (!is_gles2_) {
+            glEnableVertexAttribArray(0);
+            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
+            glEnableVertexAttribArray(1);
+            glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
 
-        static const float quad_unflipped[] = {
-            -1.0f, -1.0f, 0.0f, 0.0f,
-             1.0f, -1.0f, 1.0f, 0.0f,
-            -1.0f,  1.0f, 0.0f, 1.0f,
-             1.0f,  1.0f, 1.0f, 1.0f,
-        };
-        glGenVertexArrays(1, &vao_fbo_);
-        glGenBuffers(1, &vbo_fbo_);
-        glBindVertexArray(vao_fbo_);
-        glBindBuffer(GL_ARRAY_BUFFER, vbo_fbo_);
-        glBufferData(GL_ARRAY_BUFFER, sizeof(quad_unflipped), quad_unflipped, GL_STATIC_DRAW);
-        glEnableVertexAttribArray(0);
-        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
-        glEnableVertexAttribArray(1);
-        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
-        glBindVertexArray(0);
+            static const float quad_unflipped[] = {
+                -1.0f, -1.0f, 0.0f, 0.0f,
+                 1.0f, -1.0f, 1.0f, 0.0f,
+                -1.0f,  1.0f, 0.0f, 1.0f,
+                 1.0f,  1.0f, 1.0f, 1.0f,
+            };
+            glGenVertexArrays(1, &vao_fbo_);
+            glGenBuffers(1, &vbo_fbo_);
+            glBindVertexArray(vao_fbo_);
+            glBindBuffer(GL_ARRAY_BUFFER, vbo_fbo_);
+            glBufferData(GL_ARRAY_BUFFER, sizeof(quad_unflipped), quad_unflipped, GL_STATIC_DRAW);
+            glEnableVertexAttribArray(0);
+            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
+            glEnableVertexAttribArray(1);
+            glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
+            glBindVertexArray(0);
+        }
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
 
         loc_tex_ = glGetUniformLocation(prog_, "u_tex");
         loc_prev_tex_ = glGetUniformLocation(prog_, "u_prev_tex");
@@ -814,19 +880,22 @@ public:
             int prev_idx = cur_tex_ ^ 1;
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, tex_[cur_tex_]);
+            const GLint internal_fmt = is_gles2_ ? GL_RGBA : GL_RGBA8;
             if (tex_w_[cur_tex_] != w || tex_h_[cur_tex_] != h) {
-                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+                glTexImage2D(GL_TEXTURE_2D, 0, internal_fmt, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
                 tex_w_[cur_tex_] = w;
                 tex_h_[cur_tex_] = h;
+            } else if (is_gles2_) {
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
             } else {
                 upload_texture_pbo(rgba, w, h);
             }
             has_cur_ = true;
             last_uploaded_seq_ = cur_seq;
-            if (!has_prev_ || tex_w_[prev_idx] != w || tex_h_[prev_idx] != h) {
+            if (!is_gles2_ && (!has_prev_ || tex_w_[prev_idx] != w || tex_h_[prev_idx] != h)) {
                 glBindTexture(GL_TEXTURE_2D, tex_[prev_idx]);
                 if (tex_w_[prev_idx] != w || tex_h_[prev_idx] != h) {
-                    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+                    glTexImage2D(GL_TEXTURE_2D, 0, internal_fmt, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
                     tex_w_[prev_idx] = w;
                     tex_h_[prev_idx] = h;
                 } else {
@@ -834,6 +903,27 @@ public:
                 }
                 has_prev_ = true;
             }
+        }
+
+        if (is_gles2_) {
+            /* Clean GLES 2.0 direct present (no VAOs, no PBOs, no FBO post-passes) */
+            glViewport(vp_x, vp_y, vp_w, vp_h);
+            glUseProgram(prog_);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, tex_[cur_tex_]);
+            const GLint filt = (display_mode == STORM_VIDEO_FILTER_BILINEAR || display_mode == STORM_VIDEO_FILTER_SHARP_BILINEAR)
+                ? GL_LINEAR : GL_NEAREST;
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filt);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filt);
+            if (loc_tex_ >= 0) glUniform1i(loc_tex_, 0);
+            glBindBuffer(GL_ARRAY_BUFFER, vbo_);
+            glEnableVertexAttribArray(0);
+            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
+            glEnableVertexAttribArray(1);
+            glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
+            return;
         }
 
         int prev = cur_tex_ ^ 1;
@@ -1243,6 +1333,7 @@ private:
     int surface_w_ = 1;
     int surface_h_ = 1;
     int rotation_deg_ = 0;
+    bool is_gles2_ = false;
 
     GLint loc_tex_ = -1;
     GLint loc_prev_tex_ = -1;

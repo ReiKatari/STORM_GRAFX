@@ -108,6 +108,8 @@ const char* platform_display_name(int platform) {
         case STORM_PLATFORM_PC8801:       return "NEC PC-8801";
         case STORM_PLATFORM_PC9801:       return "NEC PC-9801";
         case STORM_PLATFORM_PC9821:       return "NEC PC-9821";
+        case STORM_PLATFORM_PC_ENGINE:    return "NEC PC Engine";
+        case STORM_PLATFORM_PC_ENGINE_CD: return "NEC PC Engine CD-ROM2";
         default:                          return "Unknown NEC System";
     }
 }
@@ -263,7 +265,8 @@ bool is_valid_known_bios_candidate(const std::string& path, const std::string& f
         if (fsz != 262144ULL && fsz != 262656ULL) return false;
     } else if (fname_lower == "gexpress.pce" || fname_lower == "gecard.pce") {
         if (fsz != 32768ULL && fsz != 33280ULL) return false;
-    } else if (fname_lower == "pcfx.rom" || fname_lower == "pcfxbios.bin" || fname_lower == "pcfxv101.bin") {
+    } else if (fname_lower == "pcfx.rom" || fname_lower == "pcfxbios.bin" ||
+               fname_lower == "pcfxv101.bin" || fname_lower == "pcfxga.rom") {
         if (fsz != 1048576ULL) return false;
     } else if (fname_lower == "fx-scsi.rom") {
         if (fsz != 524288ULL) return false;
@@ -379,14 +382,16 @@ PlatformBiosCheck inspect_platform_bios(int platform, const char* bios_dir) {
 
     switch (platform) {
         case STORM_PLATFORM_TG16:
+        case STORM_PLATFORM_PC_ENGINE:
         case STORM_PLATFORM_SGX:
         case STORM_PLATFORM_TURBOEXPRESS:
             chk.summary_message = "No BIOS required for HuCard software.";
             break;
 
         case STORM_PLATFORM_TGCD:
+        case STORM_PLATFORM_PC_ENGINE_CD:
             add_entry("pcecd_syscard3", "syscard3.pce",
-                      {"syscard3u.pce", "syscard3j.pce", "syscard2.pce", "syscard1.pce", "gexpress.pce"},
+                      {"syscard3u.pce", "syscard3j.pce", "syscard2.pce", "syscard2u.pce", "syscard1.pce", "gexpress.pce", "gecard.pce"},
                       {"tgcd", "pcecd", "pce"},
                       "38179df8f4ac870017db21ebcbf53114", 262144, true, false,
                       "Super System Card 3.0 (syscard3.pce) required for CD-ROM2 / Super CD-ROM2");
@@ -394,7 +399,7 @@ PlatformBiosCheck inspect_platform_bios(int platform, const char* bios_dir) {
 
         case STORM_PLATFORM_PCFX:
             add_entry("pcfx_bios", "pcfx.rom",
-                      {"pcfxbios.bin", "pcfxv101.bin"},
+                      {"pcfxbios.bin", "pcfxv101.bin", "pcfxga.rom"},
                       {"pcfx", "pc-fx"},
                       "08e36edbea28a017f79f8d4f7ff9b6d7", 1048576, true, false,
                       "NEC PC-FX System BIOS (pcfx.rom, 1 MB) required for PC-FX games");
@@ -427,9 +432,9 @@ PlatformBiosCheck inspect_platform_bios(int platform, const char* bios_dir) {
             add_entry("pc8001_nbasic", "n88n.rom", {"n80.rom", "pc8001.rom", "N88N.ROM", "N80.ROM"},
                       {"pc8001", "pc-8001", "quasi88", "pc88"}, "", 32768, true, false,
                       "NEC PC-8001 N-BASIC ROM (n88n.rom or n80.rom) required for PC-8001 mode");
-            add_entry("pc8001_disk", "disk.rom", {"DISK.ROM"},
-                      {"pc8001", "pc-8001", "quasi88", "pc88"}, "", 2048, false, false,
-                      "Optional PC-8001/8801 Disk Controller ROM (disk.rom)");
+            add_entry("pc8001_disk", "disk.rom", {"DISK.ROM", "N88SUB.ROM", "n88sub.rom"},
+                      {"pc8001", "pc-8001", "quasi88", "pc88", "pc8801"}, "", 2048, false, false,
+                      "Optional PC-8001/8801 Disk Controller ROM (disk.rom / N88SUB.ROM)");
             break;
 
         case STORM_PLATFORM_PC8801:
@@ -448,9 +453,12 @@ PlatformBiosCheck inspect_platform_bios(int platform, const char* bios_dir) {
             add_entry("pc88_n88_3", "n88_3.rom", {"N88_3.ROM"},
                       {"pc8801", "pc-8801", "quasi88", "pc88"}, "", 8192, true, false,
                       "NEC PC-8801 4th ROM Bank 3 (n88_3.rom, 8 KB)");
-            add_entry("pc88_disk", "disk.rom", {"DISK.ROM"},
+            add_entry("pc88_disk", "disk.rom", {"DISK.ROM", "N88SUB.ROM", "n88sub.rom"},
                       {"pc8801", "pc-8801", "quasi88", "pc88"}, "", 2048, true, false,
-                      "NEC PC-8801 Floppy Disk Subsystem ROM (disk.rom, 2 KB)");
+                      "NEC PC-8801 Floppy Disk Subsystem ROM (disk.rom / N88SUB.ROM, 2 KB)");
+            add_entry("pc88_font", "font.rom", {"FONT.ROM"},
+                      {"pc8801", "pc-8801", "quasi88", "pc88", "np2kai", "pc98", "pc9801", "pc9821"}, "", 0, false, true,
+                      "Optional PC-8801 Font ROM (deduplicated with np2kai/FONT.ROM)");
             break;
 
         case STORM_PLATFORM_PC9801:
@@ -461,7 +469,7 @@ PlatformBiosCheck inspect_platform_bios(int platform, const char* bios_dir) {
                       {"pc98", "pc9801", "pc9821", "np2kai"}, "", 98304, false, true,
                       "NEC PC-98xx System BIOS (NP2kai built-in HLE BIOS active when absent)");
             add_entry("pc98_font", "font.bmp", {"font.rom", "FONT.ROM", "FONT.BMP"},
-                      {"pc98", "pc9801", "pc9821", "np2kai"}, "", 0, false, true,
+                      {"pc98", "pc9801", "pc9821", "np2kai", "quasi88", "pc88", "pc8801"}, "", 0, false, true,
                       "NEC PC-98 Kanji/ANK Font ROM (built-in NP2kai font active when absent)");
             add_entry("pc98_sound", "sound.rom", {"SOUND.ROM"},
                       {"pc98", "pc9801", "pc9821", "np2kai"}, "", 16384, false, true,

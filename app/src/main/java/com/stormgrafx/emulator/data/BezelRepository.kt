@@ -15,6 +15,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
 import kotlin.math.roundToInt
 
 @Serializable
@@ -129,40 +130,68 @@ object BezelRepository {
         context: Context = StormGrafxApplication.instance,
     ): List<ImageBezelDef> {
         val catalog = loadCatalog(context)
-        val systemSpecific = catalog.filter { bezel ->
-            bezel.system.equals(system.name, ignoreCase = true) ||
-                ConsoleSystem.entries.firstOrNull { it.name.equals(bezel.system, ignoreCase = true) }?.matchesLinkedGroup(system) == true
+        val exactMatches = catalog.filter { it.system.equals(system.name, ignoreCase = true) }
+        val custom = listCustomBezels(context)
+        if (exactMatches.isNotEmpty()) {
+            return exactMatches + custom
+        }
+        val linkedMatches = catalog.filter { bezel ->
+            ConsoleSystem.entries.firstOrNull { it.name.equals(bezel.system, ignoreCase = true) }?.matchesLinkedGroup(system) == true
         }
         val universal = catalog.filter { it.system.equals("ALL", ignoreCase = true) }
-        val custom = listCustomBezels(context)
-        return systemSpecific + universal + custom
+        return linkedMatches + universal + custom
     }
 
     fun findByKey(
         key: String?,
         context: Context = StormGrafxApplication.instance,
     ): ImageBezelDef? {
-        if (!isImageBezelKey(key)) return null
-        val nonNullKey = key!!
+        val nonNullKey = key?.takeIf { isImageBezelKey(it) } ?: return null
         return if (nonNullKey.startsWith("custom_bezel:")) {
             val id = nonNullKey.removePrefix("custom_bezel:")
             listCustomBezels(context).firstOrNull { it.id.equals(id, ignoreCase = true) }
         } else {
             val id = nonNullKey.removePrefix("bezel:")
-            loadCatalog(context).firstOrNull { it.id.equals(id, ignoreCase = true) }
+            val catalog = loadCatalog(context)
+            catalog.firstOrNull { it.id.equals(id, ignoreCase = true) }
+                ?: catalog.firstOrNull { it.id.endsWith("__$id", ignoreCase = true) }
         }
     }
 
+    private fun openBezelAsset(context: Context, assetPath: String): InputStream? {
+        val norm = assetPath.trim().removePrefix("./").trimStart('/')
+        if (norm.isEmpty()) return null
+        runCatching { return context.assets.open(norm) }
+        if (!norm.startsWith("bezels/", ignoreCase = true)) {
+            runCatching { return context.assets.open("bezels/$norm") }
+        }
+        return null
+    }
+
+    private fun derivePortraitAssetPath(def: ImageBezelDef): String {
+        if (def.portraitAssetFile.isNotBlank()) return def.portraitAssetFile
+        if (def.isCustom || def.assetFile.isBlank()) return ""
+        val dotIdx = def.assetFile.lastIndexOf('.')
+        return if (dotIdx > 0) {
+            "${def.assetFile.substring(0, dotIdx)}_portrait${def.assetFile.substring(dotIdx)}"
+        } else {
+            ""
+        }
+    }
 
     fun loadBezelBitmapForOrientation(context: Context, keyOrStorageId: String, isPortrait: Boolean): Bitmap? {
         if (isPortrait) {
             val def = findByKey(keyOrStorageId, context)
-            val pFile = def?.portraitAssetFile
-            if (!pFile.isNullOrBlank()) {
+            val pFile = if (def != null) derivePortraitAssetPath(def) else ""
+            if (pFile.isNotBlank()) {
                 val ck = "port_${keyOrStorageId}"
                 bitmapCache.get(ck)?.takeIf { !it.isRecycled }?.let { return it }
+                val opts = BitmapFactory.Options().apply {
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                    inMutable = false
+                }
                 val bmp = runCatching {
-                    context.assets.open(pFile).use { BitmapFactory.decodeStream(it) }
+                    openBezelAsset(context, pFile)?.use { BitmapFactory.decodeStream(it, null, opts) }
                 }.getOrNull()
                 if (bmp != null) {
                     bitmapCache.put(ck, bmp)
@@ -174,8 +203,7 @@ object BezelRepository {
     }
 
     fun loadBezelBitmap(context: Context, key: String?): Bitmap? {
-        if (!isImageBezelKey(key)) return null
-        val cacheKey = key!!
+        val cacheKey = key?.takeIf { isImageBezelKey(it) } ?: return null
         bitmapCache.get(cacheKey)?.takeIf { !it.isRecycled }?.let { return it }
         val def = findByKey(cacheKey, context) ?: return null
         val opts = BitmapFactory.Options().apply {
@@ -186,7 +214,7 @@ object BezelRepository {
             if (def.isCustom) {
                 FileInputStream(File(def.assetFile)).use { BitmapFactory.decodeStream(it, null, opts) }
             } else {
-                context.assets.open(def.assetFile).use { BitmapFactory.decodeStream(it, null, opts) }
+                openBezelAsset(context, def.assetFile)?.use { BitmapFactory.decodeStream(it, null, opts) }
             }
         }.getOrNull() ?: return null
         bitmapCache.put(cacheKey, bmp)
@@ -194,8 +222,7 @@ object BezelRepository {
     }
 
     fun loadBezelThumbnail(context: Context, key: String?, maxWidth: Int = 360): Bitmap? {
-        if (!isImageBezelKey(key)) return null
-        val nonNullKey = key!!
+        val nonNullKey = key?.takeIf { isImageBezelKey(it) } ?: return null
         val tKey = "$nonNullKey@$maxWidth"
         thumbCache.get(tKey)?.takeIf { !it.isRecycled }?.let { return it }
         val def = findByKey(nonNullKey, context) ?: return null
@@ -205,7 +232,7 @@ object BezelRepository {
             if (def.isCustom) {
                 FileInputStream(File(def.assetFile)).use { BitmapFactory.decodeStream(it, null, boundsOpts) }
             } else {
-                context.assets.open(def.assetFile).use { BitmapFactory.decodeStream(it, null, boundsOpts) }
+                openBezelAsset(context, def.assetFile)?.use { BitmapFactory.decodeStream(it, null, boundsOpts) }
             }
         }
         val srcW = boundsOpts.outWidth.coerceAtLeast(1)
@@ -221,7 +248,7 @@ object BezelRepository {
             if (def.isCustom) {
                 FileInputStream(File(def.assetFile)).use { BitmapFactory.decodeStream(it, null, decodeOpts) }
             } else {
-                context.assets.open(def.assetFile).use { BitmapFactory.decodeStream(it, null, decodeOpts) }
+                openBezelAsset(context, def.assetFile)?.use { BitmapFactory.decodeStream(it, null, decodeOpts) }
             }
         }.getOrNull() ?: return null
         thumbCache.put(tKey, bmp)

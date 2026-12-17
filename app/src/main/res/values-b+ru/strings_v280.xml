@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_hotkey_circle">Круглые</string>
+    <string name="overlay_hotkey_minimal">Минимальные</string>
+    <string name="overlay_hotkey_pill">Капсулы</string>
+    <string name="overlay_hotkey_rounded_square">Квадратные</string>
+    <string name="overlay_icon_bolt">Молния</string>
+    <string name="overlay_icon_bookmark">Слот</string>
+    <string name="overlay_icon_camera">Снимок</string>
+    <string name="overlay_icon_ff">Ускорение</string>
+    <string name="overlay_icon_flash">Турбо</string>
+    <string name="overlay_icon_gamepad">Геймпад</string>
+    <string name="overlay_icon_heart">Сердце</string>
+    <string name="overlay_icon_history">Отмотка</string>
+    <string name="overlay_icon_load">Загрузить</string>
+    <string name="overlay_icon_menu">Меню</string>
+    <string name="overlay_icon_play">Пуск</string>
+    <string name="overlay_icon_reset">Сброс</string>
+    <string name="overlay_icon_save">Сохранить</string>
+    <string name="overlay_icon_shield">Щит</string>
+    <string name="overlay_icon_star">Звезда</string>
+    <string name="overlay_icon_target">Прицел</string>
+    <string name="overlay_icon_text">Текст</string>
+    <string name="overlay_icon_tune">Настройки</string>
+    <string name="overlay_section_accent_color">ЦВЕТ КНОПОК И ПОДСВЕТКИ</string>
+    <string name="overlay_section_button_icons">ИКОНКИ КНОПОК И ГОРЯЧИХ КЛАВИШ</string>
+    <string name="overlay_section_hotkeys_style">СТИЛЬ ГОРЯЧИХ КЛАВИШ</string>
+    <string name="overlay_section_stick_style">СТИЛЬ СТИКОВ</string>
+    <string name="overlay_stick_arcade_octo">Октагон (Аркада)</string>
+    <string name="overlay_stick_classic">Классика 3D</string>
+    <string name="overlay_stick_minimal_dot">Минимализм</string>
+    <string name="overlay_stick_neon_ring">Неоновое кольцо</string>
+    <string name="overlay_stick_tactile_concave">Вогнутый хват</string>
+    <string name="overlay_swatch_amber">Янтарный</string>
+    <string name="overlay_swatch_auto">Авто</string>
+    <string name="overlay_swatch_cobalt">Кобальт</string>
+    <string name="overlay_swatch_crimson">Малиновый</string>
+    <string name="overlay_swatch_cyan">Бирюзовый</string>
+    <string name="overlay_swatch_emerald">Изумрудный</string>
+    <string name="overlay_swatch_gold">Золотой</string>
+    <string name="overlay_swatch_pearl">Жемчужный</string>
+    <string name="overlay_swatch_pink">Неоновый розовый</string>
+    <string name="overlay_swatch_violet">Фиолетовый</string>
+</resources>

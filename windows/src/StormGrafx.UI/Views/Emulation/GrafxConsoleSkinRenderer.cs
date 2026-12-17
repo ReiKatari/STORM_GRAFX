@@ -455,7 +455,7 @@ public static class GrafxConsoleSkinRenderer
         if (!string.IsNullOrEmpty(imageBezelKey))
         {
             var entry = BezelCatalogService.Instance.FindBezel(imageBezelKey);
-            var bmp = BezelCatalogService.Instance.LoadBezelBitmap(imageBezelKey);
+            var bmp = BezelCatalogService.Instance.LoadBezelBitmap(imageBezelKey, isPortrait: h > w);
             if (bmp != null)
             {
                 DrawArtisticBezel(canvas, w, h, screenRect, platform, bmp, entry, nightDimming, dimmingPercent, isPreview: false);
@@ -620,9 +620,14 @@ public static class GrafxConsoleSkinRenderer
                 canvas.DrawImage(img, new SKRect(cutL, Math.Min(bh - 2f, cutB), cutR, bh), new SKRect(sx - 1f, sy + sh - 1f, sx + sw + 1f, h), sampling, null);
             }
         }
+        else if (entry != null && !string.IsNullOrEmpty(entry.PortraitFullPath) && bh > bw)
+        {
+            // Dedicated 1080x2400 portrait bezel asset: draw full-bleed GPU-clean frame around cutout
+            canvas.DrawImage(img, new SKRect(0f, 0f, bw, bh), new SKRect(0f, 0f, w, h), sampling, null);
+        }
         else
         {
-            // Portrait / Tall window: Top marquee header + side trim rails + bottom console chin frame above button deck
+            // Portrait / Tall window fallback from landscape bezel: Top marquee header + side trim rails + bottom console chin frame above button deck
             using var bgPaint = new SKPaint
             {
                 Shader = SKShader.CreateLinearGradient(

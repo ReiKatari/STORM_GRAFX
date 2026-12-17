@@ -77,7 +77,7 @@ public sealed class VolumetricButton : Button
 public sealed class InstallerForm : Form
 {
     private const string AppDisplayName = "STORM GRAFX";
-    private const string AppVersion = "1.9.0";
+    private const string AppVersion = "1.10.3";
     private const string AppFolderName = "STORM GRAFX";
     private const string ExeName = "STORM GRAFX.exe";
     private const string UninstallerExeName = "Uninstall.exe";
@@ -890,7 +890,8 @@ public sealed class InstallerForm : Form
         };
         cmbTheme.Items.AddRange(new object[] {
             "MIDNIGHT", "NIGHT", "DARK", "DAY",
-            "FANTASY", "CYBERPUNK", "WARHAMMER 40K", "ELEMENTAL", "STORM"
+            "FANTASY", "CYBERPUNK", "WARHAMMER 40K", "ELEMENTAL",
+            "MATRIX", "GOTHIC", "FLAGSHIP"
         });
         cmbTheme.SelectedIndex = 0;
         cmbTheme.SelectedIndexChanged += (s, e) => ApplyTheme(cmbTheme.SelectedItem?.ToString() ?? "MIDNIGHT");
@@ -1224,7 +1225,9 @@ public sealed class InstallerForm : Form
             "CYBERPUNK" => (Color.FromArgb(11, 10, 16), Color.FromArgb(22, 16, 34), Color.FromArgb(252, 238, 9)),
             "WARHAMMER 40K" => (Color.FromArgb(12, 10, 8), Color.FromArgb(26, 19, 15), Color.FromArgb(254, 240, 138)),
             "ELEMENTAL" => (Color.FromArgb(9, 19, 24), Color.FromArgb(14, 30, 38), Color.White),
-            "STORM" => (Color.FromArgb(7, 5, 16), Color.FromArgb(16, 11, 36), Color.White),
+            "MATRIX" => (Color.FromArgb(6, 16, 9), Color.FromArgb(12, 31, 18), Color.FromArgb(236, 253, 245)),
+            "GOTHIC" => (Color.FromArgb(10, 10, 14), Color.FromArgb(20, 20, 28), Color.White),
+            "FLAGSHIP" or "STORM" => (Color.FromArgb(15, 18, 33), Color.FromArgb(24, 29, 51), Color.White),
             _ => (Color.FromArgb(13, 11, 24), Color.FromArgb(20, 16, 38), Color.White)
         };
 

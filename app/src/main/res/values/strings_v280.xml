@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_hotkey_circle">Circle</string>
+    <string name="overlay_hotkey_minimal">Minimal</string>
+    <string name="overlay_hotkey_pill">Compact Pill</string>
+    <string name="overlay_hotkey_rounded_square">Rounded Square</string>
+    <string name="overlay_icon_bolt">Bolt</string>
+    <string name="overlay_icon_bookmark">Slot</string>
+    <string name="overlay_icon_camera">Screenshot</string>
+    <string name="overlay_icon_ff">Fast Forward</string>
+    <string name="overlay_icon_flash">Turbo</string>
+    <string name="overlay_icon_gamepad">Gamepad</string>
+    <string name="overlay_icon_heart">Heart</string>
+    <string name="overlay_icon_history">Rewind</string>
+    <string name="overlay_icon_load">Load</string>
+    <string name="overlay_icon_menu">Menu</string>
+    <string name="overlay_icon_play">Play</string>
+    <string name="overlay_icon_reset">Reset</string>
+    <string name="overlay_icon_save">Save</string>
+    <string name="overlay_icon_shield">Shield</string>
+    <string name="overlay_icon_star">Star</string>
+    <string name="overlay_icon_target">Target</string>
+    <string name="overlay_icon_text">Text</string>
+    <string name="overlay_icon_tune">Settings</string>
+    <string name="overlay_section_accent_color">CONTROLS ACCENT COLOR</string>
+    <string name="overlay_section_button_icons">BUTTON &amp; HOTKEY ICONS</string>
+    <string name="overlay_section_hotkeys_style">HOTKEYS STYLE</string>
+    <string name="overlay_section_stick_style">ANALOG STICK STYLE</string>
+    <string name="overlay_stick_arcade_octo">Octagonal Gate</string>
+    <string name="overlay_stick_classic">Classic 3D</string>
+    <string name="overlay_stick_minimal_dot">Minimal Dot</string>
+    <string name="overlay_stick_neon_ring">Neon Ring</string>
+    <string name="overlay_stick_tactile_concave">Concave Grip</string>
+    <string name="overlay_swatch_amber">Amber</string>
+    <string name="overlay_swatch_auto">Auto</string>
+    <string name="overlay_swatch_cobalt">Cobalt</string>
+    <string name="overlay_swatch_crimson">Crimson</string>
+    <string name="overlay_swatch_cyan">Cyan</string>
+    <string name="overlay_swatch_emerald">Emerald</string>
+    <string name="overlay_swatch_gold">Gold</string>
+    <string name="overlay_swatch_pearl">Pearl</string>
+    <string name="overlay_swatch_pink">Neon Pink</string>
+    <string name="overlay_swatch_violet">Violet</string>
+</resources>

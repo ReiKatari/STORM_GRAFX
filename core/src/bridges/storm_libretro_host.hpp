@@ -2,6 +2,7 @@
 #define STORM_LIBRETRO_HOST_HPP
 
 #include "storm_engine_api.h"
+#include "../storm_compiler.hpp"
 #include "libretro.h"
 
 #include <algorithm>
@@ -18,6 +19,8 @@
 namespace storm_lr {
 
 struct HostState {
+    static constexpr int kMaxPorts = 5;
+
     StormEngineCallbacks cb{};
     void* user = nullptr;
     StormGrafxConfig cfg{};
@@ -32,7 +35,13 @@ struct HostState {
     float fps = 59.94f;
     double sample_rate = 44100.0;
 
-    uint32_t joy_masks[2] = {0, 0};
+    /* 5-player Multitap gamepad state + per-port 3-pos turbo switches */
+    uint32_t joy_masks[kMaxPorts] = {0, 0, 0, 0, 0};
+    int turbo_speed_i[kMaxPorts] = {0, 0, 0, 0, 0};
+    int turbo_speed_ii[kMaxPorts] = {0, 0, 0, 0, 0};
+    /* Beetle PCE maps JOYPAD_Y -> III and JOYPAD_X -> IV (opposite of Beetle PC-FX). */
+    bool swap_xy_for_pce = false;
+
     int16_t analog_lx = 0;
     int16_t analog_ly = 0;
     int16_t analog_rx = 0;
@@ -72,18 +81,9 @@ inline void convert_video_to_rgba(HostState* st, const void* data, unsigned w, u
     const auto* src_bytes = static_cast<const uint8_t*>(data);
 
     if (st->pixel_format == RETRO_PIXEL_FORMAT_XRGB8888) {
-        for (unsigned y = 0; y < h; ++y) {
-            const auto* row = reinterpret_cast<const uint32_t*>(src_bytes + y * pitch);
-            uint32_t* dst = st->frame_rgba.data() + static_cast<size_t>(y) * w;
-            for (unsigned x = 0; x < w; ++x) {
-                uint32_t px = row[x];
-                uint8_t r = static_cast<uint8_t>((px >> 16) & 0xFFu);
-                uint8_t g = static_cast<uint8_t>((px >> 8) & 0xFFu);
-                uint8_t b = static_cast<uint8_t>(px & 0xFFu);
-                dst[x] = (0xFFu << 24) | (static_cast<uint32_t>(b) << 16) |
-                         (static_cast<uint32_t>(g) << 8) | static_cast<uint32_t>(r);
-            }
-        }
+        /* SIMD-accelerated XRGB8888 -> RGBA8888 (AVX2 / NEON / SSE2) */
+        storm::blit_xrgb8888_to_rgba(src_bytes, pitch, st->frame_rgba.data(),
+                                     static_cast<int>(w), static_cast<int>(h), true);
     } else if (st->pixel_format == RETRO_PIXEL_FORMAT_RGB565) {
         for (unsigned y = 0; y < h; ++y) {
             const auto* row = reinterpret_cast<const uint16_t*>(src_bytes + y * pitch);
@@ -184,6 +184,26 @@ inline bool lr_environment(unsigned cmd, void* data) {
         case RETRO_ENVIRONMENT_GET_AUDIO_VIDEO_ENABLE:
             if (data) *static_cast<int*>(data) = 3;
             return true;
+#ifdef RETRO_ENVIRONMENT_GET_DISK_CONTROL_INTERFACE_VERSION
+        case RETRO_ENVIRONMENT_GET_DISK_CONTROL_INTERFACE_VERSION:
+            if (data) *static_cast<unsigned*>(data) = 1;
+            return true;
+#endif
+#ifdef RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE
+        case RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE:
+            if (data) {
+                const auto* ext = static_cast<const struct retro_disk_control_ext_callback*>(data);
+                st->disk_cb.set_eject_state = ext->set_eject_state;
+                st->disk_cb.get_eject_state = ext->get_eject_state;
+                st->disk_cb.get_image_index = ext->get_image_index;
+                st->disk_cb.set_image_index = ext->set_image_index;
+                st->disk_cb.get_num_images = ext->get_num_images;
+                st->disk_cb.replace_image_index = ext->replace_image_index;
+                st->disk_cb.add_image_index = ext->add_image_index;
+                st->has_disk_cb = true;
+            }
+            return true;
+#endif
         case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE:
             if (data) {
                 st->disk_cb = *static_cast<struct retro_disk_control_callback*>(data);
@@ -279,6 +299,36 @@ inline void lr_input_poll(void) {
     st->mouse_dy -= dy;
 }
 
+/* Modulate I/II ONLY when actually held, supporting 3-position OFF / MED (~7.5Hz) / HIGH (~15Hz) */
+inline uint32_t apply_nec_turbo_modulation(uint32_t raw_mask, uint64_t frame_count,
+                                           int explicit_speed_i, int explicit_speed_ii) {
+    uint32_t m = raw_mask;
+    int spd_i = explicit_speed_i;
+    if (spd_i <= 0) {
+        if (m & STORM_KEY_TURBO_I) spd_i = STORM_TURBO_HIGH;
+        else if (m & STORM_KEY_TURBO_I_MED) spd_i = STORM_TURBO_MED;
+    }
+    int spd_ii = explicit_speed_ii;
+    if (spd_ii <= 0) {
+        if (m & STORM_KEY_TURBO_II) spd_ii = STORM_TURBO_HIGH;
+        else if (m & STORM_KEY_TURBO_II_MED) spd_ii = STORM_TURBO_MED;
+    }
+
+    if ((m & STORM_KEY_I) && spd_i > STORM_TURBO_OFF) {
+        const bool pulse_on = (spd_i >= STORM_TURBO_HIGH)
+            ? ((frame_count & 2u) == 0u)   /* ~15 Hz at 60 fps */
+            : ((frame_count & 4u) == 0u);  /* ~7.5 Hz at 60 fps */
+        if (!pulse_on) m &= ~STORM_KEY_I;
+    }
+    if ((m & STORM_KEY_II) && spd_ii > STORM_TURBO_OFF) {
+        const bool pulse_on = (spd_ii >= STORM_TURBO_HIGH)
+            ? ((frame_count & 2u) == 0u)
+            : ((frame_count & 4u) == 0u);
+        if (!pulse_on) m &= ~STORM_KEY_II;
+    }
+    return m;
+}
+
 inline int16_t lr_input_state(unsigned port, unsigned device, unsigned index, unsigned id) {
     HostState* st = active_host();
     if (!st) return 0;
@@ -307,10 +357,13 @@ inline int16_t lr_input_state(unsigned port, unsigned device, unsigned index, un
         return 0;
     }
 
-    if (device == RETRO_DEVICE_JOYPAD && port < 2) {
-        uint32_t m = st->joy_masks[port];
-        if ((m & STORM_KEY_TURBO_I) && ((st->frame_count & 2u) == 0)) m |= STORM_KEY_I;
-        if ((m & STORM_KEY_TURBO_II) && ((st->frame_count & 2u) == 0)) m |= STORM_KEY_II;
+    if (device == RETRO_DEVICE_JOYPAD && port < static_cast<unsigned>(HostState::kMaxPorts)) {
+        const uint32_t m = apply_nec_turbo_modulation(
+            st->joy_masks[port], st->frame_count,
+            st->turbo_speed_i[port], st->turbo_speed_ii[port]);
+        const unsigned btn_iii_id = st->swap_xy_for_pce ? RETRO_DEVICE_ID_JOYPAD_Y : RETRO_DEVICE_ID_JOYPAD_X;
+        const unsigned btn_iv_id  = st->swap_xy_for_pce ? RETRO_DEVICE_ID_JOYPAD_X : RETRO_DEVICE_ID_JOYPAD_Y;
+
 #ifdef RETRO_DEVICE_ID_JOYPAD_MASK
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK) {
             int16_t bits = 0;
@@ -320,8 +373,8 @@ inline int16_t lr_input_state(unsigned port, unsigned device, unsigned index, un
             if (m & STORM_KEY_RIGHT)  bits |= (1 << RETRO_DEVICE_ID_JOYPAD_RIGHT);
             if (m & STORM_KEY_I)      bits |= (1 << RETRO_DEVICE_ID_JOYPAD_A);
             if (m & STORM_KEY_II)     bits |= (1 << RETRO_DEVICE_ID_JOYPAD_B);
-            if (m & STORM_KEY_III)    bits |= (1 << RETRO_DEVICE_ID_JOYPAD_X);
-            if (m & STORM_KEY_IV)     bits |= (1 << RETRO_DEVICE_ID_JOYPAD_Y);
+            if (m & STORM_KEY_III)    bits |= (1 << btn_iii_id);
+            if (m & STORM_KEY_IV)     bits |= (1 << btn_iv_id);
             if (m & STORM_KEY_V)      bits |= (1 << RETRO_DEVICE_ID_JOYPAD_L);
             if (m & STORM_KEY_VI)     bits |= (1 << RETRO_DEVICE_ID_JOYPAD_R);
             if (m & STORM_KEY_RUN)    bits |= (1 << RETRO_DEVICE_ID_JOYPAD_START);
@@ -338,8 +391,8 @@ inline int16_t lr_input_state(unsigned port, unsigned device, unsigned index, un
             case RETRO_DEVICE_ID_JOYPAD_RIGHT:  return (m & STORM_KEY_RIGHT) ? 1 : 0;
             case RETRO_DEVICE_ID_JOYPAD_A:      return (m & STORM_KEY_I) ? 1 : 0;
             case RETRO_DEVICE_ID_JOYPAD_B:      return (m & STORM_KEY_II) ? 1 : 0;
-            case RETRO_DEVICE_ID_JOYPAD_X:      return (m & STORM_KEY_III) ? 1 : 0;
-            case RETRO_DEVICE_ID_JOYPAD_Y:      return (m & STORM_KEY_IV) ? 1 : 0;
+            case RETRO_DEVICE_ID_JOYPAD_X:      return (m & (st->swap_xy_for_pce ? STORM_KEY_IV : STORM_KEY_III)) ? 1 : 0;
+            case RETRO_DEVICE_ID_JOYPAD_Y:      return (m & (st->swap_xy_for_pce ? STORM_KEY_III : STORM_KEY_IV)) ? 1 : 0;
             case RETRO_DEVICE_ID_JOYPAD_L:      return (m & STORM_KEY_V) ? 1 : 0;
             case RETRO_DEVICE_ID_JOYPAD_R:      return (m & STORM_KEY_VI) ? 1 : 0;
             case RETRO_DEVICE_ID_JOYPAD_START:  return (m & STORM_KEY_RUN) ? 1 : 0;
@@ -369,10 +422,33 @@ inline unsigned map_nec_to_retro_key(int nec_scancode) {
         case STORM_NEC_KEY_DOWN:      return RETROK_DOWN;
         case STORM_NEC_KEY_LEFT:      return RETROK_LEFT;
         case STORM_NEC_KEY_RIGHT:     return RETROK_RIGHT;
+        case STORM_NEC_KEY_DEL:       return RETROK_DELETE;
+        case STORM_NEC_KEY_INS:       return RETROK_INSERT;
+        case STORM_NEC_KEY_HOME_CLR:  return RETROK_HOME;
+        case STORM_NEC_KEY_ROLL_UP:   return RETROK_PAGEDOWN;
+        case STORM_NEC_KEY_ROLL_DOWN: return RETROK_PAGEUP;
+        case STORM_NEC_KEY_COPY:      return RETROK_PRINT;
+        case STORM_NEC_KEY_XFER:      return RETROK_RALT;
+        case STORM_NEC_KEY_NFER:      return RETROK_RCTRL;
+        case STORM_NEC_KEY_CAPS:      return RETROK_CAPSLOCK;
+        case STORM_NEC_KEY_XF1:       return RETROK_F11;
+        case STORM_NEC_KEY_XF2:       return RETROK_F12;
+        case STORM_NEC_KEY_XF3:       return RETROK_F13;
+        case STORM_NEC_KEY_XF4:       return RETROK_F14;
+        case STORM_NEC_KEY_XF5:       return RETROK_F15;
+        case STORM_NEC_KEY_KP_ENTER:  return RETROK_KP_ENTER;
+        case STORM_NEC_KEY_KP_PLUS:   return RETROK_KP_PLUS;
+        case STORM_NEC_KEY_KP_MINUS:  return RETROK_KP_MINUS;
+        case STORM_NEC_KEY_KP_MUL:    return RETROK_KP_MULTIPLY;
+        case STORM_NEC_KEY_KP_DIV:    return RETROK_KP_DIVIDE;
+        case STORM_NEC_KEY_KP_DOT:    return RETROK_KP_PERIOD;
         default: break;
     }
     if (nec_scancode >= STORM_NEC_KEY_F1 && nec_scancode <= STORM_NEC_KEY_F10) {
         return static_cast<unsigned>(RETROK_F1 + (nec_scancode - STORM_NEC_KEY_F1));
+    }
+    if (nec_scancode >= STORM_NEC_KEY_KP_0 && nec_scancode <= STORM_NEC_KEY_KP_9) {
+        return static_cast<unsigned>(RETROK_KP0 + (nec_scancode - STORM_NEC_KEY_KP_0));
     }
     if (nec_scancode >= STORM_NEC_KEY_ASCII_BASE) {
         int ch = nec_scancode - STORM_NEC_KEY_ASCII_BASE;
@@ -380,6 +456,48 @@ inline unsigned map_nec_to_retro_key(int nec_scancode) {
         if (ch >= 32 && ch < 127) return static_cast<unsigned>(ch);
     }
     return RETROK_UNKNOWN;
+}
+
+inline void send_nec_key(HostState* st, int nec_scancode, int pressed) {
+    if (!st) return;
+    unsigned rk = map_nec_to_retro_key(nec_scancode);
+    if (rk < RETROK_LAST) {
+        st->key_state[rk] = (pressed != 0);
+        if (st->has_kbd_cb && st->kbd_cb.callback) {
+            uint32_t ch = 0;
+            if (nec_scancode >= STORM_NEC_KEY_ASCII_BASE) {
+                ch = static_cast<uint32_t>(nec_scancode - STORM_NEC_KEY_ASCII_BASE);
+            }
+            st->kbd_cb.callback(pressed != 0, rk, ch, 0);
+        }
+    }
+}
+
+inline int swap_disc_media(HostState* st, int slot, const char* path) {
+    if (!st || !st->has_disk_cb) return STORM_ERR_NOT_LOADED;
+    const unsigned target_idx = static_cast<unsigned>(std::max(0, slot));
+    bool ok = false;
+
+    if (st->disk_cb.set_eject_state) st->disk_cb.set_eject_state(true);
+
+    if (path && path[0] && st->disk_cb.replace_image_index) {
+        if (st->disk_cb.get_num_images && st->disk_cb.add_image_index) {
+            while (st->disk_cb.get_num_images() <= target_idx) {
+                if (!st->disk_cb.add_image_index()) break;
+            }
+        }
+        struct retro_game_info gi{};
+        gi.path = path;
+        ok = st->disk_cb.replace_image_index(target_idx, &gi);
+        if (ok && st->disk_cb.set_image_index) {
+            st->disk_cb.set_image_index(target_idx);
+        }
+    } else if (st->disk_cb.set_image_index) {
+        ok = st->disk_cb.set_image_index(target_idx);
+    }
+
+    if (st->disk_cb.set_eject_state) st->disk_cb.set_eject_state(false);
+    return ok ? STORM_OK : STORM_ERR_LOAD_FAILED;
 }
 
 } // namespace storm_lr

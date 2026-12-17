@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_hotkey_circle">वृत्त</string>
+    <string name="overlay_hotkey_minimal">न्यूनतम</string>
+    <string name="overlay_hotkey_pill">कॉम्पैक्ट पिल</string>
+    <string name="overlay_hotkey_rounded_square">गोल वर्ग</string>
+    <string name="overlay_icon_bolt">बिजली</string>
+    <string name="overlay_icon_bookmark">स्लॉट</string>
+    <string name="overlay_icon_camera">स्क्रीनशॉट</string>
+    <string name="overlay_icon_ff">तेज़ आगे</string>
+    <string name="overlay_icon_flash">टर्बो</string>
+    <string name="overlay_icon_gamepad">गेमपैड</string>
+    <string name="overlay_icon_heart">दिल</string>
+    <string name="overlay_icon_history">रिवाइंड</string>
+    <string name="overlay_icon_load">लोड करें</string>
+    <string name="overlay_icon_menu">मेनू</string>
+    <string name="overlay_icon_play">चलाएँ</string>
+    <string name="overlay_icon_reset">रीसेट</string>
+    <string name="overlay_icon_save">सहेजें</string>
+    <string name="overlay_icon_shield">ढाल</string>
+    <string name="overlay_icon_star">तारा</string>
+    <string name="overlay_icon_target">निशाना</string>
+    <string name="overlay_icon_text">पाठ</string>
+    <string name="overlay_icon_tune">सेटिंग्स</string>
+    <string name="overlay_section_accent_color">नियंत्रण एक्सेंट रंग</string>
+    <string name="overlay_section_button_icons">बटन और हॉटकी आइकन</string>
+    <string name="overlay_section_hotkeys_style">हॉटकी शैली</string>
+    <string name="overlay_section_stick_style">एनालॉग स्टिक शैली</string>
+    <string name="overlay_stick_arcade_octo">अष्टकोणीय गेट (आर्केड)</string>
+    <string name="overlay_stick_classic">क्लासिक 3D</string>
+    <string name="overlay_stick_minimal_dot">न्यूनतम बिंदु</string>
+    <string name="overlay_stick_neon_ring">नियॉन रिंग</string>
+    <string name="overlay_stick_tactile_concave">अवतल ग्रिप</string>
+    <string name="overlay_swatch_amber">एम्बर</string>
+    <string name="overlay_swatch_auto">स्वचालित</string>
+    <string name="overlay_swatch_cobalt">कोबाल्ट</string>
+    <string name="overlay_swatch_crimson">गहरा लाल</string>
+    <string name="overlay_swatch_cyan">सियान</string>
+    <string name="overlay_swatch_emerald">पन्ना हरा</string>
+    <string name="overlay_swatch_gold">सुनहरा</string>
+    <string name="overlay_swatch_pearl">मोती सफेद</string>
+    <string name="overlay_swatch_pink">नियॉन गुलाबी</string>
+    <string name="overlay_swatch_violet">बैंगनी</string>
+</resources>

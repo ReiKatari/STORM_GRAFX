@@ -3,6 +3,7 @@
 
 #include "storm_grafx_core.h"
 #include "storm_netplay_transport.hpp"
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <mutex>
@@ -42,6 +43,9 @@ struct AudioDsp {
     static constexpr size_t kWsolaSearch = 192u;     /* +/- 4 ms correlation search */
     static constexpr size_t kWsolaInCap = 16384u;
 
+    AudioDsp();
+
+    /* Producer-only DSP filter state */
     float hp_prev_in_l = 0.0f;
     float hp_prev_in_r = 0.0f;
     float hp_prev_out_l = 0.0f;
@@ -52,14 +56,9 @@ struct AudioDsp {
     float hist_l[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     float hist_r[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     float frac_pos = 0.0f;
-    float buffer_fill_ratio = 0.5f;
-
-    float ff_mult = 1.0f;
-    bool ff_mute = false;
-    bool rewind_active = false;
     float gain_cur = 1.0f;
-    float gain_target = 1.0f;
     bool wsola_primed = false;
+    bool last_use_wsola = false;
 
     std::vector<float> wsola_hann;
     std::vector<float> wsola_in;
@@ -67,10 +66,17 @@ struct AudioDsp {
     std::vector<float> wsola_ola;
     std::vector<float> wsola_ref;
 
+    /* Lock-free cross-thread controls */
+    std::atomic<float> buffer_fill_ratio{0.5f};
+    std::atomic<float> ff_mult{1.0f};
+    std::atomic<bool> ff_mute{false};
+    std::atomic<bool> rewind_active{false};
+
+    /* Lock-free SPSC ring buffer (allocated once in constructor, never resized) */
     std::vector<int16_t> out_ring;
-    size_t ring_read = 0;
-    size_t ring_write = 0;
-    size_t ring_count = 0;
+    alignas(64) std::atomic<uint64_t> ring_read{0};
+    alignas(64) std::atomic<uint64_t> ring_write{0};
+    alignas(64) std::atomic<uint64_t> flush_to_pos{0};
 
     void reset();
     void clear_ring();
@@ -78,15 +84,17 @@ struct AudioDsp {
     void set_ff_multiplier(float mult);
     void set_ff_mute(bool mute);
     void set_rewind_active(bool active);
+    void set_buffer_fill_ratio(float ratio);
+    int queued_frames() const;
     void ensure_capacity();
     void push_source_frames(const int16_t* src_interleaved, int src_frames,
                             double src_rate, const StormGrafxAudioConfig& cfg);
     int read_frames(int16_t* dst_interleaved, int max_frames);
 
 private:
-    void update_gain_target();
-    void emit_ring_frame(float l, float r);
-    void process_wsola();
+    float compute_gain_target() const;
+    void emit_ring_frame(float l, float r, float gain_target);
+    void process_wsola(float speed, float gain_target);
 };
 
 class RewindRingBuffer {
@@ -179,6 +187,7 @@ StormRaState* ra_state_from_ctx(const StormGrafxContext* ctx);
 std::recursive_mutex& core_mutex_from_ctx(const StormGrafxContext* ctx);
 bool is_hardcore_from_ctx(const StormGrafxContext* ctx);
 uint32_t ra_peek_core_memory(const StormGrafxContext* ctx, uint32_t address, uint8_t* buffer, uint32_t num_bytes);
+void sync_audio_sample_rate(StormGrafxContext* ctx, int actual_sample_rate);
 
 } // namespace storm
 

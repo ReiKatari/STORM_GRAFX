@@ -35,7 +35,6 @@ enum class GrafxPauseMenuOption(
     CHEATS("cheats", R.string.pause_cheats),
     RAM_FINDER("ram_finder", R.string.pause_ram_finder),
     PATCH("patch", R.string.pause_patch),
-    CORE("core", R.string.pause_core),
     VIEW_ACHIEVEMENTS("achievements", R.string.pause_achievements),
     SETTINGS("settings", R.string.settings),
     RESET("reset", R.string.pause_reset),
@@ -65,7 +64,6 @@ class PauseMenuCustomizationStore(
             GrafxPauseMenuOption.NEC_HARDWARE,
             GrafxPauseMenuOption.RAM_FINDER,
             GrafxPauseMenuOption.PATCH,
-            GrafxPauseMenuOption.CORE,
         )
     }
 

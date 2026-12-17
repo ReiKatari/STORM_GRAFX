@@ -125,7 +125,7 @@ public class BentoHeroCard : AuroraGlassCard
         };
         var btnContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         btnContent.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.PlayPrism, Size = 18, VerticalAlignment = VerticalAlignment.Center });
-        _launchBtnText = new TextBlock { Text = GrafxLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        _launchBtnText = new TextBlock { Text = GrafxLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center };
         btnContent.Children.Add(_launchBtnText);
         launchBtn.Content = btnContent;
         launchBtn.Click += async (_, _) =>
@@ -152,7 +152,7 @@ public class BentoHeroCard : AuroraGlassCard
 
         var subRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center };
         var detailsBtn = new AuroraVolumetricButton { Height = 32, Width = 136, Padding = new Thickness(6, 2) };
-        _detailsBtnText = new TextBlock { Text = GrafxLoc.T("HeroGameDetails"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        _detailsBtnText = new TextBlock { Text = GrafxLoc.T("HeroGameDetails"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         detailsBtn.Content = _detailsBtnText;
         detailsBtn.Click += (_, _) =>
         {
@@ -221,7 +221,6 @@ public class BentoHeroCard : AuroraGlassCard
             _titleText.Foreground = StormThemeBrushes.PrimaryText;
             _metaText.Foreground = StormThemeBrushes.SecondaryText;
             _descText.Foreground = StormThemeBrushes.SecondaryText;
-            _detailsBtnText.Foreground = StormThemeBrushes.PrimaryText;
             UpdateWithRom(_currentRom);
         });
 

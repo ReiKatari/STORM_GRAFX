@@ -46,11 +46,12 @@ public sealed class SkiaLcdViewportControl : Control
         {
             string vkCurrent = VulkanLoaderApiVersion;
             string glCurrent = DetectedOpenGlApiVersion;
+            string glesCurrent = !string.IsNullOrWhiteSpace(s_detectedGlVersion) ? s_detectedGlVersion : "2.0";
             return s_detectedBackend == GRBackend.Vulkan
-                ? GrafxLoc.Format("GpuInfoDetailedFmt", $"Vulkan {vkCurrent}", "1.1", $"OpenGL ES {glCurrent}", "3.0")
+                ? GrafxLoc.Format("GpuInfoDetailedFmt", $"Vulkan {vkCurrent}", "1.0", $"OpenGL ES {glesCurrent}", "2.0")
                 : s_detectedBackend == GRBackend.OpenGL
-                    ? GrafxLoc.Format("GpuInfoDetailedFmt", $"OpenGL {glCurrent}", "3.0", $"Vulkan {vkCurrent}", "1.1")
-                    : GrafxLoc.Format("GpuInfoDetailedFmt", $"Vulkan {vkCurrent}", "1.1", $"OpenGL {glCurrent}", "3.0");
+                    ? GrafxLoc.Format("GpuInfoDetailedFmt", $"OpenGL {glCurrent}", "3.0", $"Vulkan {vkCurrent}", "1.0")
+                    : GrafxLoc.Format("GpuInfoDetailedFmt", $"Vulkan {vkCurrent}", "1.0", $"OpenGL {glCurrent}", "3.0");
         }
     }
 
@@ -119,7 +120,7 @@ public sealed class SkiaLcdViewportControl : Control
 
         string name = backend.Value switch
         {
-            GRBackend.Vulkan => $"Vulkan {VulkanLoaderApiVersion} ({GrafxLoc.Format("GpuMinShortFmt", "1.1")})",
+            GRBackend.Vulkan => $"Vulkan {VulkanLoaderApiVersion} ({GrafxLoc.Format("GpuMinShortFmt", "1.0")})",
             GRBackend.OpenGL => $"OpenGL {DetectedOpenGlApiVersion} ({GrafxLoc.Format("GpuMinShortFmt", "3.0")})",
             GRBackend.Direct3D => "Direct3D",
             GRBackend.Dawn => "Dawn WebGPU",
@@ -179,7 +180,7 @@ public sealed class SkiaLcdViewportControl : Control
         catch
         {
         }
-        return "1.1";
+        return "1.0";
     }
 
     private static string ProbeCurrentOpenGlVersion()

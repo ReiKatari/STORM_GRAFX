@@ -200,7 +200,7 @@ public static class ArtisticBezelSelectorPanel
         {
             Width = tileW,
             Margin = new Thickness(0, 0, 8, 8),
-            Padding = new Thickness(6),
+            Padding = new Thickness(8, 8, 8, 10),
             CornerRadius = new CornerRadius(10),
             Background = isSelected ? StormThemeBrushes.HoverSurface : StormThemeBrushes.RowSurface,
             BorderBrush = isSelected ? new SolidColorBrush(accent) : StormThemeBrushes.SubtleBorder,
@@ -208,7 +208,7 @@ public static class ArtisticBezelSelectorPanel
             Cursor = new Cursor(StandardCursorType.Hand)
         };
 
-        var stack = new StackPanel { Spacing = 4 };
+        var stack = new StackPanel { Spacing = 5 };
         stack.Children.Add(new Border
         {
             Width = imgW,
@@ -227,10 +227,15 @@ public static class ArtisticBezelSelectorPanel
         {
             Text = title,
             FontSize = 10.5,
+            LineHeight = 14,
             FontWeight = isSelected ? FontWeight.Bold : FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
             HorizontalAlignment = HorizontalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxLines = 3,
+            Margin = new Thickness(2, 0, 2, 2)
         });
 
         tile.Child = stack;

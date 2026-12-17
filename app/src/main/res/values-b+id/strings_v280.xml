@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_hotkey_circle">Lingkaran</string>
+    <string name="overlay_hotkey_minimal">Minimalis</string>
+    <string name="overlay_hotkey_pill">Kapsul Ringkas</string>
+    <string name="overlay_hotkey_rounded_square">Persegi Membulat</string>
+    <string name="overlay_icon_bolt">Petir</string>
+    <string name="overlay_icon_bookmark">Slot Simpan</string>
+    <string name="overlay_icon_camera">Tangkapan Layar</string>
+    <string name="overlay_icon_ff">Maju Cepat</string>
+    <string name="overlay_icon_flash">Tembak Cepat</string>
+    <string name="overlay_icon_gamepad">Pengontrol</string>
+    <string name="overlay_icon_heart">Hati</string>
+    <string name="overlay_icon_history">Putar Balik</string>
+    <string name="overlay_icon_load">Muat</string>
+    <string name="overlay_icon_menu">Menu Utama</string>
+    <string name="overlay_icon_play">Putar</string>
+    <string name="overlay_icon_reset">Atur Ulang</string>
+    <string name="overlay_icon_save">Simpan</string>
+    <string name="overlay_icon_shield">Perisai</string>
+    <string name="overlay_icon_star">Bintang</string>
+    <string name="overlay_icon_target">Sasaran</string>
+    <string name="overlay_icon_text">Teks</string>
+    <string name="overlay_icon_tune">Pengaturan</string>
+    <string name="overlay_section_accent_color">WARNA AKSEN KONTROL</string>
+    <string name="overlay_section_button_icons">IKON TOMBOL &amp; PINTASAN</string>
+    <string name="overlay_section_hotkeys_style">GAYA PINTASAN</string>
+    <string name="overlay_section_stick_style">GAYA STIK ANALOG</string>
+    <string name="overlay_stick_arcade_octo">Gerbang Oktagonal</string>
+    <string name="overlay_stick_classic">Klasik 3D</string>
+    <string name="overlay_stick_minimal_dot">Titik Minimalis</string>
+    <string name="overlay_stick_neon_ring">Cincin Neon</string>
+    <string name="overlay_stick_tactile_concave">Genggaman Cekung</string>
+    <string name="overlay_swatch_amber">Kuning Amber</string>
+    <string name="overlay_swatch_auto">Otomatis</string>
+    <string name="overlay_swatch_cobalt">Kobalt</string>
+    <string name="overlay_swatch_crimson">Merah Tua</string>
+    <string name="overlay_swatch_cyan">Sian</string>
+    <string name="overlay_swatch_emerald">Zamrud</string>
+    <string name="overlay_swatch_gold">Emas</string>
+    <string name="overlay_swatch_pearl">Mutiara</string>
+    <string name="overlay_swatch_pink">Merah Muda Neon</string>
+    <string name="overlay_swatch_violet">Ungu</string>
+</resources>

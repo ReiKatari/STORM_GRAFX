@@ -1,0 +1,175 @@
+package com.stormgrafx.emulator.ui.emulator.overlay
+
+import ru.stormgames.grafx.NativeCore
+
+internal enum class NecKeyboardTab {
+    MAIN,
+    TENKEY_FUNC,
+}
+
+internal enum class NecKeyStyle {
+    STANDARD,
+    MODIFIER,
+    FUNCTION,
+    TENKEY,
+    ACTION,
+}
+
+internal data class NecKeySpec(
+    val label: String,
+    val code: Int,
+    val weight: Float = 1f,
+    val style: NecKeyStyle = NecKeyStyle.STANDARD,
+    val sticky: Boolean = false,
+)
+
+internal object OnScreenNecKeyboardLayouts {
+    private fun ascii(c: Char): Int = NativeCore.NEC_KEY_ASCII_BASE + c.code
+
+    val mainRows: List<List<NecKeySpec>> = listOf(
+        listOf(
+            NecKeySpec("ESC", NativeCore.NEC_KEY_ESC, 1.05f, NecKeyStyle.ACTION),
+            NecKeySpec("F1", NativeCore.NEC_KEY_F1, 0.95f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F2", NativeCore.NEC_KEY_F2, 0.95f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F3", NativeCore.NEC_KEY_F3, 0.95f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F4", NativeCore.NEC_KEY_F4, 0.95f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F5", NativeCore.NEC_KEY_F5, 0.95f, NecKeyStyle.FUNCTION),
+            NecKeySpec("STOP", NativeCore.NEC_KEY_STOP, 1.15f, NecKeyStyle.ACTION),
+            NecKeySpec("KANA", NativeCore.NEC_KEY_KANA, 1.15f, NecKeyStyle.MODIFIER, sticky = true),
+            NecKeySpec("CAPS", NativeCore.NEC_KEY_CAPS, 1.10f, NecKeyStyle.MODIFIER, sticky = true),
+        ),
+        listOf(
+            NecKeySpec("1", ascii('1')),
+            NecKeySpec("2", ascii('2')),
+            NecKeySpec("3", ascii('3')),
+            NecKeySpec("4", ascii('4')),
+            NecKeySpec("5", ascii('5')),
+            NecKeySpec("6", ascii('6')),
+            NecKeySpec("7", ascii('7')),
+            NecKeySpec("8", ascii('8')),
+            NecKeySpec("9", ascii('9')),
+            NecKeySpec("0", ascii('0')),
+            NecKeySpec("-", ascii('-')),
+            NecKeySpec("BS", NativeCore.NEC_KEY_BACKSPACE, 1.25f, NecKeyStyle.ACTION),
+        ),
+        listOf(
+            NecKeySpec("Q", ascii('Q')),
+            NecKeySpec("W", ascii('W')),
+            NecKeySpec("E", ascii('E')),
+            NecKeySpec("R", ascii('R')),
+            NecKeySpec("T", ascii('T')),
+            NecKeySpec("Y", ascii('Y')),
+            NecKeySpec("U", ascii('U')),
+            NecKeySpec("I", ascii('I')),
+            NecKeySpec("O", ascii('O')),
+            NecKeySpec("P", ascii('P')),
+            NecKeySpec("RET", NativeCore.NEC_KEY_RETURN, 1.55f, NecKeyStyle.ACTION),
+        ),
+        listOf(
+            NecKeySpec("A", ascii('A')),
+            NecKeySpec("S", ascii('S')),
+            NecKeySpec("D", ascii('D')),
+            NecKeySpec("F", ascii('F')),
+            NecKeySpec("G", ascii('G')),
+            NecKeySpec("H", ascii('H')),
+            NecKeySpec("J", ascii('J')),
+            NecKeySpec("K", ascii('K')),
+            NecKeySpec("L", ascii('L')),
+            NecKeySpec(";", ascii(';')),
+            NecKeySpec(":", ascii(':')),
+            NecKeySpec("GRPH", NativeCore.NEC_KEY_GRAPH, 1.35f, NecKeyStyle.MODIFIER, sticky = true),
+        ),
+        listOf(
+            NecKeySpec("SHIFT", NativeCore.NEC_KEY_SHIFT, 1.45f, NecKeyStyle.MODIFIER, sticky = true),
+            NecKeySpec("Z", ascii('Z')),
+            NecKeySpec("X", ascii('X')),
+            NecKeySpec("C", ascii('C')),
+            NecKeySpec("V", ascii('V')),
+            NecKeySpec("B", ascii('B')),
+            NecKeySpec("N", ascii('N')),
+            NecKeySpec("M", ascii('M')),
+            NecKeySpec(",", ascii(',')),
+            NecKeySpec(".", ascii('.')),
+            NecKeySpec("/", ascii('/')),
+            NecKeySpec("SPACE", NativeCore.NEC_KEY_SPACE, 1.85f, NecKeyStyle.ACTION),
+        ),
+        listOf(
+            NecKeySpec("CTRL", NativeCore.NEC_KEY_CTRL, 1.20f, NecKeyStyle.MODIFIER, sticky = true),
+            NecKeySpec("TAB", NativeCore.NEC_KEY_TAB, 1.05f, NecKeyStyle.ACTION),
+            NecKeySpec("XFER", NativeCore.NEC_KEY_XFER, 1.15f, NecKeyStyle.FUNCTION),
+            NecKeySpec("NFER", NativeCore.NEC_KEY_NFER, 1.15f, NecKeyStyle.FUNCTION),
+            NecKeySpec("LT", NativeCore.NEC_KEY_LEFT, 0.92f, NecKeyStyle.ACTION),
+            NecKeySpec("UP", NativeCore.NEC_KEY_UP, 0.92f, NecKeyStyle.ACTION),
+            NecKeySpec("DN", NativeCore.NEC_KEY_DOWN, 0.92f, NecKeyStyle.ACTION),
+            NecKeySpec("RT", NativeCore.NEC_KEY_RIGHT, 0.92f, NecKeyStyle.ACTION),
+            NecKeySpec("HOME", NativeCore.NEC_KEY_HOME_CLR, 1.15f, NecKeyStyle.FUNCTION),
+            NecKeySpec("HELP", NativeCore.NEC_KEY_HELP, 1.15f, NecKeyStyle.FUNCTION),
+        ),
+    )
+
+    val tenkeyFuncRows: List<List<NecKeySpec>> = listOf(
+        listOf(
+            NecKeySpec("F1", NativeCore.NEC_KEY_F1, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F2", NativeCore.NEC_KEY_F2, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F3", NativeCore.NEC_KEY_F3, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F4", NativeCore.NEC_KEY_F4, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F5", NativeCore.NEC_KEY_F5, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F6", NativeCore.NEC_KEY_F6, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F7", NativeCore.NEC_KEY_F7, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F8", NativeCore.NEC_KEY_F8, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F9", NativeCore.NEC_KEY_F9, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("F10", NativeCore.NEC_KEY_F10, 1.1f, NecKeyStyle.FUNCTION),
+        ),
+        listOf(
+            NecKeySpec("XF1", NativeCore.NEC_KEY_XF1, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("XF2", NativeCore.NEC_KEY_XF2, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("XF3", NativeCore.NEC_KEY_XF3, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("XF4", NativeCore.NEC_KEY_XF4, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("XF5", NativeCore.NEC_KEY_XF5, 1f, NecKeyStyle.FUNCTION),
+            NecKeySpec("COPY", NativeCore.NEC_KEY_COPY, 1.15f, NecKeyStyle.FUNCTION),
+            NecKeySpec("HELP", NativeCore.NEC_KEY_HELP, 1.15f, NecKeyStyle.FUNCTION),
+            NecKeySpec("STOP", NativeCore.NEC_KEY_STOP, 1.15f, NecKeyStyle.ACTION),
+        ),
+        listOf(
+            NecKeySpec("ROLL UP", NativeCore.NEC_KEY_ROLL_UP, 1.45f, NecKeyStyle.FUNCTION),
+            NecKeySpec("ROLL DN", NativeCore.NEC_KEY_ROLL_DOWN, 1.45f, NecKeyStyle.FUNCTION),
+            NecKeySpec("INS", NativeCore.NEC_KEY_INS, 1.0f, NecKeyStyle.FUNCTION),
+            NecKeySpec("DEL", NativeCore.NEC_KEY_DEL, 1.0f, NecKeyStyle.FUNCTION),
+            NecKeySpec("HOME", NativeCore.NEC_KEY_HOME_CLR, 1.15f, NecKeyStyle.FUNCTION),
+            NecKeySpec("/", NativeCore.NEC_KEY_KP_DIV, 0.95f, NecKeyStyle.TENKEY),
+            NecKeySpec("*", NativeCore.NEC_KEY_KP_MUL, 0.95f, NecKeyStyle.TENKEY),
+            NecKeySpec("-", NativeCore.NEC_KEY_KP_MINUS, 0.95f, NecKeyStyle.TENKEY),
+        ),
+        listOf(
+            NecKeySpec("XFER", NativeCore.NEC_KEY_XFER, 1.25f, NecKeyStyle.FUNCTION),
+            NecKeySpec("NFER", NativeCore.NEC_KEY_NFER, 1.25f, NecKeyStyle.FUNCTION),
+            NecKeySpec("CAPS", NativeCore.NEC_KEY_CAPS, 1.15f, NecKeyStyle.MODIFIER, sticky = true),
+            NecKeySpec("KANA", NativeCore.NEC_KEY_KANA, 1.15f, NecKeyStyle.MODIFIER, sticky = true),
+            NecKeySpec("7", NativeCore.NEC_KEY_KP_7, 1.05f, NecKeyStyle.TENKEY),
+            NecKeySpec("8", NativeCore.NEC_KEY_KP_8, 1.05f, NecKeyStyle.TENKEY),
+            NecKeySpec("9", NativeCore.NEC_KEY_KP_9, 1.05f, NecKeyStyle.TENKEY),
+            NecKeySpec("+", NativeCore.NEC_KEY_KP_PLUS, 1.05f, NecKeyStyle.TENKEY),
+        ),
+        listOf(
+            NecKeySpec("ESC", NativeCore.NEC_KEY_ESC, 1.15f, NecKeyStyle.ACTION),
+            NecKeySpec("UP", NativeCore.NEC_KEY_UP, 1.15f, NecKeyStyle.ACTION),
+            NecKeySpec("RET", NativeCore.NEC_KEY_RETURN, 1.25f, NecKeyStyle.ACTION),
+            NecKeySpec("BS", NativeCore.NEC_KEY_BACKSPACE, 1.25f, NecKeyStyle.ACTION),
+            NecKeySpec("4", NativeCore.NEC_KEY_KP_4, 1.05f, NecKeyStyle.TENKEY),
+            NecKeySpec("5", NativeCore.NEC_KEY_KP_5, 1.05f, NecKeyStyle.TENKEY),
+            NecKeySpec("6", NativeCore.NEC_KEY_KP_6, 1.05f, NecKeyStyle.TENKEY),
+            NecKeySpec("0", NativeCore.NEC_KEY_KP_0, 1.05f, NecKeyStyle.TENKEY),
+        ),
+        listOf(
+            NecKeySpec("LT", NativeCore.NEC_KEY_LEFT, 1.10f, NecKeyStyle.ACTION),
+            NecKeySpec("DN", NativeCore.NEC_KEY_DOWN, 1.10f, NecKeyStyle.ACTION),
+            NecKeySpec("RT", NativeCore.NEC_KEY_RIGHT, 1.10f, NecKeyStyle.ACTION),
+            NecKeySpec("SPC", NativeCore.NEC_KEY_SPACE, 1.35f, NecKeyStyle.ACTION),
+            NecKeySpec("1", NativeCore.NEC_KEY_KP_1, 1.0f, NecKeyStyle.TENKEY),
+            NecKeySpec("2", NativeCore.NEC_KEY_KP_2, 1.0f, NecKeyStyle.TENKEY),
+            NecKeySpec("3", NativeCore.NEC_KEY_KP_3, 1.0f, NecKeyStyle.TENKEY),
+            NecKeySpec(".", NativeCore.NEC_KEY_KP_DOT, 0.90f, NecKeyStyle.TENKEY),
+            NecKeySpec("ENT", NativeCore.NEC_KEY_KP_ENTER, 1.25f, NecKeyStyle.TENKEY),
+        ),
+    )
+}

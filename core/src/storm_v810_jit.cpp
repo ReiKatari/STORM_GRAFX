@@ -963,8 +963,10 @@ V810SuperBlock* V810JitRuntime::get_or_build_block(
         return nullptr;
     }
 
-    const uint32_t page = (start_pc >> 12) & 0xFFFFu;
-    code_page_bitmap_[page >> 6] |= (1ull << (page & 63u));
+    const uint32_t page_start = (start_pc >> 12) & 0xFFFFu;
+    const uint32_t page_end = ((pc > start_pc ? (pc - 1u) : start_pc) >> 12) & 0xFFFFu;
+    code_page_bitmap_[page_start >> 6] |= (1ull << (page_start & 63u));
+    code_page_bitmap_[page_end >> 6] |= (1ull << (page_end & 63u));
 
     built.valid = 1;
     slot = built;

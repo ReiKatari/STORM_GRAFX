@@ -8,6 +8,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include <vector>
 
 namespace storm {
@@ -128,6 +129,7 @@ public:
 
     // Inject incoming packet fetched from HTTP/JSON Internet Relay (stormgamesworld.ru)
     void push_incoming_relay_packet(const StormMpPacket& pkt);
+    bool drain_outbound_relay_packets(std::vector<StormMpPacket>& out_packets, size_t max_count = 32);
     void set_relay_player_count(int count, int ping_ms);
 
     StormMpStatus get_status() const;
@@ -143,7 +145,7 @@ private:
 
     static std::vector<uint8_t> serialize_wire(const StormMpPacket& pkt);
     static bool send_all_bytes(int64_t sock, const uint8_t* data, size_t len);
-    static bool recv_wire_packet(int64_t sock, StormMpPacket& out_pkt);
+    bool drain_socket_packets(int64_t sock, std::vector<uint8_t>& stream_buf, bool& out_closed);
 
     mutable std::mutex mu_;
     std::atomic<int> mode_{STORM_MP_NONE};
@@ -167,9 +169,12 @@ private:
     int64_t listen_sock_ = -1;
     int64_t client_sock_ = -1;
     std::vector<int64_t> peer_socks_;
+    std::unordered_map<int64_t, std::vector<uint8_t>> rx_stream_bufs_;
 
     std::mutex rx_mu_;
     std::deque<StormMpPacket> rx_queue_;
+    std::mutex tx_relay_mu_;
+    std::deque<StormMpPacket> tx_relay_queue_;
 
     std::thread net_thread_;
     std::thread beacon_thread_;

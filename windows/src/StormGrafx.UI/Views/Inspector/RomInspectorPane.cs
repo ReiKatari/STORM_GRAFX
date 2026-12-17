@@ -340,10 +340,8 @@ public class RomInspectorPane : Border
         _coreVal.Text = "STORM CORE";
         var skin = s.GetEffectiveSkinForPlatform(plat);
         _skinVal.Text = GrafxConsoleSkinRenderer.GetLocalizedSkinName(skin);
-        string overlayRaw = s.GetOverlayProfileForPlatform(plat).ButtonStyle.ToString();
-        _overlayVal.Text = string.Equals(overlayRaw, "None", StringComparison.OrdinalIgnoreCase)
-            ? GrafxLoc.T("SkinNoneLabel")
-            : overlayRaw;
+        var overlayStyle = s.GetOverlayProfileForPlatform(plat).ButtonStyle;
+        _overlayVal.Text = GrafxOverlayRenderer.GetButtonPalette(overlayStyle).DisplayName;
 
         for (int i = 0; i < 4; i++)
         {
@@ -379,6 +377,10 @@ public class RomInspectorPane : Border
             _sgwUpdateHint.IsVisible = false;
         }
 
+        if (rom.IsCloudSgw)
+        {
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("SGW", Color.Parse("#10B981"), true));
+        }
         if (s.ShowPlatformBadge)
         {
             _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformFullName, StormGrafxUiState.GetPlatformBadgeColor(rom.Platform), true));

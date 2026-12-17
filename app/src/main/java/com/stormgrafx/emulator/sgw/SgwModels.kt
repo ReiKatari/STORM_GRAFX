@@ -16,7 +16,7 @@ enum class SgwPlatform(
     PC_ENGINE(170, "NEC PC Engine", "NEC PC Engine", "tg16_pce", queryApi = false),
     TURBOEXPRESS(648, "NEC TurboExpress", "NEC TurboExpress", "tg16_pce"),
     TGCD(171, "NEC TurboGrafx-CD", "NEC TurboGrafx-CD", "tgcd_pcecd"),
-    PC_ENGINE_CD(171, "NEC PC Engine CD-ROM2", "NEC PC Engine CD-ROM2", "tgcd_pcecd", queryApi = false),
+    PC_ENGINE_CD(171, "NEC PC Engine CD", "NEC PC Engine CD", "tgcd_pcecd", queryApi = false),
     SGFX(172, "NEC SuperGrafx", "NEC SuperGrafx", "sgfx"),
     PCFX(177, "NEC PC-FX", "NEC PC-FX", "pcfx"),
     PC6001(173, "NEC PC-6001", "NEC PC-6001", "pc6001_6601"),

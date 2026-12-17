@@ -19,6 +19,7 @@ using Storm.AuroraFluid.Kit.Services;
 using Storm.AuroraFluid.Kit.Themes;
 using StormGrafx.Core.Configuration;
 using StormGrafx.Core.Engine;
+using StormGrafx.Core.Input;
 using StormGrafx.Core.Library;
 using StormGrafx.Core.Localization;
 using StormGrafx.Core.Native;
@@ -52,6 +53,11 @@ public class SettingsView : Grid
     private int _activeTabIndex;
     private string _filterQuery = string.Empty;
     private string? _listeningActionKey;
+    private string? _listeningXInputKey;
+    private int _selectedGamepadPlayerPort;
+    private bool _listeningGamepadPadBinding;
+    private XInputRawState _xinputCapturePrev;
+    private readonly DispatcherTimer _xinputCaptureTimer;
     private bool _pendingDebouncedBanner;
     private bool _isCompactLayout;
     private bool _isWideInputCols = true;
@@ -84,6 +90,9 @@ public class SettingsView : Grid
         ColumnDefinitions = new ColumnDefinitions("268,*");
 
 
+
+        _xinputCaptureTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(25) };
+        _xinputCaptureTimer.Tick += OnXInputCaptureTick;
 
         _saveDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
 
@@ -555,15 +564,16 @@ public class SettingsView : Grid
 
 
     public void OpenTab(int index)
-
     {
-
         if (index is < 0 or > 7) return;
-
         _fsr3BlockedNotice = false;
-
         LoadTab(index, preserveScroll: false);
+    }
 
+    public void RefreshAllContent()
+    {
+        _fsr3BlockedNotice = false;
+        LoadTab(_activeTabIndex, preserveScroll: false);
     }
 
 
@@ -880,6 +890,24 @@ public class SettingsView : Grid
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("RomFoldersTitle")));
         p.Children.Add(BuildRomFoldersCard(s));
 
+        // Reactive STORM GAMES WORLD Direct Play Toggle
+        var sgwDirectCb = new AuroraNeonCheckBox
+        {
+            Label = GrafxLoc.T("SgwDirectPlayToggle"),
+            IsChecked = s.SgwDirectPlayEnabled,
+            Margin = new Thickness(0, 6, 0, 2)
+        };
+        sgwDirectCb.IsCheckedChanged += (_, chk) => StormGrafxUiState.Instance.SetSgwDirectPlayEnabled(chk);
+        p.Children.Add(sgwDirectCb);
+        p.Children.Add(new TextBlock
+        {
+            Text = GrafxLoc.T("SgwDirectPlayDesc"),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(24, 0, 0, 6)
+        });
+
         // STORM COMPILER Card
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("CompilerTitle")));
         p.Children.Add(BuildStormCompilerCard(s));
@@ -898,12 +926,13 @@ public class SettingsView : Grid
 
         var hintPlatforms = new List<StormPlatform> { StormPlatform.None };
         hintPlatforms.AddRange(GrafxAppSettings.AllNecPlatforms);
-        var hintLabels = new List<string> { GrafxLoc.T("SetHwAuto") };
-        hintLabels.AddRange(GrafxAppSettings.AllNecPlatforms.Select(GrafxRomRecord.GetPlatformFullName));
+        var hintItems = new List<DropdownOptionItem> { new(GrafxLoc.T("SetHwAuto"), "ic_plat_all.png") };
+        hintItems.AddRange(GrafxAppSettings.AllNecPlatforms.Select(p =>
+            new DropdownOptionItem(GrafxRomRecord.GetPlatformFullName(p), StormDropdownIcons.ForPlatform(p))));
         int hintIdx = Math.Max(0, hintPlatforms.IndexOf(s.PreferredPlatformHint));
-        p.Children.Add(CreateCombo(
-            "NEC System Hint:",
-            hintLabels.ToArray(),
+        p.Children.Add(CreateIconCombo(
+            GrafxLoc.T("SetNecSystemHintLabel"),
+            hintItems.ToArray(),
             hintIdx,
             i => s.PreferredPlatformHint = hintPlatforms[Math.Clamp(i, 0, hintPlatforms.Count - 1)]));
 
@@ -912,12 +941,30 @@ public class SettingsView : Grid
 
         p.Children.Add(CreateCombo(
             GrafxLoc.T("SetPc88ModelLabel"),
-            ["V2 (8 MHz / Mainstream)", "V1H (High-Speed 4/8 MHz)", "V1S (Standard 4 MHz)", "N-BASIC (PC-8001 Compat)"],
+            [
+                GrafxLoc.T("Pc88ModelV2"),
+                GrafxLoc.T("Pc88ModelV1H"),
+                GrafxLoc.T("Pc88ModelV1S"),
+                GrafxLoc.T("Pc88ModelNBasic")
+            ],
             Math.Clamp(s.Pc88Model, 0, 3),
             i => s.Pc88Model = Math.Clamp(i, 0, 3)));
 
         int[] pc98Clocks = [0, 8, 10, 16, 25, 33, 66, 100, 133, 200];
-        string[] pc98ClockLabels = ["Auto (0 MHz)", "8 MHz", "10 MHz", "16 MHz", "25 MHz", "33 MHz", "66 MHz", "100 MHz", "133 MHz", "200 MHz"];
+        string mhzUnit = GrafxLoc.T("UnitMhz");
+        string[] pc98ClockLabels =
+        [
+            GrafxLoc.T("Pc98ClockAuto"),
+            $"8 {mhzUnit}",
+            $"10 {mhzUnit}",
+            $"16 {mhzUnit}",
+            $"25 {mhzUnit}",
+            $"33 {mhzUnit}",
+            $"66 {mhzUnit}",
+            $"100 {mhzUnit}",
+            $"133 {mhzUnit}",
+            $"200 {mhzUnit}"
+        ];
         int clkIdx = Array.IndexOf(pc98Clocks, s.Pc98CpuClockMhz);
         if (clkIdx < 0) clkIdx = 4; // 25 MHz
         p.Children.Add(CreateCombo(
@@ -936,6 +983,14 @@ public class SettingsView : Grid
         p.Children.Add(rwCheck);
         p.Children.Add(CreateSlider(GrafxLoc.T("SetRunAheadLabel"), 0, 2, s.RunAheadFrames, GrafxLoc.T("UnitFrames"), v => s.RunAheadFrames = (int)v));
         p.Children.Add(CreateSlider(GrafxLoc.T("SetRewindBufLabel"), 4, 128, s.RewindBufferMb, GrafxLoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
+        p.Children.Add(CreateSlider(
+            GrafxLoc.T("SetRewindSpeedLabel"),
+            0.5,
+            4.0,
+            s.RewindSpeedMultiplier,
+            "x",
+            v => s.RewindSpeedMultiplier = (float)v,
+            quantize: v => Math.Clamp(Math.Round(v * 2.0) / 2.0, 0.5, 4.0)));
         p.Children.Add(CreateSlider(GrafxLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
 
         // Interactive BIOS Manager Card (All 11 NEC Systems)
@@ -1632,22 +1687,20 @@ public class SettingsView : Grid
 
 
         p.Children.Add(CreateCombo(GrafxLoc.T("UpscalingAlgorithmLabel"),
-
         [
-
             GrafxLoc.T("SetUpscalerNearestDesc"),
-
             GrafxLoc.T("SetUpscalerXbrzDesc"),
-
             GrafxLoc.T("SetUpscalerScale2xDesc"),
-
             GrafxLoc.T("SetUpscalerMmpxDesc"),
-
             GrafxLoc.T("SetUpscalerLcdDesc"),
-
-            GrafxLoc.T("SetUpscalerCrtDesc")
-
-        ], (int)s.UpscaleMode, i =>
+            GrafxLoc.T("SetUpscalerCrtDesc"),
+            GrafxLoc.T("SetUpscalerScale3xDesc"),
+            GrafxLoc.T("SetUpscalerXbrz2xDesc"),
+            GrafxLoc.T("SetUpscalerXbrz3xDesc"),
+            GrafxLoc.T("SetUpscalerXbrz4xDesc"),
+            GrafxLoc.T("SetUpscalerFsr1EasuDesc"),
+            GrafxLoc.T("SetUpscalerFsr3SharpDesc")
+        ], Math.Clamp((int)s.UpscaleMode, 0, 11), i =>
 
         {
 
@@ -1696,6 +1749,7 @@ public class SettingsView : Grid
         p.Children.Add(ocSlider);
 
         p.Children.Add(CreateCombo(GrafxLoc.T("SetFrameSkipLabel"), [GrafxLoc.T("SetFrameSkip0"), GrafxLoc.T("SetFrameSkip1"), GrafxLoc.T("SetFrameSkip2"), GrafxLoc.T("SetFrameSkip3"), GrafxLoc.T("SetFrameSkip4")], Math.Clamp(s.FrameSkip, 0, 4), i => s.FrameSkip = i));
+        p.Children.Add(CreateCheck(GrafxLoc.T("SetShowFpsOverlayChk"), s.ShowFpsOverlay, v => s.ShowFpsOverlay = v));
 
 
 
@@ -1708,8 +1762,9 @@ public class SettingsView : Grid
             GrafxLoc.T("SetColorTeLcd"),
             GrafxLoc.T("SetColorPc98Crt"),
             GrafxLoc.T("SetColorPc6001Green"),
-            GrafxLoc.T("SetColorModernBoost")
-        ], Math.Clamp((int)s.ColorCorrectionMode, 0, 6), i => s.ColorCorrectionMode = (StormColorCorrectionMode)i));
+            GrafxLoc.T("SetColorModernBoost"),
+            GrafxLoc.T("SetColorPc98Amber")
+        ], Math.Clamp((int)s.ColorCorrectionMode, 0, 7), i => s.ColorCorrectionMode = (StormColorCorrectionMode)i));
 
         bool isLiteProfile = s.OptimizationProfile == StormOptimizationProfile.Lite;
         if (isLiteProfile)
@@ -2624,40 +2679,20 @@ public class SettingsView : Grid
             Child = shellToggleStack
         });
 
-        // 11 NEC System Tabs
-        var sysTabs = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 4) };
-        foreach (var plat in GrafxAppSettings.AllNecPlatforms)
-        {
-            bool sel = plat == _selectedSkinPlatform;
-            var accent = StormThemeBrushes.AccentPrimaryColor;
-            var chip = new Border
+        // 13 NEC System Selector Dropdown (with platform icons on the left)
+        var necPlatforms = GrafxAppSettings.AllNecPlatforms;
+        int curPlatIdx = Math.Max(0, Array.IndexOf(necPlatforms, _selectedSkinPlatform));
+        p.Children.Add(CreateIconCombo(
+            GrafxLoc.T("SetNecSystemHintLabel"),
+            necPlatforms.Select(pl => new DropdownOptionItem(
+                GrafxRomRecord.GetPlatformFullName(pl),
+                StormDropdownIcons.ForPlatform(pl))).ToArray(),
+            curPlatIdx,
+            i =>
             {
-                MinHeight = 30,
-                Padding = new Thickness(10, 4),
-                Margin = new Thickness(0, 0, 6, 6),
-                CornerRadius = new CornerRadius(14),
-                Background = sel ? new SolidColorBrush(Color.FromArgb(70, accent.R, accent.G, accent.B)) : StormThemeBrushes.RowSurface,
-                BorderBrush = sel ? new SolidColorBrush(accent) : StormThemeBrushes.SubtleBorder,
-                BorderThickness = new Thickness(1),
-                Cursor = new Cursor(StandardCursorType.Hand),
-                Child = new TextBlock
-                {
-                    Text = GrafxRomRecord.GetPlatformFullName(plat),
-                    FontSize = 11,
-                    FontWeight = FontWeight.Bold,
-                    Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
-            };
-            chip.PointerPressed += (_, _) =>
-            {
-                AuroraTactileFeedbackService.Instance.PlayClick();
-                _selectedSkinPlatform = plat;
-                ReloadActiveTabPreservingScroll();
-            };
-            sysTabs.Children.Add(chip);
-        }
-        p.Children.Add(sysTabs);
+                _selectedSkinPlatform = necPlatforms[Math.Clamp(i, 0, necPlatforms.Length - 1)];
+            },
+            reloadAfter: true));
 
         // Artistic NEC Bezels sub-selector with thumbnails + Import PNG/CFG
         p.Children.Add(new Border
@@ -2678,7 +2713,7 @@ public class SettingsView : Grid
         int curSkinIdx = Math.Max(0, Array.IndexOf(allSkins, curSkin));
 
         var skinComboRow = CreateCombo(
-            $"{GrafxRomRecord.GetPlatformFullName(_selectedSkinPlatform)} (24 Skins):",
+            GrafxLoc.Format("SetSkinPlatformSkinsFmt", GrafxRomRecord.GetPlatformFullName(_selectedSkinPlatform)),
             skinNames,
             curSkinIdx,
             i =>
@@ -2692,7 +2727,7 @@ public class SettingsView : Grid
         p.Children.Add(skinComboRow);
 
         var brightnessSlider = CreateSlider(
-            $"{GrafxRomRecord.GetPlatformFullName(_selectedSkinPlatform)} Brightness:",
+            GrafxLoc.Format("SetSkinBrightnessFmt", GrafxRomRecord.GetPlatformFullName(_selectedSkinPlatform)),
             30,
             100,
             s.GetSkinDimmingForPlatform(_selectedSkinPlatform),
@@ -2740,7 +2775,7 @@ public class SettingsView : Grid
             string skinSummary = !shellEnabled
                 ? GrafxLoc.T("SkinDisabledLabel")
                 : !string.IsNullOrEmpty(platBezel)
-                    ? $"{BezelCatalogService.Instance.FindBezel(platBezel)?.Title ?? platBezel} (Bezel)"
+                    ? GrafxLoc.Format("SetSkinSummaryBezelFmt", BezelCatalogService.Instance.FindBezel(platBezel)?.Title ?? GrafxLoc.T("BezelFallbackLabel"))
                     : GetLocalizedSkinName(s.GetEffectiveSkinForPlatform(plat));
             var valTb = new TextBlock
             {
@@ -2844,6 +2879,7 @@ public class SettingsView : Grid
             row.PointerPressed += (_, _) =>
             {
                 AuroraTactileFeedbackService.Instance.PlayClick();
+                StopXInputCapture();
                 _listeningActionKey = b.Key;
                 Focus();
                 ReloadActiveTabPreservingScroll();
@@ -2863,6 +2899,354 @@ public class SettingsView : Grid
             ReloadActiveTabPreservingScroll();
         };
         p.Children.Add(resetKeysBtn);
+
+        p.Children.Add(CreateSectionTitle(GrafxLoc.T("SetXinputHotkeysTitle")));
+        p.Children.Add(new TextBlock
+        {
+            Text = GrafxLoc.T("SetXinputHotkeysSub"),
+            FontSize = 11.5,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 4)
+        });
+
+        var gpGrid = new UniformGrid { Columns = _isWideInputCols ? 2 : 1 };
+        (string Key, string Label)[] gpHotkeys =
+        [
+            ("FastForward", GrafxLoc.T("KeyFfLabel")),
+            ("HoldFastForward", GrafxLoc.T("BindHoldFastForward")),
+            ("Rewind", GrafxLoc.T("KeyRewindLabel")),
+            ("QuickSave", GrafxLoc.T("MenuQuickSave")),
+            ("QuickLoad", GrafxLoc.T("MenuQuickLoad")),
+            ("SwapMedia", GrafxLoc.T("KeySwapMediaLabel")),
+            ("ToggleKeyboard", GrafxLoc.T("KeyToggleKbLabel")),
+            ("OpenMenu", GrafxLoc.T("BindOpenMenu")),
+        ];
+        foreach (var (hkKey, hkLabel) in gpHotkeys)
+        {
+            s.XInputHotkeyBindings ??= GrafxAppSettings.CreateDefaultXInputHotkeyBindings();
+            string rawTok = s.XInputHotkeyBindings.TryGetValue(hkKey, out string? tv) ? tv : string.Empty;
+            string dispTok = XInputGamepadService.FormatTokenLabel(rawTok);
+            bool listeningGp = _listeningXInputKey == hkKey;
+
+            var row = new Border
+            {
+                Margin = new Thickness(0, 3, 8, 3),
+                Padding = new Thickness(10, 6),
+                CornerRadius = new CornerRadius(10),
+                Background = StormThemeBrushes.RowSurface,
+                BorderBrush = listeningGp ? StormThemeBrushes.Accent : StormThemeBrushes.SubtleBorder,
+                BorderThickness = new Thickness(1),
+                Cursor = new Cursor(StandardCursorType.Hand)
+            };
+            var rg = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), ColumnSpacing = 6 };
+            rg.Children.Add(new TextBlock
+            {
+                Text = hkLabel,
+                FontSize = 11.5,
+                Foreground = StormThemeBrushes.BodyText,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 4, 0)
+            });
+
+            var badge = Create3DPhysicalKeyBadge(listeningGp ? GrafxLoc.T("SetXinputPressWait") : dispTok, listeningGp);
+            rg.Children.Add(badge);
+            Grid.SetColumn(badge, 1);
+
+            if (!string.IsNullOrWhiteSpace(rawTok) && !listeningGp)
+            {
+                var clrBtn = new Button
+                {
+                    Content = "X",
+                    Width = 26,
+                    Height = 26,
+                    Padding = new Thickness(0),
+                    FontSize = 10.5,
+                    FontWeight = FontWeight.Bold,
+                    CornerRadius = new CornerRadius(6),
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                    HorizontalContentAlignment = HorizontalAlignment.Center
+                };
+                string kCopy = hkKey;
+                clrBtn.Click += (_, ev) =>
+                {
+                    ev.Handled = true;
+                    s.XInputHotkeyBindings[kCopy] = string.Empty;
+                    CommitSave();
+                    ReloadActiveTabPreservingScroll();
+                };
+                rg.Children.Add(clrBtn);
+                Grid.SetColumn(clrBtn, 2);
+            }
+
+            row.Child = rg;
+            string hkCopy = hkKey;
+            row.PointerPressed += (_, _) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                _listeningActionKey = null;
+                StartXInputCapture(hkCopy);
+                Focus();
+                ReloadActiveTabPreservingScroll();
+            };
+            gpGrid.Children.Add(row);
+        }
+        p.Children.Add(gpGrid);
+
+        var clearGpBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(14, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 6) };
+        clearGpBtn.Content = new TextBlock { Text = GrafxLoc.T("ClearXinputHotkeys"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        clearGpBtn.Click += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            StopXInputCapture();
+            s.XInputHotkeyBindings = GrafxAppSettings.CreateDefaultXInputHotkeyBindings();
+            CommitSave();
+            ReloadActiveTabPreservingScroll();
+        };
+        p.Children.Add(clearGpBtn);
+
+        p.Children.Add(CreateSectionTitle(GrafxLoc.T("GamepadControllersTitle")));
+        var gpSvc = StormGrafxUiState.Instance.Emulator.Gamepad;
+        bool pad0Connected = gpSvc.IsPlayerConnected(0);
+        bool pad1Connected = gpSvc.IsPlayerConnected(1);
+        bool p1Ready = s.SwapPlayer1And2 ? pad1Connected : pad0Connected;
+        bool p2Ready = s.SwapPlayer1And2 ? pad0Connected : pad1Connected;
+        Color cyanAccent = Color.Parse("#00E5FF");
+        Color emeraldAccent = Color.Parse("#10B981");
+
+        Border BuildPlayerCard(string title, string slotText, bool connected, Color accent)
+        {
+            return new Border
+            {
+                Margin = new Thickness(0, 2, 8, 6),
+                Padding = new Thickness(12, 10),
+                CornerRadius = new CornerRadius(12),
+                Background = connected
+                    ? new SolidColorBrush(Color.FromArgb(26, accent.R, accent.G, accent.B))
+                    : StormThemeBrushes.RowSurface,
+                BorderBrush = new SolidColorBrush(connected ? accent : Color.FromArgb(75, accent.R, accent.G, accent.B)),
+                BorderThickness = new Thickness(connected ? 1.5 : 1),
+                Child = new StackPanel
+                {
+                    Spacing = 4,
+                    Children =
+                    {
+                        new StackPanel
+                        {
+                            Orientation = Orientation.Horizontal,
+                            Spacing = 6,
+                            Children =
+                            {
+                                new AuroraVectorIcon { Kind = AuroraIconKind.GamepadController, Size = 15, CustomColorOverride = new SolidColorBrush(accent), VerticalAlignment = VerticalAlignment.Center },
+                                new TextBlock { Text = title, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(accent), VerticalAlignment = VerticalAlignment.Center },
+                                new Border
+                                {
+                                    Padding = new Thickness(6, 2),
+                                    CornerRadius = new CornerRadius(8),
+                                    Background = new SolidColorBrush(Color.FromArgb(35, accent.R, accent.G, accent.B)),
+                                    Child = new TextBlock { Text = slotText, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(accent) }
+                                }
+                            }
+                        },
+                        new TextBlock
+                        {
+                            Text = connected ? GrafxLoc.T("GamepadConnected") : GrafxLoc.T("GamepadWaiting"),
+                            FontSize = 11,
+                            FontWeight = connected ? FontWeight.SemiBold : FontWeight.Normal,
+                            Foreground = connected ? StormThemeBrushes.PrimaryText : StormThemeBrushes.SecondaryText
+                        }
+                    }
+                }
+            };
+        }
+
+        var playersGrid = new UniformGrid { Columns = _isWideInputCols ? 2 : 1 };
+        playersGrid.Children.Add(BuildPlayerCard(
+            GrafxLoc.T("Player1Label"),
+            s.SwapPlayer1And2 ? "XInput #2" : "XInput #1",
+            p1Ready,
+            cyanAccent));
+        playersGrid.Children.Add(BuildPlayerCard(
+            GrafxLoc.T("Player2Label"),
+            s.SwapPlayer1And2 ? "XInput #1" : "XInput #2",
+            p2Ready,
+            emeraldAccent));
+        p.Children.Add(playersGrid);
+
+        var swapBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(14, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 8) };
+        swapBtn.Content = new TextBlock { Text = GrafxLoc.T("GamepadSwapP1P2"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        swapBtn.Click += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            s.SwapPlayer1And2 = !s.SwapPlayer1And2;
+            CommitSave();
+            ReloadActiveTabPreservingScroll();
+        };
+        p.Children.Add(swapBtn);
+
+        // Per-Player (1P / 2P) Gamepad Deadzone & XInput Button Bindings
+        p.Children.Add(CreateSectionTitle(GrafxLoc.T("GamepadPadBindingsTitle")));
+        var padTabs = new UniformGrid { Columns = 2, Margin = new Thickness(0, 2, 0, 6) };
+        for (int pIdx = 0; pIdx < 2; pIdx++)
+        {
+            int port = pIdx;
+            Color accent = port == 0 ? cyanAccent : emeraldAccent;
+            bool sel = _selectedGamepadPlayerPort == port;
+            var tabBtn = new Border
+            {
+                Margin = new Thickness(port == 0 ? 0 : 4, 0, port == 0 ? 4 : 0, 0),
+                Padding = new Thickness(12, 8),
+                CornerRadius = new CornerRadius(10),
+                Background = sel
+                    ? new SolidColorBrush(Color.FromArgb(40, accent.R, accent.G, accent.B))
+                    : StormThemeBrushes.RowSurface,
+                BorderBrush = new SolidColorBrush(sel ? accent : Color.FromArgb(70, accent.R, accent.G, accent.B)),
+                BorderThickness = new Thickness(sel ? 1.5 : 1),
+                Cursor = new Cursor(StandardCursorType.Hand),
+                Child = new TextBlock
+                {
+                    Text = $"{(port == 0 ? GrafxLoc.T("Player1Label") : GrafxLoc.T("Player2Label"))} ({port + 1}P)",
+                    FontSize = 12,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = sel ? new SolidColorBrush(accent) : StormThemeBrushes.SecondaryText,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                }
+            };
+            tabBtn.PointerPressed += (_, _) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                StopXInputCapture();
+                _selectedGamepadPlayerPort = port;
+                ReloadActiveTabPreservingScroll();
+            };
+            padTabs.Children.Add(tabBtn);
+        }
+        p.Children.Add(padTabs);
+
+        int selDz = _selectedGamepadPlayerPort == 0
+            ? Math.Clamp(s.Player1DeadzonePercent, 5, 50)
+            : Math.Clamp(s.Player2DeadzonePercent, 5, 50);
+        p.Children.Add(CreateSlider(
+            $"{GrafxLoc.T("GamepadDeadzoneLabel")} ({_selectedGamepadPlayerPort + 1}P)",
+            5,
+            50,
+            selDz,
+            "%",
+            v =>
+            {
+                int val = Math.Clamp((int)Math.Round(v), 5, 50);
+                if (_selectedGamepadPlayerPort == 0) s.Player1DeadzonePercent = val;
+                else s.Player2DeadzonePercent = val;
+            },
+            v => Math.Clamp(Math.Round(v), 5, 50)));
+
+        var activePadMap = _selectedGamepadPlayerPort == 0
+            ? (s.Player1XInputPadBindings ??= GrafxAppSettings.CreateDefaultXInputPadBindings())
+            : (s.Player2XInputPadBindings ??= GrafxAppSettings.CreateDefaultXInputPadBindings());
+
+        (string Key, string Label)[] padActions =
+        [
+            ("Up", GrafxLoc.T("KeyUpLabel")),
+            ("Down", GrafxLoc.T("KeyDownLabel")),
+            ("Left", GrafxLoc.T("KeyLeftLabel")),
+            ("Right", GrafxLoc.T("KeyRightLabel")),
+            ("ButtonI", GrafxLoc.T("KeyALabel")),
+            ("ButtonII", GrafxLoc.T("KeyBLabel")),
+            ("ButtonIII", GrafxLoc.T("KeyLLabel")),
+            ("ButtonIV", GrafxLoc.T("KeyRLabel")),
+            ("ButtonV", GrafxLoc.T("KeyBtnVLabel")),
+            ("ButtonVI", GrafxLoc.T("KeyBtnVILabel")),
+            ("Run", GrafxLoc.T("KeyStartLabel")),
+            ("Select", GrafxLoc.T("KeySelectLabel")),
+        ];
+
+        var padBindGrid = new UniformGrid { Columns = _isWideInputCols ? 2 : 1 };
+        foreach (var (padKey, padLabel) in padActions)
+        {
+            string rawTok = activePadMap.TryGetValue(padKey, out string? pv) ? pv : string.Empty;
+            string dispTok = XInputGamepadService.FormatTokenLabel(rawTok);
+            bool listeningPad = _listeningGamepadPadBinding && _listeningXInputKey == padKey;
+
+            var row = new Border
+            {
+                Margin = new Thickness(0, 3, 8, 3),
+                Padding = new Thickness(10, 6),
+                CornerRadius = new CornerRadius(10),
+                Background = StormThemeBrushes.RowSurface,
+                BorderBrush = listeningPad ? StormThemeBrushes.Accent : StormThemeBrushes.SubtleBorder,
+                BorderThickness = new Thickness(1),
+                Cursor = new Cursor(StandardCursorType.Hand)
+            };
+            var rg = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), ColumnSpacing = 6 };
+            rg.Children.Add(new TextBlock
+            {
+                Text = padLabel,
+                FontSize = 11.5,
+                Foreground = StormThemeBrushes.BodyText,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 4, 0)
+            });
+
+            var badge = Create3DPhysicalKeyBadge(listeningPad ? GrafxLoc.T("SetXinputPressWait") : dispTok, listeningPad);
+            rg.Children.Add(badge);
+            Grid.SetColumn(badge, 1);
+
+            if (!string.IsNullOrWhiteSpace(rawTok) && !listeningPad)
+            {
+                var clrBtn = new Button
+                {
+                    Content = "X",
+                    Width = 26,
+                    Height = 26,
+                    Padding = new Thickness(0),
+                    FontSize = 10.5,
+                    FontWeight = FontWeight.Bold,
+                    CornerRadius = new CornerRadius(6),
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                    HorizontalContentAlignment = HorizontalAlignment.Center
+                };
+                string kCopy = padKey;
+                clrBtn.Click += (_, ev) =>
+                {
+                    ev.Handled = true;
+                    activePadMap[kCopy] = string.Empty;
+                    CommitSave();
+                    ReloadActiveTabPreservingScroll();
+                };
+                rg.Children.Add(clrBtn);
+                Grid.SetColumn(clrBtn, 2);
+            }
+
+            row.Child = rg;
+            string pkCopy = padKey;
+            row.PointerPressed += (_, _) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                _listeningActionKey = null;
+                StartXInputPadCapture(pkCopy);
+                Focus();
+                ReloadActiveTabPreservingScroll();
+            };
+            padBindGrid.Children.Add(row);
+        }
+        p.Children.Add(padBindGrid);
+
+        var resetPadBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(14, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 8) };
+        resetPadBtn.Content = new TextBlock { Text = $"{GrafxLoc.T("GamepadResetPadBtn")} ({_selectedGamepadPlayerPort + 1}P)", FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        resetPadBtn.Click += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            StopXInputCapture();
+            if (_selectedGamepadPlayerPort == 0)
+                s.Player1XInputPadBindings = GrafxAppSettings.CreateDefaultXInputPadBindings();
+            else
+                s.Player2XInputPadBindings = GrafxAppSettings.CreateDefaultXInputPadBindings();
+            CommitSave();
+            ReloadActiveTabPreservingScroll();
+        };
+        p.Children.Add(resetPadBtn);
 
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("SetSecXinput")));
         p.Children.Add(new TextBlock
@@ -3049,9 +3433,84 @@ public class SettingsView : Grid
 
 
 
+    private void StartXInputCapture(string actionKey)
+    {
+        _listeningGamepadPadBinding = false;
+        _listeningXInputKey = actionKey;
+        StormGrafxUiState.Instance.Emulator.Gamepad.PollRawState(out _xinputCapturePrev);
+        _xinputCaptureTimer.Start();
+    }
+
+    private void StartXInputPadCapture(string padKey)
+    {
+        _listeningGamepadPadBinding = true;
+        _listeningXInputKey = padKey;
+        bool swapped = StormGrafxUiState.Instance.Settings.SwapPlayer1And2;
+        uint padIndex = swapped ? (uint)(_selectedGamepadPlayerPort == 0 ? 1 : 0) : (uint)_selectedGamepadPlayerPort;
+        StormGrafxUiState.Instance.Emulator.Gamepad.PollPlayerGamepadState(padIndex, out _xinputCapturePrev, out _, out _, out _, out _, out _);
+        _xinputCaptureTimer.Start();
+    }
+
+    private void StopXInputCapture()
+    {
+        _xinputCaptureTimer.Stop();
+        _listeningXInputKey = null;
+        _listeningGamepadPadBinding = false;
+    }
+
+    private void OnXInputCaptureTick(object? sender, EventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_listeningXInputKey))
+        {
+            _xinputCaptureTimer.Stop();
+            return;
+        }
+        bool swapped = StormGrafxUiState.Instance.Settings.SwapPlayer1And2;
+        uint pollIndex = _listeningGamepadPadBinding
+            ? (swapped ? (uint)(_selectedGamepadPlayerPort == 0 ? 1 : 0) : (uint)_selectedGamepadPlayerPort)
+            : 0u;
+        bool polled = _listeningGamepadPadBinding
+            ? StormGrafxUiState.Instance.Emulator.Gamepad.PollPlayerGamepadState(pollIndex, out var curPad, out _, out _, out _, out _, out _) != 0 || curPad.Connected
+            : StormGrafxUiState.Instance.Emulator.Gamepad.PollRawState(out curPad);
+        var cur = curPad;
+        if (!polled) return;
+        string? detected = XInputGamepadService.DetectTriggeredToken(in cur, in _xinputCapturePrev);
+        _xinputCapturePrev = cur;
+        if (detected != null)
+        {
+            var s = StormGrafxUiState.Instance.Settings;
+            if (_listeningGamepadPadBinding)
+            {
+                var targetMap = _selectedGamepadPlayerPort == 0
+                    ? (s.Player1XInputPadBindings ??= GrafxAppSettings.CreateDefaultXInputPadBindings())
+                    : (s.Player2XInputPadBindings ??= GrafxAppSettings.CreateDefaultXInputPadBindings());
+                targetMap[_listeningXInputKey] = detected;
+            }
+            else
+            {
+                s.XInputHotkeyBindings ??= GrafxAppSettings.CreateDefaultXInputHotkeyBindings();
+                s.XInputHotkeyBindings[_listeningXInputKey] = detected;
+            }
+            StopXInputCapture();
+            CommitSave();
+            LoadTab(_activeTabIndex, preserveScroll: true);
+        }
+    }
+
     private void OnKeyCaptureKeyDown(object? sender, KeyEventArgs e)
 
     {
+
+        if (!string.IsNullOrWhiteSpace(_listeningXInputKey))
+        {
+            if (e.Key == Key.Escape)
+            {
+                StopXInputCapture();
+                e.Handled = true;
+                LoadTab(_activeTabIndex, preserveScroll: true);
+            }
+            return;
+        }
 
         if (string.IsNullOrWhiteSpace(_listeningActionKey)) return;
 
@@ -3486,27 +3945,18 @@ public class SettingsView : Grid
 
 
         (string Id, string Title, string Sub)[] themes =
-
         [
-
             ("MIDNIGHT", "STORM MIDNIGHT", "Deep Violet"),
-
             ("NIGHT", "STORM NIGHT", "OLED Dark"),
-
             ("DARK", "STORM DARK", "Slate Cyber"),
-
             ("DAY", "STORM DAY", "Light Mode"),
-
-            ("FANTASY", "STORM FANTASY", "Royal Gold"),
-
+            ("FANTASY", "STORM FANTASY", "Royal Violet"),
             ("CYBERPUNK", "STORM CYBERPUNK", "Night City Neon"),
-
-            ("WARHAMMER 40K", "STORM WARHAMMER 40K", "Imperial Gothic"),
-
-            ("ELEMENTAL", "STORM ELEMENTAL", "Emerald Matrix"),
-
-            ("STORM", "STORM AURORA", "Plasma Gradient")
-
+            ("WARHAMMER 40K", "STORM WARHAMMER 40K", "Imperial Crimson"),
+            ("ELEMENTAL", "STORM ELEMENTAL", "Glacier Cyan"),
+            ("MATRIX", "STORM MATRIX", "Emerald Matrix"),
+            ("GOTHIC", "STORM GOTHIC", "Obsidian Crimson"),
+            ("FLAGSHIP", "STORM FLAGSHIP", "Aurora Indigo")
         ];
 
 
@@ -3976,7 +4426,7 @@ public class SettingsView : Grid
 
     {
 
-        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,210"), Margin = new Thickness(0, 4) };
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,275"), Margin = new Thickness(0, 4) };
 
         g.Children.Add(new TextBlock
 
@@ -4035,11 +4485,45 @@ public class SettingsView : Grid
         };
 
         g.Children.Add(combo);
-
         Grid.SetColumn(combo, 1);
-
         return g;
+    }
 
+    private Grid CreateIconCombo(string label, DropdownOptionItem[] options, int selectedIndex, Action<int> onSelect, bool reloadAfter = false)
+    {
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,275"), Margin = new Thickness(0, 4) };
+        g.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 11.5,
+            Foreground = StormThemeBrushes.BodyText,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 12, 0)
+        });
+        var combo = new ComboBox
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            MinWidth = 0,
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
+            ItemsSource = options,
+            SelectedIndex = Math.Clamp(selectedIndex, 0, Math.Max(0, options.Length - 1))
+        };
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (combo.SelectedIndex >= 0)
+            {
+                onSelect(combo.SelectedIndex);
+                CommitSave();
+                if (reloadAfter)
+                {
+                    Dispatcher.UIThread.Post(ReloadActiveTabPreservingScroll);
+                }
+            }
+        };
+        g.Children.Add(combo);
+        Grid.SetColumn(combo, 1);
+        return g;
     }
 
 

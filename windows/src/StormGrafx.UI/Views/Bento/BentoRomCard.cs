@@ -19,25 +19,26 @@ using StormGrafx.UI.Common;
 namespace StormGrafx.UI.Views.Bento;
 
 /// <summary>
-/// 3D Boxart NEC Media Card with spine shading, color-coded NEC Platform badge,
-/// Region badge, NEC Hardware capability badges (CD, SGFX, 6-BTN, ARCADE, KBD, MOUSE, FDD, TAPE, BIOS),
-/// and Libretro / RetroAchievements cover art display.
+/// STORM SWITCH Gold Parity Bento Game Cover Card:
+/// - CornerRadius=12 card / CornerRadius=8 cover artwork
+/// - Top and bottom dark scrims for crisp badge contrast
+/// - 4-corner non-overlapping badges (top-left platform, top-right RA + star, bottom-left update/mod/RUS, bottom-right region/hardware)
+/// - 2-line bold title ONLY (ZERO platform subtitle under Grid cards)
 /// </summary>
 public class BentoRomCard : AuroraGlassCard
 {
     private readonly GrafxRomRecord _rom;
-    private readonly Border _box3D;
+    private readonly Border _coverFrame;
     private readonly Image _coverImage;
     private readonly Border _fallbackArt;
     private readonly TextBlock _placeholderTitle;
     private readonly TextBlock _titleText;
-    private readonly TextBlock _sizeText;
     private readonly Border _starButton;
     private readonly AuroraVectorIcon _starIcon;
     private readonly Border _selectionBorder;
     private readonly Border _platPill;
-    private readonly WrapPanel _hwRow;
     private readonly Border _raPill;
+    private readonly WrapPanel _bottomRightStack;
     private readonly Border _updatePill;
     private readonly TextBlock _updatePillText;
 
@@ -46,26 +47,34 @@ public class BentoRomCard : AuroraGlassCard
     public BentoRomCard(GrafxRomRecord rom)
     {
         _rom = rom;
-        Width = 200;
-        Height = 272;
+        const int coverSize = 180;
+        const int coverHeight = 166;
+
+        Width = coverSize + 16;
+        Height = coverHeight + 58;
         Margin = new Thickness(6);
+        Padding = new Thickness(0);
+        CornerRadius = new CornerRadius(12);
         SpotlightEnabled = true;
         Cursor = new Cursor(StandardCursorType.Hand);
 
-        var rootGrid = new Grid { RowDefinitions = new RowDefinitions("152,*,Auto") };
+        var rootGrid = new Grid
+        {
+            RowDefinitions = new RowDefinitions($"{coverHeight + 8},*")
+        };
 
         Color platColor = StormGrafxUiState.GetPlatformBadgeColor(rom.Platform);
-        _box3D = new Border
+        _coverFrame = new Border
         {
-            Width = 148,
-            Height = 140,
-            CornerRadius = new CornerRadius(10),
-            Margin = new Thickness(0, 10, 0, 0),
+            Width = coverSize,
+            Height = coverHeight,
+            CornerRadius = new CornerRadius(8),
+            Margin = new Thickness(8, 8, 8, 0),
             HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Top,
             ClipToBounds = true,
-            BorderBrush = new SolidColorBrush(Color.FromArgb(140, platColor.R, platColor.G, platColor.B)),
-            BorderThickness = new Thickness(1.2)
+            BorderBrush = new SolidColorBrush(Color.FromArgb(125, platColor.R, platColor.G, platColor.B)),
+            BorderThickness = new Thickness(1)
         };
 
         var artLayer = new Grid();
@@ -88,29 +97,9 @@ public class BentoRomCard : AuroraGlassCard
         LoadCoverIfPresent();
         artLayer.Children.Add(_coverImage);
 
-        var spineShade = new Border
+        var topScrim = new Border
         {
-            Width = 12,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Stretch,
-            IsHitTestVisible = false,
-            Background = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-                GradientStops =
-                {
-                    new GradientStop(Color.FromArgb(115, 0, 0, 0), 0.0),
-                    new GradientStop(Color.FromArgb(65, 255, 255, 255), 0.35),
-                    new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0)
-                }
-            }
-        };
-        artLayer.Children.Add(spineShade);
-
-        var topGloss = new Border
-        {
-            Height = 24,
+            Height = 38,
             VerticalAlignment = VerticalAlignment.Top,
             IsHitTestVisible = false,
             Background = new LinearGradientBrush
@@ -119,78 +108,53 @@ public class BentoRomCard : AuroraGlassCard
                 EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
                 GradientStops =
                 {
-                    new GradientStop(Color.FromArgb(55, 255, 255, 255), 0.0),
-                    new GradientStop(Color.FromArgb(0, 255, 255, 255), 1.0)
+                    new GradientStop(Color.FromArgb(165, 6, 9, 18), 0.0),
+                    new GradientStop(Color.FromArgb(0, 6, 9, 18), 1.0)
                 }
             }
         };
-        artLayer.Children.Add(topGloss);
+        artLayer.Children.Add(topScrim);
 
+        var bottomScrim = new Border
+        {
+            Height = 40,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            IsHitTestVisible = false,
+            Background = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops =
+                {
+                    new GradientStop(Color.FromArgb(0, 6, 9, 18), 0.0),
+                    new GradientStop(Color.FromArgb(175, 6, 9, 18), 1.0)
+                }
+            }
+        };
+        artLayer.Children.Add(bottomScrim);
+
+        // Corner 1 (Top-Left): Platform pill
         _platPill = CreateTagBadge(rom.PlatformFullName, platColor, isSolid: true);
         _platPill.HorizontalAlignment = HorizontalAlignment.Left;
         _platPill.VerticalAlignment = VerticalAlignment.Top;
-        _platPill.Margin = new Thickness(8, 8, 0, 0);
+        _platPill.Margin = new Thickness(6, 6, 46, 0);
+        _platPill.IsVisible = false;
         artLayer.Children.Add(_platPill);
 
+        // Corner 2 (Top-Right): RA badge + Favorite star
+        var topRightStack = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 4,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 6, 6, 0)
+        };
+
         _raPill = CreateTagBadge("RA", Color.Parse("#F59E0B"), isSolid: true);
-        _raPill.HorizontalAlignment = HorizontalAlignment.Right;
-        _raPill.VerticalAlignment = VerticalAlignment.Bottom;
-        _raPill.Margin = new Thickness(0, 0, 7, 7);
-        artLayer.Children.Add(_raPill);
-
-        var bottomLeftStack = new StackPanel
-        {
-            Orientation = Orientation.Vertical,
-            Spacing = 3,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(8, 0, 0, 7)
-        };
-
-        _updatePillText = new TextBlock
-        {
-            Text = GrafxLoc.T("BadgeUpdatePrefix"),
-            FontSize = 9,
-            FontWeight = FontWeight.Bold,
-            Foreground = Brushes.White
-        };
-        _updatePill = new Border
-        {
-            IsVisible = false,
-            Background = new SolidColorBrush(Color.FromArgb(235, 16, 185, 129)),
-            BorderBrush = new SolidColorBrush(Color.Parse("#10B981")),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(5),
-            Padding = new Thickness(6, 1),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Child = _updatePillText
-        };
-        bottomLeftStack.Children.Add(_updatePill);
-
-        string? modTag = RomModTagExtractor.PrimaryModTag(rom.FileName, rom.Title);
-        if (!string.IsNullOrEmpty(modTag))
-        {
-            bool isRusMod = RomModTagExtractor.IsRussianModTag(modTag);
-            var modBadge = new Border
-            {
-                Background = new SolidColorBrush(isRusMod ? Color.FromArgb(230, 4, 120, 87) : Color.FromArgb(230, 180, 83, 9)),
-                BorderBrush = new SolidColorBrush(isRusMod ? Color.Parse("#34D399") : Color.Parse("#FBBF24")),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(5),
-                Padding = new Thickness(5, 1),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Child = new TextBlock
-                {
-                    Text = modTag,
-                    FontSize = 8.5,
-                    FontWeight = FontWeight.Bold,
-                    Foreground = Brushes.White
-                }
-            };
-            bottomLeftStack.Children.Add(modBadge);
-        }
-
-        artLayer.Children.Add(bottomLeftStack);
+        _raPill.VerticalAlignment = VerticalAlignment.Center;
+        _raPill.Margin = new Thickness(0);
+        topRightStack.Children.Add(_raPill);
 
         _starIcon = new AuroraVectorIcon
         {
@@ -201,13 +165,11 @@ public class BentoRomCard : AuroraGlassCard
         };
         _starButton = new Border
         {
-            Width = 26,
-            Height = 26,
-            CornerRadius = new CornerRadius(7),
+            Width = 24,
+            Height = 24,
+            CornerRadius = new CornerRadius(12),
             BorderThickness = new Thickness(1),
-            HorizontalAlignment = HorizontalAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, 7, 7, 0),
+            Cursor = new Cursor(StandardCursorType.Hand),
             Child = _starIcon
         };
         _starButton.PointerPressed += (_, e) =>
@@ -216,66 +178,100 @@ public class BentoRomCard : AuroraGlassCard
             StormGrafxUiState.Instance.ToggleFavorite(_rom);
             UpdateFavoriteVisual();
         };
-        artLayer.Children.Add(_starButton);
+        topRightStack.Children.Add(_starButton);
+        artLayer.Children.Add(topRightStack);
 
-        _box3D.Child = artLayer;
-        rootGrid.Children.Add(_box3D);
-
-        var titleStack = new StackPanel
+        // Corner 3 (Bottom-Left): Update badge + MOD/RUS badge
+        var bottomLeftStack = new StackPanel
         {
-            Margin = new Thickness(12, 6, 12, 4),
-            Spacing = 4,
-            VerticalAlignment = VerticalAlignment.Top
+            Orientation = Orientation.Vertical,
+            Spacing = 3,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(6, 0, 0, 6)
         };
+        _updatePillText = new TextBlock
+        {
+            Text = GrafxLoc.T("BadgeUpdatePrefix"),
+            FontSize = 8.5,
+            FontWeight = FontWeight.Bold,
+            Foreground = Brushes.White
+        };
+        _updatePill = new Border
+        {
+            IsVisible = false,
+            Background = new SolidColorBrush(Color.FromArgb(235, 16, 185, 129)),
+            BorderBrush = new SolidColorBrush(Color.Parse("#10B981")),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(5),
+            Padding = new Thickness(5, 1),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Child = _updatePillText
+        };
+        bottomLeftStack.Children.Add(_updatePill);
 
+        if (rom.IsCloudSgw)
+        {
+            bottomLeftStack.Children.Add(CreateTagBadge("SGW", Color.Parse("#10B981"), isSolid: true));
+        }
+        string? modTag = RomModTagExtractor.PrimaryModTag(rom);
+        bool isRus = !string.IsNullOrEmpty(modTag)
+            ? RomModTagExtractor.IsRussianModTag(modTag)
+            : SgwCatalogService.HasRussianTranslationMarker(rom) ||
+              (rom.IsCloudSgw && rom.SgwHasTranslation) ||
+              StormGrafxUiState.Instance.CatalogService.IsInstalledAsTranslated(rom.FilePath, rom.Md5);
+        if (!string.IsNullOrEmpty(modTag) || isRus)
+        {
+            string badgeText = !string.IsNullOrEmpty(modTag) ? modTag : "RUS";
+            var modBadge = new Border
+            {
+                Background = new SolidColorBrush(isRus ? Color.FromArgb(230, 4, 120, 87) : Color.FromArgb(230, 180, 83, 9)),
+                BorderBrush = new SolidColorBrush(isRus ? Color.Parse("#34D399") : Color.Parse("#FBBF24")),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(5, 1),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Child = new TextBlock
+                {
+                    Text = badgeText,
+                    FontSize = 8.5,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = Brushes.White
+                }
+            };
+            bottomLeftStack.Children.Add(modBadge);
+        }
+        artLayer.Children.Add(bottomLeftStack);
+
+        // Corner 4 (Bottom-Right): Region badge
+        _bottomRightStack = new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 0, 6, 6)
+        };
+        artLayer.Children.Add(_bottomRightStack);
+
+        _coverFrame.Child = artLayer;
+        rootGrid.Children.Add(_coverFrame);
+
+        // 2-Line Bold Title ONLY (ZERO platform subtitle under Grid cards!)
         _titleText = new TextBlock
         {
             Text = rom.GetDisplayTitle(),
-            FontSize = 12,
+            FontSize = 12.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.PrimaryText,
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxLines = 2,
-            TextWrapping = TextWrapping.Wrap
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(10, 4, 10, 6)
         };
-        titleStack.Children.Add(_titleText);
-
-        _hwRow = new WrapPanel { Orientation = Orientation.Horizontal };
-        titleStack.Children.Add(_hwRow);
-
-        rootGrid.Children.Add(titleStack);
-        Grid.SetRow(titleStack, 1);
-
-        var bottomRow = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
-            Margin = new Thickness(12, 0, 12, 8),
-            VerticalAlignment = VerticalAlignment.Bottom
-        };
-
-        var codeText = new TextBlock
-        {
-            Text = string.IsNullOrWhiteSpace(rom.GameCode) ? rom.Crc32Hex : rom.GameCode,
-            FontSize = 10,
-            FontWeight = FontWeight.SemiBold,
-            Foreground = new SolidColorBrush(platColor),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        bottomRow.Children.Add(codeText);
-
-        _sizeText = new TextBlock
-        {
-            Text = FormatRomSize(rom.RomSize),
-            FontSize = 10,
-            Foreground = StormThemeBrushes.SecondaryText,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        bottomRow.Children.Add(_sizeText);
-        Grid.SetColumn(_sizeText, 1);
-
-        rootGrid.Children.Add(bottomRow);
-        Grid.SetRow(bottomRow, 2);
+        rootGrid.Children.Add(_titleText);
+        Grid.SetRow(_titleText, 1);
 
         _selectionBorder = new Border
         {
@@ -285,10 +281,11 @@ public class BentoRomCard : AuroraGlassCard
             IsHitTestVisible = false
         };
         rootGrid.Children.Add(_selectionBorder);
-        Grid.SetRowSpan(_selectionBorder, 3);
+        Grid.SetRowSpan(_selectionBorder, 2);
 
         Content = rootGrid;
 
+        ContextMenu = BuildRomContextMenu(_rom);
         PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
@@ -307,7 +304,7 @@ public class BentoRomCard : AuroraGlassCard
         void OnUpdatesChanged() => Avalonia.Threading.Dispatcher.UIThread.Post(RefreshUpdateBadge);
         void OnLanguageChanged(string _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            _sizeText.Text = FormatRomSize(_rom.RomSize);
+            RefreshBadgesAndCover();
             RefreshUpdateBadge();
         });
 
@@ -321,7 +318,7 @@ public class BentoRomCard : AuroraGlassCard
             StormGrafxUiState.Instance.RomUpdatesChanged += OnUpdatesChanged;
             GrafxLoc.LanguageChanged -= OnLanguageChanged;
             GrafxLoc.LanguageChanged += OnLanguageChanged;
-            _sizeText.Text = FormatRomSize(_rom.RomSize);
+            RefreshBadgesAndCover();
             RefreshUpdateBadge();
         };
         DetachedFromVisualTree += (_, _) =>
@@ -335,7 +332,7 @@ public class BentoRomCard : AuroraGlassCard
         StormThemeBrushes.BindTheme(this, () =>
         {
             bool dark = StormThemeBrushes.IsDark;
-            _box3D.Background = new LinearGradientBrush
+            _coverFrame.Background = new LinearGradientBrush
             {
                 StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
                 EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
@@ -345,16 +342,15 @@ public class BentoRomCard : AuroraGlassCard
                     new GradientStop(dark ? Color.FromArgb(180, 12, 16, 28) : Color.FromArgb(225, 241, 245, 249), 1.0)
                 }
             };
-            _box3D.BoxShadow = new BoxShadows(new BoxShadow
+            _coverFrame.BoxShadow = new BoxShadows(new BoxShadow
             {
-                OffsetX = 3,
-                OffsetY = 5,
+                OffsetX = 2,
+                OffsetY = 4,
                 Blur = 10,
-                Color = Color.FromArgb(dark ? (byte)140 : (byte)55, 0, 0, 0)
+                Color = Color.FromArgb(dark ? (byte)130 : (byte)50, 0, 0, 0)
             });
             _placeholderTitle.Foreground = StormThemeBrushes.PrimaryText;
             _titleText.Foreground = StormThemeBrushes.PrimaryText;
-            _sizeText.Foreground = StormThemeBrushes.SecondaryText;
             UpdateFavoriteVisual();
             UpdateSelectionVisual();
         });
@@ -381,24 +377,14 @@ public class BentoRomCard : AuroraGlassCard
     private void RefreshBadgesAndCover()
     {
         var s = StormGrafxUiState.Instance.Settings;
-        _platPill.IsVisible = s.ShowPlatformBadge;
+        _platPill.IsVisible = false;
         _raPill.IsVisible = s.ShowRaBadge;
-        _hwRow.Children.Clear();
+        _bottomRightStack.Children.Clear();
         if (s.ShowRegionBadge)
         {
-            _hwRow.Children.Add(CreateTagBadge(GrafxLoc.LocalizeRegion(_rom.Region), Color.Parse("#38BDF8"), isSolid: false));
+            _bottomRightStack.Children.Add(CreateTagBadge(GrafxLoc.LocalizeRegion(_rom.Region), Color.Parse("#38BDF8"), isSolid: true));
         }
-        bool isRus = SgwCatalogService.HasRussianTranslationMarker(_rom) ||
-                     StormGrafxUiState.Instance.CatalogService.IsInstalledAsTranslated(_rom.FilePath, _rom.Md5);
-        if (isRus)
-        {
-            _hwRow.Children.Add(CreateTagBadge("RUS", Color.Parse("#10B981"), isSolid: true));
-        }
-        if (s.ShowHardwareBadges)
-        {
-            AddHardwareBadges(_hwRow, _rom.HardwareFlags);
-        }
-        _hwRow.IsVisible = _hwRow.Children.Count > 0;
+        _bottomRightStack.IsVisible = _bottomRightStack.Children.Count > 0;
         LoadCoverIfPresent();
     }
 
@@ -414,6 +400,19 @@ public class BentoRomCard : AuroraGlassCard
         var bmp = BitmapHelper.LoadBitmapCached(_rom.CoverLocalPath);
         _coverImage.Source = bmp;
         _fallbackArt.IsVisible = bmp == null;
+        if (bmp == null && _rom.IsCloudSgw && !string.IsNullOrWhiteSpace(_rom.SgwCoverUrl))
+        {
+            _ = Task.Run(async () =>
+            {
+                string? path = await StormGrafxUiState.Instance.CatalogService
+                    .GetOrDownloadCoverPathAsync(SgwDirectPlayService.ToCatalogGame(_rom)).ConfigureAwait(false);
+                if (!string.IsNullOrWhiteSpace(path))
+                {
+                    _rom.CoverLocalPath = path;
+                    StormGrafxUiState.Instance.Library.NotifyCoverArtUpdated(_rom);
+                }
+            });
+        }
     }
 
     private static StackPanel BuildProceduralBoxPlaceholder(GrafxRomRecord rom, Color platColor, out TextBlock titleBlock)
@@ -423,7 +422,7 @@ public class BentoRomCard : AuroraGlassCard
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Spacing = 6,
-            Margin = new Thickness(14, 18, 10, 8)
+            Margin = new Thickness(12, 24, 12, 16)
         };
         s.Children.Add(new AuroraVectorIcon
         {
@@ -440,7 +439,7 @@ public class BentoRomCard : AuroraGlassCard
             Foreground = StormThemeBrushes.PrimaryText,
             TextAlignment = TextAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 116
+            MaxWidth = 148
         };
         s.Children.Add(titleBlock);
         return s;
@@ -507,6 +506,58 @@ public class BentoRomCard : AuroraGlassCard
         _selectionBorder.BorderBrush = selected
             ? new SolidColorBrush(StormThemeBrushes.AccentPrimaryColor)
             : Brushes.Transparent;
+    }
+
+    public static ContextMenu BuildRomContextMenu(GrafxRomRecord rom)
+    {
+        var menu = new ContextMenu();
+        menu.Opening += (_, _) =>
+        {
+            menu.Items.Clear();
+            var playItem = new MenuItem { Header = GrafxLoc.T("CtxLaunchGame") };
+            playItem.Click += (_, _) => StormGrafxUiState.Instance.StartEmulation(rom);
+            menu.Items.Add(playItem);
+
+            var favItem = new MenuItem { Header = rom.IsFavorite ? GrafxLoc.T("CtxRemoveFavorite") : GrafxLoc.T("CtxAddFavorite") };
+            favItem.Click += (_, _) => StormGrafxUiState.Instance.ToggleFavorite(rom);
+            menu.Items.Add(favItem);
+
+            var detailsItem = new MenuItem { Header = GrafxLoc.T("CtxGameDetails") };
+            detailsItem.Click += (_, _) => StormGrafxUiState.Instance.RequestRomModal(rom, 0);
+            menu.Items.Add(detailsItem);
+
+            if (!rom.IsCloudSgw && !string.IsNullOrWhiteSpace(rom.FilePath))
+            {
+                var openDirItem = new MenuItem { Header = GrafxLoc.T("CtxOpenFolder") };
+                openDirItem.Click += (_, _) =>
+                {
+                    try
+                    {
+                        if (File.Exists(rom.FilePath))
+                        {
+                            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{rom.FilePath}\"") { UseShellExecute = true });
+                        }
+                        else
+                        {
+                            string? dir = Path.GetDirectoryName(rom.FilePath);
+                            if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
+                            {
+                                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+                            }
+                        }
+                    }
+                    catch { }
+                };
+                menu.Items.Add(openDirItem);
+
+                menu.Items.Add(new Separator());
+
+                var delItem = new MenuItem { Header = GrafxLoc.T("CtxDeleteGame") };
+                delItem.Click += (_, _) => StormGrafxUiState.Instance.RequestDeleteRom(rom);
+                menu.Items.Add(delItem);
+            }
+        };
+        return menu;
     }
 
     private void UpdateSelectionVisual()

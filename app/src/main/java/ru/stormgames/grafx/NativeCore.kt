@@ -47,6 +47,13 @@ object NativeCore {
     const val KEY_MODE_B = 1 shl 13
     const val KEY_TURBO_I = 1 shl 14
     const val KEY_TURBO_II = 1 shl 15
+    const val KEY_TURBO_I_MED = 1 shl 16
+    const val KEY_TURBO_II_MED = 1 shl 17
+
+    // 3-position NEC Turbo switch levels matching STORM_TURBO_*
+    const val TURBO_OFF = 0
+    const val TURBO_MED = 1
+    const val TURBO_HIGH = 2
 
     // NEC computer scancodes matching STORM_NEC_KEY_* in storm_grafx_core.h
     const val NEC_KEY_NONE = 0
@@ -78,22 +85,50 @@ object NativeCore {
     const val NEC_KEY_DEL = 30
     const val NEC_KEY_INS = 31
     const val NEC_KEY_HOME_CLR = 32
+    const val NEC_KEY_ROLL_UP = 33
+    const val NEC_KEY_ROLL_DOWN = 34
+    const val NEC_KEY_COPY = 35
+    const val NEC_KEY_XFER = 36
+    const val NEC_KEY_NFER = 37
+    const val NEC_KEY_CAPS = 38
+    const val NEC_KEY_XF1 = 39
+    const val NEC_KEY_XF2 = 40
+    const val NEC_KEY_XF3 = 41
+    const val NEC_KEY_XF4 = 42
+    const val NEC_KEY_XF5 = 43
+    const val NEC_KEY_KP_0 = 44
+    const val NEC_KEY_KP_1 = 45
+    const val NEC_KEY_KP_2 = 46
+    const val NEC_KEY_KP_3 = 47
+    const val NEC_KEY_KP_4 = 48
+    const val NEC_KEY_KP_5 = 49
+    const val NEC_KEY_KP_6 = 50
+    const val NEC_KEY_KP_7 = 51
+    const val NEC_KEY_KP_8 = 52
+    const val NEC_KEY_KP_9 = 53
+    const val NEC_KEY_KP_ENTER = 54
+    const val NEC_KEY_KP_PLUS = 55
+    const val NEC_KEY_KP_MINUS = 56
+    const val NEC_KEY_KP_MUL = 57
+    const val NEC_KEY_KP_DIV = 58
+    const val NEC_KEY_KP_DOT = 59
     const val NEC_KEY_ASCII_BASE = 0x100
 
     // Pixel formats matching STORM_PIXEL_FORMAT_*
     const val PIXEL_FORMAT_RGBA8888 = 0
     const val PIXEL_FORMAT_BGRA8888 = 1
 
-    // Color correction profiles matching STORM_COLOR_CORRECTION_*
+    // Color correction profiles matching STORM_COLOR_CORRECTION_* (1:1 aligned)
     const val CC_NONE = 0
     const val CC_NATIVE_CRT = 1
     const val CC_PCE_RGB = 1
     const val CC_TG16_COMPOSITE = 2
-    const val CC_TURBO_EXPRESS_LCD = 2
-    const val CC_PC98_AMBER = 3
-    const val CC_PC98_GREEN = 4
+    const val CC_TURBO_EXPRESS_LCD = 3
+    const val CC_PC98_CRT = 4
+    const val CC_PC98_GREEN = 5
     const val CC_PC6001_GREEN = 5
     const val CC_MODERN_BOOST = 6
+    const val CC_PC98_AMBER = 7
 
     // Video filters matching STORM_VIDEO_FILTER_*
     const val FILTER_NONE = 0
@@ -106,15 +141,19 @@ object NativeCore {
     const val FILTER_FSR1 = 7
     const val FILTER_FSR3 = 8
 
-    // CPU upscaling + GPU FSR modes
+    // CPU upscaling + GPU FSR modes matching STORM_UPSCALE_* (1:1 aligned)
     const val UPSCALE_NONE = 0
-    const val UPSCALE_EPX_2X = 1
-    const val UPSCALE_SCALE3X = 2
-    const val UPSCALE_XBRZ_2X = 3
-    const val UPSCALE_XBRZ_3X = 4
-    const val UPSCALE_XBRZ_4X = 5
-    const val UPSCALE_FSR1_EASU = 6
-    const val UPSCALE_FSR3_SHARP = 7
+    const val UPSCALE_XBRZ = 1
+    const val UPSCALE_EPX_2X = 2
+    const val UPSCALE_MMPX = 3
+    const val UPSCALE_LCD_HD = 4
+    const val UPSCALE_CRT_HD = 5
+    const val UPSCALE_SCALE3X = 6
+    const val UPSCALE_XBRZ_2X = 7
+    const val UPSCALE_XBRZ_3X = 8
+    const val UPSCALE_XBRZ_4X = 9
+    const val UPSCALE_FSR1_EASU = 10
+    const val UPSCALE_FSR3_SHARP = 11
 
     // FSR quality presets (aligned 1:1 with STORM DS / STORM GRAFX)
     const val FSR_QUALITY_NATIVE = 0
@@ -351,8 +390,11 @@ object NativeCore {
     @JvmStatic external fun nativeComputeRaHashBuffer(data: ByteArray, platform: Int): String?
 
     @JvmStatic external fun nativeAudioStart(handle: Long): Boolean
+    @JvmStatic external fun nativeAudioStartWithConfig(handle: Long, sampleRate: Int, latencyMs: Int): Boolean
     @JvmStatic external fun nativeAudioStop()
     @JvmStatic external fun nativeAudioPause(paused: Boolean)
+    @JvmStatic external fun nativeSetTurboSpeed(handle: Long, port: Int, speedI: Int, speedII: Int)
+    @JvmStatic external fun nativeSetPc98KeyboardLayout(handle: Long, layoutUs: Int)
 
     @JvmStatic external fun nativeGlesSetCacheDir(cacheDir: String)
     @JvmStatic external fun nativeGlesInit(shaderSource: String): Boolean
@@ -483,6 +525,8 @@ object NativeCore {
     @JvmStatic external fun nativeNetplayPushRelayPacket(handle: Long, frame: Int, channel: Int, playerSlot: Int, flags: Int, payload: ByteArray?): Int
     @JvmStatic external fun nativeNetplayGetStatus(handle: Long): String?
     @JvmStatic external fun nativeNetplayStop(handle: Long)
+    @JvmStatic external fun nativeNetplayDrainOutbound(handle: Long): Array<String>?
+    @JvmStatic external fun nativeNetplaySetRelayInfo(handle: Long, playerCount: Int, pingMs: Int): Int
 
     data class NetplayStatusInfo(
         val mode: Int = NETPLAY_MODE_NONE,

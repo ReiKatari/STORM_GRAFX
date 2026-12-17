@@ -73,11 +73,19 @@ void VideoPostProcessor::update_color_cache(int mode, int platform) {
             bias[2] = (127 * 256) - (128 * 266);
             break;
         case STORM_COLOR_CORRECTION_PC6001_GREEN:
-            /* luma = (77*r + 150*g + 29*b) >> 8 -> scaled per phosphor channel */
+            /* luma = (77*r + 150*g + 29*b) >> 8 -> scaled per green P31 phosphor channel */
             mat[0][0] = 14;  mat[0][1] = 27;  mat[0][2] = 5;
             mat[1][0] = 81;  mat[1][1] = 158; mat[1][2] = 30;
             mat[2][0] = 18;  mat[2][1] = 36;  mat[2][2] = 7;
             bias[1] = 4 * 256;
+            break;
+        case STORM_COLOR_CORRECTION_PC98_AMBER:
+            /* Warm P3 amber monochrome CRT phosphor (luma mapped to R=1.05, G=0.68, B=0.14) */
+            mat[0][0] = 81;  mat[0][1] = 158; mat[0][2] = 30;
+            mat[1][0] = 52;  mat[1][1] = 102; mat[1][2] = 20;
+            mat[2][0] = 11;  mat[2][1] = 21;  mat[2][2] = 4;
+            bias[0] = 4 * 256;
+            bias[1] = 2 * 256;
             break;
         case STORM_COLOR_CORRECTION_MODERN_BOOST:
         default: {

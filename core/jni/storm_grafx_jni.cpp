@@ -12,6 +12,7 @@
 
 namespace storm {
 bool android_audio_start(StormGrafxContext* ctx);
+bool android_audio_start_config(StormGrafxContext* ctx, int sample_rate, int latency_ms);
 void android_audio_stop();
 void android_audio_pause(bool paused);
 
@@ -30,6 +31,7 @@ void librashader_set_preset(const std::string& path);
 void librashader_set_param(const std::string& name, float value);
 void librashader_clear_params();
 void librashader_force_reload();
+void librashader_set_target_fps(float fps);
 
 bool vk_probe_info(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver);
 bool vk_probe_info(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver,
@@ -392,7 +394,7 @@ JNIEXPORT jfloat JNICALL
 Java_ru_stormgames_grafx_NativeCore_nativeGetVideoInfo(JNIEnv* env, jclass, jlong handle, jintArray outWH) {
     auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);
     int w = 0, h = 0;
-    float fps = 59.7275f;
+    float fps = 59.826f;
     if (storm_grafx_get_video_info(ctx, &w, &h, &fps) != 0) return -1.0f;
     if (outWH && env->GetArrayLength(outWH) >= 2) {
         jint buf[2] = {w, h};
@@ -548,6 +550,24 @@ Java_ru_stormgames_grafx_NativeCore_nativeAudioPause(JNIEnv*, jclass, jboolean p
 }
 
 JNIEXPORT jboolean JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeAudioStartWithConfig(JNIEnv*, jclass, jlong handle, jint sampleRate, jint latencyMs) {
+    auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);
+    return storm::android_audio_start_config(ctx, static_cast<int>(sampleRate), static_cast<int>(latencyMs)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeSetTurboSpeed(JNIEnv*, jclass, jlong handle, jint port, jint speedI, jint speedII) {
+    auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);
+    if (ctx) storm_grafx_set_turbo_speed(ctx, static_cast<int>(port), static_cast<int>(speedI), static_cast<int>(speedII));
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeSetPc98KeyboardLayout(JNIEnv*, jclass, jlong handle, jint layoutUs) {
+    auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);
+    if (ctx) storm_grafx_set_pc98_keyboard_layout(ctx, static_cast<int>(layoutUs));
+}
+
+JNIEXPORT jboolean JNICALL
 Java_ru_stormgames_grafx_NativeCore_nativeGlesInit(JNIEnv* env, jclass, jstring shaderSource) {
     std::string src;
     if (shaderSource) {
@@ -577,6 +597,7 @@ Java_ru_stormgames_grafx_NativeCore_nativeGlesRender(
         storm::gles_render(nullptr, 0, 0, vpX, vpY, vpW, vpH, displayMode, ghosting, ccStrength, isGrayscale == JNI_TRUE, integerScaling == JNI_TRUE);
         return;
     }
+    storm::librashader_set_target_fps(storm_grafx_get_target_fps(ctx));
     const bool bypass_cpu_upscale = (storm::pp_get_fsr_mode() != 0) || storm::pp_get_frame_gen() ||
                                     (displayMode == STORM_VIDEO_FILTER_FSR1) || (displayMode == STORM_VIDEO_FILTER_FSR3);
     if (!bypass_cpu_upscale) {
@@ -772,7 +793,7 @@ Java_ru_stormgames_grafx_NativeCore_nativeSetPostProcess(
     auto& st = storm::post_process_state();
     st.fsr_mode.store(std::clamp(static_cast<int>(fsrMode), 0, 2), std::memory_order_relaxed);
     st.rcas_sharpness.store(std::clamp(static_cast<float>(rcasSharpness), 0.0f, 1.0f), std::memory_order_relaxed);
-    st.fsr_quality.store(std::clamp(static_cast<int>(fsrQuality), 0, 3), std::memory_order_relaxed);
+    st.fsr_quality.store(std::clamp(static_cast<int>(fsrQuality), 0, 5), std::memory_order_relaxed);
     st.frame_gen_enabled.store(frameGenEnabled == JNI_TRUE, std::memory_order_relaxed);
 }
 
@@ -844,7 +865,9 @@ Java_ru_stormgames_grafx_NativeCore_nativeVkRender(
 ) {
     auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);
     if (!ctx) return JNI_TRUE;
-    const bool bypass_cpu_upscale = (storm::pp_get_fsr_mode() != 0) || storm::pp_get_frame_gen();
+    storm::librashader_set_target_fps(storm_grafx_get_target_fps(ctx));
+    const bool bypass_cpu_upscale = (storm::pp_get_fsr_mode() != 0) || storm::pp_get_frame_gen() ||
+                                    (displayMode == STORM_VIDEO_FILTER_FSR1) || (displayMode == STORM_VIDEO_FILTER_FSR3);
     if (!bypass_cpu_upscale) {
         int uw = 0, uh = 0;
         if (storm_grafx_get_upscaled_size(ctx, &uw, &uh) == 0 && uw > 0 && uh > 0) {
@@ -1295,6 +1318,35 @@ JNIEXPORT void JNICALL
 Java_ru_stormgames_grafx_NativeCore_nativeNetplayStop(JNIEnv*, jclass, jlong handle) {
     auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);
     storm_grafx_netplay_stop(ctx);
+}
+
+JNIEXPORT jobjectArray JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeNetplayDrainOutbound(JNIEnv* env, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);
+    if (!ctx) return nullptr;
+    uint32_t frames[32]{};
+    uint16_t channels[32]{};
+    uint8_t slots[32]{};
+    uint8_t flags[32]{};
+    uint32_t masks[32]{};
+    int n = storm_grafx_netplay_drain_outbound(ctx, frames, channels, slots, flags, masks, 32);
+    if (n <= 0) return nullptr;
+    jclass strCls = env->FindClass("java/lang/String");
+    jobjectArray arr = env->NewObjectArray(n, strCls, nullptr);
+    for (int i = 0; i < n; ++i) {
+        char line[96]{};
+        std::snprintf(line, sizeof(line), "%u|%u|%u|%u|%u",
+                      frames[i], static_cast<unsigned>(channels[i]),
+                      static_cast<unsigned>(slots[i]), static_cast<unsigned>(flags[i]), masks[i]);
+        env->SetObjectArrayElement(arr, i, safe_new_string_utf(env, line));
+    }
+    return arr;
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeNetplaySetRelayInfo(JNIEnv*, jclass, jlong handle, jint playerCount, jint pingMs) {
+    auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);
+    return static_cast<jint>(storm_grafx_netplay_set_relay_info(ctx, static_cast<int>(playerCount), static_cast<int>(pingMs)));
 }
 
 } // extern "C"

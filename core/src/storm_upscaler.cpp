@@ -342,33 +342,62 @@ void upscale_crt_hd(const uint32_t* src, int sw, int sh, int scale, uint32_t* ds
 void upscale_rgba_frame(const uint32_t* src, int sw, int sh,
                         int scale, int mode,
                         std::vector<uint32_t>& out, int& out_w, int& out_h) {
-    scale = std::clamp(scale, 1, 4);
-    out_w = sw * scale;
-    out_h = sh * scale;
+    /* Resolve fixed-factor modes aligned 1:1 with Android NativeCore */
+    int eff_scale = std::clamp(scale, 1, 4);
+    int eff_mode = mode;
+    switch (mode) {
+        case STORM_UPSCALE_SCALE3X:
+            eff_scale = 3;
+            eff_mode = STORM_UPSCALE_SCALE_EPX;
+            break;
+        case STORM_UPSCALE_XBRZ_2X:
+            eff_scale = 2;
+            eff_mode = STORM_UPSCALE_XBRZ;
+            break;
+        case STORM_UPSCALE_XBRZ_3X:
+            eff_scale = 3;
+            eff_mode = STORM_UPSCALE_XBRZ;
+            break;
+        case STORM_UPSCALE_XBRZ_4X:
+            eff_scale = 4;
+            eff_mode = STORM_UPSCALE_XBRZ;
+            break;
+        case STORM_UPSCALE_FSR1_EASU:
+        case STORM_UPSCALE_FSR3_SHARP:
+            /* Handled on GPU; keep CPU frame 1x raw passthrough */
+            eff_scale = 1;
+            eff_mode = STORM_UPSCALE_NONE;
+            break;
+        default:
+            break;
+    }
+
+    out_w = sw * eff_scale;
+    out_h = sh * eff_scale;
     out.resize(static_cast<size_t>(out_w) * static_cast<size_t>(out_h));
-    if (scale <= 1) {
+    if (eff_scale <= 1) {
         std::memcpy(out.data(), src, out.size() * sizeof(uint32_t));
         return;
     }
-    switch (mode) {
+    switch (eff_mode) {
         case STORM_UPSCALE_XBRZ:
-            upscale_xbrz_edge(src, sw, sh, scale, out.data(), false);
+            upscale_xbrz_edge(src, sw, sh, eff_scale, out.data(), false);
             break;
         case STORM_UPSCALE_SCALE_EPX:
-            upscale_epx_scale(src, sw, sh, scale, out.data());
+            upscale_epx_scale(src, sw, sh, eff_scale, out.data());
             break;
         case STORM_UPSCALE_MMPX:
-            upscale_xbrz_edge(src, sw, sh, scale, out.data(), true);
+            upscale_xbrz_edge(src, sw, sh, eff_scale, out.data(), true);
             break;
         case STORM_UPSCALE_LCD_HD:
-            upscale_lcd_hd(src, sw, sh, scale, out.data());
+            upscale_lcd_hd(src, sw, sh, eff_scale, out.data());
             break;
         case STORM_UPSCALE_CRT_HD:
-            upscale_crt_hd(src, sw, sh, scale, out.data());
+            upscale_crt_hd(src, sw, sh, eff_scale, out.data());
             break;
         case STORM_UPSCALE_NONE:
         default:
-            upscale_nearest(src, sw, sh, scale, out.data());
+            upscale_nearest(src, sw, sh, eff_scale, out.data());
             break;
     }
 }

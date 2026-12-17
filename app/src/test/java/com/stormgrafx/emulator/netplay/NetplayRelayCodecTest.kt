@@ -19,9 +19,8 @@ class NetplayRelayCodecTest {
             flags = 0x05,
             payload = payload,
         )
-        val decoded = NetplayRelayCodec.decodePacketBase64(encoded)
-        assertNotNull(decoded)
-        assertEquals(123456, decoded!!.frame)
+        val decoded = requireNotNull(NetplayRelayCodec.decodePacketBase64(encoded))
+        assertEquals(123456, decoded.frame)
         assertEquals(2, decoded.channel)
         assertEquals(1, decoded.playerSlot)
         assertEquals(0x05, decoded.flags)
@@ -97,9 +96,8 @@ class NetplayRelayCodecTest {
         assertEquals(15L, pulled.latestSeq)
         assertEquals(2, pulled.playerCount)
         assertEquals(1, pulled.packets.size)
-        val pkt = NetplayRelayCodec.decodePacketBase64(pulled.packets[0].payloadBase64)
-        assertNotNull(pkt)
-        assertEquals(77, pkt!!.frame)
+        val pkt = requireNotNull(NetplayRelayCodec.decodePacketBase64(pulled.packets[0].payloadBase64))
+        assertEquals(77, pkt.frame)
         assertArrayEquals(byteArrayOf(9, 8), pkt.payload)
     }
 }

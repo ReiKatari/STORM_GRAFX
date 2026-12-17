@@ -101,6 +101,12 @@ static int CD_SelectedDisc;	// -1 for no disc
 V810 PCFX_V810;
 
 static uint8 *BIOSROM   = NULL;	// 1MB
+#ifdef STORM_V810_COMPILER_HOOK
+extern "C" uint64_t g_storm_v810_ram_code_pages[8];
+extern "C" void storm_v810_on_ram_write(uint32_t addr);
+extern "C" void storm_v810_on_ram_bulk_invalidate(void);
+#endif
+
 static uint8 *RAM       = NULL;	// 2MB
 
 static uint32 RAM_LPA;		// Last page access
@@ -318,6 +324,9 @@ static void PCFX_Reset(void)
    Last_VDC_AR[1] = 0;
 
    memset(RAM, 0x00, 2048 * 1024);
+#ifdef STORM_V810_COMPILER_HOOK
+   storm_v810_on_ram_bulk_invalidate();
+#endif
 
    for (int i = 0; i < 2; i++)
    {
@@ -736,6 +745,9 @@ extern "C" int StateAction(StateMem *sm, int load, int data_only)
 
    if (load)
    {
+#ifdef STORM_V810_COMPILER_HOOK
+      storm_v810_on_ram_bulk_invalidate();
+#endif
       //
       // Rather than bothering to store next event timestamp deltas in save states, we'll just recalculate next event times on save state load as a side effect
       // of this call.
@@ -877,11 +889,49 @@ static unsigned disk_get_image_index(void)
 
 static bool disk_replace_image_index(unsigned index, const struct retro_game_info *info)
 {
-   return false;
+   if (index >= CDInterfaces.size())
+      CDInterfaces.resize(index + 1, NULL);
+   if (index >= disk_control_ext_info.image_paths.size())
+      disk_control_ext_info.image_paths.resize(index + 1);
+   if (index >= disk_control_ext_info.image_labels.size())
+      disk_control_ext_info.image_labels.resize(index + 1);
+
+   if (!info || !info->path || !info->path[0])
+   {
+      if (CDInterfaces[index])
+      {
+         if (CD_SelectedDisc == (int)index)
+            SCSICD_SetDisc(true, NULL, false);
+         delete CDInterfaces[index];
+         CDInterfaces[index] = NULL;
+      }
+      disk_control_ext_info.image_paths[index].clear();
+      disk_control_ext_info.image_labels[index].clear();
+      return true;
+   }
+
+   CDIF *new_cd = CDIF_Open(info->path, cdimagecache);
+   if (!new_cd)
+      return false;
+
+   if (CD_SelectedDisc == (int)index)
+      SCSICD_SetDisc(true, NULL, false);
+   if (CDInterfaces[index])
+      delete CDInterfaces[index];
+   CDInterfaces[index] = new_cd;
+   disk_control_ext_info.image_paths[index] = info->path;
+   disk_control_ext_info.image_labels[index] = info->path;
+   CD_SelectedDisc = (int)index;
+   if (!cd_eject_state)
+      SCSICD_SetDisc(false, CDInterfaces[index], false);
+   return true;
 }
 
 static bool disk_add_image_index(void)
 {
+   CDInterfaces.push_back(NULL);
+   disk_control_ext_info.image_paths.push_back(std::string());
+   disk_control_ext_info.image_labels.push_back(std::string());
    return true;
 }
 

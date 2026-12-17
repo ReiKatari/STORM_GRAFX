@@ -53,16 +53,32 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
     private uint _keyboardMask;
     private uint _overlayMask;
     private uint _port2Mask;
+    private volatile bool _swapPlayersP1P2;
     private volatile uint _rightStickPadMask;
     private float _fastForwardMult = 1.0f;
     private volatile float _configuredFastForwardMult = 3.0f;
+    private volatile float _rewindSpeedMult = 1.0f;
     private bool _fastForwardActive;
 
     private volatile int _rightStickMode = (int)RightStickMode.Auto;
     private volatile int _rightStickDeadzonePercent = 20;
+    private volatile int _player1DeadzonePercent = 20;
+    private volatile int _player2DeadzonePercent = 20;
     private volatile float _rightStickSensitivity = 1.2f;
     private volatile bool _sixButtonPad = true;
     private volatile bool _mouseCaptureEnabled = true;
+    private volatile bool _keyboardRewindHold;
+    private volatile bool _gamepadRewindHold;
+    private volatile bool _rightStickRewindHold;
+    private volatile bool _pointerRewindHold;
+    private volatile bool _latchedRewindActive;
+    private volatile string _fastForwardMode = "hold";
+    private readonly object _hotkeyLock = new();
+    private Dictionary<string, string> _xinputHotkeyBindings = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string> _player1PadBindings = GrafxAppSettings.CreateDefaultXInputPadBindings();
+    private Dictionary<string, string> _player2PadBindings = GrafxAppSettings.CreateDefaultXInputPadBindings();
+    private readonly Dictionary<string, bool> _prevXInputHotkeyStates = new(StringComparer.OrdinalIgnoreCase);
+    private bool _hcRewindNotified;
 
     private readonly object _rightStickLock = new();
     private float _rightStickLastRx;
@@ -102,6 +118,7 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
     public bool IsRunning => _isRunning;
     public bool IsPaused => _isPaused;
     public bool IsFastForward => _fastForwardActive;
+    public bool IsRewindActive => _latchedRewindActive || _pointerRewindHold || _keyboardRewindHold || _gamepadRewindHold || _rightStickRewindHold;
     public bool IsHardcoreMode => _hardcoreMode;
     public float FastForwardMultiplier => _fastForwardMult;
     public nint NativeContext => _ctx;
@@ -132,6 +149,9 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
     public event Action<GrafxFrameMetrics>? FrameCompleted;
     public event Action<string>? StatusMessage;
     public event Action? PauseRequested;
+    public event Action? PauseToggleRequested;
+    public event Action? ToggleKeyboardRequested;
+    public event Action? SwapMediaRequested;
     public event Action<StormPlatform, SystemBiosReport>? BiosMissing;
     public event Action<RaAchievementInfo, bool>? RaAchievementUnlocked;
     public event Action<uint, string, bool>? RaChallengePrimedChanged;
@@ -213,15 +233,34 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         _audioOut.Volume = 1.0f;
         _fastForwardMult = Math.Clamp(settings.FastForwardMultiplier, 1f, 8f);
         _configuredFastForwardMult = _fastForwardMult;
+        _rewindSpeedMult = float.IsFinite(settings.RewindSpeedMultiplier)
+            ? Math.Clamp(settings.RewindSpeedMultiplier, 0.5f, 4.0f)
+            : 1.0f;
+        _swapPlayersP1P2 = settings.SwapPlayer1And2;
         _rightStickMode = Enum.IsDefined(typeof(RightStickMode), settings.RightStickMode)
             ? (int)settings.RightStickMode
             : (int)RightStickMode.Auto;
         _rightStickDeadzonePercent = Math.Clamp(settings.RightStickDeadzonePercent, 5, 50);
+        _player1DeadzonePercent = Math.Clamp(settings.Player1DeadzonePercent, 5, 50);
+        _player2DeadzonePercent = Math.Clamp(settings.Player2DeadzonePercent, 5, 50);
         _rightStickSensitivity = float.IsFinite(settings.RightStickSensitivity)
             ? Math.Clamp(settings.RightStickSensitivity, 0.4f, 3.0f)
             : 1.2f;
         _sixButtonPad = settings.SixButtonPad;
         _mouseCaptureEnabled = settings.MouseCaptureEnabled;
+        _fastForwardMode = string.Equals(settings.FastForwardMode, "toggle", StringComparison.OrdinalIgnoreCase) ? "toggle" : "hold";
+        lock (_hotkeyLock)
+        {
+            _xinputHotkeyBindings = settings.XInputHotkeyBindings != null
+                ? new Dictionary<string, string>(settings.XInputHotkeyBindings, StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            _player1PadBindings = settings.Player1XInputPadBindings != null
+                ? new Dictionary<string, string>(settings.Player1XInputPadBindings, StringComparer.OrdinalIgnoreCase)
+                : GrafxAppSettings.CreateDefaultXInputPadBindings();
+            _player2PadBindings = settings.Player2XInputPadBindings != null
+                ? new Dictionary<string, string>(settings.Player2XInputPadBindings, StringComparer.OrdinalIgnoreCase)
+                : GrafxAppSettings.CreateDefaultXInputPadBindings();
+        }
     }
 
     public bool LoadAndStartRom(
@@ -232,7 +271,10 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
     {
         Stop();
         LastErrorMessage = string.Empty;
-        if (_ctx == nint.Zero || !File.Exists(rom.FilePath)) return false;
+        string launchPath = rom.IsCloudSgw && !string.IsNullOrWhiteSpace(rom.StreamedLocalPath)
+            ? rom.StreamedLocalPath
+            : rom.FilePath;
+        if (_ctx == nint.Zero || string.IsNullOrWhiteSpace(launchPath) || !File.Exists(launchPath)) return false;
 
         string biosDir = string.IsNullOrWhiteSpace(settings.BiosDirectoryPath)
             ? StormGrafxPaths.BiosDirectory
@@ -271,17 +313,17 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
 
         int rc = NativeCoreBindings.StormErrLoadFailed;
         StormGrafxRomInfo info = default;
-        bool isZip = string.Equals(Path.GetExtension(rom.FilePath), ".zip", StringComparison.OrdinalIgnoreCase);
+        bool isZip = string.Equals(Path.GetExtension(launchPath), ".zip", StringComparison.OrdinalIgnoreCase);
 
         lock (_coreLock)
         {
             NativeCoreBindings.storm_grafx_ra_clear_all(_ctx);
             NativeCoreBindings.storm_grafx_set_hardcore_mode(_ctx, 0);
 
-            rc = NativeCoreBindings.storm_grafx_load_rom_file(_ctx, rom.FilePath);
+            rc = NativeCoreBindings.storm_grafx_load_rom_file(_ctx, launchPath);
             if (rc != NativeCoreBindings.StormOk && rc != NativeCoreBindings.StormErrBiosMissing && isZip)
             {
-                if (GrafxRomLibrary.TryExtractRomFromZip(rom.FilePath, out byte[] zipRomBytes, out string innerEntryName))
+                if (GrafxRomLibrary.TryExtractRomFromZip(launchPath, out byte[] zipRomBytes, out string innerEntryName))
                 {
                     fixed (byte* p = zipRomBytes)
                     {
@@ -310,9 +352,9 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
             }
 
             // Auto-apply matching .ips / .ups / .bps soft patch if present alongside ROM (pre-boot only, before Hardcore lock)
-            if (!_hardcoreMode)
+            if (!_hardcoreMode && !rom.IsCloudSgw)
             {
-                TryAutoApplyAdjacentPatchLocked(rom.FilePath);
+                TryAutoApplyAdjacentPatchLocked(launchPath);
             }
 
             NativeCoreBindings.storm_grafx_set_hardcore_mode(_ctx, _hardcoreMode ? 1 : 0);
@@ -326,7 +368,7 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
             string? loadedHash = NativeCoreBindings.GetLoadedRaHash(_ctx);
             LoadedRaHash = !string.IsNullOrWhiteSpace(loadedHash)
                 ? loadedHash
-                : raService.ComputeRomHash(rom.FilePath, ActivePlatform);
+                : raService.ComputeRomHash(launchPath, ActivePlatform);
             _activeRomKey = !string.IsNullOrWhiteSpace(rom.FileName) ? rom.FileName : rom.GameCode;
             _activeSramPath = StormGrafxPaths.GetSaveFilePath(_activeRomKey);
 
@@ -351,6 +393,12 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         _isPaused = false;
         _fastForwardActive = false;
         _rightStickPadMask = 0;
+        _keyboardRewindHold = false;
+        _gamepadRewindHold = false;
+        _rightStickRewindHold = false;
+        _pointerRewindHold = false;
+        _latchedRewindActive = false;
+        _prevXInputHotkeyStates.Clear();
         lock (_rightStickLock)
         {
             _rightStickLastRx = 0f;
@@ -456,11 +504,59 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         }
     }
 
+    public void SetKeyboardRewindHold(bool active)
+    {
+        if (active && _fastForwardActive) SetFastForward(false, 1.0f);
+        _keyboardRewindHold = active;
+        if (!active) _hcRewindNotified = false;
+    }
+
+    public void SetPointerRewindHold(bool active)
+    {
+        if (active && _hardcoreMode)
+        {
+            StatusMessage?.Invoke(GrafxLoc.T("CoreRewindHardcoreBlocked"));
+            _pointerRewindHold = false;
+            _latchedRewindActive = false;
+            return;
+        }
+        if (active && _fastForwardActive) SetFastForward(false, 1.0f);
+        _pointerRewindHold = active;
+        if (!active)
+        {
+            _latchedRewindActive = false;
+            _hcRewindNotified = false;
+        }
+    }
+
+    public void SetRewindLatched(bool active)
+    {
+        if (active && _hardcoreMode)
+        {
+            StatusMessage?.Invoke(GrafxLoc.T("CoreRewindHardcoreBlocked"));
+            _latchedRewindActive = false;
+            _pointerRewindHold = false;
+            return;
+        }
+        if (active && _fastForwardActive) SetFastForward(false, 1.0f);
+        _latchedRewindActive = active;
+        if (!active)
+        {
+            _pointerRewindHold = false;
+            _hcRewindNotified = false;
+        }
+    }
+
     public void SetPaused(bool paused)
     {
         _isPaused = paused;
         if (paused)
         {
+            _keyboardRewindHold = false;
+            _gamepadRewindHold = false;
+            _rightStickRewindHold = false;
+            _pointerRewindHold = false;
+            _latchedRewindActive = false;
             _gamepad.StopRumble();
             _audioOut.ResetQueue();
             lock (_coreLock)
@@ -495,6 +591,9 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
     public void SetKeyboardMask(uint mask) => _keyboardMask = mask;
     public void SetOverlayMask(uint mask) => _overlayMask = mask;
     public void SetPort2Mask(uint mask) => _port2Mask = mask;
+    public void SetRewindSpeedMultiplier(float multiplier)
+        => _rewindSpeedMult = float.IsFinite(multiplier) ? Math.Clamp(multiplier, 0.5f, 4.0f) : 1.0f;
+    public void SetSwapPlayersP1P2(bool swap) => _swapPlayersP1P2 = swap;
 
     public void SendNecKey(int necScancode, bool pressed)
     {
@@ -566,6 +665,14 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
             StatusMessage?.Invoke(GrafxLoc.T("CoreSlowdownHardcoreBlocked"));
             multiplier = 1.0f;
             enabled = false;
+        }
+        if (enabled)
+        {
+            _latchedRewindActive = false;
+            _pointerRewindHold = false;
+            _keyboardRewindHold = false;
+            _gamepadRewindHold = false;
+            _rightStickRewindHold = false;
         }
         _fastForwardActive = enabled;
         _fastForwardMult = _hardcoreMode
@@ -824,11 +931,37 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         bool prevHkLeft = false;
         bool prevHkUp = false;
         bool prevHkDown = false;
+        float rewindStepAccum = 0f;
 
         while (!_stopRequested)
         {
+            Dictionary<string, string> hkSnapshot;
+            Dictionary<string, string> p1PadSnapshot;
+            Dictionary<string, string> p2PadSnapshot;
+            lock (_hotkeyLock)
+            {
+                hkSnapshot = _xinputHotkeyBindings.Count > 0
+                    ? new Dictionary<string, string>(_xinputHotkeyBindings, StringComparer.OrdinalIgnoreCase)
+                    : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                p1PadSnapshot = new Dictionary<string, string>(_player1PadBindings, StringComparer.OrdinalIgnoreCase);
+                p2PadSnapshot = new Dictionary<string, string>(_player2PadBindings, StringComparer.OrdinalIgnoreCase);
+            }
+
             if (_isPaused)
             {
+                if (_gamepad.PollRawState(out var pausedRaw) &&
+                    hkSnapshot.TryGetValue("OpenMenu", out string? openTok) &&
+                    !string.IsNullOrWhiteSpace(openTok))
+                {
+                    bool nowOpen = XInputGamepadService.IsTokenActive(in pausedRaw, openTok);
+                    bool wasOpen = _prevXInputHotkeyStates.TryGetValue("OpenMenu", out bool p) && p;
+                    _prevXInputHotkeyStates["OpenMenu"] = nowOpen;
+                    if (nowOpen && !wasOpen) PauseToggleRequested?.Invoke();
+                }
+                else
+                {
+                    _prevXInputHotkeyStates["OpenMenu"] = false;
+                }
                 Thread.Sleep(16);
                 nextFrameDueSec = sw.Elapsed.TotalSeconds;
                 continue;
@@ -837,14 +970,88 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
             double frameStartMs = sw.Elapsed.TotalMilliseconds;
             int steps = _fastForwardActive ? Math.Clamp((int)Math.Round(_fastForwardMult), 2, 8) : 1;
 
-            uint rawGpMask = _gamepad.PollGamepadState(
+            HashSet<string>? suppressedTokens = null;
+            foreach (string tok in hkSnapshot.Values)
+            {
+                if (!string.IsNullOrWhiteSpace(tok))
+                {
+                    suppressedTokens ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    suppressedTokens.Add(tok.Trim());
+                }
+            }
+
+            bool swapPlayers = _swapPlayersP1P2;
+            uint rawGpMask = _gamepad.PollPlayerGamepadState(
+                0,
+                out XInputRawState rawGp,
                 out float lx,
                 out float ly,
                 out float rx,
                 out float ry,
                 out bool r3Pressed,
-                _rightStickDeadzonePercent);
+                swapPlayers ? _player2DeadzonePercent : _player1DeadzonePercent,
+                suppressedTokens,
+                swapPlayers ? p2PadSnapshot : p1PadSnapshot);
+
+            bool gpRewindActive = false;
+            foreach (string actionKey in GrafxAppSettings.HotkeyActionKeys)
+            {
+                hkSnapshot.TryGetValue(actionKey, out string? tok);
+                bool nowActive = !string.IsNullOrWhiteSpace(tok) && XInputGamepadService.IsTokenActive(in rawGp, tok);
+                bool wasActive = _prevXInputHotkeyStates.TryGetValue(actionKey, out bool prevAct) && prevAct;
+                _prevXInputHotkeyStates[actionKey] = nowActive;
+
+                switch (actionKey)
+                {
+                    case "Rewind":
+                        if (nowActive) gpRewindActive = true;
+                        break;
+                    case "HoldFastForward":
+                        if (nowActive != wasActive)
+                            SetFastForward(nowActive, nowActive ? _configuredFastForwardMult : 1.0f);
+                        break;
+                    case "FastForward":
+                        if (string.Equals(_fastForwardMode, "hold", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (nowActive != wasActive)
+                                SetFastForward(nowActive, nowActive ? _configuredFastForwardMult : 1.0f);
+                        }
+                        else if (nowActive && !wasActive)
+                        {
+                            SetFastForward(!_fastForwardActive, _configuredFastForwardMult);
+                        }
+                        break;
+                    case "QuickSave":
+                        if (nowActive && !wasActive) SaveState(0);
+                        break;
+                    case "QuickLoad":
+                        if (nowActive && !wasActive) LoadState(0);
+                        break;
+                    case "SwapMedia":
+                        if (nowActive && !wasActive) SwapMediaRequested?.Invoke();
+                        break;
+                    case "ToggleKeyboard":
+                        if (nowActive && !wasActive) ToggleKeyboardRequested?.Invoke();
+                        break;
+                    case "OpenMenu":
+                        if (nowActive && !wasActive) PauseToggleRequested?.Invoke();
+                        break;
+                }
+            }
+            _gamepadRewindHold = gpRewindActive;
             uint gpNecMask = MapXInputToNecPad(rawGpMask);
+            uint rawGp2Mask = _gamepad.PollPlayerGamepadState(
+                1,
+                out _,
+                out _,
+                out _,
+                out _,
+                out _,
+                out _,
+                swapPlayers ? _player1DeadzonePercent : _player2DeadzonePercent,
+                null,
+                swapPlayers ? p1PadSnapshot : p2PadSnapshot);
+            uint gp2NecMask = MapXInputToNecPad(rawGp2Mask);
 
             RightStickMode effMode = ResolveEffectiveRightStickMode();
             uint rsPadMask = 0;
@@ -894,13 +1101,15 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
                 }
                 case RightStickMode.FaceButtons:
                 {
+                    _rightStickRewindHold = false;
+                    bool SupRs(string t) => suppressedTokens != null && suppressedTokens.Contains(t);
                     const float thresh = 0.35f;
                     bool sixBtn = _sixButtonPad || ActiveHardwareFlags.HasFlag(StormHwFlags.SixButton);
-                    if (rx > thresh) rsPadMask |= (uint)StormKeyMask.ButtonI;
-                    if (ry < -thresh) rsPadMask |= (uint)StormKeyMask.ButtonII;
-                    if (rx < -thresh) rsPadMask |= (uint)(sixBtn ? StormKeyMask.ButtonIII : StormKeyMask.ButtonII);
-                    if (ry > thresh) rsPadMask |= (uint)(sixBtn ? StormKeyMask.ButtonIV : StormKeyMask.ButtonI);
-                    if (r3Pressed && !prevR3)
+                    if (rx > thresh && !SupRs("RS_RIGHT")) rsPadMask |= (uint)StormKeyMask.ButtonI;
+                    if (ry < -thresh && !SupRs("RS_DOWN")) rsPadMask |= (uint)StormKeyMask.ButtonII;
+                    if (rx < -thresh && !SupRs("RS_LEFT")) rsPadMask |= (uint)(sixBtn ? StormKeyMask.ButtonIII : StormKeyMask.ButtonII);
+                    if (ry > thresh && !SupRs("RS_UP")) rsPadMask |= (uint)(sixBtn ? StormKeyMask.ButtonIV : StormKeyMask.ButtonI);
+                    if (r3Pressed && !prevR3 && !SupRs("R3"))
                     {
                         SetFastForward(!_fastForwardActive, _configuredFastForwardMult);
                     }
@@ -912,12 +1121,14 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
                 }
                 case RightStickMode.DpadMirror:
                 {
+                    _rightStickRewindHold = false;
+                    bool SupRs(string t) => suppressedTokens != null && suppressedTokens.Contains(t);
                     const float thresh = 0.35f;
-                    if (rx > thresh) rsPadMask |= (uint)StormKeyMask.Right;
-                    if (rx < -thresh) rsPadMask |= (uint)StormKeyMask.Left;
-                    if (ry > thresh) rsPadMask |= (uint)StormKeyMask.Up;
-                    if (ry < -thresh) rsPadMask |= (uint)StormKeyMask.Down;
-                    if (r3Pressed && !prevR3)
+                    if (rx > thresh && !SupRs("RS_RIGHT")) rsPadMask |= (uint)StormKeyMask.Right;
+                    if (rx < -thresh && !SupRs("RS_LEFT")) rsPadMask |= (uint)StormKeyMask.Left;
+                    if (ry > thresh && !SupRs("RS_UP")) rsPadMask |= (uint)StormKeyMask.Up;
+                    if (ry < -thresh && !SupRs("RS_DOWN")) rsPadMask |= (uint)StormKeyMask.Down;
+                    if (r3Pressed && !prevR3 && !SupRs("R3"))
                     {
                         PauseRequested?.Invoke();
                     }
@@ -926,16 +1137,17 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
                 }
                 case RightStickMode.Hotkeys:
                 {
+                    bool SupRs(string t) => suppressedTokens != null && suppressedTokens.Contains(t);
                     const float hkThresh = 0.45f;
-                    bool hkRight = rx > hkThresh;
-                    bool hkLeft = rx < -hkThresh;
-                    bool hkUp = ry > hkThresh;
-                    bool hkDown = ry < -hkThresh;
+                    bool hkRight = !SupRs("RS_RIGHT") && rx > hkThresh;
+                    bool hkLeft = !SupRs("RS_LEFT") && rx < -hkThresh;
+                    bool hkUp = !SupRs("RS_UP") && ry > hkThresh;
+                    bool hkDown = !SupRs("RS_DOWN") && ry < -hkThresh;
                     if (hkRight && !prevHkRight) SetFastForward(!_fastForwardActive, _configuredFastForwardMult);
-                    if (hkLeft && !prevHkLeft) RewindStep();
+                    _rightStickRewindHold = hkLeft;
                     if (hkUp && !prevHkUp) SaveState(0);
                     if (hkDown && !prevHkDown) LoadState(0);
-                    if (r3Pressed && !prevR3) PauseRequested?.Invoke();
+                    if (r3Pressed && !prevR3 && !SupRs("R3")) PauseRequested?.Invoke();
                     prevHkRight = hkRight;
                     prevHkLeft = hkLeft;
                     prevHkUp = hkUp;
@@ -951,6 +1163,7 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
 
             if (effMode != RightStickMode.Hotkeys)
             {
+                _rightStickRewindHold = false;
                 prevHkRight = false;
                 prevHkLeft = false;
                 prevHkUp = false;
@@ -965,7 +1178,91 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
             _rightStickPadMask = rsPadMask;
             UpdateRightStickTelemetry(rx, ry, hudStatus);
 
-            uint combinedMask = _keyboardMask | _overlayMask | gpNecMask | rsPadMask;
+            bool rewindHeld = _latchedRewindActive || _pointerRewindHold || _keyboardRewindHold || _gamepadRewindHold || _rightStickRewindHold;
+            if (rewindHeld)
+            {
+                if (_hardcoreMode)
+                {
+                    _latchedRewindActive = false;
+                    _pointerRewindHold = false;
+                    rewindStepAccum = 0f;
+                    if (!_hcRewindNotified)
+                    {
+                        _hcRewindNotified = true;
+                        StatusMessage?.Invoke(GrafxLoc.T("CoreRewindHardcoreBlocked"));
+                    }
+                }
+                else
+                {
+                    _hcRewindNotified = false;
+                    int rwFrames = 0;
+                    bool steppedAny = false;
+                    rewindStepAccum += Math.Clamp(_rewindSpeedMult, 0.5f, 4.0f);
+                    int rwSteps = 0;
+                    while (rewindStepAccum >= 1.0f && rwSteps < 8)
+                    {
+                        rewindStepAccum -= 1.0f;
+                        rwSteps++;
+                    }
+                    lock (_coreLock)
+                    {
+                        if (_ctx == nint.Zero || _stopRequested) break;
+                        for (int rs = 0; rs < rwSteps; rs++)
+                        {
+                            if (NativeCoreBindings.storm_grafx_rewind_step(_ctx) == NativeCoreBindings.StormOk)
+                            {
+                                steppedAny = true;
+                            }
+                            else
+                            {
+                                break;
+                            }
+                        }
+                        if (steppedAny)
+                        {
+                            CopyFrameLocked();
+                        }
+                        rwFrames = NativeCoreBindings.storm_grafx_rewind_available_frames(_ctx);
+                    }
+                    if (rwSteps > 0 && (!steppedAny || rwFrames <= 0))
+                    {
+                        _latchedRewindActive = false;
+                    }
+                    _frameCounter++;
+                    FrameCompleted?.Invoke(new GrafxFrameMetrics(
+                        _frameWidth,
+                        _frameHeight,
+                        _targetFps,
+                        _measuredFps,
+                        sw.Elapsed.TotalMilliseconds - frameStartMs,
+                        rwFrames,
+                        _activeCoreName,
+                        _lastCompilerStats));
+                    double rwStepPeriod = 1.0 / Math.Max(30.0, _targetFps);
+                    nextFrameDueSec += rwStepPeriod;
+                    double rwNow = sw.Elapsed.TotalSeconds;
+                    if (rwNow - nextFrameDueSec > 0.1) nextFrameDueSec = rwNow;
+                    while (true)
+                    {
+                        double rem = nextFrameDueSec - sw.Elapsed.TotalSeconds;
+                        if (rem <= 0 || _stopRequested) break;
+                        if (rem > 0.0025) Thread.Sleep(1); else Thread.SpinWait(64);
+                    }
+                    continue;
+                }
+            }
+            else
+            {
+                _hcRewindNotified = false;
+                rewindStepAccum = 0f;
+            }
+
+            // Rule 23: Touch overlay and keyboard virtual mask always drive Port 0 (1P) ONLY.
+            uint p1PhysMask = swapPlayers ? gp2NecMask : (gpNecMask | rsPadMask);
+            uint p2PhysMask = swapPlayers ? (gpNecMask | rsPadMask) : gp2NecMask;
+            uint virtualMask = _keyboardMask | _overlayMask;
+            uint combinedMask = p1PhysMask | virtualMask;
+            uint combinedPort2Mask = p2PhysMask | _port2Mask;
 
             int rwAvail = 0;
 
@@ -983,10 +1280,7 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
                 {
                     NativeCoreBindings.storm_grafx_send_mouse(_ctx, mouseDx, mouseDy, r3Pressed ? 1u : 0u);
                 }
-                if (_port2Mask != 0)
-                {
-                    NativeCoreBindings.storm_grafx_set_keys_port(_ctx, 1, _port2Mask);
-                }
+                NativeCoreBindings.storm_grafx_set_keys_port(_ctx, 1, combinedPort2Mask);
 
                 for (int s = 0; s < steps; s++)
                 {

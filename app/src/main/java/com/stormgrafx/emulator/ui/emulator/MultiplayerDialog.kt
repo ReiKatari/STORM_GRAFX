@@ -25,10 +25,8 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.LinkOff
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.Router
-import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.runtime.Composable
@@ -196,17 +194,15 @@ fun MultiplayerPanelContent(
             }
         }
 
-        val modes: List<Triple<Int, ImageVector, Int>> = listOf(
-            Triple(0, Icons.Filled.Cable, R.string.mp_mode_lan_link),
-            Triple(1, Icons.Filled.Wifi, R.string.mp_mode_wireless),
-            Triple(2, Icons.Filled.Sensors, R.string.mp_mode_ir),
-            Triple(3, Icons.Filled.SportsEsports, R.string.mp_mode_bridge),
-            Triple(4, Icons.Filled.Print, R.string.mp_mode_printer),
-            Triple(5, Icons.Filled.Router, R.string.mp_mode_loopback),
+        val modes: List<Triple<Int, ImageVector, Pair<Int, Int>>> = listOf(
+            Triple(0, Icons.Filled.SportsEsports, R.string.mp_mode_multitap to R.string.mp_mode_multitap_desc),
+            Triple(1, Icons.Filled.Wifi, R.string.mp_mode_lan_link to R.string.mp_loopback_desc),
+            Triple(2, Icons.Filled.Cloud, R.string.mp_mode_relay to R.string.mp_mode_relay_desc),
         )
         WatermelonCard {
             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                modes.forEach { (idx, icon, titleRes) ->
+                modes.forEach { (idx, icon, labelPair) ->
+                    val (titleRes, _) = labelPair
                     val sel = selectedCategory == idx
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -231,9 +227,11 @@ fun MultiplayerPanelContent(
             }
         }
 
+        val activeDescRes = modes.firstOrNull { it.first == selectedCategory }?.third?.second
+            ?: R.string.mp_mode_multitap_desc
         WatermelonCard {
             Text(
-                text = stringResource(R.string.mp_printer_saved),
+                text = stringResource(activeDescRes),
                 color = colors.text2,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(14.dp),

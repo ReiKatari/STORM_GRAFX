@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_hotkey_circle">円形</string>
+    <string name="overlay_hotkey_minimal">ミニマル</string>
+    <string name="overlay_hotkey_pill">コンパクトピル</string>
+    <string name="overlay_hotkey_rounded_square">角丸四角</string>
+    <string name="overlay_icon_bolt">稲妻</string>
+    <string name="overlay_icon_bookmark">スロット</string>
+    <string name="overlay_icon_camera">スクリーンショット</string>
+    <string name="overlay_icon_ff">早送り</string>
+    <string name="overlay_icon_flash">連射</string>
+    <string name="overlay_icon_gamepad">ゲームパッド</string>
+    <string name="overlay_icon_heart">ハート</string>
+    <string name="overlay_icon_history">巻き戻し</string>
+    <string name="overlay_icon_load">ロード</string>
+    <string name="overlay_icon_menu">メニュー</string>
+    <string name="overlay_icon_play">再生</string>
+    <string name="overlay_icon_reset">リセット</string>
+    <string name="overlay_icon_save">セーブ</string>
+    <string name="overlay_icon_shield">シールド</string>
+    <string name="overlay_icon_star">星</string>
+    <string name="overlay_icon_target">ターゲット</string>
+    <string name="overlay_icon_text">テキスト</string>
+    <string name="overlay_icon_tune">設定</string>
+    <string name="overlay_section_accent_color">操作ボタンのアクセントカラー</string>
+    <string name="overlay_section_button_icons">ボタン＆ホットキーアイコン</string>
+    <string name="overlay_section_hotkeys_style">ホットキースタイル</string>
+    <string name="overlay_section_stick_style">アナログスティックスタイル</string>
+    <string name="overlay_stick_arcade_octo">8角ガイド (アーケード)</string>
+    <string name="overlay_stick_classic">クラシック 3D</string>
+    <string name="overlay_stick_minimal_dot">ミニマルドット</string>
+    <string name="overlay_stick_neon_ring">ネオンリング</string>
+    <string name="overlay_stick_tactile_concave">凹型グリップ</string>
+    <string name="overlay_swatch_amber">アンバー</string>
+    <string name="overlay_swatch_auto">自動</string>
+    <string name="overlay_swatch_cobalt">コバルト</string>
+    <string name="overlay_swatch_crimson">クリムゾン</string>
+    <string name="overlay_swatch_cyan">シアン</string>
+    <string name="overlay_swatch_emerald">エメラルド</string>
+    <string name="overlay_swatch_gold">ゴールド</string>
+    <string name="overlay_swatch_pearl">パール</string>
+    <string name="overlay_swatch_pink">ネオンピンク</string>
+    <string name="overlay_swatch_violet">バイオレット</string>
+</resources>

@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,7 +56,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormgrafx.emulator.R
+import com.stormgrafx.emulator.ui.common.UnifiedBackButton
 import com.stormgrafx.emulator.ui.common.bouncingClickable
+import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgrafx.emulator.ui.common.stormIsLandscape
 import com.stormgrafx.emulator.ui.theme.Manrope
 import com.stormgrafx.emulator.ui.theme.watermelon
 
@@ -89,6 +94,41 @@ fun PauseCustomizerDialog(
     var pendingReset by remember { mutableStateOf(false) }
     val doneFocusRequester = remember { FocusRequester() }
 
+    fun persistCurrentState() {
+        store.saveCustomOrder(currentOptions.map { it.name })
+        store.saveHiddenItems(hiddenItems)
+        store.saveIndividuallyPinned(pinnedItems)
+        onApplied()
+    }
+
+    fun setOptionVisible(option: GrafxPauseMenuOption, targetChecked: Boolean) {
+        if (store.isProtectedOption(option)) return
+        val optName = option.name
+        val isExt = store.isExtendedOption(option)
+        pendingReset = false
+        if (isExt) {
+            if (targetChecked) {
+                hiddenItems = hiddenItems - optName - option.key
+                if (!isExtendedEnabled) {
+                    pinnedItems = pinnedItems + optName
+                }
+            } else {
+                pinnedItems = pinnedItems - optName - option.key
+                if (isExtendedEnabled) {
+                    hiddenItems = hiddenItems + optName
+                }
+            }
+        } else {
+            hiddenItems = if (targetChecked) {
+                hiddenItems - optName - option.key
+            } else {
+                hiddenItems + optName
+            }
+        }
+        persistCurrentState()
+    }
+
+    val isLandscape = stormIsLandscape()
     BackHandler { onDismiss() }
 
     Box(
@@ -115,17 +155,32 @@ fun PauseCustomizerDialog(
         Column(
             modifier = Modifier
                 .widthIn(max = 520.dp)
-                .padding(16.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(colors.surface)
-                .border(1.dp, colors.line, RoundedCornerShape(22.dp))
-                .focusProperties { canFocus = false }
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { /* consume clicks */ }
-                .padding(top = 18.dp, bottom = 16.dp, start = 16.dp, end = 16.dp),
+                .fillMaxWidth()
+                .let { if (isLandscape) it.fillMaxHeight() else it }
+                .stormHorizontalSafePadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 12.dp, vertical = if (isLandscape) 4.dp else 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = isLandscape)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.line, RoundedCornerShape(22.dp))
+                    .focusProperties { canFocus = false }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { /* consume clicks */ }
+                    .padding(
+                        top = if (isLandscape) 10.dp else 16.dp,
+                        bottom = if (isLandscape) 10.dp else 14.dp,
+                        start = 16.dp,
+                        end = 16.dp,
+                    ),
+            ) {
             // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -206,6 +261,7 @@ fun PauseCustomizerDialog(
                             .clip(RoundedCornerShape(12.dp))
                             .background(colors.surface2)
                             .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                            .clickable(enabled = !isProtected) { setOptionVisible(option, !isVisible) }
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -283,6 +339,8 @@ fun PauseCustomizerDialog(
                                     list[index] = list[index - 1]
                                     list[index - 1] = temp
                                     currentOptions = list
+                                    pendingReset = false
+                                    persistCurrentState()
                                 }
                             },
                             enabled = index > 0,
@@ -304,6 +362,8 @@ fun PauseCustomizerDialog(
                                     list[index] = list[index + 1]
                                     list[index + 1] = temp
                                     currentOptions = list
+                                    pendingReset = false
+                                    persistCurrentState()
                                 }
                             },
                             enabled = index < currentOptions.size - 1,
@@ -323,30 +383,7 @@ fun PauseCustomizerDialog(
                         Switch(
                             checked = isVisible,
                             enabled = !isProtected,
-                            onCheckedChange = { checked ->
-                                if (!isProtected) {
-                                    pendingReset = false
-                                    if (isExtended) {
-                                        if (checked) {
-                                            hiddenItems = hiddenItems - optName - option.key
-                                            if (!isExtendedEnabled) {
-                                                pinnedItems = pinnedItems + optName
-                                            }
-                                        } else {
-                                            pinnedItems = pinnedItems - optName - option.key
-                                            if (isExtendedEnabled) {
-                                                hiddenItems = hiddenItems + optName
-                                            }
-                                        }
-                                    } else {
-                                        hiddenItems = if (checked) {
-                                            hiddenItems - optName - option.key
-                                        } else {
-                                            hiddenItems + optName
-                                        }
-                                    }
-                                }
-                            },
+                            onCheckedChange = { checked -> setOptionVisible(option, checked) },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = colors.green,
                                 checkedTrackColor = colors.greenDim,
@@ -380,6 +417,8 @@ fun PauseCustomizerDialog(
                             currentOptions = availableOptions.toList()
                             hiddenItems = emptySet()
                             pinnedItems = emptySet()
+                            store.resetToDefaults()
+                            onApplied()
                         },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -433,6 +472,9 @@ fun PauseCustomizerDialog(
                     )
                 }
             }
+            }
+            Spacer(Modifier.height(if (isLandscape) 4.dp else 6.dp))
+            UnifiedBackButton(onClick = onDismiss)
         }
 
         RequestInitialFocus(doneFocusRequester)

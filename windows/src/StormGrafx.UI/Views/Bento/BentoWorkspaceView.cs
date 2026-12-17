@@ -12,21 +12,86 @@ using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
 using Storm.AuroraFluid.Kit.Themes;
-using StormGrafx.Core.Library;
 using StormGrafx.Core.Configuration;
+using StormGrafx.Core.Library;
 using StormGrafx.Core.Localization;
 using StormGrafx.Core.Native;
+using StormGrafx.Core.Paths;
+using StormGrafx.Core.Subsystems;
 using StormGrafx.UI.Common;
 
 namespace StormGrafx.UI.Views.Bento;
 
+/// <summary>
+/// Bento Library Workspace matching STORM SWITCH Gold Parity:
+/// - Unified single-row 2-dropdown filter bar (Scope + All 13 Official NEC Platforms + Sort + Grid/List + Add Folder)
+/// - Dynamic MOD/Translation filter chips row
+/// - Pinned Hero + Hardware Telemetry cards
+/// - Bento Cover Grid / Collector Table + Quick-Jump Alphabetical Rail
+/// </summary>
 public class BentoWorkspaceView : Grid
 {
-    private readonly WrapPanel _chipsPanel;
+    private enum WorkspaceScopeKind
+    {
+        All = 0,
+        Favorites = 1,
+        RecentlyPlayed = 2,
+        Unplayed = 3,
+        HasSaves = 4,
+        RusTranslations = 5,
+        WithAchievements = 6,
+    }
+
+    private static readonly (WorkspaceScopeKind Scope, string LocKey)[] ScopeOptions =
+    [
+        (WorkspaceScopeKind.All, "FilterAll"),
+        (WorkspaceScopeKind.Favorites, "FilterFavorites"),
+        (WorkspaceScopeKind.RecentlyPlayed, "FilterRecentPlayed"),
+        (WorkspaceScopeKind.Unplayed, "FilterUnplayed"),
+        (WorkspaceScopeKind.HasSaves, "FilterHasSaves"),
+        (WorkspaceScopeKind.RusTranslations, "FilterRusTranslations"),
+        (WorkspaceScopeKind.WithAchievements, "FilterWithAchievements"),
+    ];
+
+    private static readonly (GrafxPlatformFilter Filter, string Label)[] PlatformOptions =
+    [
+        (GrafxPlatformFilter.All, ""),
+        (GrafxPlatformFilter.Tg16, "NEC TurboGrafx-16"),
+        (GrafxPlatformFilter.PcEngine, "NEC PC Engine"),
+        (GrafxPlatformFilter.Sgx, "NEC SuperGrafx"),
+        (GrafxPlatformFilter.TgCd, "NEC TurboGrafx-CD"),
+        (GrafxPlatformFilter.PcEngineCd, "NEC PC Engine CD"),
+        (GrafxPlatformFilter.TurboExpress, "NEC TurboExpress"),
+        (GrafxPlatformFilter.Pcfx, "NEC PC-FX"),
+        (GrafxPlatformFilter.Pc6001, "NEC PC-6001"),
+        (GrafxPlatformFilter.Pc6601, "NEC PC-6601"),
+        (GrafxPlatformFilter.Pc8001, "NEC PC-8001"),
+        (GrafxPlatformFilter.Pc8801, "NEC PC-8801"),
+        (GrafxPlatformFilter.Pc9801, "NEC PC-9801"),
+        (GrafxPlatformFilter.Pc9821, "NEC PC-9821"),
+    ];
+
+    private static readonly (GrafxSortMode Sort, string LocKey)[] SortOptions =
+    [
+        (GrafxSortMode.Title, "SortByTitle"),
+        (GrafxSortMode.RecentlyPlayed, "SortByRecent"),
+        (GrafxSortMode.MostPlayed, "SortByMostPlayed"),
+        (GrafxSortMode.FileSize, "SortBySize"),
+    ];
+    private static readonly string[] ScopeIconFiles = ["ic_cat_all_games.png", "ic_cat_favorites.png", "ic_cat_recent.png", "ic_cat_unplayed.png", "ic_cat_saves.png", "ic_cat_translations.png", "ic_cat_achievements.png"];
+    private static readonly string[] PlatformIconFiles = ["ic_plat_all.png", "ic_plat_tg16.png", "ic_plat_pc_engine.png", "ic_plat_supergrafx.png", "ic_plat_tgcd.png", "ic_plat_pce_cd.png", "ic_plat_turboexpress.png", "ic_plat_pcfx.png", "ic_plat_pc6001.png", "ic_plat_pc6601.png", "ic_plat_pc8001.png", "ic_plat_pc8801.png", "ic_plat_pc9801.png", "ic_plat_pc9821.png"];
+
+
+    private readonly Border _filterBarCard;
+    private readonly ComboBox _scopeDropdown;
+    private readonly ComboBox _platformDropdown;
+    private readonly ComboBox _sortDropdown;
+    private bool _suppressDropdownEvents;
+    private WorkspaceScopeKind _activeScope = WorkspaceScopeKind.All;
+
     private readonly WrapPanel _modChipsPanel;
     private readonly WrapPanel _romsWrapPanel;
-    private readonly ScrollViewer _workspaceScroll;
-    private readonly StackPanel _workspaceStack;
+    private readonly ScrollViewer _cardsScrollViewer;
     private readonly CollectorTableView _collectorTable;
     private readonly BentoHeroCard _heroCard;
     private readonly BentoHardwareCard _hwCard;
@@ -40,6 +105,8 @@ public class BentoWorkspaceView : Grid
     private readonly Border _biosMissingBanner;
     private readonly TextBlock _biosMissingBannerText;
     private readonly TextBlock _biosImportLabel;
+    private readonly Border _biosSettingsBtn;
+    private readonly TextBlock _biosSettingsLabel;
     private StormPlatform _lastMissingBiosPlatform = StormPlatform.None;
     private string _lastRenderKey = string.Empty;
     private readonly Border _quickJumpRail;
@@ -47,7 +114,6 @@ public class BentoWorkspaceView : Grid
     private readonly Border _quickJumpBubble;
     private readonly TextBlock _quickJumpBubbleText;
     private readonly List<(string Bucket, BentoRomCard FirstCard, Border ItemBorder, TextBlock ItemLabel)> _quickJumpItems = [];
-    private readonly List<(GrafxPlatformFilter Filter, Color Accent, Border Chip, TextBlock Label)> _chips = [];
     private readonly List<(string ModFilter, Border Chip, TextBlock Label)> _modChips = [];
     private string _lastModChipsKey = string.Empty;
     private DispatcherTimer? _smoothScrollTimer;
@@ -60,30 +126,98 @@ public class BentoWorkspaceView : Grid
     public BentoWorkspaceView()
     {
         Margin = new Thickness(16, 0, 16, 0);
-        RowDefinitions = new RowDefinitions("Auto,Auto,*");
+        RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*");
 
-        var controlsBar = new Grid
+        var filterGrid = new Grid
         {
-            Margin = new Thickness(0, 8, 0, 6),
-            ColumnDefinitions = new ColumnDefinitions("*,Auto")
+            ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"),
+            ColumnSpacing = 5,
+            VerticalAlignment = VerticalAlignment.Center
         };
 
-        _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        AddChip(GrafxPlatformFilter.All, AuroraIconKind.FilterFunnel, GrafxLoc.T("FilterAll"), Color.Parse("#38BDF8"));
-        foreach (var plat in GrafxAppSettings.AllNecPlatforms)
+        var scopeGroup = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        scopeGroup.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.FilterFunnel, Size = 14, VerticalAlignment = VerticalAlignment.Center });
+        _scopeDropdown = new ComboBox
         {
-            var filterVal = (GrafxPlatformFilter)(int)plat;
-            var icon = plat is StormPlatform.Pc6001 or StormPlatform.Pc6601 or StormPlatform.Pc8001
-                or StormPlatform.Pc8801 or StormPlatform.Pc9801 or StormPlatform.Pc9821
-                ? AuroraIconKind.SettingsCore
-                : (plat is StormPlatform.TgCd or StormPlatform.Pcfx ? AuroraIconKind.ShaderPrism : AuroraIconKind.RomCartridge);
-            AddChip(filterVal, icon, GrafxRomRecord.GetPlatformFullName(plat), StormGrafxUiState.GetPlatformBadgeColor(plat));
-        }
-        AddChip(GrafxPlatformFilter.Favorites, AuroraIconKind.StarFavorite, GrafxLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
-        AddChip(GrafxPlatformFilter.WithAchievements, AuroraIconKind.SpeedGauge, GrafxLoc.T("FilterWithAchievements"), Color.Parse("#06B6D4"));
-        controlsBar.Children.Add(_chipsPanel);
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
+            MinWidth = 128,
+            MaxWidth = 166,
+            Height = 32,
+            CornerRadius = new CornerRadius(8),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _scopeDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressDropdownEvents || _scopeDropdown.SelectedIndex < 0) return;
+            int idx = Math.Clamp(_scopeDropdown.SelectedIndex, 0, ScopeOptions.Length - 1);
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            _activeScope = ScopeOptions[idx].Scope;
+            if (_activeScope == WorkspaceScopeKind.Favorites)
+            {
+                StormGrafxUiState.Instance.SetFilter(GrafxPlatformFilter.Favorites);
+            }
+            else
+            {
+                int pIdx = Math.Clamp(_platformDropdown?.SelectedIndex ?? 0, 0, PlatformOptions.Length - 1);
+                StormGrafxUiState.Instance.SetFilter(PlatformOptions[pIdx].Filter);
+            }
+            RefreshGrid();
+        };
+        scopeGroup.Children.Add(_scopeDropdown);
+        filterGrid.Children.Add(scopeGroup);
 
-        var rightStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        var platGroup = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        platGroup.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.PlatformChip, Size = 14, VerticalAlignment = VerticalAlignment.Center });
+        _platformDropdown = new ComboBox
+        {
+            ItemTemplate = StormDropdownIcons.ItemTemplate,
+            MinWidth = 162,
+            MaxWidth = 216,
+            Height = 32,
+            CornerRadius = new CornerRadius(8),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _platformDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressDropdownEvents || _platformDropdown.SelectedIndex < 0) return;
+            int idx = Math.Clamp(_platformDropdown.SelectedIndex, 0, PlatformOptions.Length - 1);
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            if (_activeScope == WorkspaceScopeKind.Favorites && PlatformOptions[idx].Filter != GrafxPlatformFilter.All)
+            {
+                _activeScope = WorkspaceScopeKind.All;
+                _suppressDropdownEvents = true;
+                _scopeDropdown.SelectedIndex = 0;
+                _suppressDropdownEvents = false;
+            }
+            StormGrafxUiState.Instance.SetFilter(PlatformOptions[idx].Filter);
+            RefreshGrid();
+        };
+        platGroup.Children.Add(_platformDropdown);
+        filterGrid.Children.Add(platGroup);
+        Grid.SetColumn(platGroup, 1);
+
+        var rightStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
+        var sortGroup = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        sortGroup.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.SortOrder, Size = 14, VerticalAlignment = VerticalAlignment.Center });
+        _sortDropdown = new ComboBox
+        {
+            MinWidth = 120,
+            MaxWidth = 152,
+            Height = 32,
+            CornerRadius = new CornerRadius(8),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _sortDropdown.SelectionChanged += (_, _) =>
+        {
+            if (_suppressDropdownEvents || _sortDropdown.SelectedIndex < 0) return;
+            int idx = Math.Clamp(_sortDropdown.SelectedIndex, 0, SortOptions.Length - 1);
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            StormGrafxUiState.Instance.SetSort(SortOptions[idx].Sort);
+            RefreshGrid();
+        };
+        sortGroup.Children.Add(_sortDropdown);
+        rightStack.Children.Add(sortGroup);
+
         (_viewToggleBtn, _viewToggleLabel) = CreateActionButton(AuroraIconKind.LibraryGrid, GrafxLoc.T("ViewTable"), () =>
         {
             var next = StormGrafxUiState.Instance.ActiveViewMode == GrafxViewMode.BentoCards
@@ -94,11 +228,20 @@ public class BentoWorkspaceView : Grid
         (_scanBtn, _scanLabel) = CreateActionButton(AuroraIconKind.FolderVault, GrafxLoc.T("BtnAddFolder"), async () => await PickAndScanFolderAsync());
         rightStack.Children.Add(_viewToggleBtn);
         rightStack.Children.Add(_scanBtn);
-        controlsBar.Children.Add(rightStack);
-        Grid.SetColumn(rightStack, 1);
+        filterGrid.Children.Add(rightStack);
+        Grid.SetColumn(rightStack, 3);
 
-        Children.Add(controlsBar);
-        Grid.SetRow(controlsBar, 0);
+        _filterBarCard = new Border
+        {
+            Margin = new Thickness(0, 6, 0, 8),
+            Padding = new Thickness(8, 6),
+            CornerRadius = new CornerRadius(10),
+            BorderThickness = new Thickness(1),
+            Child = filterGrid
+        };
+        Children.Add(_filterBarCard);
+        Grid.SetRow(_filterBarCard, 0);
+        PopulateFilterDropdowns();
 
         _modChipsPanel = new WrapPanel
         {
@@ -113,7 +256,7 @@ public class BentoWorkspaceView : Grid
         var topBento = new Grid
         {
             Margin = new Thickness(0, 0, 0, 10),
-            ColumnDefinitions = new ColumnDefinitions("*,330"),
+            ColumnDefinitions = new ColumnDefinitions("*,320"),
             RowDefinitions = new RowDefinitions("Auto")
         };
         _heroCard = new BentoHeroCard();
@@ -121,9 +264,6 @@ public class BentoWorkspaceView : Grid
         topBento.Children.Add(_heroCard);
         topBento.Children.Add(_hwCard);
         Grid.SetColumn(_hwCard, 1);
-
-        _romsWrapPanel = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
-        _collectorTable = new CollectorTableView { IsVisible = false, MinHeight = 340 };
 
         _sgwUpdatesBannerText = new TextBlock
         {
@@ -209,7 +349,15 @@ public class BentoWorkspaceView : Grid
             AuroraTactileFeedbackService.Instance.PlayClick();
             await ImportBiosFromBannerAsync();
         };
-        var openBiosSettingsBtn = new Border
+        _biosSettingsLabel = new TextBlock
+        {
+            Text = GrafxLoc.T("MenuSettings"),
+            FontSize = 11.5,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _biosSettingsBtn = new Border
         {
             Padding = new Thickness(10, 5),
             CornerRadius = new CornerRadius(8),
@@ -217,17 +365,17 @@ public class BentoWorkspaceView : Grid
             BorderBrush = new SolidColorBrush(Color.Parse("#EF4444")),
             BorderThickness = new Thickness(1),
             Cursor = new Cursor(StandardCursorType.Hand),
-            Child = new TextBlock { Text = GrafxLoc.T("MenuSettings"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center }
+            Child = _biosSettingsLabel
         };
-        openBiosSettingsBtn.PointerPressed += (_, _) =>
+        _biosSettingsBtn.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
             _biosMissingBanner.IsVisible = false;
-            StormGrafxUiState.Instance.RequestSettingsTab(0);
+            StormGrafxUiState.Instance.RequestOpenSettingsWindow(4);
         };
         var biosActionsWrap = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         biosActionsWrap.Children.Add(importBiosBtn);
-        biosActionsWrap.Children.Add(openBiosSettingsBtn);
+        biosActionsWrap.Children.Add(_biosSettingsBtn);
         var biosBannerGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 10 };
         biosBannerGrid.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.InfoCrystal, Size = 18, CustomColorOverride = new SolidColorBrush(Color.Parse("#EF4444")), VerticalAlignment = VerticalAlignment.Center });
         biosBannerGrid.Children.Add(_biosMissingBannerText);
@@ -246,20 +394,31 @@ public class BentoWorkspaceView : Grid
             Child = biosBannerGrid
         };
 
-        _workspaceStack = new StackPanel { Spacing = 4 };
-        _workspaceStack.Children.Add(_biosMissingBanner);
-        _workspaceStack.Children.Add(_sgwUpdatesBanner);
-        _workspaceStack.Children.Add(topBento);
-        _workspaceStack.Children.Add(_romsWrapPanel);
-        _workspaceStack.Children.Add(_collectorTable);
+        var pinnedTopStack = new StackPanel { Spacing = 4 };
+        pinnedTopStack.Children.Add(_biosMissingBanner);
+        pinnedTopStack.Children.Add(_sgwUpdatesBanner);
+        pinnedTopStack.Children.Add(topBento);
+        Children.Add(pinnedTopStack);
+        Grid.SetRow(pinnedTopStack, 2);
 
-        _workspaceScroll = new ScrollViewer
+        _romsWrapPanel = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
+        _cardsScrollViewer = new ScrollViewer
         {
-            Padding = new Thickness(0, 0, 10, 12),
+            Padding = new Thickness(0, 0, 12, 12),
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Content = _workspaceStack
+            Content = _romsWrapPanel
         };
+
+        _collectorTable = new CollectorTableView
+        {
+            IsVisible = false,
+            CustomRomProvider = GetWorkspaceFilteredRoms
+        };
+
+        var contentContainer = new Grid();
+        contentContainer.Children.Add(_cardsScrollViewer);
+        contentContainer.Children.Add(_collectorTable);
 
         _quickJumpStack = new StackPanel
         {
@@ -308,13 +467,13 @@ public class BentoWorkspaceView : Grid
         };
 
         var workspaceBodyGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        workspaceBodyGrid.Children.Add(_workspaceScroll);
+        workspaceBodyGrid.Children.Add(contentContainer);
         workspaceBodyGrid.Children.Add(_quickJumpBubble);
         workspaceBodyGrid.Children.Add(_quickJumpRail);
         Grid.SetColumn(_quickJumpRail, 1);
 
         Children.Add(workspaceBodyGrid);
-        Grid.SetRow(workspaceBodyGrid, 2);
+        Grid.SetRow(workspaceBodyGrid, 3);
 
         PropertyChanged += (_, ch) =>
         {
@@ -331,20 +490,22 @@ public class BentoWorkspaceView : Grid
                 }
                 else
                 {
-                    topBento.ColumnDefinitions = new ColumnDefinitions("*,330");
+                    topBento.ColumnDefinitions = new ColumnDefinitions("*,320");
                     topBento.RowDefinitions = new RowDefinitions("Auto");
                     Grid.SetColumn(_hwCard, 1);
                     Grid.SetRow(_hwCard, 0);
                     _heroCard.Margin = new Thickness(0, 0, 8, 8);
                 }
-                double reserve = stacked ? 68 : 250;
-                _collectorTable.Height = Math.Max(340, Bounds.Height - reserve);
                 UpdateQuickJumpLayoutDensity();
             }
         };
 
         StormGrafxUiState.Instance.Library.LibraryChanged += () => Dispatcher.UIThread.Post(RefreshGrid);
-        StormGrafxUiState.Instance.FilterChanged += RefreshGrid;
+        StormGrafxUiState.Instance.FilterChanged += () => Dispatcher.UIThread.Post(() =>
+        {
+            SyncDropdownSelectionsFromState();
+            RefreshGrid();
+        });
         StormGrafxUiState.Instance.SettingsSaved += RefreshGrid;
         StormGrafxUiState.Instance.EmulationStopped += RefreshGrid;
         StormGrafxUiState.Instance.StateChanged += RefreshGrid;
@@ -369,27 +530,116 @@ public class BentoWorkspaceView : Grid
         GrafxLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
         StormThemeBrushes.BindTheme(this, () =>
         {
-            UpdateChipStyles();
             UpdateActionButtonBrushes();
+            UpdateModChipStyles();
             RefreshUpdateBanner();
             RefreshGrid();
         });
 
-        UpdateChipStyles();
         UpdateActionButtonBrushes();
         RefreshUpdateBanner();
         RefreshGrid();
     }
 
+    private IReadOnlyList<GrafxRomRecord> GetWorkspaceFilteredRoms()
+    {
+        var list = StormGrafxUiState.Instance.GetFilteredRoms();
+        return _activeScope switch
+        {
+            WorkspaceScopeKind.Favorites => list.Where(r => r.IsFavorite).ToList(),
+            WorkspaceScopeKind.RecentlyPlayed => list.Where(r => r.PlayCount > 0 || r.LastPlayedUtc.HasValue)
+                .OrderByDescending(r => r.LastPlayedUtc ?? DateTime.MinValue)
+                .ToList(),
+            WorkspaceScopeKind.Unplayed => list.Where(r => r.PlayCount == 0 && !r.LastPlayedUtc.HasValue).ToList(),
+            WorkspaceScopeKind.HasSaves => list.Where(HasSavedProgress).ToList(),
+            WorkspaceScopeKind.RusTranslations => list.Where(r =>
+                SgwCatalogService.HasRussianTranslationMarker(r) ||
+                (r.IsCloudSgw && r.SgwHasTranslation) ||
+                StormGrafxUiState.Instance.CatalogService.IsInstalledAsTranslated(r.FilePath, r.Md5)).ToList(),
+            WorkspaceScopeKind.WithAchievements => list.Where(r => r.RaGameId > 0 || !string.IsNullOrWhiteSpace(r.RaHash) || !string.IsNullOrWhiteSpace(r.Md5)).ToList(),
+            _ => list,
+        };
+    }
+
+    private static bool HasSavedProgress(GrafxRomRecord rom)
+    {
+        try
+        {
+            string stem = Path.GetFileNameWithoutExtension(rom.IsCloudSgw ? rom.FileName : rom.FilePath);
+            if (!string.IsNullOrWhiteSpace(stem))
+            {
+                if (Directory.Exists(StormGrafxPaths.SavesDirectory) &&
+                    Directory.EnumerateFiles(StormGrafxPaths.SavesDirectory, stem + ".*").Any())
+                    return true;
+                if (Directory.Exists(StormGrafxPaths.StatesDirectory) &&
+                    Directory.EnumerateFiles(StormGrafxPaths.StatesDirectory, stem + ".*").Any())
+                    return true;
+            }
+        }
+        catch { }
+        return rom.PlayCount > 0;
+    }
+
+    private void PopulateFilterDropdowns()
+    {
+        _suppressDropdownEvents = true;
+        try
+        {
+            int curScopeIdx = Math.Max(0, Array.FindIndex(ScopeOptions, x => x.Scope == _activeScope));
+            _scopeDropdown.ItemsSource = ScopeOptions.Select((x, i) => new DropdownOptionItem(GrafxLoc.T(x.LocKey), ScopeIconFiles[Math.Min(i, ScopeIconFiles.Length - 1)])).ToList();
+            _scopeDropdown.SelectedIndex = curScopeIdx;
+
+            var curFilter = StormGrafxUiState.Instance.ActiveFilter;
+            int curPlatIdx = Math.Max(0, Array.FindIndex(PlatformOptions, x => x.Filter == curFilter));
+            _platformDropdown.ItemsSource = PlatformOptions.Select((x, i) => new DropdownOptionItem(i == 0 ? GrafxLoc.T("PlatformAllOption") : x.Label, PlatformIconFiles[Math.Min(i, PlatformIconFiles.Length - 1)])).ToList();
+            _platformDropdown.SelectedIndex = curPlatIdx;
+
+            var curSort = StormGrafxUiState.Instance.ActiveSort;
+            int curSortIdx = Math.Max(0, Array.FindIndex(SortOptions, x => x.Sort == curSort));
+            _sortDropdown.ItemsSource = SortOptions.Select(x => GrafxLoc.T(x.LocKey)).ToList();
+            _sortDropdown.SelectedIndex = curSortIdx;
+        }
+        finally
+        {
+            _suppressDropdownEvents = false;
+        }
+    }
+
+    private void SyncDropdownSelectionsFromState()
+    {
+        _suppressDropdownEvents = true;
+        try
+        {
+            var curFilter = StormGrafxUiState.Instance.ActiveFilter;
+            if (curFilter == GrafxPlatformFilter.Favorites)
+            {
+                _activeScope = WorkspaceScopeKind.Favorites;
+                _scopeDropdown.SelectedIndex = Array.FindIndex(ScopeOptions, x => x.Scope == WorkspaceScopeKind.Favorites);
+                _platformDropdown.SelectedIndex = 0;
+            }
+            else
+            {
+                int platIdx = Array.FindIndex(PlatformOptions, x => x.Filter == curFilter);
+                if (platIdx >= 0) _platformDropdown.SelectedIndex = platIdx;
+                if (_activeScope == WorkspaceScopeKind.Favorites && curFilter != GrafxPlatformFilter.Favorites)
+                {
+                    _activeScope = WorkspaceScopeKind.All;
+                    _scopeDropdown.SelectedIndex = 0;
+                }
+            }
+        }
+        finally
+        {
+            _suppressDropdownEvents = false;
+        }
+    }
+
     private void ApplyLocalization()
     {
-        foreach (var item in _chips)
-        {
-            if (item.Filter == GrafxPlatformFilter.All) item.Label.Text = GrafxLoc.T("FilterAll");
-            else if (item.Filter == GrafxPlatformFilter.Favorites) item.Label.Text = GrafxLoc.T("FilterFavorites");
-            else if (item.Filter == GrafxPlatformFilter.WithAchievements) item.Label.Text = GrafxLoc.T("FilterWithAchievements");
-        }
+        PopulateFilterDropdowns();
         _scanLabel.Text = GrafxLoc.T("BtnAddFolder");
+        _biosImportLabel.Text = GrafxLoc.T("BiosImportBtn");
+        _biosSettingsLabel.Text = GrafxLoc.T("MenuSettings");
         bool isTable = StormGrafxUiState.Instance.ActiveViewMode == GrafxViewMode.CollectorTable;
         _viewToggleLabel.Text = isTable ? GrafxLoc.T("ViewGrid") : GrafxLoc.T("ViewTable");
         RefreshUpdateBanner();
@@ -399,50 +649,10 @@ public class BentoWorkspaceView : Grid
         RefreshGrid();
     }
 
-    private void AddChip(GrafxPlatformFilter filter, AuroraIconKind icon, string label, Color accent)
+    private void UpdateModChipStyles()
     {
-        var chip = new Border
-        {
-            Height = 32,
-            Padding = new Thickness(12, 4),
-            Margin = new Thickness(0, 0, 8, 6),
-            CornerRadius = new CornerRadius(16),
-            BorderThickness = new Thickness(1),
-            Cursor = new Cursor(StandardCursorType.Hand)
-        };
-        var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        stack.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        var tb = new TextBlock { Text = label, FontSize = 11.5, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        stack.Children.Add(tb);
-        chip.Child = stack;
-
-        chip.PointerPressed += (_, _) =>
-        {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            StormGrafxUiState.Instance.SetFilter(filter);
-            UpdateChipStyles();
-        };
-
-        _chipsPanel.Children.Add(chip);
-        _chips.Add((filter, accent, chip, tb));
-    }
-
-    private void UpdateChipStyles()
-    {
-        var active = StormGrafxUiState.Instance.ActiveFilter;
         string? activeMod = StormGrafxUiState.Instance.ActiveModFilter;
-        foreach (var item in _chips)
-        {
-            bool sel = item.Filter == active && (item.Filter != GrafxPlatformFilter.All || string.IsNullOrEmpty(activeMod));
-            item.Chip.Background = sel
-                ? new SolidColorBrush(Color.FromArgb(80, item.Accent.R, item.Accent.G, item.Accent.B))
-                : StormThemeBrushes.RowSurface;
-            item.Chip.BorderBrush = sel
-                ? new SolidColorBrush(item.Accent)
-                : StormThemeBrushes.SubtleBorder;
-            item.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
-        }
-
+        bool isDark = AuroraThemeManager.Instance.CurrentTheme.IsDark;
         foreach (var item in _modChips)
         {
             bool sel = string.Equals(item.ModFilter, activeMod, StringComparison.OrdinalIgnoreCase);
@@ -450,8 +660,8 @@ public class BentoWorkspaceView : Grid
             Color modAccent = isRus ? Color.Parse("#10B981") : Color.Parse("#F59E0B");
             item.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
             item.Chip.Background = sel
-                ? new SolidColorBrush(Color.FromArgb(80, modAccent.R, modAccent.G, modAccent.B))
-                : StormThemeBrushes.RowSurface;
+                ? new SolidColorBrush(Color.FromArgb(isDark ? (byte)80 : (byte)42, modAccent.R, modAccent.G, modAccent.B))
+                : StormThemeBrushes.CardSurface;
             item.Chip.BorderBrush = sel
                 ? new SolidColorBrush(modAccent)
                 : new SolidColorBrush(Color.FromArgb(100, modAccent.R, modAccent.G, modAccent.B));
@@ -509,7 +719,7 @@ public class BentoWorkspaceView : Grid
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
             StormGrafxUiState.Instance.SetModFilter(modFilter);
-            UpdateChipStyles();
+            UpdateModChipStyles();
         };
 
         _modChipsPanel.Children.Add(chip);
@@ -521,7 +731,7 @@ public class BentoWorkspaceView : Grid
         var btn = new Border
         {
             Height = 32,
-            Padding = new Thickness(10, 4),
+            Padding = new Thickness(8, 4),
             CornerRadius = new CornerRadius(8),
             Background = StormThemeBrushes.RowSurface,
             BorderBrush = StormThemeBrushes.SubtleBorder,
@@ -558,12 +768,16 @@ public class BentoWorkspaceView : Grid
 
     private void UpdateActionButtonBrushes()
     {
+        _filterBarCard.Background = StormThemeBrushes.GlassPanel;
+        _filterBarCard.BorderBrush = StormThemeBrushes.SubtleBorder;
         _viewToggleBtn.Background = StormThemeBrushes.RowSurface;
         _viewToggleBtn.BorderBrush = StormThemeBrushes.SubtleBorder;
         _viewToggleLabel.Foreground = StormThemeBrushes.PrimaryText;
         _scanBtn.Background = StormThemeBrushes.RowSurface;
         _scanBtn.BorderBrush = StormThemeBrushes.SubtleBorder;
         _scanLabel.Foreground = StormThemeBrushes.PrimaryText;
+        _biosSettingsBtn.Background = StormThemeBrushes.RowSurface;
+        _biosSettingsLabel.Foreground = StormThemeBrushes.PrimaryText;
         _quickJumpRail.Background = StormThemeBrushes.CardSurface;
         _quickJumpRail.BorderBrush = StormThemeBrushes.SubtleBorder;
         _quickJumpBubble.Background = StormThemeBrushes.Accent;
@@ -654,17 +868,17 @@ public class BentoWorkspaceView : Grid
             return;
         }
         RebuildModChipsIfNeeded();
-        UpdateChipStyles();
+        UpdateModChipStyles();
         bool isTable = StormGrafxUiState.Instance.ActiveViewMode == GrafxViewMode.CollectorTable;
         _viewToggleLabel.Text = isTable ? GrafxLoc.T("ViewGrid") : GrafxLoc.T("ViewTable");
-        _romsWrapPanel.IsVisible = !isTable;
+        _cardsScrollViewer.IsVisible = !isTable;
         _collectorTable.IsVisible = isTable;
 
         if (!isTable)
         {
-            var filtered = StormGrafxUiState.Instance.GetFilteredRoms();
+            var filtered = GetWorkspaceFilteredRoms();
             var state = StormGrafxUiState.Instance;
-            string renderKey = $"{state.ActiveNavSection}|{state.ActiveFilter}|{state.ActiveModFilter}|{state.ActiveSort}|{state.SearchQuery}|{AuroraThemeManager.Instance.CurrentTheme.Id}|{AuroraThemeManager.Instance.CurrentAccentOverride}|{GrafxLoc.CurrentLanguage}|{filtered.Count}|{string.Join(";", filtered.Select(r => $"{r.FilePath}:{r.IsFavorite}:{r.CoverLocalPath}"))}";
+            string renderKey = $"{state.ActiveNavSection}|{_activeScope}|{state.ActiveFilter}|{state.ActiveModFilter}|{state.ActiveSort}|{state.SearchQuery}|{state.Settings.SgwDirectPlayEnabled}|{AuroraThemeManager.Instance.CurrentTheme.Id}|{AuroraThemeManager.Instance.CurrentAccentOverride}|{GrafxLoc.CurrentLanguage}|{filtered.Count}|{string.Join(";", filtered.Select(r => $"{r.FilePath}:{r.IsFavorite}:{r.CoverLocalPath}"))}";
             if (renderKey == _lastRenderKey) return;
             _lastRenderKey = renderKey;
             _romsWrapPanel.Children.Clear();
@@ -679,7 +893,7 @@ public class BentoWorkspaceView : Grid
             {
                 var emptyBox = new Border
                 {
-                    Margin = new Thickness(0, 24, 0, 0),
+                    Margin = new Thickness(0, 16, 0, 0),
                     Padding = new Thickness(24),
                     CornerRadius = new CornerRadius(14),
                     Background = StormThemeBrushes.GlassPanel,
@@ -784,7 +998,7 @@ public class BentoWorkspaceView : Grid
     private void UpdateQuickJumpLayoutDensity()
     {
         if (_quickJumpItems.Count == 0) return;
-        double availH = Math.Max(180, (Bounds.Height > 0 ? Bounds.Height - 90 : 520));
+        double availH = Math.Max(180, (Bounds.Height > 0 ? Bounds.Height - 280 : 420));
         double itemH = Math.Clamp((availH - 12) / _quickJumpItems.Count, 9.0, 15.0);
         double fontSize = itemH >= 13.0 ? 9.5 : (itemH >= 11.0 ? 8.5 : 7.5);
         foreach (var item in _quickJumpItems)
@@ -842,10 +1056,10 @@ public class BentoWorkspaceView : Grid
         _quickJumpBubble.Background = StormThemeBrushes.Accent;
         _quickJumpBubble.IsVisible = true;
 
-        var rel = chosen.FirstCard.TranslatePoint(new Point(0, 0), _workspaceStack);
+        var rel = chosen.FirstCard.TranslatePoint(new Point(0, 0), _romsWrapPanel);
         if (rel.HasValue)
         {
-            double maxOffset = Math.Max(0, _workspaceScroll.Extent.Height - _workspaceScroll.Viewport.Height);
+            double maxOffset = Math.Max(0, _cardsScrollViewer.Extent.Height - _cardsScrollViewer.Viewport.Height);
             double targetY = Math.Clamp(rel.Value.Y - 8.0, 0.0, maxOffset);
             AnimateScrollToY(targetY);
         }
@@ -867,11 +1081,11 @@ public class BentoWorkspaceView : Grid
 
     private void AnimateScrollToY(double targetY)
     {
-        _scrollStartY = _workspaceScroll.Offset.Y;
+        _scrollStartY = _cardsScrollViewer.Offset.Y;
         _scrollTargetY = targetY;
         if (Math.Abs(_scrollTargetY - _scrollStartY) < 1.5)
         {
-            _workspaceScroll.Offset = new Vector(_workspaceScroll.Offset.X, _scrollTargetY);
+            _cardsScrollViewer.Offset = new Vector(_cardsScrollViewer.Offset.X, _scrollTargetY);
             return;
         }
 
@@ -885,7 +1099,7 @@ public class BentoWorkspaceView : Grid
                 double t = Math.Clamp(elapsedMs / 180.0, 0.0, 1.0);
                 double eased = 1.0 - Math.Pow(1.0 - t, 3.0);
                 double curY = _scrollStartY + (_scrollTargetY - _scrollStartY) * eased;
-                _workspaceScroll.Offset = new Vector(_workspaceScroll.Offset.X, curY);
+                _cardsScrollViewer.Offset = new Vector(_cardsScrollViewer.Offset.X, curY);
                 if (t >= 1.0)
                 {
                     _smoothScrollTimer?.Stop();

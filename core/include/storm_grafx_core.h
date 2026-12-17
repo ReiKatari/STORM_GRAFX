@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GRAFX_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GRAFX_VERSION_STRING "1.9.0"
+#define STORM_GRAFX_VERSION_STRING "1.10.3"
 
 /* Structured error codes */
 #define STORM_OK                   0
@@ -46,15 +46,24 @@ enum {
     STORM_KEY_SELECT   = 1u << 11,
     STORM_KEY_MODE_A   = 1u << 12,
     STORM_KEY_MODE_B   = 1u << 13,
-    STORM_KEY_TURBO_I  = 1u << 14,
-    STORM_KEY_TURBO_II = 1u << 15,
+    STORM_KEY_TURBO_I      = 1u << 14,
+    STORM_KEY_TURBO_II     = 1u << 15,
+    STORM_KEY_TURBO_I_MED  = 1u << 16, /* 3-pos turbo switch: Medium (~7.5Hz) */
+    STORM_KEY_TURBO_II_MED = 1u << 17, /* 3-pos turbo switch: Medium (~7.5Hz) */
 };
 
-/* All 11 supported NEC platforms */
+/* 3-position NEC Turbo switch levels */
+enum {
+    STORM_TURBO_OFF  = 0,
+    STORM_TURBO_MED  = 1, /* ~7.5 Hz */
+    STORM_TURBO_HIGH = 2, /* ~15 Hz */
+};
+
+/* All 13 supported NEC platform IDs */
 enum {
     STORM_PLATFORM_NONE         = 0,
-    STORM_PLATFORM_TG16         = 1,  /* NEC TurboGrafx-16 / PC Engine */
-    STORM_PLATFORM_TGCD         = 2,  /* NEC TurboGrafx-CD / PC Engine CD-ROM2 */
+    STORM_PLATFORM_TG16         = 1,  /* NEC TurboGrafx-16 */
+    STORM_PLATFORM_TGCD         = 2,  /* NEC TurboGrafx-CD */
     STORM_PLATFORM_SGX          = 3,  /* NEC SuperGrafx */
     STORM_PLATFORM_TURBOEXPRESS = 4,  /* NEC TurboExpress / PC Engine GT */
     STORM_PLATFORM_PCFX         = 5,  /* NEC PC-FX */
@@ -64,6 +73,8 @@ enum {
     STORM_PLATFORM_PC8801       = 9,  /* NEC PC-8801 / mkIISR / VA */
     STORM_PLATFORM_PC9801       = 10, /* NEC PC-9801 */
     STORM_PLATFORM_PC9821       = 11, /* NEC PC-9821 */
+    STORM_PLATFORM_PC_ENGINE    = 12, /* NEC PC Engine (JP) */
+    STORM_PLATFORM_PC_ENGINE_CD = 13, /* NEC PC Engine CD-ROM2 (JP) */
 };
 
 /* Unified STORM CORE architecture (internal backend modules are routed automatically) */
@@ -106,6 +117,7 @@ enum {
     STORM_COLOR_CORRECTION_PC98_CRT          = 4,
     STORM_COLOR_CORRECTION_PC6001_GREEN      = 5,
     STORM_COLOR_CORRECTION_MODERN_BOOST      = 6,
+    STORM_COLOR_CORRECTION_PC98_AMBER        = 7,
 };
 
 /* Video filter modes */
@@ -121,14 +133,20 @@ enum {
     STORM_VIDEO_FILTER_FSR3           = 8,
 };
 
-/* Resolution upscale algorithms */
+/* Resolution upscale algorithms (0..5 ABI preserved + 6..11 aligned with Android NativeCore) */
 enum {
-    STORM_UPSCALE_NONE      = 0,
-    STORM_UPSCALE_XBRZ      = 1,
-    STORM_UPSCALE_SCALE_EPX = 2,
-    STORM_UPSCALE_MMPX      = 3,
-    STORM_UPSCALE_LCD_HD    = 4,
-    STORM_UPSCALE_CRT_HD    = 5,
+    STORM_UPSCALE_NONE       = 0,
+    STORM_UPSCALE_XBRZ       = 1,
+    STORM_UPSCALE_SCALE_EPX  = 2,
+    STORM_UPSCALE_MMPX       = 3,
+    STORM_UPSCALE_LCD_HD     = 4,
+    STORM_UPSCALE_CRT_HD     = 5,
+    STORM_UPSCALE_SCALE3X    = 6,
+    STORM_UPSCALE_XBRZ_2X    = 7,
+    STORM_UPSCALE_XBRZ_3X    = 8,
+    STORM_UPSCALE_XBRZ_4X    = 9,
+    STORM_UPSCALE_FSR1_EASU  = 10,
+    STORM_UPSCALE_FSR3_SHARP = 11,
 };
 
 /* Audio high-pass & interpolation modes */
@@ -146,12 +164,16 @@ enum {
 
 /* Memory regions */
 enum {
-    STORM_MEM_CART_ROM   = 0,
-    STORM_MEM_CART_RAM   = 1,
-    STORM_MEM_WRAM       = 2,
-    STORM_MEM_VRAM       = 3,
-    STORM_MEM_IO         = 4,
-    STORM_MEM_SYSTEM_BUS = 5,
+    STORM_MEM_CART_ROM    = 0,
+    STORM_MEM_CART_RAM    = 1,
+    STORM_MEM_WRAM        = 2,
+    STORM_MEM_VRAM        = 3,
+    STORM_MEM_IO          = 4,
+    STORM_MEM_SYSTEM_BUS  = 5,
+    STORM_MEM_CD_RAM      = 6, /* PCE-CD 64 KB CD-ROM2 RAM */
+    STORM_MEM_SYSCARD_RAM = 7, /* PCE-CD 192 KB Super System Card RAM */
+    STORM_MEM_ARCADE_RAM  = 8, /* PCE-CD 2 MB Arcade Card RAM */
+    STORM_MEM_BRAM        = 9, /* Backup RAM (2 KB PCE / 64 KB PC-FX) */
 };
 
 /* RAM Cheat Finder operators */
@@ -229,6 +251,36 @@ enum {
     STORM_NEC_KEY_F8 = 27,
     STORM_NEC_KEY_F9 = 28,
     STORM_NEC_KEY_F10 = 29,
+    STORM_NEC_KEY_DEL = 30,
+    STORM_NEC_KEY_INS = 31,
+    STORM_NEC_KEY_HOME_CLR = 32,
+    STORM_NEC_KEY_ROLL_UP = 33,
+    STORM_NEC_KEY_ROLL_DOWN = 34,
+    STORM_NEC_KEY_COPY = 35,
+    STORM_NEC_KEY_XFER = 36,
+    STORM_NEC_KEY_NFER = 37,
+    STORM_NEC_KEY_CAPS = 38,
+    STORM_NEC_KEY_XF1 = 39,
+    STORM_NEC_KEY_XF2 = 40,
+    STORM_NEC_KEY_XF3 = 41,
+    STORM_NEC_KEY_XF4 = 42,
+    STORM_NEC_KEY_XF5 = 43,
+    STORM_NEC_KEY_KP_0 = 44,
+    STORM_NEC_KEY_KP_1 = 45,
+    STORM_NEC_KEY_KP_2 = 46,
+    STORM_NEC_KEY_KP_3 = 47,
+    STORM_NEC_KEY_KP_4 = 48,
+    STORM_NEC_KEY_KP_5 = 49,
+    STORM_NEC_KEY_KP_6 = 50,
+    STORM_NEC_KEY_KP_7 = 51,
+    STORM_NEC_KEY_KP_8 = 52,
+    STORM_NEC_KEY_KP_9 = 53,
+    STORM_NEC_KEY_KP_ENTER = 54,
+    STORM_NEC_KEY_KP_PLUS = 55,
+    STORM_NEC_KEY_KP_MINUS = 56,
+    STORM_NEC_KEY_KP_MUL = 57,
+    STORM_NEC_KEY_KP_DIV = 58,
+    STORM_NEC_KEY_KP_DOT = 59,
     /* ASCII 0x20..0x7E map directly via (0x100 + ascii) */
     STORM_NEC_KEY_ASCII_BASE = 0x100,
 };
@@ -339,6 +391,9 @@ STORM_GRAFX_API void storm_grafx_free_buffer(void* ptr);
 /* Execution & Input (Gamepad, Analog, NEC Keyboard, NEC Mouse) */
 STORM_GRAFX_API void storm_grafx_set_keys(StormGrafxContext* ctx, uint32_t mask);
 STORM_GRAFX_API void storm_grafx_set_keys_port(StormGrafxContext* ctx, int port, uint32_t mask);
+STORM_GRAFX_API void storm_grafx_set_turbo_speed(StormGrafxContext* ctx, int port, int speed_i, int speed_ii);
+STORM_GRAFX_API void storm_grafx_set_pc98_keyboard_layout(StormGrafxContext* ctx, int layout_us);
+STORM_GRAFX_API size_t storm_grafx_get_memory_size(const StormGrafxContext* ctx, int region);
 STORM_GRAFX_API void storm_grafx_set_analog(StormGrafxContext* ctx, int16_t lx, int16_t ly, int16_t rx, int16_t ry);
 STORM_GRAFX_API void storm_grafx_set_mouse_enabled(StormGrafxContext* ctx, int enabled);
 STORM_GRAFX_API void storm_grafx_send_key(StormGrafxContext* ctx, int nec_scancode, int pressed);
@@ -487,6 +542,8 @@ STORM_GRAFX_API void storm_grafx_netplay_stop(StormGrafxContext* ctx);
 STORM_GRAFX_API int  storm_grafx_netplay_send_input(StormGrafxContext* ctx, uint32_t frame, uint8_t player_slot, uint32_t pad_mask);
 STORM_GRAFX_API int  storm_grafx_netplay_poll_input(StormGrafxContext* ctx, uint32_t* out_frame, uint8_t* out_player_slot, uint32_t* out_pad_mask);
 STORM_GRAFX_API int  storm_grafx_netplay_set_relay_info(StormGrafxContext* ctx, int player_count, int ping_ms);
+STORM_GRAFX_API int  storm_grafx_netplay_drain_outbound(StormGrafxContext* ctx, uint32_t* out_frames, uint16_t* out_channels,
+                                            uint8_t* out_slots, uint8_t* out_flags, uint32_t* out_masks, int max_count);
 
 STORM_GRAFX_API const char* storm_grafx_b2_detect_simd(int* out_hw_simd);
 STORM_GRAFX_API void storm_grafx_b2_swizzle_rgba_to_bgra(const uint32_t* src, uint32_t* dst, int count, int use_simd);

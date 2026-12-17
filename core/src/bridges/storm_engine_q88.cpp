@@ -16,6 +16,7 @@ namespace {
 struct Quasi88Instance {
     storm_lr::HostState host;
     storm::StormCompilerEngine compiler;
+    int overclock_pct = 100;
     bool initialized = false;
 };
 
@@ -29,7 +30,7 @@ static StormEngineInstance* q88_create(const StormEngineCallbacks* cb, void* use
     inst->host.options["q88_sound_board"] = "OPNA";
     inst->host.options["q88_pcg-8100"] = "disabled";
     inst->host.options["q88_screen_size"] = "full";
-    inst->compiler.configure(1, STORM_COMPILER_AUTO, 128, "STORM COMPILER (Z80 OPNA)");
+    inst->compiler.configure(1, STORM_COMPILER_COMPATIBILITY, 64, "STORM COMPILER (Z80 Interpreter)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -43,31 +44,50 @@ static void q88_destroy(StormEngineInstance* h) {
     delete inst;
 }
 
+static const char* q88_clock_from_overclock(int pct) {
+    if (pct >= 300) return "16";
+    if (pct >= 150) return "8";
+    return "4";
+}
+
 static void q88_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, int platform) {
     auto* inst = reinterpret_cast<Quasi88Instance*>(h);
     if (!inst || !cfg) return;
     inst->host.cfg = *cfg;
     inst->host.platform = platform;
+    const char* clk = q88_clock_from_overclock(inst->overclock_pct);
     if (platform == STORM_PLATFORM_PC8001 || cfg->pc88_model == 3) {
         inst->host.options["q88_basic_mode"] = "N";
-        inst->host.options["q88_cpu_clock"] = "4";
+        inst->host.options["q88_cpu_clock"] = clk;
         inst->host.options["q88_pcg-8100"] = "enabled";
     } else if (cfg->pc88_model == 1) {
         inst->host.options["q88_basic_mode"] = "N88 V1H";
-        inst->host.options["q88_cpu_clock"] = "4";
+        inst->host.options["q88_cpu_clock"] = clk;
         inst->host.options["q88_pcg-8100"] = "disabled";
     } else if (cfg->pc88_model == 2) {
         inst->host.options["q88_basic_mode"] = "N88 V1S";
-        inst->host.options["q88_cpu_clock"] = "4";
+        inst->host.options["q88_cpu_clock"] = clk;
         inst->host.options["q88_pcg-8100"] = "disabled";
     } else {
         inst->host.options["q88_basic_mode"] = "N88 V2";
-        inst->host.options["q88_cpu_clock"] = "4";
+        inst->host.options["q88_cpu_clock"] = clk;
         inst->host.options["q88_pcg-8100"] = "disabled";
     }
     inst->host.options_dirty = true;
-    inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
-                             cfg->storm_compiler_cache_mb, "STORM COMPILER (Z80 OPNA)", platform);
+    inst->compiler.configure(cfg->enable_storm_compiler, STORM_COMPILER_COMPATIBILITY,
+                             cfg->storm_compiler_cache_mb, "STORM COMPILER (Z80 Interpreter)", platform);
+}
+
+static void copy_if_size_differs(const fs::path& src, const fs::path& dst) {
+    std::error_code ec;
+    if (src == dst || !fs::exists(src, ec)) return;
+    const auto src_sz = fs::file_size(src, ec);
+    if (ec || src_sz == 0) return;
+    if (fs::exists(dst, ec) && !ec) {
+        const auto dst_sz = fs::file_size(dst, ec);
+        if (!ec && dst_sz == src_sz) return;
+    }
+    fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
 }
 
 static int q88_load_media(StormEngineInstance* h, int platform, const char* file_path,
@@ -101,6 +121,23 @@ static int q88_load_media(StormEngineInstance* h, int platform, const char* file
     }
     if (inst->host.system_dir.empty() && bios_dir && bios_dir[0]) {
         inst->host.system_dir = bios_dir;
+    }
+
+    /* Resolve deduplicated aliases (N88SUB.ROM -> disk.rom, np2kai/FONT.ROM -> font.rom) */
+    if (!inst->host.system_dir.empty()) {
+        fs::path qdir = fs::u8path(inst->host.system_dir);
+        std::string disk_src = storm::resolve_bios_file(
+            bios_dir, {"pc8801", "pc-8801", "quasi88", "pc88", "pc8001", "pc-8001"},
+            {"disk.rom", "DISK.ROM", "N88SUB.ROM", "n88sub.rom"});
+        if (!disk_src.empty()) {
+            copy_if_size_differs(fs::u8path(disk_src), qdir / "disk.rom");
+        }
+        std::string font_src = storm::resolve_bios_file(
+            bios_dir, {"pc8801", "pc-8801", "quasi88", "pc88", "np2kai", "pc98", "pc9801", "pc9821"},
+            {"font.rom", "FONT.ROM"});
+        if (!font_src.empty()) {
+            copy_if_size_differs(fs::u8path(font_src), qdir / "font.rom");
+        }
     }
 
     q88_configure(h, &inst->host.cfg, platform);
@@ -157,10 +194,6 @@ static int q88_run_frame(StormEngineInstance* h) {
     if (!inst || !inst->host.loaded) return STORM_ERR_NOT_LOADED;
     storm_lr::active_host() = &inst->host;
     inst->host.audio_pcm.clear();
-    if (inst->compiler.is_enabled()) {
-        inst->compiler.lookup_fast_pc(static_cast<uint32_t>(inst->host.joy_masks[0]),
-                                      static_cast<uint32_t>(inst->host.platform));
-    }
     retro_run();
     if (inst->host.cb.on_video_frame && !inst->host.frame_rgba.empty()) {
         inst->host.cb.on_video_frame(inst->host.user, inst->host.frame_rgba.data(),
@@ -177,7 +210,7 @@ static int q88_run_frame(StormEngineInstance* h) {
 
 static void q88_set_keys(StormEngineInstance* h, int port, uint32_t mask) {
     auto* inst = reinterpret_cast<Quasi88Instance*>(h);
-    if (inst && port >= 0 && port < 2) inst->host.joy_masks[port] = mask;
+    if (inst && port >= 0 && port < storm_lr::HostState::kMaxPorts) inst->host.joy_masks[port] = mask;
 }
 
 static void q88_set_analog(StormEngineInstance* h, int16_t lx, int16_t ly, int16_t rx, int16_t ry) {
@@ -197,8 +230,7 @@ static void q88_set_mouse_enabled(StormEngineInstance* h, int enabled) {
 static void q88_send_key(StormEngineInstance* h, int nec_scancode, int pressed) {
     auto* inst = reinterpret_cast<Quasi88Instance*>(h);
     if (!inst) return;
-    unsigned rk = storm_lr::map_nec_to_retro_key(nec_scancode);
-    if (rk < RETROK_LAST) inst->host.key_state[rk] = (pressed != 0);
+    storm_lr::send_nec_key(&inst->host, nec_scancode, pressed);
 }
 
 static void q88_send_mouse(StormEngineInstance* h, int dx, int dy, uint32_t buttons) {
@@ -209,15 +241,13 @@ static void q88_send_mouse(StormEngineInstance* h, int dx, int dy, uint32_t butt
     inst->host.mouse_buttons = buttons;
 }
 
-static int q88_swap_media(StormEngineInstance* h, int slot, const char*) {
+static int q88_swap_media(StormEngineInstance* h, int slot, const char* path) {
     auto* inst = reinterpret_cast<Quasi88Instance*>(h);
-    if (!inst || !inst->host.has_disk_cb || !inst->host.disk_cb.set_image_index) return STORM_ERR_NOT_LOADED;
+    if (!inst || !inst->host.loaded) return STORM_ERR_NOT_LOADED;
     storm_lr::active_host() = &inst->host;
-    inst->host.disk_cb.set_eject_state(true);
-    bool ok = inst->host.disk_cb.set_image_index(static_cast<unsigned>(std::max(0, slot)));
-    inst->host.disk_cb.set_eject_state(false);
+    int rc = storm_lr::swap_disc_media(&inst->host, slot, path);
     storm_lr::active_host() = nullptr;
-    return ok ? STORM_OK : STORM_ERR_LOAD_FAILED;
+    return rc;
 }
 
 static size_t q88_serialize_size(StormEngineInstance* h) {
@@ -248,6 +278,16 @@ static int q88_unserialize(StormEngineInstance* h, const void* src, size_t size)
     bool ok = retro_unserialize(src, size);
     storm_lr::active_host() = nullptr;
     return ok ? STORM_OK : STORM_ERR_LOAD_FAILED;
+}
+
+static size_t q88_get_memory_size(StormEngineInstance* h, int region) {
+    auto* inst = reinterpret_cast<Quasi88Instance*>(h);
+    if (!inst || !inst->host.loaded) return 0;
+    storm_lr::active_host() = &inst->host;
+    unsigned rtype = (region == STORM_MEM_VRAM) ? RETRO_MEMORY_VIDEO_RAM : RETRO_MEMORY_SYSTEM_RAM;
+    size_t cap = retro_get_memory_size(rtype);
+    storm_lr::active_host() = nullptr;
+    return cap;
 }
 
 static size_t q88_read_memory(StormEngineInstance* h, int region, uint32_t addr, uint8_t* dst, size_t len) {
@@ -284,8 +324,28 @@ static int q88_add_cheat(StormEngineInstance*, uint32_t, uint32_t, const char*) 
 
 static void q88_get_compiler_stats(StormEngineInstance* h, StormCompilerStats* out_stats) {
     auto* inst = reinterpret_cast<Quasi88Instance*>(h);
-    if (inst && out_stats) inst->compiler.get_stats(out_stats);
+    if (inst && out_stats) {
+        inst->compiler.get_stats(out_stats);
+        out_stats->native_jit_active = 0;
+    }
 }
+
+static void q88_set_overclock(StormEngineInstance* h, int cpu_overclock_pct) {
+    auto* inst = reinterpret_cast<Quasi88Instance*>(h);
+    if (!inst) return;
+    inst->overclock_pct = std::clamp(cpu_overclock_pct, 50, 400);
+    inst->host.options["q88_cpu_clock"] = q88_clock_from_overclock(inst->overclock_pct);
+    inst->host.options_dirty = true;
+}
+
+static void q88_set_turbo_speed(StormEngineInstance* h, int port, int speed_i, int speed_ii) {
+    auto* inst = reinterpret_cast<Quasi88Instance*>(h);
+    if (!inst || port < 0 || port >= storm_lr::HostState::kMaxPorts) return;
+    inst->host.turbo_speed_i[port] = std::clamp<int>(speed_i, STORM_TURBO_OFF, STORM_TURBO_HIGH);
+    inst->host.turbo_speed_ii[port] = std::clamp<int>(speed_ii, STORM_TURBO_OFF, STORM_TURBO_HIGH);
+}
+
+static void q88_set_keyboard_layout(StormEngineInstance*, int) {}
 
 static const StormEngineVTable kQuasi88VTable = {
     STORM_CORE_QUASI88,
@@ -295,6 +355,7 @@ static const StormEngineVTable kQuasi88VTable = {
     q88_swap_media, q88_serialize_size, q88_serialize, q88_unserialize,
     q88_read_memory, q88_write_memory, q88_get_sram, q88_set_sram,
     q88_clear_cheats, q88_add_cheat, q88_get_compiler_stats,
+    q88_get_memory_size, q88_set_overclock, q88_set_turbo_speed, q88_set_keyboard_layout,
 };
 
 } // namespace

@@ -16,8 +16,31 @@ namespace {
 struct Np2kaiInstance {
     storm_lr::HostState host;
     storm::StormCompilerEngine compiler;
+    int overclock_pct = 100;
+    bool keyboard_us = true;
     bool initialized = false;
 };
+
+static std::string compute_np2_clk_mult(const StormGrafxConfig& cfg, int platform, int overclock_pct) {
+    int base = (platform == STORM_PLATFORM_PC9821) ? 6 : 5;
+    if (cfg.pc98_cpu_clock_mhz > 0 && cfg.pc98_cpu_clock_mhz != 25) {
+        base = std::clamp(cfg.pc98_cpu_clock_mhz / 2, 4, 16);
+    }
+    int scaled = std::clamp((base * std::clamp(overclock_pct, 50, 400) + 50) / 100, 2, 32);
+    return std::to_string(scaled);
+}
+
+static void copy_file_if_changed(const fs::path& src, const fs::path& dst) {
+    std::error_code ec;
+    if (src == dst || !fs::exists(src, ec)) return;
+    const auto src_sz = fs::file_size(src, ec);
+    if (ec || src_sz == 0) return;
+    if (fs::exists(dst, ec) && !ec) {
+        const auto dst_sz = fs::file_size(dst, ec);
+        if (!ec && dst_sz == src_sz) return;
+    }
+    fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+}
 
 static StormEngineInstance* np2_create(const StormEngineCallbacks* cb, void* user) {
     auto* inst = new Np2kaiInstance();
@@ -39,7 +62,7 @@ static StormEngineInstance* np2_create(const StormEngineCallbacks* cb, void* use
     inst->host.options["np2kai_ExMemory"] = "8";
     inst->host.options["np2kai_usecdecc"] = "OFF";
     inst->host.options["np2kai_FastMC"] = "ON";
-    inst->compiler.configure(1, STORM_COMPILER_AUTO, 128, "STORM COMPILER (IA32)");
+    inst->compiler.configure(1, STORM_COMPILER_COMPATIBILITY, 64, "STORM COMPILER (IA32 Interpreter)");
     return reinterpret_cast<StormEngineInstance*>(inst);
 }
 
@@ -58,29 +81,23 @@ static void np2_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, i
     if (!inst || !cfg) return;
     inst->host.cfg = *cfg;
     inst->host.platform = platform;
-    std::string clk_mult_86 = "5";
-    std::string clk_mult_21 = "6";
-    if (cfg->pc98_cpu_clock_mhz > 0 && cfg->pc98_cpu_clock_mhz != 25) {
-        int m = std::clamp(cfg->pc98_cpu_clock_mhz / 2, 4, 16);
-        clk_mult_86 = std::to_string(m);
-        clk_mult_21 = std::to_string(m);
-    }
+    std::string clk = compute_np2_clk_mult(*cfg, platform, inst->overclock_pct);
     if (platform == STORM_PLATFORM_PC9821) {
         inst->host.options["np2kai_PEGC"] = "ON";
         inst->host.options["np2kai_cpu_feature"] = "Intel i486DX";
-        inst->host.options["np2kai_clk_mult"] = clk_mult_21;
+        inst->host.options["np2kai_clk_mult"] = clk;
         inst->host.options["np2kai_SNDboard"] = "PC9801-86";
         inst->host.options["np2kai_ExMemory"] = "8";
-        inst->host.options["np2kai_usecdecc"] = "OFF";
+        inst->host.options["np2kai_usecdecc"] = "ON"; /* Enable CD ECC for PC-9821 CD-ROMs */
     } else {
         inst->host.options["np2kai_PEGC"] = "OFF";
         inst->host.options["np2kai_cpu_feature"] = "Intel 80386";
-        inst->host.options["np2kai_clk_mult"] = clk_mult_86;
+        inst->host.options["np2kai_clk_mult"] = clk;
         inst->host.options["np2kai_SNDboard"] = "PC9801-86";
         inst->host.options["np2kai_ExMemory"] = "8";
         inst->host.options["np2kai_usecdecc"] = "OFF";
     }
-    inst->host.options["np2kai_keyboard"] = "Us";
+    inst->host.options["np2kai_keyboard"] = inst->keyboard_us ? "Us" : "Jp";
     inst->host.options["np2kai_joymode"] = "Arrows";
     inst->host.options["np2kai_joynp2menu"] = "OFF";
     inst->host.options["np2kai_usefmgen"] = "OFF";
@@ -89,11 +106,11 @@ static void np2_configure(StormEngineInstance* h, const StormGrafxConfig* cfg, i
     inst->host.options["np2kai_stick2mouse"] = "OFF";
     inst->host.options["np2kai_FastMC"] = "ON";
     inst->host.options_dirty = true;
-    inst->compiler.configure(cfg->enable_storm_compiler, cfg->storm_compiler_mode,
+    inst->compiler.configure(cfg->enable_storm_compiler, STORM_COMPILER_COMPATIBILITY,
                              cfg->storm_compiler_cache_mb,
                              (platform == STORM_PLATFORM_PC9821)
-                                 ? "STORM COMPILER (IA32 PEGC)"
-                                 : "STORM COMPILER (IA32)",
+                                 ? "STORM COMPILER (IA32 PEGC Interpreter)"
+                                 : "STORM COMPILER (IA32 Interpreter)",
                              platform);
 }
 
@@ -136,28 +153,28 @@ static int np2_load_media(StormEngineInstance* h, int platform, const char* file
         }
         fs::path np2_sub = fs::u8path(sys_base) / "np2kai";
         fs::create_directories(np2_sub, ec);
-        /* Mirror user BIOS files from pc98/pc9801/pc9821 into np2kai/ in both lowercase & uppercase */
-        struct BiosPair { const char* lower; const char* upper; };
+        /* Mirror user BIOS files into np2kai/ ONLY if destination is missing or size differs (GRAFX-015) */
+        struct BiosPair { const char* lower; const char* upper; bool check_pc88; };
         static const BiosPair kBiosPairs[] = {
-            {"bios.rom", "BIOS.ROM"},
-            {"bios9821.rom", "BIOS9821.ROM"},
-            {"font.bmp", "FONT.BMP"},
-            {"font.rom", "FONT.ROM"},
-            {"sound.rom", "SOUND.ROM"},
-            {"itf.rom", "ITF.ROM"},
+            {"bios.rom", "BIOS.ROM", false},
+            {"bios9821.rom", "BIOS9821.ROM", false},
+            {"font.bmp", "FONT.BMP", false},
+            {"font.rom", "FONT.ROM", true},
+            {"sound.rom", "SOUND.ROM", false},
+            {"itf.rom", "ITF.ROM", false},
         };
         for (const auto& pair : kBiosPairs) {
-            std::string found = storm::resolve_bios_file(bios_dir, {"pc98", "pc9801", "pc9821", "np2kai"}, {pair.lower, pair.upper});
+            std::vector<std::string> dirs = {"pc98", "pc9801", "pc9821", "np2kai"};
+            if (pair.check_pc88) {
+                dirs.push_back("quasi88");
+                dirs.push_back("pc88");
+                dirs.push_back("pc8801");
+            }
+            std::string found = storm::resolve_bios_file(bios_dir, dirs, {pair.lower, pair.upper});
             if (!found.empty()) {
                 fs::path src = fs::u8path(found);
-                fs::path dst_low = np2_sub / pair.lower;
-                fs::path dst_up = np2_sub / pair.upper;
-                if (src != dst_low) {
-                    fs::copy_file(src, dst_low, fs::copy_options::overwrite_existing, ec);
-                }
-                if (src != dst_up) {
-                    fs::copy_file(src, dst_up, fs::copy_options::overwrite_existing, ec);
-                }
+                copy_file_if_changed(src, np2_sub / pair.lower);
+                copy_file_if_changed(src, np2_sub / pair.upper);
             }
         }
     }
@@ -217,10 +234,6 @@ static int np2_run_frame(StormEngineInstance* h) {
     if (!inst || !inst->host.loaded) return STORM_ERR_NOT_LOADED;
     storm_lr::active_host() = &inst->host;
     inst->host.audio_pcm.clear();
-    if (inst->compiler.is_enabled()) {
-        inst->compiler.lookup_fast_pc(static_cast<uint32_t>(inst->host.joy_masks[0]),
-                                      static_cast<uint32_t>(inst->host.platform));
-    }
     retro_run();
     if (inst->host.cb.on_video_frame && !inst->host.frame_rgba.empty()) {
         inst->host.cb.on_video_frame(inst->host.user, inst->host.frame_rgba.data(),
@@ -237,7 +250,7 @@ static int np2_run_frame(StormEngineInstance* h) {
 
 static void np2_set_keys(StormEngineInstance* h, int port, uint32_t mask) {
     auto* inst = reinterpret_cast<Np2kaiInstance*>(h);
-    if (inst && port >= 0 && port < 2) inst->host.joy_masks[port] = mask;
+    if (inst && port >= 0 && port < storm_lr::HostState::kMaxPorts) inst->host.joy_masks[port] = mask;
 }
 
 static void np2_set_analog(StormEngineInstance* h, int16_t lx, int16_t ly, int16_t rx, int16_t ry) {
@@ -257,8 +270,7 @@ static void np2_set_mouse_enabled(StormEngineInstance* h, int enabled) {
 static void np2_send_key(StormEngineInstance* h, int nec_scancode, int pressed) {
     auto* inst = reinterpret_cast<Np2kaiInstance*>(h);
     if (!inst) return;
-    unsigned rk = storm_lr::map_nec_to_retro_key(nec_scancode);
-    if (rk < RETROK_LAST) inst->host.key_state[rk] = (pressed != 0);
+    storm_lr::send_nec_key(&inst->host, nec_scancode, pressed);
 }
 
 static void np2_send_mouse(StormEngineInstance* h, int dx, int dy, uint32_t buttons) {
@@ -269,15 +281,13 @@ static void np2_send_mouse(StormEngineInstance* h, int dx, int dy, uint32_t butt
     inst->host.mouse_buttons = buttons;
 }
 
-static int np2_swap_media(StormEngineInstance* h, int slot, const char*) {
+static int np2_swap_media(StormEngineInstance* h, int slot, const char* path) {
     auto* inst = reinterpret_cast<Np2kaiInstance*>(h);
-    if (!inst || !inst->host.has_disk_cb || !inst->host.disk_cb.set_image_index) return STORM_ERR_NOT_LOADED;
+    if (!inst || !inst->host.loaded) return STORM_ERR_NOT_LOADED;
     storm_lr::active_host() = &inst->host;
-    inst->host.disk_cb.set_eject_state(true);
-    bool ok = inst->host.disk_cb.set_image_index(static_cast<unsigned>(std::max(0, slot)));
-    inst->host.disk_cb.set_eject_state(false);
+    int rc = storm_lr::swap_disc_media(&inst->host, slot, path);
     storm_lr::active_host() = nullptr;
-    return ok ? STORM_OK : STORM_ERR_LOAD_FAILED;
+    return rc;
 }
 
 static size_t np2_serialize_size(StormEngineInstance* h) {
@@ -308,6 +318,16 @@ static int np2_unserialize(StormEngineInstance* h, const void* src, size_t size)
     bool ok = retro_unserialize(src, size);
     storm_lr::active_host() = nullptr;
     return ok ? STORM_OK : STORM_ERR_LOAD_FAILED;
+}
+
+static size_t np2_get_memory_size(StormEngineInstance* h, int region) {
+    auto* inst = reinterpret_cast<Np2kaiInstance*>(h);
+    if (!inst || !inst->host.loaded) return 0;
+    storm_lr::active_host() = &inst->host;
+    unsigned rtype = (region == STORM_MEM_VRAM) ? RETRO_MEMORY_VIDEO_RAM : RETRO_MEMORY_SYSTEM_RAM;
+    size_t cap = retro_get_memory_size(rtype);
+    storm_lr::active_host() = nullptr;
+    return cap;
 }
 
 static size_t np2_read_memory(StormEngineInstance* h, int region, uint32_t addr, uint8_t* dst, size_t len) {
@@ -344,7 +364,33 @@ static int np2_add_cheat(StormEngineInstance*, uint32_t, uint32_t, const char*) 
 
 static void np2_get_compiler_stats(StormEngineInstance* h, StormCompilerStats* out_stats) {
     auto* inst = reinterpret_cast<Np2kaiInstance*>(h);
-    if (inst && out_stats) inst->compiler.get_stats(out_stats);
+    if (inst && out_stats) {
+        inst->compiler.get_stats(out_stats);
+        out_stats->native_jit_active = 0;
+    }
+}
+
+static void np2_set_overclock(StormEngineInstance* h, int cpu_overclock_pct) {
+    auto* inst = reinterpret_cast<Np2kaiInstance*>(h);
+    if (!inst) return;
+    inst->overclock_pct = std::clamp(cpu_overclock_pct, 50, 400);
+    inst->host.options["np2kai_clk_mult"] = compute_np2_clk_mult(inst->host.cfg, inst->host.platform, inst->overclock_pct);
+    inst->host.options_dirty = true;
+}
+
+static void np2_set_turbo_speed(StormEngineInstance* h, int port, int speed_i, int speed_ii) {
+    auto* inst = reinterpret_cast<Np2kaiInstance*>(h);
+    if (!inst || port < 0 || port >= storm_lr::HostState::kMaxPorts) return;
+    inst->host.turbo_speed_i[port] = std::clamp<int>(speed_i, STORM_TURBO_OFF, STORM_TURBO_HIGH);
+    inst->host.turbo_speed_ii[port] = std::clamp<int>(speed_ii, STORM_TURBO_OFF, STORM_TURBO_HIGH);
+}
+
+static void np2_set_keyboard_layout(StormEngineInstance* h, int layout_us) {
+    auto* inst = reinterpret_cast<Np2kaiInstance*>(h);
+    if (!inst) return;
+    inst->keyboard_us = (layout_us != 0);
+    inst->host.options["np2kai_keyboard"] = inst->keyboard_us ? "Us" : "Jp";
+    inst->host.options_dirty = true;
 }
 
 static const StormEngineVTable kNp2kaiVTable = {
@@ -355,6 +401,7 @@ static const StormEngineVTable kNp2kaiVTable = {
     np2_swap_media, np2_serialize_size, np2_serialize, np2_unserialize,
     np2_read_memory, np2_write_memory, np2_get_sram, np2_set_sram,
     np2_clear_cheats, np2_add_cheat, np2_get_compiler_stats,
+    np2_get_memory_size, np2_set_overclock, np2_set_turbo_speed, np2_set_keyboard_layout,
 };
 
 } // namespace

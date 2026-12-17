@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_hotkey_circle">Cerchio</string>
+    <string name="overlay_hotkey_minimal">Minimale</string>
+    <string name="overlay_hotkey_pill">Pillola compatta</string>
+    <string name="overlay_hotkey_rounded_square">Quadrato arrotondato</string>
+    <string name="overlay_icon_bolt">Fulmine</string>
+    <string name="overlay_icon_bookmark">Posizione</string>
+    <string name="overlay_icon_camera">Schermata</string>
+    <string name="overlay_icon_ff">Avanti veloce</string>
+    <string name="overlay_icon_flash">Fuoco rapido</string>
+    <string name="overlay_icon_gamepad">Controller</string>
+    <string name="overlay_icon_heart">Cuore</string>
+    <string name="overlay_icon_history">Riavvolgi</string>
+    <string name="overlay_icon_load">Carica</string>
+    <string name="overlay_icon_menu">Menu di gioco</string>
+    <string name="overlay_icon_play">Riproduci</string>
+    <string name="overlay_icon_reset">Ripristina</string>
+    <string name="overlay_icon_save">Salva</string>
+    <string name="overlay_icon_shield">Scudo</string>
+    <string name="overlay_icon_star">Stella</string>
+    <string name="overlay_icon_target">Bersaglio</string>
+    <string name="overlay_icon_text">Testo</string>
+    <string name="overlay_icon_tune">Impostazioni</string>
+    <string name="overlay_section_accent_color">COLORE ACCENTO DEI CONTROLLI</string>
+    <string name="overlay_section_button_icons">ICONE PULSANTI E TASTI RAPIDI</string>
+    <string name="overlay_section_hotkeys_style">STILE TASTI RAPIDI</string>
+    <string name="overlay_section_stick_style">STILE LEVETTA ANALOGICA</string>
+    <string name="overlay_stick_arcade_octo">Guida ottagonale (Arcade)</string>
+    <string name="overlay_stick_classic">Classico 3D</string>
+    <string name="overlay_stick_minimal_dot">Punto minimale</string>
+    <string name="overlay_stick_neon_ring">Anello neon</string>
+    <string name="overlay_stick_tactile_concave">Impugnatura concava</string>
+    <string name="overlay_swatch_amber">Ambra</string>
+    <string name="overlay_swatch_auto">Automatico</string>
+    <string name="overlay_swatch_cobalt">Cobalto</string>
+    <string name="overlay_swatch_crimson">Cremisi</string>
+    <string name="overlay_swatch_cyan">Ciano</string>
+    <string name="overlay_swatch_emerald">Smeraldo</string>
+    <string name="overlay_swatch_gold">Oro</string>
+    <string name="overlay_swatch_pearl">Perla</string>
+    <string name="overlay_swatch_pink">Rosa Neon</string>
+    <string name="overlay_swatch_violet">Viola</string>
+</resources>
