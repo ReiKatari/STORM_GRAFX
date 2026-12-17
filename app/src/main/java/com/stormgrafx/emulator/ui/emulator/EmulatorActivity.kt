@@ -56,6 +56,7 @@ import com.stormgrafx.emulator.ui.theme.AppOrientationManager
 import com.stormgrafx.emulator.ui.theme.AppThemeManager
 import com.stormgrafx.emulator.ui.theme.StormWatermelonTheme
 import com.stormgrafx.emulator.ui.theme.Theme
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -74,7 +75,7 @@ class EmulatorActivity : AppCompatActivity() {
     }
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, _ -> })
     private val coreLock = ReentrantLock()
     private val framePacer = EmulatorFramePacer()
 
@@ -618,7 +619,7 @@ class EmulatorActivity : AppCompatActivity() {
         val listener = (thermalListenerObj as? PowerManager.OnThermalStatusChangedListener)
             ?: PowerManager.OnThermalStatusChangedListener { status ->
                 val throttle = status >= PowerManager.THERMAL_STATUS_MODERATE
-                if (runtime.isThermalThrottled.getAndSet(throttle) != throttle) runtime.applyCoreConfig()
+                if (runtime.isThermalThrottled.getAndSet(throttle) != throttle) runOnUiThread { runtime.applyCoreConfig() }
             }.also { thermalListenerObj = it }
         runCatching { pm.addThermalStatusListener(listener) }
     }

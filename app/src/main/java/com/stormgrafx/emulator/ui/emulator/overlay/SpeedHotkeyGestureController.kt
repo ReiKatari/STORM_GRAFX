@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 
 internal object SpeedHotkeyGestureTiming {
     const val HOLD_THRESHOLD_MS = 260L
-    const val DOUBLE_TAP_WINDOW_MS = 280L
+    const val DOUBLE_TAP_WINDOW_MS = 450L
 }
 
 /**

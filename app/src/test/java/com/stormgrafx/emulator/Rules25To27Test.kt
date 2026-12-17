@@ -136,16 +136,16 @@ class Rules25To27Test {
         assertTrue("Short tap must toggle ON", active)
         assertEquals(0, wheelOpened)
 
-        assertTrue(ctrl.onPressDown(1500L))
-        ctrl.onRelease(1600L)
+        assertTrue(ctrl.onPressDown(1700L))
+        ctrl.onRelease(1800L)
         assertFalse("Second spaced tap must toggle OFF", active)
         assertEquals(0, wheelOpened)
 
         // 2. Press-and-hold (>= 260ms) activates momentarily and turns OFF on release without opening wheel
-        assertTrue(ctrl.onPressDown(2000L))
-        ctrl.onHoldTimerFired(2000L + SpeedHotkeyGestureTiming.HOLD_THRESHOLD_MS)
+        assertTrue(ctrl.onPressDown(2350L))
+        ctrl.onHoldTimerFired(2350L + SpeedHotkeyGestureTiming.HOLD_THRESHOLD_MS)
         assertTrue("Hold must activate momentarily", active)
-        ctrl.onRelease(2700L)
+        ctrl.onRelease(2750L)
         assertFalse("Hold release must turn OFF", active)
         assertEquals(0, wheelOpened)
 
@@ -164,7 +164,7 @@ class Rules25To27Test {
         ctrl.onRelease(5090L)
         assertFalse(active)
         assertFalse(ctrl.onPressDown(5200L))
-        ctrl.onRelease(5280L)
+        ctrl.onRelease(5450L)
         assertTrue("Double-tap when initially ON must restore ON state", active)
         assertEquals(2, wheelOpened)
     }
@@ -200,9 +200,9 @@ class Rules25To27Test {
         }
 
         val desktopCsproj = File(root, "windows/src/StormGrafx.Desktop/StormGrafx.Desktop.csproj").readText()
-        assertTrue(desktopCsproj.contains("<Version>1.10.3</Version>"))
+        assertTrue(desktopCsproj.contains("<Version>1.10.5</Version>"))
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionName = \"1.10.3\""))
-        assertTrue(gradle.contains("versionCode = 11003"))
+        assertTrue(gradle.contains("versionName = \"1.10.5\""))
+        assertTrue(gradle.contains("versionCode = 11005"))
     }
 }

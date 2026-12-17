@@ -41,4 +41,5 @@
     <string name="overlay_swatch_pearl">펄</string>
     <string name="overlay_swatch_pink">네온 핑크</string>
     <string name="overlay_swatch_violet">바이올렛</string>
+    <string name="input_assigned_controller">할당된 컨트롤러</string>
 </resources>

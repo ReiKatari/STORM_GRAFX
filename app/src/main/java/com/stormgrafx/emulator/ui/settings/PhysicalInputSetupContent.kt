@@ -115,6 +115,7 @@ internal val HOTKEY_ACTIONS = listOf(
 @Composable
 fun PhysicalInputSetupContent(
     awaitingBinding: Pair<Int, PhysicalAction>?,
+    initialPlayerPort: Int = 0,
     onStartBind: (Int, PhysicalAction) -> Unit,
     onCancelBind: () -> Unit,
 ) {
@@ -122,7 +123,7 @@ fun PhysicalInputSetupContent(
     val context = LocalContext.current
     var refreshTick by remember { mutableIntStateOf(0) }
     var deviceTick by remember { mutableIntStateOf(0) }
-    var selectedPlayerPort by remember { mutableIntStateOf(awaitingBinding?.first ?: 0) }
+    var selectedPlayerPort by remember(initialPlayerPort) { mutableIntStateOf(awaitingBinding?.first ?: initialPlayerPort.coerceIn(0, 4)) }
     val awaitingAction = awaitingBinding?.takeIf { it.first == selectedPlayerPort }?.second ?: awaitingBinding?.second
     val coreCfg = GrafxPrefs.coreConfigState.value
     val activeProfile = GrafxPrefs.getOverlayProfile(ConsoleSystem.TG16)

@@ -159,6 +159,7 @@ internal class EmulatorRaController(
     }
 
     fun syncOnResume() {
+        if (getNativeHandle() == 0L || !isRunning()) return
         val isLoggedInNow = RetroAchievementsClient.isLoggedIn()
         val wantHardcore = isLoggedInNow && GrafxPrefs.isRaHardcore()
         val wasHardcore = raHardcoreActive.get()
@@ -226,7 +227,7 @@ internal class EmulatorRaController(
             showRaStartupBanner(sess, false)
             val hash = activeRaHash.ifBlank { sess.gameHash }
             if (hash.isNotBlank()) {
-                scope.launch(Dispatchers.IO) { RetroAchievementsClient.startSession(sess.gameId, hash, false) }
+                scope.launch(Dispatchers.IO) { runCatching { RetroAchievementsClient.startSession(sess.gameId, hash, false) } }
             }
         } else {
             refreshRaSessionAsync()
@@ -263,7 +264,7 @@ internal class EmulatorRaController(
             showRaStartupBanner(sess, true)
             val hash = activeRaHash.ifBlank { sess.gameHash }
             if (hash.isNotBlank()) {
-                scope.launch(Dispatchers.IO) { RetroAchievementsClient.startSession(sess.gameId, hash, true) }
+                scope.launch(Dispatchers.IO) { runCatching { RetroAchievementsClient.startSession(sess.gameId, hash, true) } }
             }
             startRaLoops()
         } else if (RetroAchievementsClient.isLoggedIn()) {
@@ -339,15 +340,17 @@ internal class EmulatorRaController(
         raPingJob = scope.launch(Dispatchers.IO) {
             delay(5_000L)
             while (isActive && isRunning()) {
-                val sess = raSessionState.value
+                runCatching {
+                val sess = withContext(Dispatchers.Main) { raSessionState.value }
                 val hash = activeRaHash
                 if (sess != null && hash.isNotBlank() && getNativeHandle() != 0L) {
                     val rp = coreLock.withLock {
                         val h = getNativeHandle()
                         if (h != 0L) NativeCore.raGetRichPresence(h).orEmpty() else ""
                     }
-                    if (rp.isNotBlank()) raRichPresenceState.value = rp
+                    if (rp.isNotBlank()) withContext(Dispatchers.Main) { raRichPresenceState.value = rp }
                     RetroAchievementsClient.sendPing(sess.gameId, hash, rp, raHardcoreActive.get())
+                }
                 }
                 delay(120_000L)
             }
@@ -379,7 +382,7 @@ internal class EmulatorRaController(
                 }
                 showRaUnlockToast(ach, isHc)
                 val hash = activeRaHash.ifBlank { sess.gameHash }
-                scope.launch(Dispatchers.IO) { RetroAchievementsClient.awardAchievement(id, isHc, hash) }
+                scope.launch(Dispatchers.IO) { runCatching { RetroAchievementsClient.awardAchievement(id, isHc, hash) } }
             }
             RA_EVT_ACH_PRIMED -> sess.achievements.firstOrNull { it.id == id }?.let { raPrimedMapState.value = raPrimedMapState.value + (id to it) }
             RA_EVT_ACH_UNPRIMED, RA_EVT_ACH_RESET -> raPrimedMapState.value = raPrimedMapState.value - id
@@ -407,7 +410,7 @@ internal class EmulatorRaController(
                 val scoreLabel = formatted.ifBlank { value.toString() }
                 if (isHc) {
                     val hash = activeRaHash.ifBlank { sess.gameHash }
-                    scope.launch(Dispatchers.IO) { RetroAchievementsClient.submitLeaderboard(id, value.toInt(), hash, true) }
+                    scope.launch(Dispatchers.IO) { runCatching { RetroAchievementsClient.submitLeaderboard(id, value.toInt(), hash, true) } }
                     if (RetroAchievementsClient.isLeaderboardPopupsEnabled()) {
                         showToast(context.getString(R.string.ra_lb_submitted_fmt, lb?.title ?: context.getString(R.string.ra_leaderboard_fallback_fmt, id), scoreLabel))
                     }

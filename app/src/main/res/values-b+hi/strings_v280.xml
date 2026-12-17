@@ -41,4 +41,5 @@
     <string name="overlay_swatch_pearl">मोती सफेद</string>
     <string name="overlay_swatch_pink">नियॉन गुलाबी</string>
     <string name="overlay_swatch_violet">बैंगनी</string>
+    <string name="input_assigned_controller">नियत नियंत्रक</string>
 </resources>

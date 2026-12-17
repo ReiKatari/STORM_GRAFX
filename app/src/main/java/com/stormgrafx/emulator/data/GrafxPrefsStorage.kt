@@ -557,7 +557,7 @@ abstract class GrafxPrefsStorageBase {
     fun saveInstalledVulkanDrivers(drivers: List<InstalledVulkanDriver>) {
         installedVulkanDriversState.value = drivers
         vulkanDriversHydrated.set(true)
-        prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(drivers)).apply()
+        prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(drivers)).commit()
     }
 
     fun getFsrSharpness(): Int = coreConfigState.value.fsrSharpness.coerceIn(0, 100)

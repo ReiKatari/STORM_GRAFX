@@ -41,4 +41,5 @@
     <string name="overlay_swatch_pearl">Mutiara</string>
     <string name="overlay_swatch_pink">Merah Muda Neon</string>
     <string name="overlay_swatch_violet">Ungu</string>
+    <string name="input_assigned_controller">Pengontrol yang ditetapkan</string>
 </resources>

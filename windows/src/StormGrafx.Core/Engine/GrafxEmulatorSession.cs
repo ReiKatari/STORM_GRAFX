@@ -58,6 +58,7 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
     private float _fastForwardMult = 1.0f;
     private volatile float _configuredFastForwardMult = 3.0f;
     private volatile float _rewindSpeedMult = 1.0f;
+    private volatile int _rewindInterval = 1;
     private bool _fastForwardActive;
 
     private volatile int _rightStickMode = (int)RightStickMode.Auto;
@@ -204,6 +205,7 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         cfg.rewind_enabled = (settings.RewindEnabled && !effHardcore) ? 1 : 0;
         cfg.rewind_buffer_mb = Math.Clamp(settings.RewindBufferMb, 4, 128);
         cfg.rewind_interval = Math.Clamp(settings.RewindInterval, 1, 10);
+        _rewindInterval = Math.Clamp(settings.RewindInterval <= 0 ? 1 : settings.RewindInterval, 1, 8);
         cfg.dynamic_rate_control = settings.DynamicRateControl ? 1 : 0;
         cfg.drc_max_skew = Math.Clamp(settings.DrcMaxSkew, 0.001f, 0.05f);
         cfg.pc88_model = Math.Clamp(settings.Pc88Model, 0, 3);
@@ -1197,7 +1199,7 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
                     _hcRewindNotified = false;
                     int rwFrames = 0;
                     bool steppedAny = false;
-                    rewindStepAccum += Math.Clamp(_rewindSpeedMult, 0.5f, 4.0f);
+                    rewindStepAccum += Math.Clamp(_rewindSpeedMult, 0.5f, 4.0f) / Math.Max(1, _rewindInterval);
                     int rwSteps = 0;
                     while (rewindStepAccum >= 1.0f && rwSteps < 8)
                     {

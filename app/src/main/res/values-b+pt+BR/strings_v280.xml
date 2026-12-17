@@ -41,4 +41,5 @@
     <string name="overlay_swatch_pearl">Perola</string>
     <string name="overlay_swatch_pink">Rosa Neon</string>
     <string name="overlay_swatch_violet">Violeta</string>
+    <string name="input_assigned_controller">Controle atribuído</string>
 </resources>

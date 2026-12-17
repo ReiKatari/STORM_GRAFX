@@ -41,4 +41,5 @@
     <string name="overlay_swatch_pearl">パール</string>
     <string name="overlay_swatch_pink">ネオンピンク</string>
     <string name="overlay_swatch_violet">バイオレット</string>
+    <string name="input_assigned_controller">割り当てコントローラー</string>
 </resources>

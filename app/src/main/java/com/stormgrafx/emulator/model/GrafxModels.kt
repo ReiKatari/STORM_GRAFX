@@ -692,8 +692,8 @@ class RewindStepAccumulator(initial: Float = 0f) {
     var accumulated: Float = initial
         private set
 
-    fun nextSteps(speedMultiplier: Float): Int {
-        val clamped = speedMultiplier.coerceIn(0.5f, 4.0f)
+    fun nextSteps(speedMultiplier: Float, rewindInterval: Int = 1): Int {
+        val clamped = speedMultiplier.coerceIn(0.5f, 4.0f) / rewindInterval.coerceIn(1, 8).toFloat()
         accumulated += clamped
         val steps = accumulated.toInt()
         if (steps > 0) {

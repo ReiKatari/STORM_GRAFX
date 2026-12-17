@@ -200,7 +200,7 @@ internal fun SettingsControlsPageContent(
     cfg: GrafxCoreConfig,
     controlsTabSystem: ConsoleSystem,
     onControlsTabChange: (ConsoleSystem) -> Unit,
-    onOpenGamepadPage: () -> Unit,
+    onOpenGamepadPage: (Int) -> Unit,
     onOpenLayoutEditor: (ConsoleSystem) -> Unit,
     onOpenSkinDialog: (ConsoleSystem) -> Unit,
     onOpenOverlayDialog: (ConsoleSystem) -> Unit,
@@ -208,9 +208,14 @@ internal fun SettingsControlsPageContent(
 ) {
     StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))
     StormDsPreferenceCard(
-        title = stringResource(R.string.ctrl_gamepad),
+        title = "${stringResource(R.string.ctrl_gamepad)} - ${stringResource(R.string.player_1)}",
         summary = stringResource(R.string.ctrl_gamepad_sub),
-        onClick = onOpenGamepadPage,
+        onClick = { onOpenGamepadPage(0) },
+    )
+    StormDsPreferenceCard(
+        title = "${stringResource(R.string.ctrl_gamepad)} - ${stringResource(R.string.player_2)}",
+        summary = stringResource(R.string.ctrl_gamepad_sub),
+        onClick = { onOpenGamepadPage(1) },
     )
 
     StormDsPreferenceCategory(stringResource(R.string.ctrl_cat_touch_skins))

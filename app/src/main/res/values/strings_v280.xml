@@ -41,4 +41,5 @@
     <string name="overlay_swatch_pearl">Pearl</string>
     <string name="overlay_swatch_pink">Neon Pink</string>
     <string name="overlay_swatch_violet">Violet</string>
+    <string name="input_assigned_controller">Assigned controller</string>
 </resources>

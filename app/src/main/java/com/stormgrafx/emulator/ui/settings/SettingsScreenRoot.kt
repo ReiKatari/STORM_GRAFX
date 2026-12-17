@@ -96,6 +96,7 @@ internal fun SettingsScreen(
     val cfg = GrafxPrefs.coreConfigState.value
     val displayRefreshHz = remember { readDisplayRefreshHz(context) }
 
+    var selectedGamepadPlayerPort by remember { mutableIntStateOf(0) }
     var currentPageName by rememberSaveable { mutableStateOf(SettingsPage.HOME.name) }
     val currentPage = remember(currentPageName) {
         runCatching { SettingsPage.valueOf(currentPageName) }.getOrDefault(SettingsPage.HOME)
@@ -340,7 +341,7 @@ internal fun SettingsScreen(
                     cfg = cfg,
                     controlsTabSystem = controlsTabSystem,
                     onControlsTabChange = { controlsTabSystem = it },
-                    onOpenGamepadPage = { currentPageName = SettingsPage.GAMEPAD.name },
+                    onOpenGamepadPage = { slot -> selectedGamepadPlayerPort = slot; currentPageName = SettingsPage.GAMEPAD.name },
                     onOpenLayoutEditor = onOpenLayoutEditor,
                     onOpenSkinDialog = { skinDialogSystem = it },
                     onOpenOverlayDialog = { overlayDialogSystem = it },
@@ -351,6 +352,7 @@ internal fun SettingsScreen(
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         PhysicalInputSetupContent(
                             awaitingBinding = awaitingBinding,
+                            initialPlayerPort = selectedGamepadPlayerPort,
                             onStartBind = onStartBindKey,
                             onCancelBind = onCancelBindKey,
                         )

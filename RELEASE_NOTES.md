@@ -1,3 +1,6 @@
+## STORM GRAFX 1.10.5
+- Fixed session stability (ADPF throttling, RA ping isolation, thermal UI marshaling, Vulkan fallback resilience), rewind pacing & 450ms double-tap radial window, dedicated P1/P2 controller cards, dialog gamepad navigation & TextField activation, Hardcore launch toast guard, and Vulkan driver metadata persistence.
+
 ## 1.10.3
 - **Platform Icons in STORM GAMES WORLD (Android & Windows):** added dedicated NEC platform icons (`ic_plat_*.png`) to all STORM GAMES WORLD tabs and filter chips.
 - **Delete Game with Confirmation:** added safe local ROM deletion (including exclusive `.cue`/`.ccd`/`.toc` companion cleanup and SAF write-permission validation) to card long-press and desktop right-click menus.

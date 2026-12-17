@@ -24,6 +24,7 @@ import java.util.Locale
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
@@ -70,6 +71,7 @@ internal class EmulatorSurfaceRenderer(
 
     val useVulkanState = mutableStateOf(false)
     val vulkanReady = AtomicBoolean(false)
+    private val vkRenderFailures = AtomicInteger(0)
     val activeBackendLabelState = mutableStateOf("GLES")
     @Volatile var displayRefreshHz: Float = 60f
     @Volatile var activeGraphicsBackend: Int = 0
@@ -319,9 +321,13 @@ internal class EmulatorSurfaceRenderer(
                     activeRotationDeg,
                 )
                 if (!ok) {
-                    fallbackNeeded = true
-                    vulkanReady.set(false)
-                    runCatching { NativeCore.nativeVkDestroy() }
+                    if (vkRenderFailures.incrementAndGet() >= 45) {
+                        fallbackNeeded = true
+                        vulkanReady.set(false)
+                        runCatching { NativeCore.nativeVkDestroy() }
+                    }
+                } else {
+                    vkRenderFailures.set(0)
                 }
             }
         }
@@ -331,7 +337,7 @@ internal class EmulatorSurfaceRenderer(
                 if (useVulkanState.value) {
                     useVulkanState.value = false
                     activeBackendLabelState.value = "GLES"
-                    glView?.onResume()
+                    glView?.let { gl -> gl.post { runCatching { gl.onResume() }; runCatching { gl.requestRender() } } }
                     showToast(activity.getString(R.string.toast_vulkan_fallback))
                     refreshTelemetryAsync(false)
                 }
@@ -426,7 +432,7 @@ internal class EmulatorSurfaceRenderer(
             }
         }
         if (useVulkanState.value && vulkanReady.get()) startVulkanRenderLoop()
-        if (!useVulkanState.value) glView?.onResume()
+        if (!useVulkanState.value) glView?.let { gl -> gl.post { runCatching { gl.onResume() } } }
     }
 
     fun destroyRenderersBeforeCore() {

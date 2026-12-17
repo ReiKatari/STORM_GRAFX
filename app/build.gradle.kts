@@ -69,8 +69,8 @@ android {
         applicationId = "com.stormgrafx.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11003
-        versionName = "1.10.3"
+        versionCode = 11005
+        versionName = "1.10.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
@@ -203,7 +203,7 @@ dependencies {
     testImplementation(libs.junit)
 }
 
-val namedApkVersion = android.defaultConfig.versionName ?: "1.10.3"
+val namedApkVersion = android.defaultConfig.versionName ?: "1.10.5"
 val releaseApkDirProvider = layout.buildDirectory.dir("outputs/apk/release")
 val persistentReleasesDir = rootDir.resolve("releases")
 

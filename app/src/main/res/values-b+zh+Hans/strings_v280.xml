@@ -41,4 +41,5 @@
     <string name="overlay_swatch_pearl">珍珠白</string>
     <string name="overlay_swatch_pink">霓虹粉</string>
     <string name="overlay_swatch_violet">紫罗兰</string>
+    <string name="input_assigned_controller">已分配手柄</string>
 </resources>

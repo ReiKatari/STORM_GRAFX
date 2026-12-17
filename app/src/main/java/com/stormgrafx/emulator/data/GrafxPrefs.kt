@@ -176,6 +176,8 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
         applyAppLanguage(loaded.appLanguage)
 
         romFoldersState.value = loadRomFolders()
+        installedVulkanDriversState.value = loadInstalledVulkanDrivers()
+        vulkanDriversHydrated.set(true)
         raHardcoreState.value = prefs.getBoolean("ra_hardcore", false)
         activeQuickSlotState.intValue = prefs.getInt("active_quick_slot", 1).coerceIn(1, 10)
 

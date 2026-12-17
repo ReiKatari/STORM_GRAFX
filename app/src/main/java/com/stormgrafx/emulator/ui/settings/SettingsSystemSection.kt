@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.data.GrafxPrefs
+import com.stormgrafx.emulator.vulkandriver.VulkanDriverMetaHelper
 import com.stormgrafx.emulator.data.RetroArchShaderPreset
 import com.stormgrafx.emulator.data.ShaderRepository
 import com.stormgrafx.emulator.model.ConsoleSystem
@@ -196,12 +197,12 @@ internal fun SettingsVideoPageContent(
         StormDsPreferenceCategory(stringResource(R.string.vid_vulkan_driver_cat))
         val installedDrivers = GrafxPrefs.installedVulkanDriversState.value
         val activeDriverObj = cfg.customVulkanDriverPath.takeIf { it.isNotBlank() }?.let { path ->
-            installedDrivers.firstOrNull { it.soPath == path }
+            VulkanDriverMetaHelper.findInstalledDriverByPath(path, installedDrivers)
         }
         val activeDriverSub = if (cfg.customVulkanDriverPath.isBlank()) {
             stringResource(R.string.vid_driver_active_system)
         } else {
-            val name = activeDriverObj?.displayName ?: java.io.File(cfg.customVulkanDriverPath).name
+            val name = activeDriverObj?.formattedDetailedLabel() ?: java.io.File(cfg.customVulkanDriverPath).name
             stringResource(R.string.vid_driver_active_custom_fmt, name)
         }
         StormDsPreferenceCard(

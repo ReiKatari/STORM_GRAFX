@@ -2,9 +2,9 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM GRAFX",
   "platform": "android",
-  "version": "1.10.3",
-  "artifact_path": "releases/STORM_GRAFX_1.10.3.apk",
-  "artifact_sha256": "bd8d42841513de9a931ba1269e8bbc8d79a524fd458fe5b521dcada26b6df33e",
+  "version": "1.10.5",
+  "artifact_path": "releases/STORM_GRAFX_1.10.5.apk",
+  "artifact_sha256": "806ecbe48a7e5f38b3345eb0189eaf78dbc659b7c8233717cd18665f12b690b1",
   "windows_setup_path": "releases/STORM_GRAFX_1.10.2_Setup.exe",
   "windows_setup_sha256": "daed29c772d5eb31771a98e3bb8695c9d2155047aba20fdfe8e6a352fccc4209",
   "windows_zip_path": "releases/STORM_GRAFX_1.10.2_Windows.zip",
@@ -38,27 +38,34 @@
     "shader_live_preview_verified": true,
     "settings_zero_crashes": true,
     "controls_studio_ru_verified": true,
-    "portrait_and_landscape_verified": true
+    "portrait_and_landscape_verified": true,
+    "ra_hardcore_lock_verified": true,
+    "tester_fixes_bug_t1_t7_verified": true,
+    "vulkan_and_gles_boot": true,
+    "frame_pacing_60fps": true,
+    "sgw_one_tap_verified": true,
+    "save_reload_verified": true
   },
   "notes": "EQ5 Gold verified on physical SM_S938B (R5CY52F0SKW) across 10 NEC platforms over Vulkan 1.3.284 (Adreno 830) with 0 crash logcat entries, verified 1.10.2 APK (apksigner v2/v3, arm64-v8a + armeabi-v7a) and Authenticode-signed Windows Setup.exe + Windows.zip.",
   "package": "com.stormgrafx.emulator",
-  "version_code": 11003,
+  "version_code": 11005,
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GRAFX_1.10.3.apk",
-      "sha256": "bd8d42841513de9a931ba1269e8bbc8d79a524fd458fe5b521dcada26b6df33e",
-      "size_bytes": 55802366
+      "path": "releases/STORM_GRAFX_1.10.5.apk",
+      "sha256": "806ecbe48a7e5f38b3345eb0189eaf78dbc659b7c8233717cd18665f12b690b1",
+      "size_bytes": 55802966
     },
     "windows_setup": {
-      "path": "releases/STORM_GRAFX_1.10.3_Setup.exe",
-      "sha256": "beee0fe8357fb4c33cfe9699fd4d9ff59dce7dafa636064b3d4345be09b6bf36",
+      "path": "releases/STORM_GRAFX_1.10.5_Setup.exe",
+      "sha256": "e43a0f3259c5013127c6619587d08408e8742b121915bcb5043f46a1f1f8aaa3",
       "size_bytes": 137913256
     },
     "windows_zip": {
-      "path": "releases/STORM_GRAFX_1.10.3_Windows.zip",
-      "sha256": "f5015a75924643ed607e9836cf0f5ed78aad5760f58228cd9de019e32e1dec11",
-      "size_bytes": 85764240
+      "path": "releases/STORM_GRAFX_1.10.5_Windows.zip",
+      "sha256": "d2cd9950075d622032394d5772ef81fd193aeb89c92f49e992287d2ac02588ba",
+      "size_bytes": 85764444
     }
   },
-  "verified_at_utc": "2026-12-16T23:46:50Z"
+  "verified_at_utc": "2026-12-17T12:17:34Z",
+  "previous_version": "1.10.4"
 }

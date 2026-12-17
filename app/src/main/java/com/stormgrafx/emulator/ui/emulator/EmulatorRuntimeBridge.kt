@@ -532,8 +532,9 @@ internal class EmulatorRuntimeBridge(
                 processRightStickFrame()
 
                 if ((rewindHoldActive.get() || rewindLatched.get()) && !isRaHardcore()) {
-                    val rwSpeed = GrafxPrefs.coreConfigState.value.rewindSpeedMultiplier.coerceIn(0.5f, 4.0f)
-                    val rwSteps = rewindAccumulator.nextSteps(rwSpeed)
+                    val rwCfg = GrafxPrefs.coreConfigState.value
+                    val rwSpeed = rwCfg.rewindSpeedMultiplier.coerceIn(0.5f, 4.0f)
+                    val rwSteps = rewindAccumulator.nextSteps(rwSpeed, rwCfg.rewindInterval)
                     if (rwSteps > 0) {
                         var hitEmpty = false
                         coreLock.withLock {
@@ -547,13 +548,13 @@ internal class EmulatorRuntimeBridge(
                                     }
                                 }
                                 NativeCore.nativeSetRewindActive(nativeHandle, false)
-                                rewindFramesState.intValue = NativeCore.nativeRewindAvailableFrames(nativeHandle)
+                                val rwAvail = NativeCore.nativeRewindAvailableFrames(nativeHandle); activity.runOnUiThread { rewindFramesState.intValue = rwAvail }
                             }
                         }
                         if (hitEmpty) {
                             rewindHoldActive.set(false)
                             rewindLatched.set(false)
-                            rewindActiveState.value = false
+                            activity.runOnUiThread { rewindActiveState.value = false }
                             rewindAccumulator.reset()
                         } else {
                             surfaceRenderer.requestVideoRender()
@@ -610,7 +611,7 @@ internal class EmulatorRuntimeBridge(
                     NativeCore.nativeSetFrameGenAlpha(0.0f)
                 }
 
-                framePacer.recordFrameAndSampleFps()?.let { measuredFpsState.floatValue = it }
+                framePacer.recordFrameAndSampleFps()?.let { fps -> activity.runOnUiThread { measuredFpsState.floatValue = fps } }
                 frameCounter++
                 if (frameCounter % 300 == 0) flushSramIfDirty()
 

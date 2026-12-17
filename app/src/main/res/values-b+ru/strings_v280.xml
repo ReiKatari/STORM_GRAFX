@@ -41,4 +41,5 @@
     <string name="overlay_swatch_pearl">Жемчужный</string>
     <string name="overlay_swatch_pink">Неоновый розовый</string>
     <string name="overlay_swatch_violet">Фиолетовый</string>
+    <string name="input_assigned_controller">Назначенный контроллер</string>
 </resources>
