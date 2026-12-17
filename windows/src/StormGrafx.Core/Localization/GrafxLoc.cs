@@ -8,12 +8,12 @@ namespace StormGrafx.Core.Localization;
 public sealed record GrafxLanguageInfo(string Code, string NativeName, string EnglishName);
 
 /// <summary>
-/// Complete 12-language localization dictionary for STORM GRAFX 1.10.5 (13 NEC systems).
+/// Complete 12-language localization dictionary for STORM GRAFX 1.10.6 (13 NEC systems).
 /// Enforces 100% key parity across all 11 languages, full words, and zero em-dashes/en-dashes.
 /// </summary>
 public static class GrafxLoc
 {
-    public const string AppVersion = "1.10.5";
+    public const string AppVersion = "1.10.6";
 
     public static event Action<string>? LanguageChanged;
 

@@ -117,28 +117,27 @@ internal fun BoxScope.EmulatorFpsAndBanners(
     // TopCenter Transient Toast Banner (Gold Standard: never collides with DockBar or side wings)
     AnimatedVisibility(
         visible = statusToast != null,
-        enter = fadeIn() + slideInVertically { -it / 2 },
-        exit = fadeOut() + slideOutVertically { -it / 2 },
+        enter = fadeIn() + slideInVertically { it / 2 },
+        exit = fadeOut() + slideOutVertically { it / 2 },
         modifier = Modifier
-            .align(Alignment.TopCenter)
-            .stormTopSystemBarPadding()
+            .align(Alignment.BottomCenter)
+            .stormBottomSystemBarPadding()
             .stormHorizontalSafePadding()
-            .padding(top = 10.dp, start = 16.dp, end = 16.dp),
+            .padding(bottom = 22.dp, start = 16.dp, end = 16.dp),
     ) {
         statusToast?.let { msg ->
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xE60A0D18))
-                    .border(1.dp, Color(0x9938BDF8), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xEB1D5FD6), Color(0xEB2563EB))))
+                    .border(1.5.dp, Color(0xCC60A5FA), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 18.dp, vertical = 9.dp),
             ) {
                 Text(
                     text = msg,
-                    color = Color(0xFFE0F2FE),
-                    fontFamily = WatermelonMono,
+                    color = Color.White,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.5.sp,
+                    fontSize = 13.5.sp,
                     maxLines = 2,
                 )
             }

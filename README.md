@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Версия 1.10.5</strong> -
+  <strong>Версия 1.10.6</strong> -
   <a href="https://github.com/ReiKatari/STORM_GRAFX">GitHub Repository</a> -
   <a href="https://github.com/ReiKatari/STORM_GRAFX/releases/latest">Последний релиз (Latest Release)</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GRAFX">Страница на STORM GAMES WORLD</a> -

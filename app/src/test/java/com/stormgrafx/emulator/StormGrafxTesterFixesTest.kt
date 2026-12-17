@@ -18,7 +18,7 @@ class StormGrafxTesterFixesTest {
         val acc = RewindStepAccumulator()
         var steps = 0
         repeat(60) { steps += acc.nextSteps(1.0f, rewindInterval = 2) }
-        assertEquals(30, steps)
+        assertEquals(15, steps)
         assertTrue(SpeedHotkeyGestureTiming.DOUBLE_TAP_WINDOW_MS >= 420L)
     }
 

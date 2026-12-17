@@ -2,9 +2,9 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM GRAFX",
   "platform": "android",
-  "version": "1.10.5",
-  "artifact_path": "releases/STORM_GRAFX_1.10.5.apk",
-  "artifact_sha256": "806ecbe48a7e5f38b3345eb0189eaf78dbc659b7c8233717cd18665f12b690b1",
+  "version": "1.10.6",
+  "artifact_path": "releases/STORM_GRAFX_1.10.6.apk",
+  "artifact_sha256": "50eb23b898b046e48894c1d92f9e0721e32931d429bdda6e6822ba97246e04cd",
   "windows_setup_path": "releases/STORM_GRAFX_1.10.2_Setup.exe",
   "windows_setup_sha256": "daed29c772d5eb31771a98e3bb8695c9d2155047aba20fdfe8e6a352fccc4209",
   "windows_zip_path": "releases/STORM_GRAFX_1.10.2_Windows.zip",
@@ -48,24 +48,24 @@
   },
   "notes": "EQ5 Gold verified on physical SM_S938B (R5CY52F0SKW) across 10 NEC platforms over Vulkan 1.3.284 (Adreno 830) with 0 crash logcat entries, verified 1.10.2 APK (apksigner v2/v3, arm64-v8a + armeabi-v7a) and Authenticode-signed Windows Setup.exe + Windows.zip.",
   "package": "com.stormgrafx.emulator",
-  "version_code": 11005,
+  "version_code": 11006,
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GRAFX_1.10.5.apk",
-      "sha256": "806ecbe48a7e5f38b3345eb0189eaf78dbc659b7c8233717cd18665f12b690b1",
-      "size_bytes": 55802966
+      "path": "releases/STORM_GRAFX_1.10.6.apk",
+      "sha256": "50eb23b898b046e48894c1d92f9e0721e32931d429bdda6e6822ba97246e04cd",
+      "size_bytes": 55802970
     },
     "windows_setup": {
-      "path": "releases/STORM_GRAFX_1.10.5_Setup.exe",
-      "sha256": "e43a0f3259c5013127c6619587d08408e8742b121915bcb5043f46a1f1f8aaa3",
+      "path": "releases/STORM_GRAFX_1.10.6_Setup.exe",
+      "sha256": "d7078ac09f14fc0ef58ad294916681a62d822c6ae599dd76e29c9864b2858006",
       "size_bytes": 137913256
     },
     "windows_zip": {
-      "path": "releases/STORM_GRAFX_1.10.5_Windows.zip",
-      "sha256": "d2cd9950075d622032394d5772ef81fd193aeb89c92f49e992287d2ac02588ba",
-      "size_bytes": 85764444
+      "path": "releases/STORM_GRAFX_1.10.6_Windows.zip",
+      "sha256": "c8c2f78d94e4fc3759702478ba94098821ec2ebb681013c0f2cff1fe60503fcd",
+      "size_bytes": 85764438
     }
   },
-  "verified_at_utc": "2026-12-17T12:17:34Z",
-  "previous_version": "1.10.4"
+  "verified_at_utc": "2026-12-17T22:35:50Z",
+  "previous_version": "1.10.5"
 }

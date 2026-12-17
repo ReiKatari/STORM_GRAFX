@@ -693,7 +693,8 @@ class RewindStepAccumulator(initial: Float = 0f) {
         private set
 
     fun nextSteps(speedMultiplier: Float, rewindInterval: Int = 1): Int {
-        val clamped = speedMultiplier.coerceIn(0.5f, 4.0f) / rewindInterval.coerceIn(1, 8).toFloat()
+        val m = speedMultiplier.coerceIn(0.5f, 4.0f)
+        val clamped = (when { m <= 0.55f -> 0.20f; m <= 1.05f -> 0.50f; m <= 1.55f -> 1.00f; m <= 2.05f -> 1.50f; m <= 3.05f -> 2.50f; else -> 4.00f }) / rewindInterval.coerceIn(1, 8).toFloat()
         accumulated += clamped
         val steps = accumulated.toInt()
         if (steps > 0) {
