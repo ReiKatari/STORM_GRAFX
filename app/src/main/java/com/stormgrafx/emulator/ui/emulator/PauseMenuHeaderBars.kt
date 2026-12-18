@@ -391,7 +391,7 @@ internal fun PauseMenuPortraitQuickSlotBar(
                             text = stringResource(R.string.quick_slot_btn_save),
                             color = colors.green,
                             fontFamily = Manrope,
-                            fontSize = 10.5.sp,
+                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                         )
@@ -414,13 +414,13 @@ internal fun PauseMenuPortraitQuickSlotBar(
                                     onResume()
                                 }
                             }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                     ) {
                         Text(
                             text = if (raHardcoreActive) "HC" else stringResource(R.string.quick_slot_btn_load),
                             color = if (raHardcoreActive) Color(0xFFFACC15) else colors.text,
                             fontFamily = Manrope,
-                            fontSize = 10.5.sp,
+                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                         )
@@ -432,13 +432,13 @@ internal fun PauseMenuPortraitQuickSlotBar(
                             .background(colors.surface)
                             .border(1.dp, colors.line, RoundedCornerShape(7.dp))
                             .bouncingClickable { onOpenSlots() }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.pause_quick_slot_fmt, activeQuickSlot),
                             color = colors.green,
                             fontFamily = Manrope,
-                            fontSize = 10.5.sp,
+                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                         )

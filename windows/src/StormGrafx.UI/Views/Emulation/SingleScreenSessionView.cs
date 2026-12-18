@@ -943,7 +943,7 @@ public class SingleScreenSessionView : Grid
             var cStats = metrics.CompilerStats.compiled_blocks > 0 ? metrics.CompilerStats : emu.GetCompilerStats();
             string fgTxt = StormGrafxUiState.Instance.Settings.FrameGeneration ? " | FG 120" : string.Empty;
             string jitTxt = cStats.compiled_blocks > 0
-                ? $" | JIT:{cStats.compiled_blocks} ({cStats.fast_dispatch_hit_rate:P0})"
+                ? $" | STORM COMPILER:{cStats.compiled_blocks} ({cStats.fast_dispatch_hit_rate:P0})"
                 : string.Empty;
             _statsText.IsVisible = StormGrafxUiState.Instance.Settings.ShowFpsOverlay;
             _statsText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){jitTxt}";

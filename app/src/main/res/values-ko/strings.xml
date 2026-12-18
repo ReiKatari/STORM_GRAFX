@@ -927,7 +927,7 @@
     <string name="btn_style_tg16_charcoal">TG-16 차콜</string>
     <string name="compiler_mode_fast_dispatch">고속 디스패치</string>
     <string name="compiler_mode_interpreter">인터프리터</string>
-    <string name="compiler_mode_native_jit">네이티브 JIT</string>
+    <string name="compiler_mode_native_jit">STORM COMPILER</string>
     <string name="compiler_mode_off">끔</string>
     <string name="compiler_mode_superblock">슈퍼블록</string>
     <string name="compiler_title">STORM COMPILER</string>
@@ -1005,10 +1005,10 @@
     <string name="swap_media_subtitle">재부팅 없이 멀티 디스크 CD-ROM, 플로피 또는 테이프를 삽입/교체합니다</string>
     <string name="swap_media_title">미디어 및 드라이브 관리자</string>
     <string name="sys_arcade_card">아케이드 카드 활성화 (2MB CD RAM)</string>
-    <string name="sys_compiler_mode_aggressive">네이티브 JIT (최대)</string>
+    <string name="sys_compiler_mode_aggressive">STORM COMPILER (최대)</string>
     <string name="sys_compiler_mode_fast_dispatch">고속 디스패치</string>
     <string name="sys_compiler_mode_off">인터프리터</string>
-    <string name="sys_compiler_mode_superblock">슈퍼블록 JIT</string>
+    <string name="sys_compiler_mode_superblock">STORM COMPILER Superblock</string>
     <string name="sys_core_pce">PC 엔진 / TG-16 / CD 코어</string>
     <string name="sys_pc88_model">NEC PC-8801 하드웨어 모델</string>
     <string name="sys_pc98_cpu_clock">NEC PC-98 CPU 클럭</string>
@@ -1209,9 +1209,9 @@
     <string name="opt_performance_desc">최대 FPS 우선; FSR 3 및 프레임 생성 등 고부하 기능 제한</string>
     <string name="opt_accuracy_desc">높은 에뮬레이션 정확도와 Hermite 고음질 리샘플링</string>
     <string name="sys_compiler_mode_off_desc">최고의 호환성을 위한 순수 CPU 인터프리터</string>
-    <string name="sys_compiler_mode_fast_dispatch_desc">블록 JIT 컴파일 없는 고속 스레드 디스패치</string>
+    <string name="sys_compiler_mode_fast_dispatch_desc">블록 STORM COMPILER 컴파일 없는 고속 스레드 디스패치</string>
     <string name="sys_compiler_mode_superblock_desc">STORM TURBO 다중 블록 HuC6280 / V810 슈퍼블록 변환</string>
-    <string name="sys_compiler_mode_aggressive_desc">STORM COMPILER 전체 네이티브 JIT + 유휴 스킵 가속</string>
+    <string name="sys_compiler_mode_aggressive_desc">STORM COMPILER 전체 STORM COMPILER + 유휴 스킵 가속</string>
     <string name="vid_fsr_q_ultra_desc">80% 내부 스케일(1.25배) - 부드러운 성능과 선명한 화질을 제공하는 권장 설정</string>
     <string name="vid_fsr_q_quality_desc">높은 화질과 균형 잡힌 GPU 부하를 위한 67% 내부 스케일(1.50배)</string>
     <string name="vid_fsr_q_balanced_desc">내부 해상도 59%(1.70배)로 선명도와 프레임 안정성 균형 유지</string>
@@ -1413,13 +1413,13 @@
     <string name="compiler_profile_auto">자동 (권장)</string>
     <string name="compiler_profile_auto_desc">CPU와 게임에 맞는 최적의 STORM COMPILER 프로필을 자동으로 선택합니다</string>
     <string name="compiler_profile_compatibility">호환성</string>
-    <string name="compiler_profile_compatibility_desc">민감한 타이틀을 위해 JIT 단축 없이 정확한 사이클 단위로 실행합니다</string>
+    <string name="compiler_profile_compatibility_desc">민감한 타이틀을 위해 STORM COMPILER 단축 없이 정확한 사이클 단위로 실행합니다</string>
     <string name="compiler_profile_balanced">균형</string>
     <string name="compiler_profile_balanced_desc">안전한 블록 캐싱과 정확한 타이밍으로 빠른 디스패치를 제공합니다</string>
     <string name="compiler_profile_performance">성능</string>
     <string name="compiler_profile_performance_desc">지속적인 고프레임을 위한 STORM TURBO 멀티 블록 변환</string>
     <string name="compiler_profile_ultra">울트라</string>
-    <string name="compiler_profile_ultra_desc">유휴 건너뛰기 가속을 포함한 최대 STORM COMPILER 네이티브 JIT</string>
+    <string name="compiler_profile_ultra_desc">유휴 건너뛰기 가속을 포함한 최대 STORM COMPILER</string>
     <string name="set_touch_mouse_crosshair">터치 마우스 조준선</string>
     <string name="set_touch_mouse_crosshair_sub">NEC 마우스 모드에서 터치 입력과 1:1 동기화된 조준선 표시</string>
     <string name="skin_pce_shuttle_grey">PC Engine Shuttle</string>
@@ -1632,4 +1632,6 @@
     <string name="gamepad_virtual_port_sub">화면 터치 조작을 1P 또는 2P로 연결</string>
     <string name="overlay_left_ctrl_arcade_lever">8방향 아케이드 레버</string>
     <string name="gamepad_deadzone_title">아날로그 스틱 데드존</string>
+    <string name="library_sort_label">정렬</string>
+    <string name="library_sort_platform_chip">플랫폼별</string>
 </resources>

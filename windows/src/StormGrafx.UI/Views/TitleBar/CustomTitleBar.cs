@@ -359,7 +359,7 @@ public class CustomTitleBar : Grid
     private static string FormatIdleCoreSummary()
     {
         var s = StormGrafxUiState.Instance.Settings;
-        string compTag = s.EnableStormCompiler ? $"JIT M{Math.Clamp(s.StormCompilerMode, 0, 4)}" : "Interpreter";
+        string compTag = s.EnableStormCompiler ? $"STORM COMPILER M{Math.Clamp(s.StormCompilerMode, 0, 4)}" : "Interpreter";
         string kbTag = s.NecKeyboardPassThrough ? "KB" : "Pad";
         return $"NEC 13-Sys | {compTag} | {kbTag}";
     }
@@ -370,7 +370,7 @@ public class CustomTitleBar : Grid
         var s = StormGrafxUiState.Instance.Settings;
         string plat = emu.ActivePlatform != StormPlatform.None ? GrafxRomRecord.GetPlatformFullName(emu.ActivePlatform) : "NEC System";
         string coreLabel = "STORM CORE";
-        string comp = metrics.CompilerStats.native_jit_active != 0 ? "STORM COMPILER JIT" : (s.EnableStormCompiler ? $"STORM COMPILER C{metrics.CompilerStats.active_mode}" : "INT");
+        string comp = metrics.CompilerStats.native_jit_active != 0 ? "STORM COMPILER" : (s.EnableStormCompiler ? $"STORM COMPILER C{metrics.CompilerStats.active_mode}" : "INT");
         string kb = emu.ActivePlatform is StormPlatform.Pc6001 or StormPlatform.Pc6601 or StormPlatform.Pc8001
             or StormPlatform.Pc8801 or StormPlatform.Pc9801 or StormPlatform.Pc9821
             ? (s.NecKeyboardPassThrough ? " | KB" : "")

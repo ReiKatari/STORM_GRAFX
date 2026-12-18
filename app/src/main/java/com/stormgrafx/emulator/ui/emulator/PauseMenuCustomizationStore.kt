@@ -176,7 +176,7 @@ class PauseMenuCustomizationStore(
                 else availableOptions.indexOf(a).compareTo(availableOptions.indexOf(b))
             }
         } else {
-            availableOptions
+            availableOptions.sortedWith(compareBy<T> { stormPauseTileCanonicalRank(it.key) }.thenBy { availableOptions.indexOf(it) })
         }
 
         return sortedOptions.filter { isOptionVisible(it, isExtendedEnabled) }

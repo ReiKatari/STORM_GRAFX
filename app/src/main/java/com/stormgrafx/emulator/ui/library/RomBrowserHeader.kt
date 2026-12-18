@@ -427,7 +427,7 @@ internal fun WatermelonLibraryHeader(
                             }
                         },
                         fontFamily = SpaceGrotesk,
-                        fontSize = 18.sp,
+                        fontSize = 15.5.sp,
                         letterSpacing = (-0.3).sp,
                         softWrap = false,
                         maxLines = 1,
@@ -530,18 +530,22 @@ internal fun WatermelonLibraryHeader(
                     Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.settings), tint = colors.text2, modifier = Modifier.size(19.dp))
                 }
 
-                val exitBtnSrc = remember { MutableInteractionSource() }
-                IconButton(
-                    onClick = { showFullExitConfirm = true },
-                    interactionSource = exitBtnSrc,
-                    modifier = Modifier.size(40.dp).stormTvFocusRing(exitBtnSrc, CircleShape),
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ExitToApp,
-                        contentDescription = stringResource(R.string.pause_exit),
-                        tint = colors.red,
-                        modifier = Modifier.size(19.dp),
-                    )
+                val tvContext = LocalContext.current
+                val isTvDevice = remember(tvContext) { com.stormgrafx.emulator.ui.common.StormTvMode.isTv(tvContext) }
+                if (isTvDevice) {
+                    val exitBtnSrc = remember { MutableInteractionSource() }
+                    IconButton(
+                        onClick = { showFullExitConfirm = true },
+                        interactionSource = exitBtnSrc,
+                        modifier = Modifier.size(40.dp).stormTvFocusRing(exitBtnSrc, CircleShape),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ExitToApp,
+                            contentDescription = stringResource(R.string.pause_exit),
+                            tint = colors.red,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
                 if (showFullExitConfirm) {
                     StormModalDialog(onDismissRequest = { showFullExitConfirm = false }, maxWidth = 380.dp) {

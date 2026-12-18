@@ -927,7 +927,7 @@
     <string name="btn_style_tg16_charcoal">TG-16 チャコール</string>
     <string name="compiler_mode_fast_dispatch">高速ディスパッチ</string>
     <string name="compiler_mode_interpreter">インタプリタ</string>
-    <string name="compiler_mode_native_jit">ネイティブ JIT</string>
+    <string name="compiler_mode_native_jit">STORM COMPILER</string>
     <string name="compiler_mode_off">オフ</string>
     <string name="compiler_mode_superblock">スーパーブロック</string>
     <string name="compiler_title">STORM COMPILER</string>
@@ -1005,10 +1005,10 @@
     <string name="swap_media_subtitle">再起動せずに複数枚のCD-ROM、フロッピー、テープを挿入または交換します</string>
     <string name="swap_media_title">メディア・ドライブ管理</string>
     <string name="sys_arcade_card">アーケードカードを有効化 (2MB CD RAM)</string>
-    <string name="sys_compiler_mode_aggressive">ネイティブ JIT (最大)</string>
+    <string name="sys_compiler_mode_aggressive">STORM COMPILER (最大)</string>
     <string name="sys_compiler_mode_fast_dispatch">高速ディスパッチ</string>
     <string name="sys_compiler_mode_off">インタプリタ</string>
-    <string name="sys_compiler_mode_superblock">スーパーブロック JIT</string>
+    <string name="sys_compiler_mode_superblock">STORM COMPILER Superblock</string>
     <string name="sys_core_pce">PCエンジン / TG-16 / CD コア</string>
     <string name="sys_pc88_model">NEC PC-8801 ハードウェアモデル</string>
     <string name="sys_pc98_cpu_clock">NEC PC-98 CPUクロック</string>
@@ -1632,4 +1632,6 @@
     <string name="gamepad_virtual_port_sub">タッチ操作を 1P または 2P に割り当て</string>
     <string name="overlay_left_ctrl_arcade_lever">8方向アーケードレバー</string>
     <string name="gamepad_deadzone_title">アナログスティック デッドゾーン</string>
+    <string name="library_sort_label">並び替え</string>
+    <string name="library_sort_platform_chip">プラットフォーム別</string>
 </resources>

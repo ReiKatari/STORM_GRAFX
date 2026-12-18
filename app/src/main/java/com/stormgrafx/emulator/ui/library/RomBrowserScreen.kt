@@ -228,48 +228,7 @@ fun RomBrowserScreen(
                 )
             }
 
-            if (!searchOpen && gameUpdatesMap.isNotEmpty()) {
-                var bannerDismissed by rememberSaveable(gameUpdatesMap.size) { mutableStateOf(false) }
-                if (!bannerDismissed) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.green, RoundedCornerShape(10.dp))
-                            .clickable { onOpenCatalog(true) }
-                            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.sgw_banner_updates_available, gameUpdatesMap.size),
-                            color = colors.text,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = stringResource(R.string.sgw_banner_open_updates),
-                            color = colors.green,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        )
-                        IconButton(
-                            onClick = { bannerDismissed = true },
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = stringResource(R.string.close),
-                                tint = colors.text2,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                }
-            }
+            // Top SGW updates banner removed per E272: cloud header icon already renders the red numeric badge.
 
             if (isLandscape) {
                 Row(

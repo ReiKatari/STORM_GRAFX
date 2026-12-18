@@ -142,7 +142,7 @@ internal fun ConcaveCircleButton(
                 text = label,
                 color = labelColor,
                 fontFamily = WatermelonMono,
-                fontSize = with(density) { (radiusPx * (if (label.length >= 3) 0.42f else 0.52f)).coerceIn(11f, 26f).toSp() },
+                fontSize = with(density) { (radiusPx * (if (label.length >= 3) 0.45f else 0.54f)).coerceIn(13.5f, 28f).toSp() },
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
             )
@@ -196,7 +196,7 @@ internal fun PillButton(
             text = label,
             color = if (pressed) Color(0xFF060912) else labelColor,
             fontFamily = WatermelonMono,
-            fontSize = with(density) { (heightPx * 0.34f).coerceIn(9.5f, 14f).toSp() },
+            fontSize = with(density) { (heightPx * 0.42f).coerceIn(13.5f, 18f).toSp() },
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
         )
@@ -259,7 +259,7 @@ internal fun QuickPillToggleButton(
                 text = label,
                 color = if (active) Color.White else labelColor,
                 fontFamily = WatermelonMono,
-                fontSize = with(density) { (heightPx * 0.32f).coerceIn(8.5f, 13f).toSp() },
+                fontSize = with(density) { (heightPx * 0.38f).coerceIn(13.5f, 16f).toSp() },
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
             )
@@ -330,7 +330,7 @@ internal fun ThreePosTurboSwitchButton(
                 text = "$label $modeSuffix",
                 color = if (level > 0) Color.White else labelColor,
                 fontFamily = WatermelonMono,
-                fontSize = with(density) { (heightPx * 0.26f).coerceIn(8.0f, 11.5f).toSp() },
+                fontSize = with(density) { (heightPx * 0.33f).coerceIn(12.5f, 15f).toSp() },
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
             )
@@ -398,7 +398,7 @@ internal fun FxModeSwitchButton(
             text = "M$modeNumber:${if (positionB) "B" else "A"}",
             color = if (positionB) Color.White else labelColor,
             fontFamily = WatermelonMono,
-            fontSize = with(density) { (heightPx * 0.30f).coerceIn(8.5f, 12.5f).toSp() },
+            fontSize = with(density) { (heightPx * 0.37f).coerceIn(13f, 16f).toSp() },
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
         )

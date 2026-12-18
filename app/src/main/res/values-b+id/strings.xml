@@ -927,7 +927,7 @@
     <string name="btn_style_tg16_charcoal">TG-16 Arang</string>
     <string name="compiler_mode_fast_dispatch">Fast Dispatch</string>
     <string name="compiler_mode_interpreter">Penerjemah (Interpreter)</string>
-    <string name="compiler_mode_native_jit">JIT Asli</string>
+    <string name="compiler_mode_native_jit">STORM COMPILER</string>
     <string name="compiler_mode_off">Mati</string>
     <string name="compiler_mode_superblock">Superblock</string>
     <string name="compiler_title">STORM COMPILER</string>
@@ -1005,10 +1005,10 @@
     <string name="swap_media_subtitle">Masukkan atau tukar CD-ROM multi-cakram, disket, atau kaset tanpa memulai ulang</string>
     <string name="swap_media_title">Manajer Media &amp; Drive</string>
     <string name="sys_arcade_card">Aktifkan Arcade Card (RAM CD 2 MB)</string>
-    <string name="sys_compiler_mode_aggressive">JIT Asli (Maks)</string>
+    <string name="sys_compiler_mode_aggressive">STORM COMPILER (Maks)</string>
     <string name="sys_compiler_mode_fast_dispatch">Pengiriman Cepat</string>
     <string name="sys_compiler_mode_off">Penerjemah (Interpreter)</string>
-    <string name="sys_compiler_mode_superblock">Superblock JIT</string>
+    <string name="sys_compiler_mode_superblock">STORM COMPILER Superblock</string>
     <string name="sys_core_pce">Inti PC Engine / TurboGrafx-16 / CD</string>
     <string name="sys_pc88_model">Model Perangkat Keras NEC PC-8801</string>
     <string name="sys_pc98_cpu_clock">Frekuensi CPU NEC PC-98</string>
@@ -1209,9 +1209,9 @@
     <string name="opt_performance_desc">FPS maksimum untuk layar 60 Hz+; mengunci filter berat seperti FSR 3</string>
     <string name="opt_accuracy_desc">Presisi emulasi tinggi dengan resampling audio Hermite kubik</string>
     <string name="sys_compiler_mode_off_desc">Interpreter CPU langkah-demi-langkah murni untuk kompatibilitas maksimum</string>
-    <string name="sys_compiler_mode_fast_dispatch_desc">Loop pengiriman cepat berutas tanpa kompilasi blok JIT</string>
+    <string name="sys_compiler_mode_fast_dispatch_desc">Loop pengiriman cepat berutas tanpa kompilasi blok STORM COMPILER</string>
     <string name="sys_compiler_mode_superblock_desc">Translasi superblok multi-blok STORM TURBO untuk HuC6280 / V810</string>
-    <string name="sys_compiler_mode_aggressive_desc">JIT asli penuh STORM COMPILER dengan akselerasi idle-skip</string>
+    <string name="sys_compiler_mode_aggressive_desc">STORM COMPILER dengan akselerasi idle-skip</string>
     <string name="vid_fsr_q_ultra_desc">Skala internal (80%) pada 1.25x - ketajaman gambar yang disarankan dengan performa mulus</string>
     <string name="vid_fsr_q_quality_desc">Skala internal (67%) pada 1.50x dengan ketajaman visual tinggi dan beban GPU seimbang</string>
     <string name="vid_fsr_q_balanced_desc">Skala internal (59%) pada 1.70x yang menyeimbangkan ketajaman dan kelancaran frame</string>
@@ -1413,13 +1413,13 @@
     <string name="compiler_profile_auto">Otomatis (Disarankan)</string>
     <string name="compiler_profile_auto_desc">Memilih profil STORM COMPILER terbaik secara otomatis untuk CPU dan game</string>
     <string name="compiler_profile_compatibility">Kompatibilitas</string>
-    <string name="compiler_profile_compatibility_desc">Eksekusi langkah demi langkah akurat tanpa pintasan JIT</string>
+    <string name="compiler_profile_compatibility_desc">Eksekusi langkah demi langkah akurat tanpa pintasan STORM COMPILER</string>
     <string name="compiler_profile_balanced">Seimbang</string>
     <string name="compiler_profile_balanced_desc">Pengiriman cepat dengan cache blok aman dan ketepatan waktu penuh</string>
     <string name="compiler_profile_performance">Performa</string>
     <string name="compiler_profile_performance_desc">Translasi multiblok STORM TURBO untuk FPS tinggi yang stabil</string>
     <string name="compiler_profile_ultra">Mode Ultra</string>
-    <string name="compiler_profile_ultra_desc">JIT native STORM COMPILER maksimal dengan akselerasi idle-skip</string>
+    <string name="compiler_profile_ultra_desc">STORM COMPILER maksimal dengan akselerasi idle-skip</string>
     <string name="set_touch_mouse_crosshair">Kursor Bidik Mouse Sentuh</string>
     <string name="set_touch_mouse_crosshair_sub">Tampilkan garis bidik opsional sinkron 1:1 pada mode mouse NEC</string>
     <string name="skin_pce_shuttle_grey">PC Engine Shuttle</string>
@@ -1632,4 +1632,6 @@
     <string name="gamepad_virtual_port_sub">Arahkan kontrol sentuh ke 1P atau 2P</string>
     <string name="overlay_left_ctrl_arcade_lever">Tuas Arkade 8 Arah</string>
     <string name="gamepad_deadzone_title">Zona Mati Stik Analog</string>
+    <string name="library_sort_label">Urutkan</string>
+    <string name="library_sort_platform_chip">Per platform</string>
 </resources>

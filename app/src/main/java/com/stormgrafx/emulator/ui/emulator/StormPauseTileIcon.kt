@@ -38,10 +38,14 @@ internal fun StormPauseTileIcon(
             Triple(Color(0xFFF97316), Color(0xFFC2410C), Color(0xFFFDBA74))
         tileKey in setOf("save_state", "save", "quick_save", "saves") ->
             Triple(Color(0xFF10B981), Color(0xFF047857), Color(0xFF6EE7B7))
-        tileKey in setOf("load_state", "load", "quick_load") ->
+        tileKey in setOf("load_state", "load", "quick_load", "quick_slot_carousel") ->
             Triple(Color(0xFF0EA5E9), Color(0xFF0369A1), Color(0xFF7DD3FC))
+        tileKey in setOf("load_periodic_autosave") ->
+            Triple(Color(0xFF14B8A6), Color(0xFF0F766E), Color(0xFF5EEAD4))
         tileKey in setOf("fast_forward", "ff", "turbo") ->
             Triple(Color(0xFFF59E0B), Color(0xFFB45309), Color(0xFFFCD34D))
+        tileKey in setOf("slow_motion", "frame_advance") ->
+            Triple(Color(0xFF6366F1), Color(0xFF4338CA), Color(0xFFA5B4FC))
         tileKey in setOf("rewind", "rw") ->
             Triple(Color(0xFF8B5CF6), Color(0xFF6D28D9), Color(0xFFC4B5FD))
         tileKey in setOf("multiplayer", "netplay", "link") ->
@@ -62,6 +66,8 @@ internal fun StormPauseTileIcon(
             Triple(Color(0xFFE11D48), Color(0xFF9F1239), Color(0xFFFDA4AF))
         tileKey in setOf("cheats", "cheat") ->
             Triple(Color(0xFF84CC16), Color(0xFF4D7C0F), Color(0xFFBEF264))
+        tileKey in setOf("patch") ->
+            Triple(Color(0xFFF59E0B), Color(0xFFB45309), Color(0xFFFDE68A))
         tileKey in setOf("ram_finder", "ram", "memory") ->
             Triple(Color(0xFFEAB308), Color(0xFFA16207), Color(0xFFFDE047))
         tileKey in setOf("sensors", "sensor", "gyro") ->
@@ -70,7 +76,7 @@ internal fun StormPauseTileIcon(
             Triple(Color(0xFFF59E0B), Color(0xFFD97706), Color(0xFFFDE68A))
         tileKey in setOf("settings", "config") ->
             Triple(Color(0xFF64748B), Color(0xFF334155), Color(0xFFCBD5E1))
-        tileKey in setOf("hardware", "peripherals", "ports") ->
+        tileKey in setOf("hardware", "nec_hardware", "peripherals", "ports", "swap_media", "keyboard") ->
             Triple(Color(0xFF0284C7), Color(0xFF075985), Color(0xFF7DD3FC))
         else ->
             // Platform-unique accent (teal-violet)

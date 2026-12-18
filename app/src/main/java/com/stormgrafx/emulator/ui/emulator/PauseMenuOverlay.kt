@@ -450,6 +450,7 @@ fun PauseMenuOverlay(
                     )
 
                     PauseOptionTile(
+                        tileKey = option.key,
                         label = stringResource(option.textResource),
                         icon = pauseOptionIcon(option),
                         badge = badge,

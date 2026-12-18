@@ -40,6 +40,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -132,17 +133,16 @@ internal fun StormDrawerIconButton(
     val borderColor by animateColorAsState(
         targetValue = when {
             item.active -> item.accent
-            pressed -> item.accent.copy(alpha = 0.85f)
-            else -> Color.White.copy(alpha = 0.16f)
+            pressed -> item.accent.copy(alpha = 0.90f)
+            else -> item.accent.copy(alpha = 0.44f)
         },
         animationSpec = tween(durationMillis = 220),
         label = "dockBtnBorder",
     )
     val iconTint by animateColorAsState(
         targetValue = when {
-            item.active -> Color.White
-            pressed -> item.accent
-            else -> Color(0xFFE2E8F0)
+            item.active || pressed -> lerp(item.accent, Color.White, 0.25f)
+            else -> item.accent
         },
         animationSpec = tween(durationMillis = 220),
         label = "dockBtnTint",
@@ -191,7 +191,11 @@ internal fun StormDrawerIconButton(
                 centerInRoot = Offset(pos.x + coords.size.width * 0.5f, pos.y + coords.size.height * 0.5f)
             }
             .graphicsLayer {
-                val s = if (pressed) 0.90f else 1f
+                val s = when {
+                    pressed -> 1.08f
+                    item.active -> 1.05f
+                    else -> 1f
+                }
                 scaleX = s
                 scaleY = s
             }

@@ -63,12 +63,12 @@ internal fun PauseMenuBottomControlsBar(
                 if (isLandscape) {
                     Row(
                         modifier = Modifier
-                            .height(38.dp)
+                            .height(42.dp)
                             .clip(RoundedCornerShape(11.dp))
                             .background(colors.surface2)
                             .border(1.dp, colors.line, RoundedCornerShape(11.dp))
                             .clickable { onOpenSlots() }
-                            .padding(horizontal = 10.dp),
+                            .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -76,13 +76,13 @@ internal fun PauseMenuBottomControlsBar(
                             imageVector = Icons.Filled.Layers,
                             contentDescription = null,
                             tint = colors.green,
-                            modifier = Modifier.size(15.dp),
+                            modifier = Modifier.size(17.dp),
                         )
                         Text(
                             text = stringResource(R.string.quick_slot_active_slot_header, activeQuickSlot),
                             color = colors.green,
                             fontFamily = Manrope,
-                            fontSize = 11.5.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                         )
@@ -93,33 +93,33 @@ internal fun PauseMenuBottomControlsBar(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .height(if (isLandscape) 38.dp else 40.dp)
+                        .height(if (isLandscape) 42.dp else 44.dp)
                         .clip(RoundedCornerShape(11.dp))
                         .background(colors.surface2)
                         .border(1.dp, colors.line, RoundedCornerShape(11.dp))
                         .clickable {
                             GrafxPrefs.updateCoreConfig { it.copy(extendedPauseMenu = !isExtendedPauseMenuEnabled) }
                         }
-                        .padding(horizontal = 10.dp),
+                        .padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
                         modifier = Modifier.weight(1f, fill = false),
                     ) {
                         Icon(
                             imageVector = Icons.Filled.DashboardCustomize,
                             contentDescription = null,
                             tint = if (isExtendedPauseMenuEnabled) colors.green else colors.text2,
-                            modifier = Modifier.size(15.dp),
+                            modifier = Modifier.size(17.dp),
                         )
                         Text(
                             text = stringResource(R.string.pause_extended_menu),
                             color = colors.text,
                             fontFamily = Manrope,
-                            fontSize = 11.5.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -143,30 +143,31 @@ internal fun PauseMenuBottomControlsBar(
                 // Configure Menu Button
                 Box(
                     modifier = Modifier
-                        .height(if (isLandscape) 38.dp else 40.dp)
+                        .height(if (isLandscape) 42.dp else 44.dp)
                         .clip(RoundedCornerShape(11.dp))
                         .background(colors.surface2)
                         .border(1.dp, colors.line, RoundedCornerShape(11.dp))
                         .bouncingClickable { onOpenCustomizer() }
-                        .padding(horizontal = 11.dp),
+                        .padding(horizontal = 13.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Tune,
                             contentDescription = null,
                             tint = colors.green,
-                            modifier = Modifier.size(15.dp),
+                            modifier = Modifier.size(17.dp),
                         )
                         Text(
                             text = stringResource(R.string.pause_customize),
                             color = colors.text,
                             fontFamily = Manrope,
-                            fontSize = 11.5.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
                         )
                     }
                 }

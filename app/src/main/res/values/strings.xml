@@ -927,7 +927,7 @@
     <string name="btn_style_tg16_charcoal">TG-16 Charcoal</string>
     <string name="compiler_mode_fast_dispatch">Fast Dispatch</string>
     <string name="compiler_mode_interpreter">Interpreter</string>
-    <string name="compiler_mode_native_jit">Native JIT</string>
+    <string name="compiler_mode_native_jit">STORM COMPILER</string>
     <string name="compiler_mode_off">Off</string>
     <string name="compiler_mode_superblock">Superblock</string>
     <string name="compiler_title">STORM COMPILER</string>
@@ -1005,10 +1005,10 @@
     <string name="swap_media_subtitle">Insert or swap multi-disc CD-ROMs, floppies, or tapes without rebooting</string>
     <string name="swap_media_title">Media &amp; Drive Manager</string>
     <string name="sys_arcade_card">Enable Arcade Card (2 MB CD RAM)</string>
-    <string name="sys_compiler_mode_aggressive">Native JIT (Max)</string>
+    <string name="sys_compiler_mode_aggressive">STORM COMPILER (Max)</string>
     <string name="sys_compiler_mode_fast_dispatch">Fast Dispatch</string>
     <string name="sys_compiler_mode_off">Interpreter</string>
-    <string name="sys_compiler_mode_superblock">Superblock JIT</string>
+    <string name="sys_compiler_mode_superblock">STORM COMPILER Superblock</string>
     <string name="sys_core_pce">PC Engine / TG-16 / CD Core</string>
     <string name="sys_pc88_model">NEC PC-8801 Hardware Model</string>
     <string name="sys_pc98_cpu_clock">NEC PC-98 CPU Clock</string>
@@ -1209,9 +1209,9 @@
     <string name="opt_performance_desc">Maximum FPS for 60 Hz+ displays; locks heavy filters like FSR 3</string>
     <string name="opt_accuracy_desc">High emulation precision with cubic Hermite audio resampling</string>
     <string name="sys_compiler_mode_off_desc">Pure step-by-step CPU interpreter for maximum compatibility</string>
-    <string name="sys_compiler_mode_fast_dispatch_desc">Threaded fast-dispatch loop without block JIT compilation</string>
+    <string name="sys_compiler_mode_fast_dispatch_desc">Threaded fast-dispatch loop without block STORM COMPILER compilation</string>
     <string name="sys_compiler_mode_superblock_desc">STORM TURBO multi-block HuC6280 / V810 superblock translation</string>
-    <string name="sys_compiler_mode_aggressive_desc">Full STORM COMPILER native JIT with idle-skip acceleration</string>
+    <string name="sys_compiler_mode_aggressive_desc">Full STORM COMPILER with idle-skip acceleration</string>
     <string name="vid_fsr_q_ultra_desc">80% internal scale (1.25x) - recommended crisp fidelity with smooth performance</string>
     <string name="vid_fsr_q_quality_desc">67% internal scale (1.50x) with high visual sharpness and balanced GPU load</string>
     <string name="vid_fsr_q_balanced_desc">59% internal scale (1.70x) balancing sharpness and frame pacing</string>
@@ -1632,4 +1632,6 @@
     <string name="gamepad_virtual_port_sub">Route touch controls to 1P or 2P</string>
     <string name="overlay_left_ctrl_arcade_lever">8-Way Arcade Lever</string>
     <string name="gamepad_deadzone_title">Analog Stick Deadzone</string>
+    <string name="library_sort_label">Sort</string>
+    <string name="library_sort_platform_chip">By platform</string>
 </resources>

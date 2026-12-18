@@ -100,6 +100,7 @@ internal fun optionBadgeFor(
 
 @Composable
 internal fun PauseOptionTile(
+    tileKey: String = "",
     label: String,
     icon: ImageVector,
     badge: String? = null,
@@ -138,10 +139,10 @@ internal fun PauseOptionTile(
         else -> colors.text
     }
     val tileHeight = when {
-        isLandscape && compactHeight -> 60.dp
-        isLandscape -> 66.dp
-        compactHeight -> 62.dp
-        else -> 68.dp
+        isLandscape && compactHeight -> 64.dp
+        isLandscape -> 70.dp
+        compactHeight -> 66.dp
+        else -> 72.dp
     }
 
     Box(
@@ -161,11 +162,13 @@ internal fun PauseOptionTile(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(if (compactHeight) 20.dp else 22.dp),
+            StormPauseTileIcon(
+                tileKey = tileKey,
+                fallback = icon,
+                destructive = destructive,
+                locked = lockedInHardcore,
+                badgeSize = if (compactHeight) 28.dp else 32.dp,
+                iconSize = if (compactHeight) 16.dp else 18.dp,
             )
             Spacer(Modifier.height(4.dp))
             Text(

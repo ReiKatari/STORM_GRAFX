@@ -354,6 +354,26 @@ internal fun <T> StormFilterDropdownBox(
     }
 }
 
+
+@androidx.annotation.DrawableRes
+internal fun modTagIconRes(tag: String?): Int {
+    val norm = tag?.trim()?.uppercase(java.util.Locale.ROOT)?.replace(Regex("""[\s_\-]+"""), " ").orEmpty()
+    if (norm.isEmpty()) return R.drawable.ic_mod_all
+    val isMachine = Regex("""\bM\.?(?:\s|$)""").containsMatchIn(norm) || "MACHINE" in norm || "AUTO" in norm
+    val isVoice = "VOICE" in norm || ("DUB" in norm && "UNDUB" !in norm)
+    return when {
+        "UNDUB" in norm -> R.drawable.ic_mod_undub
+        "60FPS" in norm || "60 FPS" in norm || "WIDESCREEN" in norm || "16:9" in norm || "FPS" in norm -> R.drawable.ic_mod_60fps
+        ("RUS" in norm || "RU " in norm || norm.endsWith(" RU")) && isVoice -> R.drawable.ic_mod_rus_voice
+        ("ENG" in norm || "EN " in norm || norm.endsWith(" EN")) && isVoice -> R.drawable.ic_mod_eng_voice
+        ("RUS" in norm || "RU " in norm || norm.endsWith(" RU")) && isMachine -> R.drawable.ic_mod_m_rus
+        ("RUS" in norm || "RU " in norm || norm.endsWith(" RU")) -> R.drawable.ic_mod_rus
+        ("ENG" in norm || "EN " in norm || norm.endsWith(" EN")) && isMachine -> R.drawable.ic_mod_m_eng
+        ("ENG" in norm || "EN " in norm || norm.endsWith(" EN")) -> R.drawable.ic_mod_eng
+        else -> R.drawable.ic_mod_other
+    }
+}
+
 @Composable
 internal fun ModFilterChipsRow(
     selected: RomModFilter,
@@ -364,45 +384,33 @@ internal fun ModFilterChipsRow(
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
 ) {
     if (options.isEmpty()) return
-    val rusSelectedBg = Color(0xFF059669)
-    val rusBorderColor = Color(0x6610B981)
-    val otherSelectedBg = Color(0xFFD97706)
-    val otherBorderColor = Color(0x66F59E0B)
+    val colors = watermelon
     val allModsLabel = stringResource(R.string.rom_filter_mods_all)
-
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    val dropdownOptions = buildList {
+        add(Triple<RomModFilter, String, Int>(RomModFilter.NONE, "$allModsLabel ($totalModCount)", R.drawable.ic_mod_all))
+        options.forEach { opt ->
+            add(Triple<RomModFilter, String, Int>(RomModFilter.SPECIFIC(opt.tag), "${opt.tag} (${opt.count})", modTagIconRes(opt.tag)))
+        }
+    }
+    val activeKey: RomModFilter = when (selected) {
+        is RomModFilter.SPECIFIC -> options.firstOrNull { it.tag.equals(selected.tag, ignoreCase = true) }?.let { RomModFilter.SPECIFIC(it.tag) } ?: RomModFilter.NONE
+        else -> RomModFilter.NONE
+    }
+    val activeTriple = dropdownOptions.firstOrNull { it.first == activeKey } ?: dropdownOptions.first()
+    Row(
+        modifier = modifier.fillMaxWidth().padding(contentPadding),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        item(key = "mod_all") {
-            WatermelonChip(
-                label = "🧩 $allModsLabel ($totalModCount)",
-                selected = selected == RomModFilter.ANY_MOD,
-                selectedBg = rusSelectedBg,
-                unselectedBorderColor = rusBorderColor,
-                fontSize = 9.5.sp,
-                cornerRadius = 16.dp,
-                horizontalPadding = 10.dp,
-                verticalPadding = 5.5.dp,
-                onClick = { onModFilterSelected(RomModFilter.ANY_MOD) },
-            )
-        }
-        items(options, key = { it.tag }) { option ->
-            val isRus = RomModTagExtractor.isRussianModTag(option.tag)
-            val isSelected = selected is RomModFilter.SPECIFIC && selected.tag.equals(option.tag, ignoreCase = true)
-            WatermelonChip(
-                label = "${option.tag} (${option.count})",
-                selected = isSelected,
-                selectedBg = if (isRus) rusSelectedBg else otherSelectedBg,
-                unselectedBorderColor = if (isRus) rusBorderColor else otherBorderColor,
-                fontSize = 9.5.sp,
-                cornerRadius = 16.dp,
-                horizontalPadding = 10.dp,
-                verticalPadding = 5.5.dp,
-                onClick = { onModFilterSelected(RomModFilter.SPECIFIC(option.tag)) },
-            )
-        }
+        StormFilterDropdownBox(
+            label = activeTriple.second,
+            selectedIconRes = activeTriple.third,
+            highlighted = activeKey != RomModFilter.NONE,
+            accentColor = colors.green,
+            options = dropdownOptions,
+            selectedKey = activeKey,
+            onSelect = { chosen -> if (chosen != selected) onModFilterSelected(chosen) },
+            modifier = Modifier.fillMaxWidth(0.58f),
+        )
     }
 }
 
@@ -425,14 +433,14 @@ internal fun LibrarySectionHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = title,
+            text = stringResource(R.string.library_sort_label),
             color = colors.text,
             fontFamily = SpaceGrotesk,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 128.dp),
+            modifier = Modifier.widthIn(max = 104.dp),
         )
         Spacer(Modifier.width(8.dp))
         val arrow = if (sortAscending) " ↑" else " ↓"
@@ -440,22 +448,22 @@ internal fun LibrarySectionHeader(
             StormDropdownOption(
                 key = RomSortMode.TITLE,
                 label = "A-Z" + if (sortMode == RomSortMode.TITLE) arrow else "",
-                vectorIcon = Icons.Filled.SortByAlpha,
+                iconRes = R.drawable.ic_sort_az,
             ),
             StormDropdownOption(
                 key = RomSortMode.RECENT,
                 label = stringResource(R.string.library_sort_recent_chip) + if (sortMode == RomSortMode.RECENT) arrow else "",
-                vectorIcon = Icons.Filled.Schedule,
+                iconRes = R.drawable.ic_sort_recent,
             ),
             StormDropdownOption(
                 key = RomSortMode.PLAY_TIME,
                 label = stringResource(R.string.library_sort_most_played_chip) + if (sortMode == RomSortMode.PLAY_TIME) arrow else "",
-                vectorIcon = Icons.Filled.BarChart,
+                iconRes = R.drawable.ic_sort_most_played,
             ),
             StormDropdownOption(
                 key = RomSortMode.PLATFORM,
-                label = stringResource(R.string.sort_platform) + if (sortMode == RomSortMode.PLATFORM) arrow else "",
-                iconRes = R.drawable.ic_plat_all,
+                label = stringResource(R.string.library_sort_platform_chip) + if (sortMode == RomSortMode.PLATFORM) arrow else "",
+                iconRes = R.drawable.ic_sort_platform,
             ),
         )
         val activeSortOpt = sortOptions.firstOrNull { it.key == sortMode } ?: sortOptions.first()

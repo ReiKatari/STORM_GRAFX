@@ -371,7 +371,7 @@ public class EmulationPauseOverlay : Border
         var m = StormGrafxUiState.Instance.LastMetrics;
         var stats = emu.GetCompilerStats();
         string hcTag = emu.IsHardcoreMode ? GrafxLoc.T("PauseHardcoreTag") : string.Empty;
-        string jitTag = stats.compiled_blocks > 0 ? $" | JIT:{stats.compiled_blocks} ({stats.fast_dispatch_hit_rate:P0})" : string.Empty;
+        string jitTag = stats.compiled_blocks > 0 ? $" | STORM COMPILER:{stats.compiled_blocks} ({stats.fast_dispatch_hit_rate:P0})" : string.Empty;
         string platName = GrafxRomRecord.GetPlatformFullName(GetActivePlatform());
         string coreName = string.IsNullOrWhiteSpace(emu.ActiveCoreName) ? m.ActiveCore : emu.ActiveCoreName;
         _bannerTelemetry.Text = $"{GrafxLoc.T("PauseEscReturnFull")} | {platName} | {coreName} | {m.MeasuredFps:0.0} FPS{jitTag}{hcTag}";

@@ -200,9 +200,9 @@ class Rules25To27Test {
         }
 
         val desktopCsproj = File(root, "windows/src/StormGrafx.Desktop/StormGrafx.Desktop.csproj").readText()
-        assertTrue(desktopCsproj.contains("<Version>1.10.7</Version>"))
+        assertTrue(desktopCsproj.contains("<Version>1.10.8</Version>"))
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionName = \"1.10.7\""))
-        assertTrue(gradle.contains("versionCode = 11007"))
+        assertTrue(gradle.contains("versionName = \"1.10.8\""))
+        assertTrue(gradle.contains("versionCode = 11008"))
     }
 }

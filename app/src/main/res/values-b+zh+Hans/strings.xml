@@ -927,7 +927,7 @@
     <string name="btn_style_tg16_charcoal">TG-16 炭黑</string>
     <string name="compiler_mode_fast_dispatch">快速分派</string>
     <string name="compiler_mode_interpreter">解释器</string>
-    <string name="compiler_mode_native_jit">原生 JIT</string>
+    <string name="compiler_mode_native_jit">STORM COMPILER</string>
     <string name="compiler_mode_off">关闭</string>
     <string name="compiler_mode_superblock">超级块</string>
     <string name="compiler_title">STORM COMPILER</string>
@@ -1005,10 +1005,10 @@
     <string name="swap_media_subtitle">无需重启即可插入或更换多碟光盘、软盘或磁带</string>
     <string name="swap_media_title">光盘与驱动器管理</string>
     <string name="sys_arcade_card">启用 Arcade Card (2 MB 光盘扩展内存)</string>
-    <string name="sys_compiler_mode_aggressive">原生 JIT (极限)</string>
+    <string name="sys_compiler_mode_aggressive">STORM COMPILER (极限)</string>
     <string name="sys_compiler_mode_fast_dispatch">快速分派</string>
     <string name="sys_compiler_mode_off">解释器</string>
-    <string name="sys_compiler_mode_superblock">超级块 JIT</string>
+    <string name="sys_compiler_mode_superblock">STORM COMPILER Superblock</string>
     <string name="sys_core_pce">PC Engine / TG-16 / CD 核心</string>
     <string name="sys_pc88_model">NEC PC-8801 硬件机型</string>
     <string name="sys_pc98_cpu_clock">NEC PC-98 CPU 时钟频率</string>
@@ -1209,9 +1209,9 @@
     <string name="opt_performance_desc">极致帧率优先; 锁定 FSR 3 与插帧等高开销特效</string>
     <string name="opt_accuracy_desc">高精度模拟并启用 Hermite 高品质音频插值</string>
     <string name="sys_compiler_mode_off_desc">纯逐指令 CPU 解释器以获得最高兼容性</string>
-    <string name="sys_compiler_mode_fast_dispatch_desc">无代码块 JIT 的快速分发循环</string>
+    <string name="sys_compiler_mode_fast_dispatch_desc">无代码块 STORM COMPILER 的快速分发循环</string>
     <string name="sys_compiler_mode_superblock_desc">STORM TURBO 多块 HuC6280 / V810 超级块转译</string>
-    <string name="sys_compiler_mode_aggressive_desc">完整 STORM COMPILER 原生 JIT 与空闲跳过加速 (最快)</string>
+    <string name="sys_compiler_mode_aggressive_desc">完整 STORM COMPILER 与空闲跳过加速 (最快)</string>
     <string name="vid_fsr_q_ultra_desc">80% 内部渲染比例 (1.25x) - 推荐的锐利画质与流畅性能组合</string>
     <string name="vid_fsr_q_quality_desc">67% 内部渲染比例 (1.50x)，兼得高清晰度与均衡 GPU 负载</string>
     <string name="vid_fsr_q_balanced_desc">59% 内部渲染比例 (1.70x)，兼顾画面锐度与帧率流畅度</string>
@@ -1413,13 +1413,13 @@
     <string name="compiler_profile_auto">自动 (推荐)</string>
     <string name="compiler_profile_auto_desc">根据当前处理器与游戏自动选择最佳 STORM COMPILER 配置文件</string>
     <string name="compiler_profile_compatibility">兼容</string>
-    <string name="compiler_profile_compatibility_desc">精确逐周期执行且不使用 JIT 捷径, 适合时序敏感游戏</string>
+    <string name="compiler_profile_compatibility_desc">精确逐周期执行且不使用 STORM COMPILER 捷径, 适合时序敏感游戏</string>
     <string name="compiler_profile_balanced">均衡</string>
     <string name="compiler_profile_balanced_desc">高速多线程调度搭配安全块缓存与完整时序精度</string>
     <string name="compiler_profile_performance">性能</string>
     <string name="compiler_profile_performance_desc">STORM TURBO 多块超级块转译, 提供持续高帧率</string>
     <string name="compiler_profile_ultra">极致</string>
-    <string name="compiler_profile_ultra_desc">最高级 STORM COMPILER 原生 JIT 与空转跳过加速</string>
+    <string name="compiler_profile_ultra_desc">最高级 STORM COMPILER 与空转跳过加速</string>
     <string name="set_touch_mouse_crosshair">触控鼠标准星</string>
     <string name="set_touch_mouse_crosshair_sub">在 NEC 鼠标模式下显示与触控 1:1 同步的可选准星</string>
     <string name="skin_pce_shuttle_grey">PC Engine Shuttle</string>
@@ -1632,4 +1632,6 @@
     <string name="gamepad_virtual_port_sub">将屏幕触控映射至 1P 或 2P</string>
     <string name="overlay_left_ctrl_arcade_lever">8向街机摇杆</string>
     <string name="gamepad_deadzone_title">模拟摇杆死区</string>
+    <string name="library_sort_label">排序</string>
+    <string name="library_sort_platform_chip">按平台</string>
 </resources>

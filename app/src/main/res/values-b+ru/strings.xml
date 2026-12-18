@@ -927,7 +927,7 @@
     <string name="btn_style_tg16_charcoal">TG-16 Графит</string>
     <string name="compiler_mode_fast_dispatch">Быстрая диспетчеризация</string>
     <string name="compiler_mode_interpreter">Интерпретатор</string>
-    <string name="compiler_mode_native_jit">Нативный JIT</string>
+    <string name="compiler_mode_native_jit">STORM COMPILER</string>
     <string name="compiler_mode_off">Выкл</string>
     <string name="compiler_mode_superblock">Суперблоки</string>
     <string name="compiler_title">STORM COMPILER</string>
@@ -1005,10 +1005,10 @@
     <string name="swap_media_subtitle">Вставьте или смените диски CD-ROM, дискеты или кассеты без перезапуска</string>
     <string name="swap_media_title">Управление дисками и приводами</string>
     <string name="sys_arcade_card">Включить Arcade Card (2 МБ ОЗУ CD)</string>
-    <string name="sys_compiler_mode_aggressive">Нативный JIT (Максимальный)</string>
+    <string name="sys_compiler_mode_aggressive">STORM COMPILER (Максимальный)</string>
     <string name="sys_compiler_mode_fast_dispatch">Быстрый диспетчер</string>
     <string name="sys_compiler_mode_off">Интерпретатор</string>
-    <string name="sys_compiler_mode_superblock">Суперблоки JIT</string>
+    <string name="sys_compiler_mode_superblock">STORM COMPILER Superblock</string>
     <string name="sys_core_pce">Ядро PC Engine / TG-16 / CD</string>
     <string name="sys_pc88_model">Модель компьютера NEC PC-8801</string>
     <string name="sys_pc98_cpu_clock">Частота CPU NEC PC-98</string>
@@ -1209,9 +1209,9 @@
     <string name="opt_performance_desc">Максимум FPS; блокирует тяжелые шейдеры вроде AMD FSR 3 и генерации кадров</string>
     <string name="opt_accuracy_desc">Повышенная точность эмуляции и звук высокого качества (Cubic Hermite)</string>
     <string name="sys_compiler_mode_off_desc">Точный пошаговый интерпретатор CPU для максимальной совместимости</string>
-    <string name="sys_compiler_mode_fast_dispatch_desc">Ускоренный цикл диспетчеризации без JIT-компиляции блоков</string>
+    <string name="sys_compiler_mode_fast_dispatch_desc">Ускоренный цикл диспетчеризации без компиляции STORM COMPILER блоков</string>
     <string name="sys_compiler_mode_superblock_desc">STORM TURBO: трансляция суперблоков HuC6280 / V810</string>
-    <string name="sys_compiler_mode_aggressive_desc">Полный нативный JIT STORM COMPILER с пропуском простоя (максимальная скорость)</string>
+    <string name="sys_compiler_mode_aggressive_desc">Максимальный STORM COMPILER с пропуском простоя (максимальная скорость)</string>
     <string name="vid_fsr_q_ultra_desc">Масштаб 1.25x (80%) - рекомендуемое максимальное качество и чёткость</string>
     <string name="vid_fsr_q_quality_desc">Масштаб 1.50x (67%) - высокая резкость при умеренной нагрузке на ГПУ</string>
     <string name="vid_fsr_q_balanced_desc">Масштаб 1.70x (59%) - баланс чёткости и плавности кадров</string>
@@ -1632,4 +1632,6 @@
     <string name="gamepad_virtual_port_sub">Направить сенсорные кнопки на 1P или 2P</string>
     <string name="overlay_left_ctrl_arcade_lever">8-позиционный аркадный рычаг</string>
     <string name="gamepad_deadzone_title">Мертвая зона аналогового стика</string>
+    <string name="library_sort_label">Сортировка</string>
+    <string name="library_sort_platform_chip">По платформе</string>
 </resources>

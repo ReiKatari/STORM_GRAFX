@@ -927,7 +927,7 @@
     <string name="btn_style_tg16_charcoal">TG-16 चारकोल</string>
     <string name="compiler_mode_fast_dispatch">फ़ास्ट डिस्पैच</string>
     <string name="compiler_mode_interpreter">इंटरप्रेटर</string>
-    <string name="compiler_mode_native_jit">नेटिव JIT</string>
+    <string name="compiler_mode_native_jit">STORM COMPILER</string>
     <string name="compiler_mode_off">बंद</string>
     <string name="compiler_mode_superblock">सुपरब्लॉक</string>
     <string name="compiler_title">STORM COMPILER</string>
@@ -1005,10 +1005,10 @@
     <string name="swap_media_subtitle">बिना रीबूट किए मल्टी-डिस्क CD-ROM, फ्लॉपी या टेप डालें या बदलें</string>
     <string name="swap_media_title">मीडिया और ड्राइव प्रबंधक</string>
     <string name="sys_arcade_card">आर्केड कार्ड सक्षम करें (2 MB CD RAM)</string>
-    <string name="sys_compiler_mode_aggressive">नेटिव JIT (अधिकतम)</string>
+    <string name="sys_compiler_mode_aggressive">STORM COMPILER (अधिकतम)</string>
     <string name="sys_compiler_mode_fast_dispatch">फ़ास्ट डिस्पैच</string>
     <string name="sys_compiler_mode_off">इंटरप्रेटर</string>
-    <string name="sys_compiler_mode_superblock">सुपरब्लॉक JIT</string>
+    <string name="sys_compiler_mode_superblock">STORM COMPILER Superblock</string>
     <string name="sys_core_pce">PC Engine / TG-16 / CD कोर</string>
     <string name="sys_pc88_model">NEC PC-8801 हार्डवेयर मॉडल</string>
     <string name="sys_pc98_cpu_clock">NEC PC-98 CPU क्लॉक</string>
@@ -1209,9 +1209,9 @@
     <string name="opt_performance_desc">अधिकतम FPS; FSR 3 और फ्रेम जनरेशन जैसे भारी फिल्टर लॉक रहते हैं</string>
     <string name="opt_accuracy_desc">उच्च सटीकता और क्यूबिक हर्माइट ऑडियो रीसैंपलिंग</string>
     <string name="sys_compiler_mode_off_desc">पूर्ण संगतता के लिए शुद्ध CPU इंटरप्रेटर</string>
-    <string name="sys_compiler_mode_fast_dispatch_desc">ब्लॉक JIT के बिना तेज़ डिस्पैच लूप</string>
+    <string name="sys_compiler_mode_fast_dispatch_desc">ब्लॉक STORM COMPILER के बिना तेज़ डिस्पैच लूप</string>
     <string name="sys_compiler_mode_superblock_desc">STORM TURBO मल्टी-ब्लॉक HuC6280 / V810 सुपरब्लॉक अनुवाद</string>
-    <string name="sys_compiler_mode_aggressive_desc">पूर्ण STORM COMPILER नेटिव JIT और आइडल-स्किप त्वरण</string>
+    <string name="sys_compiler_mode_aggressive_desc">पूर्ण STORM COMPILER और आइडल-स्किप त्वरण</string>
     <string name="vid_fsr_q_ultra_desc">80% आंतरिक स्केल (1.25x) - सुचारू प्रदर्शन के साथ अनुशंसित स्पष्ट गुणवत्ता</string>
     <string name="vid_fsr_q_quality_desc">उच्च दृश्य स्पष्टता और संतुलित GPU लोड के साथ 67% आंतरिक स्केल (1.50x)</string>
     <string name="vid_fsr_q_balanced_desc">59% आंतरिक स्केल (1.70x) जो स्पष्टता और फ्रेम पेसिंग में संतुलन बनाता है</string>
@@ -1413,13 +1413,13 @@
     <string name="compiler_profile_auto">ऑटो (अनुशंसित)</string>
     <string name="compiler_profile_auto_desc">आपके CPU और गेम के लिए स्वतः सही STORM COMPILER स्तर चुनता है</string>
     <string name="compiler_profile_compatibility">संगतता</string>
-    <string name="compiler_profile_compatibility_desc">संवेदनशील गेम्स के लिए बिना JIT शॉर्टकट के सटीक चरण-दर-चरण निष्पादन</string>
+    <string name="compiler_profile_compatibility_desc">संवेदनशील गेम्स के लिए बिना STORM COMPILER शॉर्टकट के सटीक चरण-दर-चरण निष्पादन</string>
     <string name="compiler_profile_balanced">संतुलित</string>
     <string name="compiler_profile_balanced_desc">सुरक्षित ब्लॉक कैशिंग और पूर्ण टाइमिंग सटीकता के साथ तेज डिस्पैच</string>
     <string name="compiler_profile_performance">प्रदर्शन</string>
     <string name="compiler_profile_performance_desc">लगातार उच्च FPS के लिए मल्टी-ब्लॉक STORM TURBO सुपरब्लॉक अनुवाद</string>
     <string name="compiler_profile_ultra">अल्ट्रा</string>
-    <string name="compiler_profile_ultra_desc">आइडल-स्किप त्वरण के साथ अधिकतम STORM COMPILER नेटिव JIT</string>
+    <string name="compiler_profile_ultra_desc">आइडल-स्किप त्वरण के साथ अधिकतम STORM COMPILER</string>
     <string name="set_touch_mouse_crosshair">टच माउस क्रॉसहेयर</string>
     <string name="set_touch_mouse_crosshair_sub">NEC माउस मोड में टच इनपुट के साथ 1:1 सिंक क्रॉसहेयर दिखाएं</string>
     <string name="skin_pce_shuttle_grey">PC Engine Shuttle</string>
@@ -1632,4 +1632,6 @@
     <string name="gamepad_virtual_port_sub">टच नियंत्रण को 1P या 2P पर भेजें</string>
     <string name="overlay_left_ctrl_arcade_lever">8-दिशा आर्केड लीवर</string>
     <string name="gamepad_deadzone_title">एनालॉग स्टिक डेडज़ोन</string>
+    <string name="library_sort_label">क्रमबद्ध</string>
+    <string name="library_sort_platform_chip">प्लेटफॉर्म के अनुसार</string>
 </resources>

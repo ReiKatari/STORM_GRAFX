@@ -927,7 +927,7 @@
     <string name="btn_style_tg16_charcoal">TG-16 Anthracite</string>
     <string name="compiler_mode_fast_dispatch">Dispatch rapide</string>
     <string name="compiler_mode_interpreter">Interpréteur</string>
-    <string name="compiler_mode_native_jit">JIT natif</string>
+    <string name="compiler_mode_native_jit">STORM COMPILER</string>
     <string name="compiler_mode_off">Désactivé</string>
     <string name="compiler_mode_superblock">Superbloc</string>
     <string name="compiler_title">STORM COMPILER</string>
@@ -1005,10 +1005,10 @@
     <string name="swap_media_subtitle">Insérez ou changez de CD-ROM, disquette ou cassette sans redémarrer</string>
     <string name="swap_media_title">Gestionnaire de disques et lecteurs</string>
     <string name="sys_arcade_card">Activer Arcade Card (2 Mo RAM CD)</string>
-    <string name="sys_compiler_mode_aggressive">JIT natif (Max)</string>
+    <string name="sys_compiler_mode_aggressive">STORM COMPILER (Max)</string>
     <string name="sys_compiler_mode_fast_dispatch">Dispatch rapide</string>
     <string name="sys_compiler_mode_off">Interpréteur</string>
-    <string name="sys_compiler_mode_superblock">JIT Superbloc</string>
+    <string name="sys_compiler_mode_superblock">STORM COMPILER Superblock</string>
     <string name="sys_core_pce">Coeur PC Engine / TG-16 / CD</string>
     <string name="sys_pc88_model">Modèle matériel NEC PC-8801</string>
     <string name="sys_pc98_cpu_clock">Fréquence CPU NEC PC-98</string>
@@ -1209,9 +1209,9 @@
     <string name="opt_performance_desc">FPS maximum; verrouille FSR 3 et la generation d\'images</string>
     <string name="opt_accuracy_desc">Haute precision d\'emulation et reechantillonnage audio Hermite</string>
     <string name="sys_compiler_mode_off_desc">Interpreteur CPU pur pour une compatibilite maximale</string>
-    <string name="sys_compiler_mode_fast_dispatch_desc">Boucle de dispatch rapide sans compilation JIT</string>
+    <string name="sys_compiler_mode_fast_dispatch_desc">Boucle de dispatch rapide sans compilation STORM COMPILER</string>
     <string name="sys_compiler_mode_superblock_desc">STORM TURBO: traduction multi-blocs HuC6280 / V810</string>
-    <string name="sys_compiler_mode_aggressive_desc">JIT natif complet STORM COMPILER avec saut d\'inactivite</string>
+    <string name="sys_compiler_mode_aggressive_desc">STORM COMPILER avec saut d\'inactivite</string>
     <string name="vid_fsr_q_ultra_desc">Échelle interne (80%) à 1.25x - netteté recommandée avec performances fluides</string>
     <string name="vid_fsr_q_quality_desc">Échelle interne (67%) à 1.50x offrant une grande netteté et une charge GPU équilibrée</string>
     <string name="vid_fsr_q_balanced_desc">Échelle interne (59%) à 1.70x équilibrant netteté et fluidité</string>
@@ -1413,13 +1413,13 @@
     <string name="compiler_profile_auto">Auto (Recommande)</string>
     <string name="compiler_profile_auto_desc">Selectionne automatiquement le profil STORM COMPILER adapte au CPU et au jeu</string>
     <string name="compiler_profile_compatibility">Compatibilite</string>
-    <string name="compiler_profile_compatibility_desc">Execution cycle par cycle sans raccourcis JIT pour les jeux sensibles</string>
+    <string name="compiler_profile_compatibility_desc">Execution cycle par cycle sans raccourcis STORM COMPILER pour les jeux sensibles</string>
     <string name="compiler_profile_balanced">Equilibre</string>
     <string name="compiler_profile_balanced_desc">Repartition rapide par fils avec cache de blocs sur et synchronisation fidele</string>
     <string name="compiler_profile_performance">Performances</string>
     <string name="compiler_profile_performance_desc">Traduction multibloc STORM TURBO pour un FPS eleve et stable</string>
     <string name="compiler_profile_ultra">Mode Ultra</string>
-    <string name="compiler_profile_ultra_desc">JIT natif maximal STORM COMPILER avec acceleration des boucles inactives</string>
+    <string name="compiler_profile_ultra_desc">STORM COMPILER avec acceleration des boucles inactives</string>
     <string name="set_touch_mouse_crosshair">Réticule tactile de souris</string>
     <string name="set_touch_mouse_crosshair_sub">Afficher un réticule optionnel synchronisé 1:1 en mode souris NEC</string>
     <string name="skin_pce_shuttle_grey">PC Engine Shuttle</string>
@@ -1632,4 +1632,6 @@
     <string name="gamepad_virtual_port_sub">Diriger les touches tactiles vers 1P ou 2P</string>
     <string name="overlay_left_ctrl_arcade_lever">Levier arcade 8 directions</string>
     <string name="gamepad_deadzone_title">Zone morte du stick analogique</string>
+    <string name="library_sort_label">Tri</string>
+    <string name="library_sort_platform_chip">Par plateforme</string>
 </resources>
