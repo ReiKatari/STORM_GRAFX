@@ -214,8 +214,11 @@ internal fun GamepadDockBar(
     val rightWing = playfield.rightWingRect
     val leftWingW = leftWing.width.coerceAtLeast(80f)
     val rightWingW = rightWing.width.coerceAtLeast(80f)
-    val wingBtnPx = minOf(rects.quickBtnRadius * 1.92f, minOf(leftWingW, rightWingW) * 0.24f)
-    val wingBtnDp = with(density) { wingBtnPx.coerceIn(28f * density.density, 40f * density.density).toDp() }
+    val hotkeyScale = (profile.scalePercent.coerceIn(70, 145) / 100f).coerceIn(0.85f, 1.15f)
+    val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(38.dp, 54.dp)
+    val fitW = with(density) { ((minOf(leftWingW, rightWingW) - 16f * density.density) / 2f).toDp() }.coerceAtLeast(36.dp)
+    val symmetricBtnDp = minOf(desiredBtnDp, fitW).coerceIn(36.dp, 54.dp)
+    val wingBtnDp = symmetricBtnDp
     val topOffsetPx = (playfield.safeRect.top + 6f * density.density).roundToInt()
 
     val leftRow1 = buildList {

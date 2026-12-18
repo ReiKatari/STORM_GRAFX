@@ -84,15 +84,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class SkinPickerCategory {
+enum class SkinPickerCategory {
     ARTISTIC_BEZELS,
     SHELLS_3D,
+}
+
+@Composable
+fun BezelPickerDialog(
+    initialSystem: ConsoleSystem,
+    onDismiss: () -> Unit,
+) {
+    ConsoleSkinPickerDialog(
+        initialSystem = initialSystem,
+        onDismiss = onDismiss,
+        initialCategoryOverride = SkinPickerCategory.ARTISTIC_BEZELS,
+    )
 }
 
 @Composable
 fun ConsoleSkinPickerDialog(
     initialSystem: ConsoleSystem,
     onDismiss: () -> Unit,
+    initialCategoryOverride: SkinPickerCategory? = null,
 ) {
     val colors = watermelon
     val context = LocalContext.current
@@ -110,7 +123,7 @@ fun ConsoleSkinPickerDialog(
 
     var activeCategory by remember {
         mutableStateOf(
-            if (BezelRepository.isImageBezelKey(rawSkinKey) || rawSkinKey.equals(GrafxSkinId.NONE.key, ignoreCase = true)) {
+            initialCategoryOverride ?: if (BezelRepository.isImageBezelKey(rawSkinKey) || rawSkinKey.equals(GrafxSkinId.NONE.key, ignoreCase = true)) {
                 SkinPickerCategory.ARTISTIC_BEZELS
             } else {
                 SkinPickerCategory.SHELLS_3D

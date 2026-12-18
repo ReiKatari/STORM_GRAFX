@@ -2,35 +2,103 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM GRAFX",
   "platform": "android",
-  "version": "1.10.6",
-  "artifact_path": "releases/STORM_GRAFX_1.10.6.apk",
-  "artifact_sha256": "50eb23b898b046e48894c1d92f9e0721e32931d429bdda6e6822ba97246e04cd",
+  "version": "1.10.7",
+  "artifact_path": "releases/STORM_GRAFX_1.10.7.apk",
+  "artifact_sha256": "1081c74384e3604c87fa4b32fc068449fe003348f06fc4ea488d9a32972a492e",
   "windows_setup_path": "releases/STORM_GRAFX_1.10.2_Setup.exe",
   "windows_setup_sha256": "daed29c772d5eb31771a98e3bb8695c9d2155047aba20fdfe8e6a352fccc4209",
   "windows_zip_path": "releases/STORM_GRAFX_1.10.2_Windows.zip",
   "windows_zip_sha256": "0234ddbcebc3e9ebc9e4201aeaebe9c5fcf43df17b64ae42c1bcdbe2e7249c70",
-  "rules_version_audited": 242,
+  "rules_version_audited": 270,
   "audited_at": "2026-12-16T10:12:00+03:00",
   "device_verified": "SM_S938B (R5CY52F0SKW)",
   "screen_categories_verified": [
+    "about_credits",
+    "ingame_hud",
     "library",
-    "sgw_store",
     "settings",
     "shader_preview",
-    "ingame_hud",
-    "about_credits"
+    "sgw_store"
   ],
   "platforms_verified": [
-    "NEC TurboGrafx-16",
-    "NEC PC Engine (JP)",
-    "NEC TurboGrafx-CD",
-    "NEC SuperGrafx",
-    "NEC PC-FX",
-    "NEC PC-6001",
-    "NEC PC-8001",
-    "NEC PC-8801",
-    "NEC PC-9801",
-    "NEC PC-9821"
+    {
+      "platform": "TG16",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "PC_ENGINE",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "TURBOEXPRESS",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "TGCD",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "PC_ENGINE_CD",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "SGFX",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "PCFX",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "PC6001",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "PC6601",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "PC8001",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "PC8801",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "PC9801",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "PC9821",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    }
   ],
   "runtime_checks": {
     "vulkan_boot": true,
@@ -44,28 +112,33 @@
     "vulkan_and_gles_boot": true,
     "frame_pacing_60fps": true,
     "sgw_one_tap_verified": true,
-    "save_reload_verified": true
+    "save_reload_verified": true,
+    "all_platforms_boot_verified": true,
+    "audio_clean_verified": true,
+    "rewind_slowmo_verified": true,
+    "hotkey_no_overlap_verified": true,
+    "windows_parity_verified": true
   },
-  "notes": "EQ5 Gold verified on physical SM_S938B (R5CY52F0SKW) across 10 NEC platforms over Vulkan 1.3.284 (Adreno 830) with 0 crash logcat entries, verified 1.10.2 APK (apksigner v2/v3, arm64-v8a + armeabi-v7a) and Authenticode-signed Windows Setup.exe + Windows.zip.",
+  "notes": "EQ8 Ultra: Vulkan semaphore & safe ICD stability, true slow-motion rewind 0.5x=0.10f, >=46dp landscape hotkeys with 102dp reserve, Video Studio Bezels picker, STORM GCW Sort Bar",
   "package": "com.stormgrafx.emulator",
-  "version_code": 11006,
+  "version_code": 11007,
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GRAFX_1.10.6.apk",
-      "sha256": "50eb23b898b046e48894c1d92f9e0721e32931d429bdda6e6822ba97246e04cd",
-      "size_bytes": 55802970
+      "path": "releases/STORM_GRAFX_1.10.7.apk",
+      "sha256": "1081c74384e3604c87fa4b32fc068449fe003348f06fc4ea488d9a32972a492e",
+      "size_bytes": 55803670
     },
     "windows_setup": {
-      "path": "releases/STORM_GRAFX_1.10.6_Setup.exe",
-      "sha256": "d7078ac09f14fc0ef58ad294916681a62d822c6ae599dd76e29c9864b2858006",
+      "path": "releases/STORM_GRAFX_1.10.7_Setup.exe",
+      "sha256": "b3aef7e1b2733d0e831fe41d8d1d98c365ed50c497987f2a8fa1cc6f5ff7afa6",
       "size_bytes": 137913256
     },
     "windows_zip": {
-      "path": "releases/STORM_GRAFX_1.10.6_Windows.zip",
-      "sha256": "c8c2f78d94e4fc3759702478ba94098821ec2ebb681013c0f2cff1fe60503fcd",
-      "size_bytes": 85764438
+      "path": "releases/STORM_GRAFX_1.10.7_Windows.zip",
+      "sha256": "82e184214abef25e0e441444fe7391a5722f660f708d6353e9d9a25b7c374c65",
+      "size_bytes": 85764448
     }
   },
-  "verified_at_utc": "2026-12-17T22:35:50Z",
-  "previous_version": "1.10.5"
+  "verified_at_utc": "2026-12-18T02:46:07Z",
+  "previous_version": "1.10.6"
 }

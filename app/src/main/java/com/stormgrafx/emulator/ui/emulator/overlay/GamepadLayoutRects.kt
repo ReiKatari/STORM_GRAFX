@@ -309,11 +309,13 @@ private fun computeLandscapeLayout(
     val rCol2X = rightMinX + rightW * 0.73f
 
     // Aux rows strictly below actual rendered 2x2 hotkey wings (zero collision on high-DPI phones)
-    val renderedWingBtnPx = minOf(qBtnR * 1.92f, wingW * 0.24f).coerceIn(dp(28f), dp(40f))
-    val wingBottomY = maxOf(
-        topRow2Y + maxQBtnR,
-        safeT + dp(6f) + renderedWingBtnPx * 2f + dp(6f),
-    )
+    val renderedWingBtnPx = minOf(dp(46f) * baseScale, (wingW - dp(16f)) / 2f).coerceIn(dp(36f), dp(54f))
+    val landscapeHotkeyReservePx = maxOf(
+        topRow2Y + maxQBtnR - safeT,
+        dp(6f) + renderedWingBtnPx * 2f + dp(6f),
+        dp(102f),
+    ).coerceAtMost(usableH * 0.36f)
+    val wingBottomY = safeT + landscapeHotkeyReservePx
     val auxRow1Y = wingBottomY + auxPillH * 0.5f + dp(8f)
     val auxRow2Y = auxRow1Y + auxPillH + dp(6f)
 

@@ -1,4 +1,4 @@
-## STORM GRAFX 1.10.6
+## STORM GRAFX 1.10.7
 - Fixed session stability (ADPF throttling, RA ping isolation, thermal UI marshaling, Vulkan fallback resilience), rewind pacing & 450ms double-tap radial window, dedicated P1/P2 controller cards, dialog gamepad navigation & TextField activation, Hardcore launch toast guard, and Vulkan driver metadata persistence.
 
 ## 1.10.3

@@ -17,29 +17,29 @@ class RewindAndPlayerTwoRoutingTest {
 
     @Test
     fun rewindStepAccumulatorProducesExactFractionalAndIntegerRates() {
-        // Calibrated REQ-F7: 0.5x -> 0.20f (2 steps over 10 frames = 2.5x slower)
+        // Calibrated EQ8 Ultra: 0.5x -> 0.10f true slow-motion (1 step over 10 frames = 6 game fps)
         val half = RewindStepAccumulator()
-        assertEquals(2, (1..10).sumOf { half.nextSteps(0.5f) })
+        assertEquals(1, (1..10).sumOf { half.nextSteps(0.5f) })
 
-        // 1.0x -> 0.50f (5 steps over 10 frames)
+        // 1.0x -> 0.25f (2 steps over 10 frames)
         val one = RewindStepAccumulator()
-        assertEquals(5, (1..10).sumOf { one.nextSteps(1.0f) })
+        assertEquals(2, (1..10).sumOf { one.nextSteps(1.0f) })
 
-        // 1.5x -> 1.00f (1 step per frame)
+        // 1.5x -> 0.50f (0, 1, 0, 1)
         val oneHalf = RewindStepAccumulator()
-        assertEquals(listOf(1, 1, 1, 1), (1..4).map { oneHalf.nextSteps(1.5f) })
+        assertEquals(listOf(0, 1, 0, 1), (1..4).map { oneHalf.nextSteps(1.5f) })
 
-        // 2.0x (1.50f), 3.0x (2.50f), 4.0x (4.00f) and clamping
+        // 2.0x (1.00f), 3.0x (2.00f), 4.0x (3.50f) and clamping
         val fast = RewindStepAccumulator()
-        assertEquals(15, (1..10).sumOf { fast.nextSteps(2.0f) })
+        assertEquals(10, (1..10).sumOf { fast.nextSteps(2.0f) })
         fast.reset()
-        assertEquals(25, (1..10).sumOf { fast.nextSteps(3.0f) })
+        assertEquals(20, (1..10).sumOf { fast.nextSteps(3.0f) })
         fast.reset()
-        assertEquals(4, fast.nextSteps(4.0f))
+        assertEquals(3, fast.nextSteps(4.0f))
         assertEquals(4, fast.nextSteps(8.0f))
         fast.reset()
         assertEquals(0f, fast.accumulated, 1e-6f)
-        assertEquals(2, (1..10).sumOf { fast.nextSteps(0.1f) })
+        assertEquals(1, (1..10).sumOf { fast.nextSteps(0.1f) })
     }
 
     @Test

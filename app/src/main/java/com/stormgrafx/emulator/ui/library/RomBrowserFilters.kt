@@ -36,10 +36,15 @@ import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.ViewList
+import com.stormgrafx.emulator.ui.common.StormDropdownOption
+import com.stormgrafx.emulator.ui.common.StormIconDropdown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -430,40 +435,40 @@ internal fun LibrarySectionHeader(
             modifier = Modifier.widthIn(max = 128.dp),
         )
         Spacer(Modifier.width(8.dp))
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        val arrow = if (sortAscending) " ↑" else " ↓"
+        val sortOptions = listOf(
+            StormDropdownOption(
+                key = RomSortMode.TITLE,
+                label = "A-Z" + if (sortMode == RomSortMode.TITLE) arrow else "",
+                vectorIcon = Icons.Filled.SortByAlpha,
+            ),
+            StormDropdownOption(
+                key = RomSortMode.RECENT,
+                label = stringResource(R.string.library_sort_recent_chip) + if (sortMode == RomSortMode.RECENT) arrow else "",
+                vectorIcon = Icons.Filled.Schedule,
+            ),
+            StormDropdownOption(
+                key = RomSortMode.PLAY_TIME,
+                label = stringResource(R.string.library_sort_most_played_chip) + if (sortMode == RomSortMode.PLAY_TIME) arrow else "",
+                vectorIcon = Icons.Filled.BarChart,
+            ),
+            StormDropdownOption(
+                key = RomSortMode.PLATFORM,
+                label = stringResource(R.string.sort_platform) + if (sortMode == RomSortMode.PLATFORM) arrow else "",
+                iconRes = R.drawable.ic_plat_all,
+            ),
+        )
+        val activeSortOpt = sortOptions.firstOrNull { it.key == sortMode } ?: sortOptions.first()
+        StormIconDropdown(
+            selectedKey = sortMode,
+            options = sortOptions,
+            triggerLabel = activeSortOpt.label,
+            triggerIconRes = activeSortOpt.iconRes,
+            triggerVectorIcon = activeSortOpt.vectorIcon,
+            accentColor = colors.green,
+            onSelect = onSortSelected,
             modifier = Modifier.weight(1f),
-        ) {
-            items(
-                listOf(
-                    RomSortMode.TITLE to "A-Z",
-                    RomSortMode.RECENT to null,
-                    RomSortMode.PLAY_TIME to null,
-                ),
-            ) { (mode, literal) ->
-                val base = literal ?: when (mode) {
-                    RomSortMode.RECENT -> stringResource(R.string.library_sort_recent_chip)
-                    RomSortMode.PLAY_TIME -> stringResource(R.string.library_sort_most_played_chip)
-                    else -> ""
-                }
-                val active = sortMode == mode
-                val arrow = if (active) {
-                    if (sortAscending) " ↑" else " ↓"
-                } else {
-                    ""
-                }
-                WatermelonChip(
-                    label = base.uppercase() + arrow,
-                    selected = active,
-                    selectedBg = colors.green,
-                    onClick = { onSortSelected(mode) },
-                    fontSize = 8.5.sp,
-                    cornerRadius = 12.dp,
-                    horizontalPadding = 8.dp,
-                    verticalPadding = 4.dp,
-                )
-            }
-        }
+        )
         Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.library_games_count, gamesCount),

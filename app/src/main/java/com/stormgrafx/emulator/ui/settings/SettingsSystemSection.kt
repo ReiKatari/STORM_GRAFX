@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +49,7 @@ import com.stormgrafx.emulator.ui.common.StormDsPreferenceCategory
 import com.stormgrafx.emulator.ui.common.StormDsSeekBarPreferenceCard
 import com.stormgrafx.emulator.ui.common.StormDsSwitchPreferenceCard
 import com.stormgrafx.emulator.ui.common.StormPlatformDropdown
+import com.stormgrafx.emulator.ui.emulator.skin.BezelPickerDialog
 import com.stormgrafx.emulator.ui.common.StormShaderGalleryDialog
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
 import com.stormgrafx.emulator.ui.theme.WatermelonMono
@@ -192,6 +194,25 @@ internal fun SettingsVideoPageContent(
         summary = stringResource(R.string.vid_scale_native_fmt, cfg.resolutionScale),
         onClick = { dlg.showResolutionScaleChoice = true },
     )
+
+    var showBezelPicker by remember { mutableStateOf(false) }
+    val bezelOverlayProfile = GrafxPrefs.overlayStates[shaderTabSystem]?.value ?: GrafxPrefs.getOverlayProfile(shaderTabSystem)
+    val bezelSummary = if (bezelOverlayProfile.enable3dShell) {
+        stringResource(R.string.skin_tab_artistic_bezels)
+    } else {
+        stringResource(R.string.skin_bezel_none)
+    }
+    StormDsPreferenceCard(
+        title = stringResource(R.string.skin_tab_artistic_bezels),
+        summary = bezelSummary,
+        onClick = { showBezelPicker = true },
+    )
+    if (showBezelPicker) {
+        BezelPickerDialog(
+            initialSystem = shaderTabSystem,
+            onDismiss = { showBezelPicker = false },
+        )
+    }
 
     if (vkSupported || cfg.graphicsBackend == 1) {
         StormDsPreferenceCategory(stringResource(R.string.vid_vulkan_driver_cat))
