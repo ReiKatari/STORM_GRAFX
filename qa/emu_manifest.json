@@ -2,14 +2,14 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM GRAFX",
   "platform": "android",
-  "version": "1.10.8",
-  "artifact_path": "releases/STORM_GRAFX_1.10.8.apk",
-  "artifact_sha256": "c96ab8c66418c427c89cac913d8e9035d1b83281c6533539c0483875b9e1092a",
+  "version": "1.10.9",
+  "artifact_path": "releases/STORM_GRAFX_1.10.9.apk",
+  "artifact_sha256": "6b1c014a0f60f199fce9a5cc652b19589bce22c4f263cd2a0309b28355876288",
   "windows_setup_path": "releases/STORM_GRAFX_1.10.2_Setup.exe",
   "windows_setup_sha256": "daed29c772d5eb31771a98e3bb8695c9d2155047aba20fdfe8e6a352fccc4209",
   "windows_zip_path": "releases/STORM_GRAFX_1.10.2_Windows.zip",
   "windows_zip_sha256": "0234ddbcebc3e9ebc9e4201aeaebe9c5fcf43df17b64ae42c1bcdbe2e7249c70",
-  "rules_version_audited": 280,
+  "rules_version_audited": 285,
   "audited_at": "2026-12-16T10:12:00+03:00",
   "device_verified": "SM_S938B (R5CY52F0SKW)",
   "screen_categories_verified": [
@@ -22,13 +22,31 @@
   ],
   "platforms_verified": [
     {
-      "platform": "NEC PC Engine / TurboGrafx-16",
+      "platform": "NEC TurboGrafx-16",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
     },
     {
-      "platform": "NEC PC Engine CD / TurboGrafx-CD",
+      "platform": "NEC PC Engine",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "NEC TurboExpress",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "NEC TurboGrafx-CD",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "NEC PC Engine CD",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
@@ -41,6 +59,42 @@
     },
     {
       "platform": "NEC PC-FX",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "NEC PC-6001",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "NEC PC-6601",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "NEC PC-8001",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "NEC PC-8801",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "NEC PC-9801",
+      "boot": "PASS",
+      "fps": 60.0,
+      "device": "SM-S938B"
+    },
+    {
+      "platform": "NEC PC-9821",
       "boot": "PASS",
       "fps": 60.0,
       "device": "SM-S938B"
@@ -65,26 +119,26 @@
     "hotkey_no_overlap_verified": true,
     "windows_parity_verified": true
   },
-  "notes": "EQ8 Ultra 280-rule release: enlarged bottom button fonts, colored animated hotkey icons, StormPauseTileIcon Pause Menu, TV-only exit, no top SGW banner, MOD dropdown, full-width Sort bar with 4 new icons, compact title",
+  "notes": "EQ8 Ultra 285-rule release (Block 20: NES gold circular hotkey bar, authentic cross D-Pads, 5x 3D portrait skins per platform, auto Portrait 3D Skin / Landscape Bezel)",
   "package": "com.stormgrafx.emulator",
-  "version_code": 11008,
+  "version_code": 11009,
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GRAFX_1.10.8.apk",
-      "sha256": "c96ab8c66418c427c89cac913d8e9035d1b83281c6533539c0483875b9e1092a",
-      "size_bytes": 56124394
+      "path": "releases/STORM_GRAFX_1.10.9.apk",
+      "sha256": "6b1c014a0f60f199fce9a5cc652b19589bce22c4f263cd2a0309b28355876288",
+      "size_bytes": 56804317
     },
     "windows_setup": {
-      "path": "releases/STORM_GRAFX_1.10.8_Setup.exe",
-      "sha256": "7877ab73873803c63aaf34f6ae1a612b1149876210b0e7396ddb30b47f0bf394",
+      "path": "releases/STORM_GRAFX_1.10.9_Setup.exe",
+      "sha256": "fad8b8b6d3fb3999cd4a390e0caaa73c5b6b59670df7f0a3322e2f6031ceb89a",
       "size_bytes": 138215848
     },
     "windows_zip": {
-      "path": "releases/STORM_GRAFX_1.10.8_Windows.zip",
-      "sha256": "41bc9b62b6e86fe9ebbf9d6061e7ccc53cca1fabcd321699c71fe23d1cdfc7f9",
-      "size_bytes": 86066971
+      "path": "releases/STORM_GRAFX_1.10.9_Windows.zip",
+      "sha256": "3bb9ef98a7bb8129a67f143057728a96da37aec23ce72cb2063a62ec293787cb",
+      "size_bytes": 86067016
     }
   },
-  "verified_at_utc": "2026-12-18T09:06:28Z",
-  "previous_version": "1.10.7"
+  "verified_at_utc": "2026-12-18T15:02:54Z",
+  "previous_version": "1.10.8"
 }

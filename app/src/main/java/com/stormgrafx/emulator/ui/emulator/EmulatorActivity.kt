@@ -1,5 +1,7 @@
 package com.stormgrafx.emulator.ui.emulator
 
+import androidx.compose.runtime.getValue
+
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
@@ -257,14 +259,22 @@ class EmulatorActivity : AppCompatActivity() {
                         sr.requestVideoRender()
                     }
 
-                    val isArtisticBezel = BezelRepository.isImageBezelKey(skinKey)
+                    val autoOrient by GrafxPrefs.autoSkinBezelState
+                    val isLandOrient = wPx > hPx
+                    val resolvedAutoKey = if (autoOrient) {
+                        if (isLandOrient) GrafxPrefs.resolveLandscapeBezelKey(currentSystem) else GrafxPrefs.resolvePortrait3dSkinKey(currentSystem)
+                    } else {
+                        skinKey
+                    }
+                    val shellEnabled = autoOrient || overlayProfile.enable3dShell
+                    val isArtisticBezel = BezelRepository.isImageBezelKey(resolvedAutoKey)
                     val isFullscreenMode = activeScreenCfg.screenPreset == 1 || activeScreenCfg.screenPreset == 2 ||
                         (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
                     val isHiddenByFs = if (isArtisticBezel) activeScreenCfg.hideSkinInFullscreen && activeScreenCfg.screenPreset == 2
                     else isFullscreenMode && activeScreenCfg.hideSkinInFullscreen
-                    val effectiveSkinKey = if (overlayProfile.enable3dShell && !isHiddenByFs) skinKey else GrafxSkinId.NONE.key
-                    val effectiveSkinId = remember(effectiveSkinKey, currentSystem, overlayProfile.enable3dShell, isHiddenByFs) {
-                        if (overlayProfile.enable3dShell && !isHiddenByFs && !BezelRepository.isImageBezelKey(effectiveSkinKey)) {
+                    val effectiveSkinKey = if (shellEnabled && !isHiddenByFs) resolvedAutoKey else GrafxSkinId.NONE.key
+                    val effectiveSkinId = remember(effectiveSkinKey, currentSystem, shellEnabled, isHiddenByFs) {
+                        if (shellEnabled && !isHiddenByFs && !BezelRepository.isImageBezelKey(effectiveSkinKey)) {
                             GrafxSkinId.fromKey(effectiveSkinKey, currentSystem)
                         } else GrafxSkinId.NONE
                     }

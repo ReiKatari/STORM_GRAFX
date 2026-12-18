@@ -76,6 +76,7 @@ import com.stormgrafx.emulator.data.ImageBezelDef
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
 import com.stormgrafx.emulator.ui.common.StormDsSwitch
+import com.stormgrafx.emulator.ui.common.WatermelonSwitch
 import com.stormgrafx.emulator.ui.common.StormPlatformDropdown
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
 import com.stormgrafx.emulator.ui.theme.WatermelonMono
@@ -132,6 +133,7 @@ fun ConsoleSkinPickerDialog(
     }
 
     val dimming = GrafxPrefs.skinDimmingStates[activeTab]?.intValue ?: 100
+    val autoOrient by GrafxPrefs.autoSkinBezelState
     val skins = remember(activeTab) { GrafxSkinId.forSystem(activeTab) }
     val bezels = remember(activeTab, bezelListTick) { BezelRepository.forSystem(activeTab, context) }
 
@@ -210,6 +212,42 @@ fun ConsoleSkinPickerDialog(
                     StormDsSwitch(
                         checked = activeProfile.enable3dShell,
                         onCheckedChange = { checked -> GrafxPrefs.set3dShellEnabled(activeTab, checked) },
+                    )
+                }
+            }
+
+            // Auto Portrait 3D Skin <-> Landscape Bezel Toggle
+            item(span = { GridItemSpan(2) }) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (autoOrient) colors.green.copy(alpha = 0.12f) else colors.surface2)
+                        .border(
+                            width = 1.dp,
+                            color = if (autoOrient) colors.green.copy(alpha = 0.6f) else colors.line,
+                            shape = RoundedCornerShape(12.dp),
+                        )
+                        .clickable { GrafxPrefs.setAutoSkinBezelOrientation(!autoOrient) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text(
+                            text = stringResource(R.string.auto_skin_bezel_title),
+                            color = colors.text,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = stringResource(R.string.auto_skin_bezel_sub),
+                            color = colors.text2,
+                            fontSize = 10.5.sp,
+                        )
+                    }
+                    WatermelonSwitch(
+                        checked = autoOrient,
+                        onCheckedChange = { GrafxPrefs.setAutoSkinBezelOrientation(it) },
                     )
                 }
             }

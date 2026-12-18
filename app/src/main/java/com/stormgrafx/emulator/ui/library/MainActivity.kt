@@ -170,7 +170,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        filterState.value = GrafxPrefs.getRomFilter()
+        filterState.value = RomFilter.ALL
         val initialSort = GrafxPrefs.getRomSortMode()
         sortModeState.value = initialSort
         sortAscendingState.value = initialSort == RomSortMode.TITLE || initialSort == RomSortMode.PLATFORM

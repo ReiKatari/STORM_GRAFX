@@ -179,6 +179,7 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
         installedVulkanDriversState.value = loadInstalledVulkanDrivers()
         vulkanDriversHydrated.set(true)
         raHardcoreState.value = prefs.getBoolean("ra_hardcore", false)
+        autoSkinBezelState.value = prefs.getBoolean("auto_skin_bezel_orientation", false)
         activeQuickSlotState.intValue = prefs.getInt("active_quick_slot", 1).coerceIn(1, 10)
 
         // Heavy JSON deserialization offloaded to Dispatchers.Default (GRAFX-004)
@@ -198,6 +199,18 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
                     persistedSkin
                 }
                 skinStates[sys]?.value = resolvedSkin
+                val saved3d = prefs.getString("skin3d_${sys.name}", null)
+                val savedBezel = prefs.getString("bezel_${sys.name}", null)
+                preferred3dSkinStates[sys]?.value = saved3d ?: if (!BezelRepository.isImageBezelKey(resolvedSkin) && !resolvedSkin.equals(GrafxSkinId.NONE.key, ignoreCase = true)) {
+                    resolvedSkin
+                } else {
+                    recommendedSkinFor(sys)
+                }
+                preferredBezelStates[sys]?.value = savedBezel ?: if (BezelRepository.isImageBezelKey(resolvedSkin)) {
+                    resolvedSkin
+                } else {
+                    BezelRepository.forSystem(sys, appCtx).firstOrNull()?.key.orEmpty()
+                }
                 skinDimmingStates[sys]?.intValue = prefs.getInt("skin_dim_${sys.name}", 100).coerceIn(30, 100)
             }
             val drivers = loadInstalledVulkanDrivers()
@@ -313,12 +326,60 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
         return GrafxSkinId.fromKey(key, system).localizedLabel(context)
     }
 
+    fun isAutoSkinBezelOrientation(): Boolean = autoSkinBezelState.value
+
+    fun setAutoSkinBezelOrientation(enabled: Boolean) {
+        autoSkinBezelState.value = enabled
+        if (isPrefsInitialized) {
+            prefs.edit().putBoolean("auto_skin_bezel_orientation", enabled).apply()
+        }
+        if (enabled) {
+            for (sys in ConsoleSystem.entries) {
+                val cur3d = preferred3dSkinStates[sys]?.value.orEmpty()
+                if (cur3d.isBlank() || cur3d.equals(GrafxSkinId.NONE.key, ignoreCase = true)) {
+                    preferred3dSkinStates[sys]?.value = recommendedSkinFor(sys)
+                }
+                val curBezel = preferredBezelStates[sys]?.value.orEmpty()
+                if (curBezel.isBlank()) {
+                    val defBezel = BezelRepository.forSystem(sys).firstOrNull()?.key.orEmpty()
+                    if (defBezel.isNotBlank()) preferredBezelStates[sys]?.value = defBezel
+                }
+                if (!getOverlayProfile(sys).enable3dShell) {
+                    set3dShellEnabled(sys, true)
+                }
+            }
+        }
+    }
+
+    fun resolvePortrait3dSkinKey(system: ConsoleSystem): String {
+        val cur = preferred3dSkinStates[system]?.value.orEmpty()
+        return if (cur.isNotBlank() && !cur.equals(GrafxSkinId.NONE.key, ignoreCase = true) && !BezelRepository.isImageBezelKey(cur)) {
+            cur
+        } else {
+            recommendedSkinFor(system)
+        }
+    }
+
+    fun resolveLandscapeBezelKey(system: ConsoleSystem): String {
+        val cur = preferredBezelStates[system]?.value.orEmpty()
+        if (BezelRepository.isImageBezelKey(cur)) return cur
+        return BezelRepository.forSystem(system).firstOrNull()?.key ?: recommendedSkinFor(system)
+    }
+
     override fun setSkinKey(system: ConsoleSystem, key: String) {
         val isNone = key.isBlank() || key.equals(GrafxSkinId.NONE.key, ignoreCase = true)
         val normalizedKey = if (isNone) GrafxSkinId.NONE.key else key
         skinStates[system]?.value = normalizedKey
         if (isPrefsInitialized) {
-            prefs.edit().putString("skin_${system.name}", normalizedKey).apply()
+            val ed = prefs.edit().putString("skin_${system.name}", normalizedKey)
+            if (BezelRepository.isImageBezelKey(normalizedKey)) {
+                preferredBezelStates[system]?.value = normalizedKey
+                ed.putString("bezel_${system.name}", normalizedKey)
+            } else if (!isNone) {
+                preferred3dSkinStates[system]?.value = normalizedKey
+                ed.putString("skin3d_${system.name}", normalizedKey)
+            }
+            ed.apply()
         }
         updateOverlayProfile(system) { p ->
             val nextPortrait = if (isNone && !p.portraitScreen.useCustom && p.portraitScreen.screenPreset == 0) {

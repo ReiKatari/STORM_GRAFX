@@ -247,12 +247,15 @@ private fun computeLandscapeLayout(
     cs: (CustomControlPos) -> Float,
 ): ResolvedControlRects {
     val vpMargin = 4f
-    val leftMinX = safeL + 4f
-    val leftMaxX = (playfield.gameRect.left - vpMargin).coerceAtLeast(leftMinX + 120f)
-    val leftW = (leftMaxX - leftMinX).coerceAtLeast(120f)
-    val rightMinX = (playfield.gameRect.right + vpMargin).coerceAtMost(w - safeR - 124f)
-    val rightMaxX = (w - safeR - 4f).coerceAtLeast(rightMinX + 120f)
-    val rightW = (rightMaxX - rightMinX).coerceAtLeast(120f)
+    val compactRailPx = dp(156f)
+    val leftMinX = safeL + dp(8f)
+    val leftAvailMaxX = (playfield.gameRect.left - vpMargin).coerceAtLeast(leftMinX + 120f)
+    val leftW = minOf((leftAvailMaxX - leftMinX).coerceAtLeast(120f), compactRailPx)
+    val leftMaxX = leftMinX + leftW
+    val rightMaxX = w - safeR - dp(8f)
+    val rightAvailMinX = (playfield.gameRect.right + vpMargin).coerceAtMost(rightMaxX - 120f)
+    val rightW = minOf((rightMaxX - rightAvailMinX).coerceAtLeast(120f), compactRailPx)
+    val rightMinX = rightMaxX - rightW
     val wingW = minOf(leftW, rightW)
     val usableH = (h - safeT - safeB).coerceAtLeast(240f)
 

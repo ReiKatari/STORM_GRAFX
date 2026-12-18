@@ -152,15 +152,15 @@ class StormDsParityAndUpdaterTest {
         assertTrue("values-b+id English fallback ratio too high: ${"%.2f".format(ratio * 100)}%", ratio < 0.02)
 
         val notes = File(root, "RELEASE_NOTES.md").readText()
-        val notes110 = File(root, "RELEASE_NOTES_1.10.8.md").readText()
+        val notes110 = File(root, "RELEASE_NOTES_1.10.9.md").readText()
         forbiddenDashes.forEach { ch ->
             assertFalse("RELEASE_NOTES.md contains forbidden dash", notes.indexOf(ch) >= 0)
-            assertFalse("RELEASE_NOTES_1.10.8.md contains forbidden dash", notes110.indexOf(ch) >= 0)
+            assertFalse("RELEASE_NOTES_1.10.9.md contains forbidden dash", notes110.indexOf(ch) >= 0)
         }
-        assertFalse("RELEASE_NOTES.md must not prefix version with v1.10.8", notes.contains("v1.10.8", ignoreCase = true))
-        assertFalse("RELEASE_NOTES_1.10.8.md must not prefix version with v1.10.8", notes110.contains("v1.10.8", ignoreCase = true))
-        assertTrue("RELEASE_NOTES.md must document 1.10.8", notes.contains("1.10.8"))
-        assertTrue("RELEASE_NOTES_1.10.8.md must document 1.10.8", notes110.contains("1.10.8"))
+        assertFalse("RELEASE_NOTES.md must not prefix version with v1.10.9", notes.contains("v1.10.9", ignoreCase = true))
+        assertFalse("RELEASE_NOTES_1.10.9.md must not prefix version with v1.10.9", notes110.contains("v1.10.9", ignoreCase = true))
+        assertTrue("RELEASE_NOTES.md must document 1.10.9", notes.contains("1.10.9"))
+        assertTrue("RELEASE_NOTES_1.10.9.md must document 1.10.9", notes110.contains("1.10.9"))
         assertTrue("Expected >= 1570 string keys, got ${baseKeys?.size}", (baseKeys?.size ?: 0) >= 1570)
     }
 
@@ -338,26 +338,26 @@ class StormDsParityAndUpdaterTest {
     fun grafx1100Wave2A_versionParity_dualAbi_cleanup_andUnifiedStandards() {
         val root = findRepoRoot()
 
-        // 1. Version 1.10.8 (11004) parity across Gradle, Native Header, README, Licenses, Release Notes
+        // 1. Version 1.10.9 (11004) parity across Gradle, Native Header, README, Licenses, Release Notes
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 11008"))
-        assertTrue(gradle.contains("versionName = \"1.10.8\""))
+        assertTrue(gradle.contains("versionCode = 11009"))
+        assertTrue(gradle.contains("versionName = \"1.10.9\""))
         assertTrue(gradle.contains("listOf(\"arm64-v8a\", \"armeabi-v7a\")"))
         assertFalse("x86_64 must be dropped from abiFilters", gradle.contains("\"x86_64\""))
         assertTrue(gradle.contains("DebugProbesKt.bin"))
         assertTrue(gradle.contains("META-INF/*.version"))
 
         val header = File(root, "core/include/storm_grafx_core.h").readText()
-        assertTrue(header.contains("#define STORM_GRAFX_VERSION_STRING \"1.10.8\""))
+        assertTrue(header.contains("#define STORM_GRAFX_VERSION_STRING \"1.10.9\""))
         assertTrue(header.contains("storm_grafx_get_target_fps"))
         assertTrue(header.contains("STORM_COMPILER_AUTO"))
 
         val readme = File(root, "README.md").readText()
-        assertTrue(readme.contains("1.10.8"))
-        assertFalse(readme.contains("v1.10.8", ignoreCase = true))
+        assertTrue(readme.contains("1.10.9"))
+        assertFalse(readme.contains("v1.10.9", ignoreCase = true))
 
         val licenses = File(root, "THIRD_PARTY_LICENSES.md").readText()
-        assertTrue(licenses.contains("1.10.8"))
+        assertTrue(licenses.contains("1.10.9"))
 
         // 2. Files/ contains ONLY STORM_Certificate.cer & dist/ removed
         val filesDir = File(root, "Files")

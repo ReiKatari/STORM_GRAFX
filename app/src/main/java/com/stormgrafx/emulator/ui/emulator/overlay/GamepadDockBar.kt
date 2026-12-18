@@ -1,6 +1,7 @@
 package com.stormgrafx.emulator.ui.emulator.overlay
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,17 +25,18 @@ import com.stormgrafx.emulator.model.OverlayLayoutPreset
 import com.stormgrafx.emulator.model.SystemOverlayProfile
 import kotlin.math.roundToInt
 
+private val STORM_HOTKEY_DOCK_BG = Color(0xEB0B0F1A)
+private val STORM_NES_CRIMSON = Color(0xFFEF4444)
+
 /**
- * Unified Gold-Standard Hotkey Dock & Wing Bar (GRAFX-057, GRAFX-058, GRAFX-059):
+ * Unified STORM NES Gold-Standard Circular Hotkey Dock & Wing Bar (E281):
  * 1. Portrait (preset != CUSTOM):
- *    - Flush edge-to-edge full-width rectangular Portrait DockBar (left=0f, right=fullW, ZERO side margins/capsule rounding).
- *    - Strictly 8 hotkeys ONLY (MENU, REWIND, FF, QSAVE, QLOAD, SHOT, CONTROL_MODE, LEFT_HANDED).
- *    - ZERO FPS/status/platform pills inside DockBar, ZERO floating Reset button!
+ *    - Flush edge-to-edge full-width rectangular Portrait DockBar (Color(0xEB0B0F1A), 0.8.dp border).
+ *    - Strictly 8 hotkeys ONLY (MENU, QUICK_SAVE, QUICK_LOAD, FAST_FORWARD, REWIND, SCREENSHOT, CONTROL_MODE, LEFT_HANDED).
  * 2. Landscape (preset != CUSTOM):
- *    - Symmetric 2x2 hotkey wings nestled cleanly at the top of leftWingRect & rightWingRect.
- *    - ZERO top-center drawer overlapping the playfield!
+ *    - Symmetric 2x2 hotkey wings nestled cleanly at the top of leftWingRect & rightWingRect (46.dp base, CircleShape).
  * 3. Custom Layout Sync (preset == OverlayLayoutPreset.CUSTOM):
- *    - Renders each enabled hotkey at the user's exact customized coordinates from LayoutEditorActivity!
+ *    - Renders each enabled hotkey at the user's exact customized coordinates from LayoutEditorActivity.
  */
 @Composable
 internal fun GamepadDockBar(
@@ -62,6 +64,7 @@ internal fun GamepadDockBar(
     val preset = OverlayLayoutPreset.fromKey(profile.layoutPreset)
     val leftControlMode = profile.effectiveLeftControlMode(isArcadeSystem)
     val hotkeyStyle = profile.hotkeyStyle
+    val hotkeyScale = (profile.scalePercent.coerceIn(70, 145) / 100f).coerceIn(0.85f, 1.15f)
 
     fun iconFor(id: DockHotkeyId) =
         OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[id.overrideKey]) ?: id.defaultIcon
@@ -70,32 +73,16 @@ internal fun GamepadDockBar(
         id = DockHotkeyId.MENU,
         icon = iconFor(DockHotkeyId.MENU),
         active = false,
-        accent = style.glow,
+        accent = Color.White,
+        borderGlow = STORM_NES_CRIMSON,
         onTap = onOpenMenu,
-    )
-    val rewindItem = DockHotkeyItem(
-        id = DockHotkeyId.REWIND,
-        icon = iconFor(DockHotkeyId.REWIND),
-        active = rewindActive,
-        accent = Color(0xFF38BDF8),
-        onTap = { onSetRewindActive(!rewindActive) },
-        onSetActive = onSetRewindActive,
-        onLongPressAnchor = onOpenRewindSpeedWheel,
-    )
-    val ffItem = DockHotkeyItem(
-        id = DockHotkeyId.FAST_FORWARD,
-        icon = iconFor(DockHotkeyId.FAST_FORWARD),
-        active = fastForwardActive,
-        accent = Color(0xFFF59E0B),
-        onTap = { onSetFastForwardActive(!fastForwardActive) },
-        onSetActive = onSetFastForwardActive,
-        onLongPressAnchor = onOpenFfSpeedWheel,
     )
     val qSaveItem = DockHotkeyItem(
         id = DockHotkeyId.QUICK_SAVE,
         icon = iconFor(DockHotkeyId.QUICK_SAVE),
         active = false,
-        accent = Color(0xFF22C55E),
+        accent = Color(0xFF38BDF8),
+        borderGlow = STORM_NES_CRIMSON,
         onTap = onQuickSave,
     )
     val qLoadItem = DockHotkeyItem(
@@ -103,38 +90,62 @@ internal fun GamepadDockBar(
         icon = iconFor(DockHotkeyId.QUICK_LOAD),
         active = false,
         accent = Color(0xFFA855F7),
+        borderGlow = STORM_NES_CRIMSON,
         onTap = onQuickLoad,
+    )
+    val ffItem = DockHotkeyItem(
+        id = DockHotkeyId.FAST_FORWARD,
+        icon = iconFor(DockHotkeyId.FAST_FORWARD),
+        active = fastForwardActive,
+        accent = STORM_NES_CRIMSON,
+        borderGlow = STORM_NES_CRIMSON,
+        onTap = { onSetFastForwardActive(!fastForwardActive) },
+        onSetActive = onSetFastForwardActive,
+        onLongPressAnchor = onOpenFfSpeedWheel,
+    )
+    val rewindItem = DockHotkeyItem(
+        id = DockHotkeyId.REWIND,
+        icon = iconFor(DockHotkeyId.REWIND),
+        active = rewindActive,
+        accent = Color(0xFFA855F7),
+        borderGlow = Color(0xFF00E5FF),
+        onTap = { onSetRewindActive(!rewindActive) },
+        onSetActive = onSetRewindActive,
+        onLongPressAnchor = onOpenRewindSpeedWheel,
     )
     val shotItem = DockHotkeyItem(
         id = DockHotkeyId.SCREENSHOT,
         icon = iconFor(DockHotkeyId.SCREENSHOT),
         active = false,
-        accent = Color(0xFF06B6D4),
+        accent = Color(0xFF00E5FF),
+        borderGlow = STORM_NES_CRIMSON,
         onTap = onScreenshotClick,
     )
     val ctrlModeItem = DockHotkeyItem(
         id = DockHotkeyId.CONTROL_MODE,
-        icon = iconFor(DockHotkeyId.CONTROL_MODE),
+        icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[DockHotkeyId.CONTROL_MODE.overrideKey])
+            ?: resolveLeftControlModeIcon(leftControlMode),
         active = if (isArcadeSystem) leftControlMode == 2 else leftControlMode != 0,
-        accent = style.glow,
+        accent = STORM_NES_CRIMSON,
+        borderGlow = STORM_NES_CRIMSON,
         onTap = onCycleLeftControlMode,
     )
     val leftHandedItem = DockHotkeyItem(
         id = DockHotkeyId.LEFT_HANDED,
         icon = iconFor(DockHotkeyId.LEFT_HANDED),
         active = profile.leftHandedMode,
-        accent = Color(0xFFEC4899),
+        accent = STORM_NES_CRIMSON,
+        borderGlow = STORM_NES_CRIMSON,
         onTap = onToggleLeftHanded,
     )
 
-    // Custom Layout Sync (GRAFX-058): honor user-customized hotkey coordinates from LayoutEditorActivity
     if (preset == OverlayLayoutPreset.CUSTOM) {
         val customBindings = buildList {
             if (profile.showMenuBtn) add(Triple(menuItem, rects.menuCenter, rects.menuBtnRadius))
-            if (profile.showRewindBtn) add(Triple(rewindItem, rects.rewindCenter, rects.rewindBtnRadius))
-            if (profile.showFastForwardBtn) add(Triple(ffItem, rects.fastForwardCenter, rects.ffBtnRadius))
             if (profile.showQuickSaveBtn) add(Triple(qSaveItem, rects.quickSaveCenter, rects.qSaveBtnRadius))
             if (profile.showQuickLoadBtn) add(Triple(qLoadItem, rects.quickLoadCenter, rects.qLoadBtnRadius))
+            if (profile.showFastForwardBtn) add(Triple(ffItem, rects.fastForwardCenter, rects.ffBtnRadius))
+            if (profile.showRewindBtn) add(Triple(rewindItem, rects.rewindCenter, rects.rewindBtnRadius))
             if (profile.showScreenshotBtn) add(Triple(shotItem, rects.screenshotCenter, rects.screenshotBtnRadius))
         }
         customBindings.forEach { (item, center, radiusPx) ->
@@ -150,21 +161,24 @@ internal fun GamepadDockBar(
         return
     }
 
-    // Portrait: Flush edge-to-edge full-width rectangular Portrait DockBar (left=0f, right=fullW, strictly 8 hotkeys ONLY)
     if (!playfield.isLandscape) {
         val dock = playfield.dockBarRect
+        val dockWidthDp = with(density) { dock.width.toDp().coerceAtLeast(120.dp) }
         val dockHeightDp = with(density) { dock.height.toDp() }
-        val btnSizeDp = with(density) { (dock.height * 0.78f).coerceIn(28f * density.density, 38f * density.density).toDp() }
         val ordered8 = buildList {
             if (profile.showMenuBtn) add(menuItem)
-            if (profile.showRewindBtn) add(rewindItem)
-            if (profile.showFastForwardBtn) add(ffItem)
             if (profile.showQuickSaveBtn) add(qSaveItem)
             if (profile.showQuickLoadBtn) add(qLoadItem)
+            if (profile.showFastForwardBtn) add(ffItem)
+            if (profile.showRewindBtn) add(rewindItem)
             if (profile.showScreenshotBtn) add(shotItem)
             add(ctrlModeItem)
             add(leftHandedItem)
         }
+        val ordered = if (profile.leftHandedMode) ordered8.reversed() else ordered8
+        val gapDp = if (ordered.size >= 8) 4.dp else 6.dp
+        val maxBtnByW = ((dockWidthDp - 16.dp - gapDp * (ordered.size - 1).coerceAtLeast(1)) / ordered.size.coerceAtLeast(1)).coerceAtLeast(24.dp)
+        val btnSizeDp = minOf((34.dp * hotkeyScale).coerceIn(28.dp, 38.dp), maxBtnByW)
 
         Box(
             modifier = Modifier
@@ -172,32 +186,18 @@ internal fun GamepadDockBar(
                 .fillMaxWidth()
                 .height(dockHeightDp)
                 .alpha((alpha + 0.14f).coerceAtMost(1f))
-                .background(Color(0xE80A0D18), shape = RectangleShape),
+                .background(STORM_HOTKEY_DOCK_BG, shape = RectangleShape)
+                .border(0.8.dp, STORM_NES_CRIMSON.copy(alpha = 0.28f), shape = RectangleShape),
             contentAlignment = Alignment.Center,
         ) {
-            // Subtle top & bottom 1px hairline border for flush dock separation
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Color.White.copy(alpha = 0.10f)),
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Color.White.copy(alpha = 0.10f)),
-            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(gapDp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ordered8.forEach { item ->
+                ordered.forEach { item ->
                     StormDrawerIconButton(
                         item = item,
                         sizeDp = btnSizeDp,
@@ -209,49 +209,45 @@ internal fun GamepadDockBar(
         return
     }
 
-    // Landscape: Symmetric 2x2 hotkey wings in left & right side rails (ZERO top-center drawer!)
     val leftWing = playfield.leftWingRect
     val rightWing = playfield.rightWingRect
     val leftWingW = leftWing.width.coerceAtLeast(80f)
     val rightWingW = rightWing.width.coerceAtLeast(80f)
-    val hotkeyScale = (profile.scalePercent.coerceIn(70, 145) / 100f).coerceIn(0.85f, 1.15f)
     val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(38.dp, 54.dp)
     val fitW = with(density) { ((minOf(leftWingW, rightWingW) - 16f * density.density) / 2f).toDp() }.coerceAtLeast(36.dp)
-    val symmetricBtnDp = minOf(desiredBtnDp, fitW).coerceIn(36.dp, 54.dp)
-    val wingBtnDp = symmetricBtnDp
+    val wingBtnDp = minOf(desiredBtnDp, fitW).coerceIn(36.dp, 54.dp)
     val topOffsetPx = (playfield.safeRect.top + 6f * density.density).roundToInt()
 
-    val leftRow1 = buildList {
+    val orderedAll = buildList {
         if (profile.showMenuBtn) add(menuItem)
-        if (profile.showRewindBtn) add(rewindItem)
-    }
-    val leftRow2 = buildList {
-        if (profile.showFastForwardBtn) add(ffItem)
-        add(ctrlModeItem)
-    }
-    val rightRow1 = buildList {
         if (profile.showQuickSaveBtn) add(qSaveItem)
         if (profile.showQuickLoadBtn) add(qLoadItem)
-    }
-    val rightRow2 = buildList {
+        if (profile.showFastForwardBtn) add(ffItem)
+        if (profile.showRewindBtn) add(rewindItem)
         if (profile.showScreenshotBtn) add(shotItem)
+        add(ctrlModeItem)
         add(leftHandedItem)
     }
+    val splitIdx = (orderedAll.size + 1) / 2
+    val leftItems = if (profile.leftHandedMode) orderedAll.drop(splitIdx).reversed() else orderedAll.take(splitIdx)
+    val rightItems = if (profile.leftHandedMode) orderedAll.take(splitIdx).reversed() else orderedAll.drop(splitIdx)
+    val leftRow1 = leftItems.take(2)
+    val leftRow2 = leftItems.drop(2)
+    val rightRow1 = rightItems.take(2)
+    val rightRow2 = rightItems.drop(2)
 
-    // Left 2x2 Wing
     Column(
         modifier = Modifier
             .offset { IntOffset(leftWing.left.roundToInt(), topOffsetPx) }
             .width(with(density) { leftWingW.toDp() })
-            .alpha(alpha)
-            .padding(horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .alpha(alpha),
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (leftRow1.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.Start),
             ) {
                 leftRow1.forEach { StormDrawerIconButton(item = it, sizeDp = wingBtnDp, hotkeyStyle = hotkeyStyle) }
             }
@@ -259,27 +255,25 @@ internal fun GamepadDockBar(
         if (leftRow2.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.Start),
             ) {
                 leftRow2.forEach { StormDrawerIconButton(item = it, sizeDp = wingBtnDp, hotkeyStyle = hotkeyStyle) }
             }
         }
     }
 
-    // Right 2x2 Wing
     Column(
         modifier = Modifier
             .offset { IntOffset(rightWing.left.roundToInt(), topOffsetPx) }
             .width(with(density) { rightWingW.toDp() })
-            .alpha(alpha)
-            .padding(horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .alpha(alpha),
+        horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (rightRow1.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
             ) {
                 rightRow1.forEach { StormDrawerIconButton(item = it, sizeDp = wingBtnDp, hotkeyStyle = hotkeyStyle) }
             }
@@ -287,7 +281,7 @@ internal fun GamepadDockBar(
         if (rightRow2.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
             ) {
                 rightRow2.forEach { StormDrawerIconButton(item = it, sizeDp = wingBtnDp, hotkeyStyle = hotkeyStyle) }
             }

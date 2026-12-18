@@ -91,6 +91,10 @@ internal fun FilterChipsRow(
     onFilterSelected: (RomFilter) -> Unit,
     modifier: Modifier = Modifier,
     hasActiveModFilter: Boolean = false,
+    modSelected: RomModFilter = RomModFilter.NONE,
+    totalModCount: Int = 0,
+    modOptions: List<RomModFilterOption> = emptyList(),
+    onModFilterSelected: (RomModFilter) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
 ) {
     val categoryItems = remember {
@@ -190,6 +194,7 @@ internal fun FilterChipsRow(
     val categoryHighlighted = activeCategory != RomFilter.ALL && !hasActiveModFilter
     val platformHighlighted = isPlatformSelected
     val accentColor = Color(AppThemeManager.getAccentColor())
+    val colors = watermelon
 
     Row(
         modifier = modifier
@@ -206,6 +211,7 @@ internal fun FilterChipsRow(
             options = categoryItems.map { Triple(it, categoryLabel(it), categoryIcon(it)) },
             selectedKey = activeCategory,
             onSelect = { onFilterSelected(it) },
+            iconOnly = true,
             modifier = Modifier.weight(1f),
         )
         StormFilterDropdownBox(
@@ -221,8 +227,34 @@ internal fun FilterChipsRow(
                 platformItems.map { Triple(it, platformLabel(it), platformIcon(it)) },
             selectedKey = activePlatform,
             onSelect = { onFilterSelected(it ?: RomFilter.ALL) },
+            iconOnly = true,
             modifier = Modifier.weight(1f),
         )
+        if (modOptions.isNotEmpty()) {
+            val allModsLabel = stringResource(R.string.rom_filter_mods_all)
+            val modDropdownOptions = buildList {
+                add(Triple<RomModFilter, String, Int>(RomModFilter.NONE, "$allModsLabel ($totalModCount)", R.drawable.ic_mod_all))
+                modOptions.forEach { opt ->
+                    add(Triple<RomModFilter, String, Int>(RomModFilter.SPECIFIC(opt.tag), "${opt.tag} (${opt.count})", modTagIconRes(opt.tag)))
+                }
+            }
+            val activeModKey: RomModFilter = when (modSelected) {
+                is RomModFilter.SPECIFIC -> modOptions.firstOrNull { it.tag.equals(modSelected.tag, ignoreCase = true) }?.let { RomModFilter.SPECIFIC(it.tag) } ?: RomModFilter.NONE
+                else -> RomModFilter.NONE
+            }
+            val activeModTriple = modDropdownOptions.firstOrNull { it.first == activeModKey } ?: modDropdownOptions.first()
+            StormFilterDropdownBox(
+                label = activeModTriple.second,
+                selectedIconRes = activeModTriple.third,
+                highlighted = activeModKey != RomModFilter.NONE,
+                accentColor = colors.green,
+                options = modDropdownOptions,
+                selectedKey = activeModKey,
+                onSelect = { chosen -> if (chosen != modSelected) onModFilterSelected(chosen) },
+                iconOnly = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -236,6 +268,7 @@ internal fun <T> StormFilterDropdownBox(
     selectedKey: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    iconOnly: Boolean = false,
 ) {
     val colors = watermelon
     var expanded by remember { mutableStateOf(false) }
@@ -272,33 +305,37 @@ internal fun <T> StormFilterDropdownBox(
                 .border(borderWidth, borderColor, shape)
                 .hoverable(interactionSource = interactionSource)
                 .clickable(interactionSource = interactionSource, indication = null) { expanded = true }
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = if (iconOnly) 8.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = if (iconOnly) Arrangement.Center else Arrangement.SpaceBetween,
         ) {
             Image(
                 painter = painterResource(selectedIconRes),
-                contentDescription = null,
+                contentDescription = if (iconOnly) label else null,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(if (iconOnly) 24.dp else 20.dp),
             )
-            Spacer(Modifier.width(7.dp))
-            Text(
-                text = label,
-                color = if (highlighted) accentColor else colors.text,
-                fontFamily = SpaceGrotesk,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(end = 4.dp),
-            )
+            if (iconOnly) {
+                Spacer(Modifier.width(4.dp))
+            } else {
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    text = label,
+                    color = if (highlighted) accentColor else colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = 4.dp),
+                )
+            }
             Icon(
                 imageVector = Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
                 tint = if (highlighted) accentColor else colors.text2,
                 modifier = Modifier
-                    .size(18.dp)
+                    .size(if (iconOnly) 16.dp else 18.dp)
                     .graphicsLayer { rotationZ = if (expanded) 180f else 0f },
             )
         }

@@ -153,7 +153,7 @@ object PlayfieldLayoutSolver {
             val availH = when {
                 preset == 3 -> safeH * 0.88f
                 hasSkinVisual -> safeH * 0.86f
-                else -> fullH * 0.88f
+                else -> fullH
             }
             val integerSnap = (effAspect == 1 || preset == 3)
             val (tw, th) = fitAspect(availW, availH, srcAspect, integerSnap = integerSnap, baseW = baseW, baseH = baseH)
@@ -161,7 +161,7 @@ object PlayfieldLayoutSolver {
             val top = if (hasSkinVisual || preset == 3) {
                 safeT + (safeH - th) * 0.5f
             } else {
-                ((fullH - th) * 0.5f).coerceAtLeast(safeT * 0.25f)
+                (fullH - th) * 0.5f
             }
             val gameRect = Rect(left, top, left + tw, top + th)
             return buildAuxiliaryRegions(
@@ -254,17 +254,21 @@ object PlayfieldLayoutSolver {
 
         if (isLandscape) {
             val symSafeX = maxOf(safeRect.left, fullW - safeRect.right)
-            val useSymWings = gameRect.left >= symSafeX + MIN_WING_DP * d &&
-                (fullW - gameRect.right) >= symSafeX + MIN_WING_DP * d
-            val leftStart = if (useSymWings) symSafeX else safeRect.left
-            val rightEnd = if (useSymWings) fullW - symSafeX else safeRect.right
-            val leftWingW = (gameRect.left - leftStart).coerceAtLeast(0f)
-            val rightWingW = (rightEnd - gameRect.right).coerceAtLeast(0f)
-            val isStretch = forceStretch || leftWingW < STRETCH_WING_THRESHOLD_DP * d || rightWingW < STRETCH_WING_THRESHOLD_DP * d
-            val hasSideWings = !isStretch && leftWingW >= MIN_WING_DP * d && rightWingW >= MIN_WING_DP * d
+            val outerPad = 8f * d
+            val useSymWings = gameRect.left >= symSafeX + outerPad + MIN_WING_DP * d &&
+                (fullW - gameRect.right) >= symSafeX + outerPad + MIN_WING_DP * d
+            val leftStart = (if (useSymWings) symSafeX else safeRect.left) + outerPad
+            val rightEnd = (if (useSymWings) fullW - symSafeX else safeRect.right) - outerPad
+            val availLeftW = (gameRect.left - leftStart).coerceAtLeast(0f)
+            val availRightW = (rightEnd - gameRect.right).coerceAtLeast(0f)
+            val isStretch = forceStretch || availLeftW < STRETCH_WING_THRESHOLD_DP * d || availRightW < STRETCH_WING_THRESHOLD_DP * d
+            val hasSideWings = !isStretch && availLeftW >= MIN_WING_DP * d && availRightW >= MIN_WING_DP * d
 
-            val leftWingRect = Rect(leftStart, safeRect.top, gameRect.left.coerceAtLeast(leftStart), safeRect.bottom)
-            val rightWingRect = Rect(gameRect.right.coerceAtMost(rightEnd), safeRect.top, rightEnd, safeRect.bottom)
+            val compactRailMaxW = 156f * d
+            val leftWingW = minOf(availLeftW, compactRailMaxW)
+            val rightWingW = minOf(availRightW, compactRailMaxW)
+            val leftWingRect = Rect(leftStart, safeRect.top, leftStart + leftWingW, safeRect.bottom)
+            val rightWingRect = Rect(rightEnd - rightWingW, safeRect.top, rightEnd, safeRect.bottom)
             return PlayfieldLayout(
                 gameRect = gameRect,
                 dockBarRect = Rect.Zero,

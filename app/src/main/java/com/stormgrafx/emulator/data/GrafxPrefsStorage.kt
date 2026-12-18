@@ -61,6 +61,13 @@ abstract class GrafxPrefsStorageBase {
     val activeQuickSlotState = mutableIntStateOf(1)
     val keyMapRevisionState = mutableIntStateOf(0)
     val raStateRevision = mutableIntStateOf(0)
+    val autoSkinBezelState = mutableStateOf(false)
+    protected val preferred3dSkinStates: Map<ConsoleSystem, MutableState<String>> by lazy {
+        ConsoleSystem.entries.associateWith { mutableStateOf(defaultSkinFor(it)) }
+    }
+    protected val preferredBezelStates: Map<ConsoleSystem, MutableState<String>> by lazy {
+        ConsoleSystem.entries.associateWith { mutableStateOf("") }
+    }
     protected var romFoldersDirty: Boolean = false
 
     abstract fun defaultSkinFor(system: ConsoleSystem): String

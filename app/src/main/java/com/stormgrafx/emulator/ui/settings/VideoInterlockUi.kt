@@ -80,6 +80,7 @@ fun computeVideoInterlockState(
     raHardcoreActive: Boolean = false,
     netplayActive: Boolean = false,
     isSoftwareBackend: Boolean = false,
+    autoSkinBezelOrientation: Boolean = false,
 ): VideoInterlockState {
     val hasSlangp = activeSlangpPath.isNotBlank()
     val slangpName = activeSlangpPath.substringAfterLast('/').substringAfterLast('\\').trim()

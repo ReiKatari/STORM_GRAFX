@@ -195,6 +195,13 @@ internal fun SettingsVideoPageContent(
         onClick = { dlg.showResolutionScaleChoice = true },
     )
 
+    val autoOrient by GrafxPrefs.autoSkinBezelState
+    StormDsSwitchPreferenceCard(
+        title = stringResource(R.string.auto_skin_bezel_title),
+        summary = stringResource(R.string.auto_skin_bezel_sub),
+        checked = autoOrient,
+        onCheckedChange = { GrafxPrefs.setAutoSkinBezelOrientation(it) },
+    )
     var showBezelPicker by remember { mutableStateOf(false) }
     val bezelOverlayProfile = GrafxPrefs.overlayStates[shaderTabSystem]?.value ?: GrafxPrefs.getOverlayProfile(shaderTabSystem)
     val bezelSummary = if (bezelOverlayProfile.enable3dShell) {
@@ -343,6 +350,7 @@ internal fun SettingsVideoPageContent(
         displayRefreshHz = displayRefreshHz,
         fsrQualityMode = cfg.fsrQualityMode,
         fsrSharpness = cfg.fsrSharpness,
+        autoSkinBezelOrientation = autoOrient,
     )
 
     StormDsPreferenceCategory(stringResource(R.string.vid_fsr_section))
