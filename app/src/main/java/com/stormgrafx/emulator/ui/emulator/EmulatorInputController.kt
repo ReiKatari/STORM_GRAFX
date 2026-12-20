@@ -500,6 +500,13 @@ internal class EmulatorInputController(
 
     fun handleKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_UNKNOWN) return false
+        if (isPauseMenuOpen() || isMissingBiosOpen()) {
+            if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_BUTTON_MODE) {
+                if (event?.repeatCount == 0) onTogglePauseMenu()
+                return true
+            }
+            return false
+        }
         val port = resolvePortForDevice(event?.deviceId ?: -1)
         val matched = PhysicalAction.entries.firstOrNull {
             val m = getCachedBinding(port, it)
@@ -552,6 +559,9 @@ internal class EmulatorInputController(
 
     fun handleKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_UNKNOWN) return false
+        if (isPauseMenuOpen() || isMissingBiosOpen()) {
+            return false
+        }
         val port = resolvePortForDevice(event?.deviceId ?: -1)
         val matched = PhysicalAction.entries.firstOrNull {
             val m = getCachedBinding(port, it)

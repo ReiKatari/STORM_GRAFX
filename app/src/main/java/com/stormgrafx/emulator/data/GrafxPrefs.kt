@@ -293,7 +293,9 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
             stormCompilerProfile = compilerProfileLabel(compilerMode),
             stormCompilerCacheMb = cfg.stormCompilerCacheMb.coerceIn(4, 128),
             cpuOverclockPct = cfg.cpuOverclockPct.coerceIn(50, 400),
-            audioLatencyMs = cfg.audioLatencyMs.coerceIn(16, 128),
+            audioLatencyMs = cfg.audioLatencyMs.coerceIn(6, 128),
+            audioStereoPanorama = cfg.audioStereoPanorama.coerceIn(0, 12),
+            tvCalibrationMode = cfg.tvCalibrationMode.ifBlank { "off" },
             preferredCorePce = cfg.preferredCorePce.coerceIn(0, 2),
             rewindSpeedMultiplier = cfg.rewindSpeedMultiplier.coerceIn(0.5f, 4.0f),
             updateChannel = "stable",
@@ -333,20 +335,38 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
         if (isPrefsInitialized) {
             prefs.edit().putBoolean("auto_skin_bezel_orientation", enabled).apply()
         }
-        if (enabled) {
+        if (!enabled) {
+            val skinEnabled = false
+            val bezelEnabled = false
             for (sys in ConsoleSystem.entries) {
-                val cur3d = preferred3dSkinStates[sys]?.value.orEmpty()
-                if (cur3d.isBlank() || cur3d.equals(GrafxSkinId.NONE.key, ignoreCase = true)) {
-                    preferred3dSkinStates[sys]?.value = recommendedSkinFor(sys)
+                set3dShellEnabled(sys, skinEnabled)
+                setSkinKey(sys, GrafxSkinId.NONE.key)
+                preferred3dSkinStates[sys]?.value = "off"
+                preferredBezelStates[sys]?.value = "off"
+                if (isPrefsInitialized) {
+                    prefs.edit()
+                        .putString("skin3d_${sys.name}", "off")
+                        .putString("bezel_${sys.name}", "off")
+                        .apply()
                 }
-                val curBezel = preferredBezelStates[sys]?.value.orEmpty()
-                if (curBezel.isBlank()) {
-                    val defBezel = BezelRepository.forSystem(sys).firstOrNull()?.key.orEmpty()
-                    if (defBezel.isNotBlank()) preferredBezelStates[sys]?.value = defBezel
-                }
-                if (!getOverlayProfile(sys).enable3dShell) {
-                    set3dShellEnabled(sys, true)
-                }
+            }
+            if (!bezelEnabled && !skinEnabled) {
+                autoSkinBezelState.value = false
+            }
+            return
+        }
+        for (sys in ConsoleSystem.entries) {
+            val cur3d = preferred3dSkinStates[sys]?.value.orEmpty()
+            if (cur3d.isBlank() || cur3d.equals(GrafxSkinId.NONE.key, ignoreCase = true) || cur3d.equals("off", ignoreCase = true)) {
+                preferred3dSkinStates[sys]?.value = recommendedSkinFor(sys)
+            }
+            val curBezel = preferredBezelStates[sys]?.value.orEmpty()
+            if (curBezel.isBlank() || curBezel.equals("off", ignoreCase = true)) {
+                val defBezel = BezelRepository.forSystem(sys).firstOrNull()?.key.orEmpty()
+                if (defBezel.isNotBlank()) preferredBezelStates[sys]?.value = defBezel
+            }
+            if (!getOverlayProfile(sys).enable3dShell) {
+                set3dShellEnabled(sys, true)
             }
         }
     }

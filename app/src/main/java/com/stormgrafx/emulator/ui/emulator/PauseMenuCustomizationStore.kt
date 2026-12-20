@@ -26,7 +26,7 @@ enum class GrafxPauseMenuOption(
     KEYBOARD("keyboard", R.string.pause_keyboard),
     SWAP_MEDIA("swap_media", R.string.pause_swap_media),
     TAKE_SCREENSHOT("screenshot", R.string.pause_screenshot),
-    SKINS("skins", R.string.pause_skins),
+    SKINS("skins", R.string.skin_bezel_unified_title),
     OVERLAY("overlay", R.string.pause_overlay),
     SCREEN("screen", R.string.pause_screen),
     VIDEO("video", R.string.pause_video),

@@ -46,6 +46,7 @@ internal enum class PauseSubDialog {
     CHEATS,
     ACHIEVEMENTS,
     CUSTOMIZER,
+    MULTIPLAYER,
 }
 
 @Composable

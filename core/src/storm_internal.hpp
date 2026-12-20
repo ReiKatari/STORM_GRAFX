@@ -2,6 +2,7 @@
 #define STORM_INTERNAL_HPP
 
 #include "storm_grafx_core.h"
+#include "StormAudioStereoPanorama.hpp"
 #include "storm_netplay_transport.hpp"
 #include <atomic>
 #include <cstddef>
@@ -38,6 +39,7 @@ struct VideoPostProcessor {
 struct AudioDsp {
     static constexpr size_t kRingCapFrames = 65536u; /* Power of 2 for O(1) bitmask wrap */
     static constexpr size_t kRingMask = kRingCapFrames - 1u;
+    static constexpr size_t kMaxBufferedFrames = 4608u; /* 96 ms high-watermark at 48 kHz */
     static constexpr size_t kWsolaWinFrames = 960u;  /* 20 ms at 48 kHz */
     static constexpr size_t kWsolaOverlap = 480u;    /* 10 ms at 48 kHz */
     static constexpr size_t kWsolaSearch = 192u;     /* +/- 4 ms correlation search */
@@ -71,6 +73,8 @@ struct AudioDsp {
     std::atomic<float> ff_mult{1.0f};
     std::atomic<bool> ff_mute{false};
     std::atomic<bool> rewind_active{false};
+    std::atomic<int> stereo_panorama_level{0};
+    storm::audio::StormStereoPanoramaState panorama_state;
 
     /* Lock-free SPSC ring buffer (allocated once in constructor, never resized) */
     std::vector<int16_t> out_ring;
@@ -80,10 +84,13 @@ struct AudioDsp {
 
     void reset();
     void clear_ring();
+    void flush_on_ff_exit();
     void reset_wsola();
     void set_ff_multiplier(float mult);
     void set_ff_mute(bool mute);
     void set_rewind_active(bool active);
+    void set_stereo_panorama(int level_0_to_12);
+    size_t trim_ring_buffer(uint64_t& r, uint64_t w);
     void set_buffer_fill_ratio(float ratio);
     int queued_frames() const;
     void ensure_capacity();

@@ -66,9 +66,16 @@ internal fun SettingsChoiceModalsPart2(
 ) {
     val colors = watermelon
     if (dlg.showAudioLatencyChoice) {
-        val latencies = listOf(24, 48, 64, 96)
-        val selIdx = latencies.indexOf(cfg.audioLatencyMs).let { if (it >= 0) it else 1 }
-        val opts = latencies.map { ms -> StormChoiceOption(title = stringResource(R.string.aud_latency_ms_fmt, ms)) }
+        val latencies = listOf(6, 12, 24, 48, 64, 96)
+        val selIdx = latencies.indexOf(cfg.audioLatencyMs).let { if (it >= 0) it else 3 }
+        val opts = latencies.map { ms ->
+            val title = when (ms) {
+                6 -> stringResource(R.string.audio_latency_6ms)
+                12 -> stringResource(R.string.audio_latency_12ms)
+                else -> stringResource(R.string.aud_latency_ms_fmt, ms)
+            }
+            StormChoiceOption(title = title)
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.aud_latency_title),
             subtitle = opts[selIdx].title,
@@ -80,6 +87,31 @@ internal fun SettingsChoiceModalsPart2(
                 GrafxPrefs.updateCoreConfig { it.copy(audioLatencyMs = chosen) }
             },
             onDismiss = { dlg.showAudioLatencyChoice = false },
+        )
+    }
+
+    if (dlg.showAudioStereoPanoramaChoice) {
+        val levels = (0..12).toList()
+        val selIdx = cfg.audioStereoPanorama.coerceIn(0, 12)
+        val opts = levels.map { lv ->
+            StormChoiceOption(
+                title = if (lv == 0) {
+                    stringResource(R.string.audio_stereo_panorama_off)
+                } else {
+                    stringResource(R.string.audio_stereo_panorama_level, lv)
+                },
+            )
+        }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.audio_stereo_panorama_title),
+            subtitle = stringResource(R.string.audio_stereo_panorama_desc),
+            icon = Icons.Filled.GraphicEq,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                GrafxPrefs.updateCoreConfig { it.copy(audioStereoPanorama = idx.coerceIn(0, 12)) }
+            },
+            onDismiss = { dlg.showAudioStereoPanoramaChoice = false },
         )
     }
 

@@ -7,6 +7,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.focusGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,10 +53,15 @@ import com.stormgrafx.emulator.ui.emulator.MultiplayerPanelContent
 import com.stormgrafx.emulator.ui.emulator.ShaderChainEditorDialog
 import com.stormgrafx.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormgrafx.emulator.ui.emulator.overlay.labelRes
-import com.stormgrafx.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
+import com.stormgrafx.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import com.stormgrafx.emulator.ui.ra.RetroAchievementsSettingsContent
 import com.stormgrafx.emulator.ui.theme.AppThemeManager
+import com.stormgrafx.emulator.ui.theme.StormBlockFocusCycle
+import com.stormgrafx.emulator.ui.theme.StormTvCalibrationBackgroundLayer
+import com.stormgrafx.emulator.ui.theme.TvCalibrationMode
 import com.stormgrafx.emulator.ui.theme.findComponentActivity
+import com.stormgrafx.emulator.ui.theme.rememberStormBlockFocusCycle
+import com.stormgrafx.emulator.ui.theme.stormBlockFocusCycle
 import com.stormgrafx.emulator.ui.theme.watermelon
 import com.stormgrafx.emulator.update.DualMirrorUpdateBundle
 import com.stormgrafx.emulator.update.StormUpdateDialog
@@ -92,6 +98,7 @@ internal fun SettingsScreen(
     onCancelBindKey: () -> Unit,
     onExportBackup: () -> Unit,
     onAddRomFolder: () -> Unit,
+    onRegisterBlockCycle: (StormBlockFocusCycle) -> Unit = {},
 ) {
     val colors = watermelon
     val context = LocalContext.current
@@ -106,24 +113,41 @@ internal fun SettingsScreen(
     val currentPage = remember(currentPageName) {
         runCatching { SettingsPage.valueOf(currentPageName) }.getOrDefault(SettingsPage.HOME)
     }
-    val pageContentFocus = remember { FocusRequester() }
+    var lastFocusedSettingKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val scrollPosByPage = remember { mutableMapOf<String, Int>() }
+    val settingsBlockCycle = rememberStormBlockFocusCycle(2)
+    LaunchedEffect(settingsBlockCycle) {
+        onRegisterBlockCycle(settingsBlockCycle)
+    }
+    val pageContentFocus = settingsBlockCycle.blocks[1]
     val pageScrollState = rememberScrollState()
     val settingsView = LocalView.current
     val settingsCtx = LocalContext.current
     val settingsIsTv = remember(settingsCtx) { (((settingsCtx.getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) || settingsCtx.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)) }
-    LaunchedEffect(currentPageName, settingsIsTv) {
-        runCatching { pageScrollState.scrollTo(0) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val navigateToPageWithState: (SettingsPage) -> Unit = { target ->
+        scrollPosByPage[currentPageName] = pageScrollState.value
+        lastFocusedSettingKey = target.name
+        currentPageName = target.name
+    }
+    LaunchedEffect(currentPageName, searchOpen, settingsIsTv) {
+        if (searchOpen) {
+            scrollPosByPage[currentPageName] = pageScrollState.value
+            return@LaunchedEffect
+        }
+        val savedPos = scrollPosByPage[currentPageName] ?: 0
+        withFrameNanos { }
+        runCatching { pageScrollState.requestScrollToItem(savedPos) }
         val wantFocus = settingsIsTv || !settingsView.isInTouchMode || android.view.InputDevice.getDeviceIds().any { id -> val d = android.view.InputDevice.getDevice(id); d != null && !d.isVirtual && ((d.sources and android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD || (d.sources and android.view.InputDevice.SOURCE_JOYSTICK) == android.view.InputDevice.SOURCE_JOYSTICK) }
         if (!wantFocus) return@LaunchedEffect
         for (attempt in 0 until 6) {
             withFrameNanos { }
-            val ok = runCatching { pageContentFocus.requestFocus(); true }.getOrDefault(false)
+            val ok = restoreFocusToPreference(pageContentFocus)
             if (ok) break
             kotlinx.coroutines.delay(30L)
         }
     }
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
     var skinDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
     var overlayDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
     var shaderTabSystem by remember { mutableStateOf(ConsoleSystem.TG16) }
@@ -238,11 +262,11 @@ internal fun SettingsScreen(
             searchOpen = false
             searchQuery = ""
         } else if (currentPage == SettingsPage.GAMEPAD) {
-            currentPageName = SettingsPage.CONTROLS.name
+            navigateToPageWithState(SettingsPage.CONTROLS)
         } else if (currentPage == SettingsPage.HOME) {
             onCloseActivity()
         } else {
-            currentPageName = SettingsPage.HOME.name
+            navigateToPageWithState(SettingsPage.HOME)
         }
     }
 
@@ -291,21 +315,43 @@ internal fun SettingsScreen(
     }
 
     val searchIndex = buildSettingsSearchIndex()
+    val tvCalMode = TvCalibrationMode.fromId(cfg.tvCalibrationMode)
+    val tvBgEnabled = cfg.tvCalibrationAsBackground && tvCalMode != TvCalibrationMode.OFF
+    val panelBg = if (tvBgEnabled) colors.bg.copy(alpha = 0.72f) else colors.bg
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(colors.bg)
+            .stormBlockFocusCycle(settingsBlockCycle),
     ) {
-        SettingsTopHeaderBar(
-            pageIcon = pageIcon,
-            pageTitle = pageTitle,
-            pageSubtitle = pageSubtitle,
-            launchedInGame = launchedInGame,
-            showSearchAction = currentPage == SettingsPage.HOME,
-            onReturnToGame = onReturnToGame,
-            onOpenSearch = { searchOpen = true },
+        StormTvCalibrationBackgroundLayer(
+            mode = tvCalMode,
+            enabled = tvBgEnabled,
+            isDarkTheme = colors.isDark,
         )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(if (tvBgEnabled) androidx.compose.ui.graphics.Color.Transparent else colors.bg),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(settingsBlockCycle.blocks[0])
+                    .focusGroup(),
+            ) {
+                SettingsTopHeaderBar(
+                    pageIcon = pageIcon,
+                    pageTitle = pageTitle,
+                    pageSubtitle = pageSubtitle,
+                    launchedInGame = launchedInGame,
+                    showSearchAction = currentPage == SettingsPage.HOME,
+                    onReturnToGame = onReturnToGame,
+                    onOpenSearch = { searchOpen = true },
+                    backgroundColor = panelBg,
+                )
+            }
 
         // Scrollable vertical body (1:1 STORM DS standalone preference cards)
         Column(
@@ -328,7 +374,7 @@ internal fun SettingsScreen(
                     saveFilesLiveSub = saveFilesLiveSub,
                     generalLiveSub = generalLiveSub,
                     aboutLiveSub = aboutLiveSub,
-                    onOpenPage = { page -> currentPageName = page.name },
+                    onOpenPage = { page -> navigateToPageWithState(page) },
                 )
 
                 SettingsPage.SYSTEM -> SettingsSystemPageContent(
@@ -362,7 +408,7 @@ internal fun SettingsScreen(
                     cfg = cfg,
                     controlsTabSystem = controlsTabSystem,
                     onControlsTabChange = { controlsTabSystem = it },
-                    onOpenGamepadPage = { slot -> selectedGamepadPlayerPort = slot; currentPageName = SettingsPage.GAMEPAD.name },
+                    onOpenGamepadPage = { slot -> selectedGamepadPlayerPort = slot; navigateToPageWithState(SettingsPage.GAMEPAD) },
                     onOpenLayoutEditor = onOpenLayoutEditor,
                     onOpenSkinDialog = { skinDialogSystem = it },
                     onOpenOverlayDialog = { overlayDialogSystem = it },
@@ -448,10 +494,11 @@ internal fun SettingsScreen(
         // STORM DS Identical Bottom-Centered Circular Back Button Footer (NO divider above it)
         StormBottomBackBar(
             onBack = handleBack,
-            backgroundColor = colors.bg,
+            backgroundColor = panelBg,
             showDivider = false,
             applyNavigationBarPadding = true,
         )
+        }
     }
 
     if (searchOpen) {
@@ -460,7 +507,7 @@ internal fun SettingsScreen(
             onQueryChange = { searchQuery = it },
             entries = searchIndex,
             onSelectEntry = { entry ->
-                currentPageName = entry.page.name
+                navigateToPageWithState(entry.page)
                 searchOpen = false
                 searchQuery = ""
             },
@@ -472,7 +519,7 @@ internal fun SettingsScreen(
     }
 
     skinDialogSystem?.let { sys ->
-        ConsoleSkinPickerDialog(initialSystem = sys, onDismiss = { skinDialogSystem = null })
+        UnifiedSkinBezelDialog(initialSystem = sys, onDismiss = { skinDialogSystem = null })
     }
 
     overlayDialogSystem?.let { sys ->
@@ -620,4 +667,15 @@ internal fun settingsPageSubtitle(page: SettingsPage): String = when (page) {
     SettingsPage.LIBRARY -> stringResource(R.string.settings_sub_library)
     SettingsPage.GENERAL -> stringResource(R.string.settings_sub_general)
     SettingsPage.ABOUT -> stringResource(R.string.settings_sub_about)
+}
+
+private suspend fun androidx.compose.foundation.ScrollState.requestScrollToItem(offsetPx: Int) {
+    scrollTo(offsetPx.coerceAtLeast(0))
+}
+
+private fun restoreFocusToPreference(focusRequester: FocusRequester): Boolean {
+    return runCatching {
+        focusRequester.requestFocus()
+        true
+    }.getOrDefault(false)
 }

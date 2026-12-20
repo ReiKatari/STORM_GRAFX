@@ -160,8 +160,21 @@ internal fun SettingsAudioPageContent(
     StormDsPreferenceCategory(stringResource(R.string.aud_cat_dsp))
     StormDsPreferenceCard(
         title = stringResource(R.string.aud_latency_title),
-        summary = stringResource(R.string.aud_latency_ms_fmt, cfg.audioLatencyMs),
+        summary = when (cfg.audioLatencyMs) {
+            6 -> stringResource(R.string.audio_latency_6ms)
+            12 -> stringResource(R.string.audio_latency_12ms)
+            else -> stringResource(R.string.aud_latency_ms_fmt, cfg.audioLatencyMs)
+        },
         onClick = { dlg.showAudioLatencyChoice = true },
+    )
+    StormDsPreferenceCard(
+        title = stringResource(R.string.audio_stereo_panorama_title),
+        summary = if (cfg.audioStereoPanorama <= 0) {
+            stringResource(R.string.audio_stereo_panorama_off)
+        } else {
+            stringResource(R.string.audio_stereo_panorama_level, cfg.audioStereoPanorama)
+        },
+        onClick = { dlg.showAudioStereoPanoramaChoice = true },
     )
     val interpLabel = stringResource(
         when (cfg.audioInterpMode) {
@@ -227,9 +240,6 @@ internal fun SettingsControlsPageContent(
             .padding(horizontal = 16.dp, vertical = 6.dp),
     )
     val ov = GrafxPrefs.overlayStates[controlsTabSystem]?.value ?: GrafxPrefs.getOverlayProfile(controlsTabSystem)
-    val isBezelActive = ov.enable3dShell && BezelRepository.isImageBezelKey(ov.skinId)
-    val shellLockedByStretchOr3d = cfg.aspectMode == 2 || cfg.depth3dMode != 0
-    val shellLockMsgRes = if (cfg.aspectMode == 2) R.string.video_interlock_locked_by_stretch else R.string.video_interlock_locked_by_depth3d
     val activeScreenPresetRes = when {
         ov.portraitScreen.useCustom || ov.landscapeScreen.useCustom -> R.string.screen_preset_custom
         ov.portraitScreen.screenPreset == 0 -> R.string.screen_preset_skin
@@ -241,45 +251,6 @@ internal fun SettingsControlsPageContent(
         title = stringResource(R.string.ctrl_screen_fmt, controlsTabSystem.label),
         summary = stringResource(activeScreenPresetRes),
         onClick = { onOpenLayoutEditor(controlsTabSystem) },
-    )
-    if (shellLockedByStretchOr3d) {
-        InterlockInlineHint(
-            message = stringResource(shellLockMsgRes),
-            isWarning = true,
-        )
-    } else if (isBezelActive) {
-        InterlockInlineHint(
-            message = stringResource(R.string.video_interlock_locked_by_bezel),
-            actionLabel = stringResource(R.string.video_interlock_disable_bezel),
-            isWarning = false,
-            onAction = { GrafxPrefs.set3dShellEnabled(controlsTabSystem, false) },
-        )
-    }
-    StormDsSwitchPreferenceCard(
-        title = stringResource(R.string.ctrl_enable_3d_shell),
-        summary = if (shellLockedByStretchOr3d) {
-            stringResource(shellLockMsgRes)
-        } else {
-            stringResource(R.string.ctrl_enable_3d_shell_sub)
-        },
-        checked = ov.enable3dShell && !shellLockedByStretchOr3d,
-        enabled = !shellLockedByStretchOr3d,
-        onCheckedChange = { checked ->
-            GrafxPrefs.set3dShellEnabled(controlsTabSystem, checked)
-        },
-    )
-    val resolvedSkinKey = ov.skinId.ifBlank { GrafxPrefs.getSkinKey(controlsTabSystem) }
-    StormDsPreferenceCard(
-        title = stringResource(R.string.ctrl_skin_fmt, controlsTabSystem.label),
-        summary = if (shellLockedByStretchOr3d) {
-            stringResource(shellLockMsgRes)
-        } else if (ov.enable3dShell) {
-            "${GrafxPrefs.getSkinDisplayLabel(context, controlsTabSystem, resolvedSkinKey)} (${GrafxPrefs.getSkinDimming(controlsTabSystem)}%)"
-        } else {
-            stringResource(R.string.skin_disabled_summary)
-        },
-        enabled = !shellLockedByStretchOr3d,
-        onClick = { onOpenSkinDialog(controlsTabSystem) },
     )
     val presetSummary = stringResource(OverlayLayoutPreset.fromKey(ov.layoutPreset).labelRes())
     val buttonStyleSummary = ButtonThemeManager.resolve(ov.buttonStyle, controlsTabSystem).localizedLabel()

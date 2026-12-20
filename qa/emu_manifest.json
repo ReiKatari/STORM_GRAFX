@@ -2,14 +2,14 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM GRAFX",
   "platform": "android",
-  "version": "1.10.9",
-  "artifact_path": "releases/STORM_GRAFX_1.10.9.apk",
-  "artifact_sha256": "6b1c014a0f60f199fce9a5cc652b19589bce22c4f263cd2a0309b28355876288",
+  "version": "1.10.10",
+  "artifact_path": "releases/STORM_GRAFX_1.10.10.apk",
+  "artifact_sha256": "d2c51758d65478d96704a41c88546843add766c58ed01078d24fa44f95fe41c9",
   "windows_setup_path": "releases/STORM_GRAFX_1.10.2_Setup.exe",
   "windows_setup_sha256": "daed29c772d5eb31771a98e3bb8695c9d2155047aba20fdfe8e6a352fccc4209",
   "windows_zip_path": "releases/STORM_GRAFX_1.10.2_Windows.zip",
   "windows_zip_sha256": "0234ddbcebc3e9ebc9e4201aeaebe9c5fcf43df17b64ae42c1bcdbe2e7249c70",
-  "rules_version_audited": 285,
+  "rules_version_audited": 300,
   "audited_at": "2026-12-16T10:12:00+03:00",
   "device_verified": "SM_S938B (R5CY52F0SKW)",
   "screen_categories_verified": [
@@ -119,26 +119,26 @@
     "hotkey_no_overlap_verified": true,
     "windows_parity_verified": true
   },
-  "notes": "EQ8 Ultra 285-rule release (Block 20: NES gold circular hotkey bar, authentic cross D-Pads, 5x 3D portrait skins per platform, auto Portrait 3D Skin / Landscape Bezel)",
+  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
   "package": "com.stormgrafx.emulator",
-  "version_code": 11009,
+  "version_code": 11010,
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GRAFX_1.10.9.apk",
-      "sha256": "6b1c014a0f60f199fce9a5cc652b19589bce22c4f263cd2a0309b28355876288",
-      "size_bytes": 56804317
+      "path": "releases/STORM_GRAFX_1.10.10.apk",
+      "sha256": "d2c51758d65478d96704a41c88546843add766c58ed01078d24fa44f95fe41c9",
+      "size_bytes": 56878969
     },
     "windows_setup": {
-      "path": "releases/STORM_GRAFX_1.10.9_Setup.exe",
-      "sha256": "fad8b8b6d3fb3999cd4a390e0caaa73c5b6b59670df7f0a3322e2f6031ceb89a",
-      "size_bytes": 138215848
+      "path": "releases/STORM_GRAFX_1.10.10_Setup.exe",
+      "sha256": "11cbfed78feb4a341178aec3c4ad38032e51512036f3fb366f85006d469a54d4",
+      "size_bytes": 138215856
     },
     "windows_zip": {
-      "path": "releases/STORM_GRAFX_1.10.9_Windows.zip",
-      "sha256": "3bb9ef98a7bb8129a67f143057728a96da37aec23ce72cb2063a62ec293787cb",
-      "size_bytes": 86067016
+      "path": "releases/STORM_GRAFX_1.10.10_Windows.zip",
+      "sha256": "848e05f7eda1811c794b42b2694dcf549f9293bf3ce639bc5d9ae74dfde1673c",
+      "size_bytes": 86066994
     }
   },
-  "verified_at_utc": "2026-12-18T15:02:54Z",
-  "previous_version": "1.10.8"
+  "verified_at_utc": "2026-12-20T13:37:10Z",
+  "previous_version": "1.10.9"
 }

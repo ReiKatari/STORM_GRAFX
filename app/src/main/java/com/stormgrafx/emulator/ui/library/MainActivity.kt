@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,11 +14,14 @@ import com.stormgrafx.emulator.common.DirectoryPickerContract
 import com.stormgrafx.emulator.common.takePersistableDirectoryPermission
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.lifecycleScope
 import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.data.BoxArtRepository
@@ -36,14 +41,18 @@ import com.stormgrafx.emulator.sgw.SgwCatalogRepository
 import com.stormgrafx.emulator.sgw.SgwDirectPlayManager
 import com.stormgrafx.emulator.sgw.SgwInstalledMeta
 import com.stormgrafx.emulator.ui.common.StormFolderPickerLogic
+import com.stormgrafx.emulator.ui.common.StormTvInputDispatcher
 import com.stormgrafx.emulator.ui.common.StormTvMode
+import com.stormgrafx.emulator.ui.common.isSoftwareKeyboardVisible
 import com.stormgrafx.emulator.ui.emulator.EmulatorActivity
 import com.stormgrafx.emulator.ui.romdetails.RomDetailsActivity
 import com.stormgrafx.emulator.ui.settings.SettingsActivity
 import com.stormgrafx.emulator.ui.sgw.SgwStoreTab
 import com.stormgrafx.emulator.ui.sgw.StormGamesWorldActivity
 import com.stormgrafx.emulator.ui.theme.AppThemeManager
+import com.stormgrafx.emulator.ui.theme.StormBlockFocusCycle
 import com.stormgrafx.emulator.ui.theme.StormWatermelonTheme
+import com.stormgrafx.emulator.ui.theme.cycleFocusBlock
 import com.stormgrafx.emulator.update.DualMirrorUpdateBundle
 import com.stormgrafx.emulator.update.StormUpdateInfoMode
 import com.stormgrafx.emulator.update.StormUpdateSession
@@ -93,6 +102,50 @@ class MainActivity : AppCompatActivity() {
     private var topToastJob: Job? = null
     private var sgwStreamJob: Job? = null
     @Volatile private var sgwStreamCancelled = false
+    private var activeFocusManager: FocusManager? = null
+    private var homeBlockCycleRef: StormBlockFocusCycle? = null
+
+    private val tvInputDispatcher = StormTvInputDispatcher(
+        focusManagerProvider = { activeFocusManager },
+        imeVisibleProvider = { isSoftwareKeyboardVisible(window.decorView) },
+        onBack = {
+            when {
+                showFallbackFolderPickerState.value -> {
+                    showFallbackFolderPickerState.value = false
+                    true
+                }
+                showUpdateDialogState.value -> {
+                    showUpdateDialogState.value = false
+                    true
+                }
+                updateInfoDialogState.value != null -> {
+                    updateInfoDialogState.value = null
+                    true
+                }
+                raGameDialogRomState.value != null -> {
+                    raGameDialogRomState.value = null
+                    true
+                }
+                showRaAccountDialogState.value -> {
+                    showRaAccountDialogState.value = false
+                    true
+                }
+                else -> false
+            }
+        },
+        onMenu = {
+            startActivity(Intent(this, SettingsActivity::class.java))
+            true
+        },
+        onPrevTab = {
+            val cycle = homeBlockCycleRef
+            cycle != null && cycleFocusBlock(cycle, forward = false)
+        },
+        onNextTab = {
+            val cycle = homeBlockCycleRef
+            cycle != null && cycleFocusBlock(cycle, forward = true)
+        },
+    )
 
     private val folderPicker = registerForActivityResult(
         DirectoryPickerContract(DirectoryPermission.READ_WRITE)
@@ -180,6 +233,8 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             StormWatermelonTheme {
+                val fm = LocalFocusManager.current
+                SideEffect { activeFocusManager = fm }
                 val coreCfg = GrafxPrefs.coreConfigState.value
                 val sgwSnapshot by SgwCatalogRepository.snapshot.collectAsState()
                 val cloudFavorites = GrafxPrefs.sgwCloudFavoritesState.value
@@ -424,6 +479,7 @@ class MainActivity : AppCompatActivity() {
                         )
                     },
                     topToastMessage = topToastMessageState.value,
+                    onRegisterBlockCycle = { homeBlockCycleRef = it },
                 )
 
                 MainActivityModals(
@@ -548,6 +604,16 @@ class MainActivity : AppCompatActivity() {
         if (hasFocus) {
             AppThemeManager.applyImmersiveFullscreen(this)
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) return super.dispatchKeyEvent(event)
+        return tvInputDispatcher.dispatchKeyEvent(event) { super.dispatchKeyEvent(it) }
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) return super.dispatchGenericMotionEvent(event)
+        return tvInputDispatcher.dispatchGenericMotionEvent(event) { super.dispatchGenericMotionEvent(it) }
     }
 
     private fun openRomAchievements(rom: RomEntry) = MainActivityCloudAndDelete.openRomAchievements(

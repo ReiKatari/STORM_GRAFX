@@ -55,12 +55,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -230,31 +227,29 @@ internal fun FilterChipsRow(
             iconOnly = true,
             modifier = Modifier.weight(1f),
         )
-        if (modOptions.isNotEmpty()) {
-            val allModsLabel = stringResource(R.string.rom_filter_mods_all)
-            val modDropdownOptions = buildList {
-                add(Triple<RomModFilter, String, Int>(RomModFilter.NONE, "$allModsLabel ($totalModCount)", R.drawable.ic_mod_all))
-                modOptions.forEach { opt ->
-                    add(Triple<RomModFilter, String, Int>(RomModFilter.SPECIFIC(opt.tag), "${opt.tag} (${opt.count})", modTagIconRes(opt.tag)))
-                }
+        val allModsLabel = stringResource(R.string.rom_filter_mods_all)
+        val modDropdownOptions = buildList {
+            add(Triple<RomModFilter, String, Int>(RomModFilter.NONE, "$allModsLabel ($totalModCount)", R.drawable.ic_mod_all))
+            modOptions.forEach { opt ->
+                add(Triple<RomModFilter, String, Int>(RomModFilter.SPECIFIC(opt.tag), "${opt.tag} (${opt.count})", modTagIconRes(opt.tag)))
             }
-            val activeModKey: RomModFilter = when (modSelected) {
-                is RomModFilter.SPECIFIC -> modOptions.firstOrNull { it.tag.equals(modSelected.tag, ignoreCase = true) }?.let { RomModFilter.SPECIFIC(it.tag) } ?: RomModFilter.NONE
-                else -> RomModFilter.NONE
-            }
-            val activeModTriple = modDropdownOptions.firstOrNull { it.first == activeModKey } ?: modDropdownOptions.first()
-            StormFilterDropdownBox(
-                label = activeModTriple.second,
-                selectedIconRes = activeModTriple.third,
-                highlighted = activeModKey != RomModFilter.NONE,
-                accentColor = colors.green,
-                options = modDropdownOptions,
-                selectedKey = activeModKey,
-                onSelect = { chosen -> if (chosen != modSelected) onModFilterSelected(chosen) },
-                iconOnly = true,
-                modifier = Modifier.weight(1f),
-            )
         }
+        val activeModKey: RomModFilter = when (modSelected) {
+            is RomModFilter.SPECIFIC -> modOptions.firstOrNull { it.tag.equals(modSelected.tag, ignoreCase = true) }?.let { RomModFilter.SPECIFIC(it.tag) } ?: RomModFilter.NONE
+            else -> RomModFilter.NONE
+        }
+        val activeModTriple = modDropdownOptions.firstOrNull { it.first == activeModKey } ?: modDropdownOptions.first()
+        StormFilterDropdownBox(
+            label = activeModTriple.second,
+            selectedIconRes = activeModTriple.third,
+            highlighted = activeModKey != RomModFilter.NONE,
+            accentColor = colors.green,
+            options = modDropdownOptions,
+            selectedKey = activeModKey,
+            onSelect = { chosen -> if (chosen != modSelected) onModFilterSelected(chosen) },
+            iconOnly = true,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

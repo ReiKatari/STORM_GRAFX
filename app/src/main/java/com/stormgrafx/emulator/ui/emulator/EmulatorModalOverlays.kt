@@ -29,7 +29,7 @@ import com.stormgrafx.emulator.model.SystemOverlayProfile
 import com.stormgrafx.emulator.data.RetroAchievementsClient
 import com.stormgrafx.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormgrafx.emulator.ui.emulator.overlay.OverlayPickerDialog
-import com.stormgrafx.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
+import com.stormgrafx.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import com.stormgrafx.emulator.ui.ra.RaSwitchToHardcoreConfirmDialog
 import com.stormgrafx.emulator.ui.ra.RetroAchievementsAccountDialog
 import com.stormgrafx.emulator.ui.settings.SettingsActivity
@@ -246,7 +246,7 @@ internal fun EmulatorModalOverlaysHost(
         )
     }
     if (showSkinPicker) {
-        ConsoleSkinPickerDialog(initialSystem = currentSystem, onDismiss = onDismissSkinPicker)
+        UnifiedSkinBezelDialog(initialSystem = currentSystem, onDismiss = onDismissSkinPicker)
     }
     if (showOverlayPicker) {
         OverlayPickerDialog(

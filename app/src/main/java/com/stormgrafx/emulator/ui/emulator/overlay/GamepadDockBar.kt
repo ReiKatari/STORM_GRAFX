@@ -108,7 +108,7 @@ internal fun GamepadDockBar(
         icon = iconFor(DockHotkeyId.REWIND),
         active = rewindActive,
         accent = Color(0xFFA855F7),
-        borderGlow = Color(0xFF00E5FF),
+        borderGlow = STORM_NES_CRIMSON,
         onTap = { onSetRewindActive(!rewindActive) },
         onSetActive = onSetRewindActive,
         onLongPressAnchor = onOpenRewindSpeedWheel,

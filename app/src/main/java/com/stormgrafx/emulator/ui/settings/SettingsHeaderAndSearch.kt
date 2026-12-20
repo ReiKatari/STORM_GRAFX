@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -115,13 +116,14 @@ internal fun buildSettingsSearchIndex(): List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(stringResource(R.string.vid_builtin_filter), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
     SettingsSearchEntry(stringResource(R.string.vid_shaders), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
     SettingsSearchEntry(stringResource(R.string.vid_lcd_ghosting), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tv),
-    SettingsSearchEntry(stringResource(R.string.ctrl_enable_3d_shell), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Devices),
-    SettingsSearchEntry(stringResource(R.string.skin_title), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Devices),
+    SettingsSearchEntry(stringResource(R.string.skin_bezel_unified_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Devices),
+    SettingsSearchEntry(stringResource(R.string.tv_calibration_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tv),
     SettingsSearchEntry(stringResource(R.string.vid_depth3d_mode_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
     SettingsSearchEntry(stringResource(R.string.aud_enable), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
     SettingsSearchEntry(stringResource(R.string.aud_mute_ff), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
     SettingsSearchEntry(stringResource(R.string.aud_master), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
     SettingsSearchEntry(stringResource(R.string.aud_latency_title), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+    SettingsSearchEntry(stringResource(R.string.audio_stereo_panorama_title), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
     SettingsSearchEntry(stringResource(R.string.aud_interp_title), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
     SettingsSearchEntry(stringResource(R.string.aud_highpass), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
     SettingsSearchEntry(stringResource(R.string.ctrl_gamepad), stringResource(R.string.set_controls_title), SettingsPage.GAMEPAD, Icons.Filled.Gamepad),
@@ -159,12 +161,13 @@ internal fun SettingsTopHeaderBar(
     showSearchAction: Boolean,
     onReturnToGame: () -> Unit,
     onOpenSearch: () -> Unit,
+    backgroundColor: Color = watermelon.bg,
 ) {
     val colors = watermelon
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.bg)
+            .background(backgroundColor)
             .stormTopSystemBarPadding(),
     ) {
         Row(

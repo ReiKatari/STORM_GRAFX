@@ -31,12 +31,15 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.preference.PreferenceManager
+import com.stormgrafx.emulator.ui.common.isSoftwareKeyboardVisible
 
 tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
     is ComponentActivity -> this
@@ -208,21 +211,28 @@ private fun StormActivityImmersiveGuard() {
     val context = LocalContext.current
     val hostActivity = remember(context) { context.findComponentActivity() } ?: return
     val imeVisible = ComposeWindowInsets.isImeVisible
+    val latestImeVisible by rememberUpdatedState(imeVisible)
 
     LaunchedEffect(imeVisible, hostActivity) {
         if (!imeVisible) {
             AppThemeManager.applyImmersiveFullscreen(hostActivity)
             hostActivity.window?.decorView?.post {
-                AppThemeManager.applyImmersiveFullscreen(hostActivity)
+                if (!latestImeVisible && !isSoftwareKeyboardVisible(hostActivity.window?.decorView)) {
+                    AppThemeManager.applyImmersiveFullscreen(hostActivity)
+                }
             }
         }
     }
 
     DisposableEffect(hostActivity) {
         val decorView = hostActivity.window?.decorView
-        val reapply = Runnable { AppThemeManager.applyImmersiveFullscreen(hostActivity) }
+        val reapply = Runnable {
+            if (!latestImeVisible && !isSoftwareKeyboardVisible(decorView)) {
+                AppThemeManager.applyImmersiveFullscreen(hostActivity)
+            }
+        }
         val focusListener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
-            if (hasFocus) {
+            if (hasFocus && !latestImeVisible && !isSoftwareKeyboardVisible(decorView)) {
                 reapply.run()
                 decorView?.post(reapply)
             }

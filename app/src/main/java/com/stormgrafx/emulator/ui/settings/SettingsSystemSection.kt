@@ -49,8 +49,10 @@ import com.stormgrafx.emulator.ui.common.StormDsPreferenceCategory
 import com.stormgrafx.emulator.ui.common.StormDsSeekBarPreferenceCard
 import com.stormgrafx.emulator.ui.common.StormDsSwitchPreferenceCard
 import com.stormgrafx.emulator.ui.common.StormPlatformDropdown
-import com.stormgrafx.emulator.ui.emulator.skin.BezelPickerDialog
+import com.stormgrafx.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import com.stormgrafx.emulator.ui.common.StormShaderGalleryDialog
+import com.stormgrafx.emulator.ui.theme.StormTvCalibrationFullscreenDialog
+import com.stormgrafx.emulator.ui.theme.TvCalibrationMode
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
 import com.stormgrafx.emulator.ui.theme.WatermelonMono
 import com.stormgrafx.emulator.ui.theme.watermelon
@@ -196,28 +198,74 @@ internal fun SettingsVideoPageContent(
     )
 
     val autoOrient by GrafxPrefs.autoSkinBezelState
-    StormDsSwitchPreferenceCard(
-        title = stringResource(R.string.auto_skin_bezel_title),
-        summary = stringResource(R.string.auto_skin_bezel_sub),
-        checked = autoOrient,
-        onCheckedChange = { GrafxPrefs.setAutoSkinBezelOrientation(it) },
-    )
-    var showBezelPicker by remember { mutableStateOf(false) }
     val bezelOverlayProfile = GrafxPrefs.overlayStates[shaderTabSystem]?.value ?: GrafxPrefs.getOverlayProfile(shaderTabSystem)
-    val bezelSummary = if (bezelOverlayProfile.enable3dShell) {
-        stringResource(R.string.skin_tab_artistic_bezels)
+    val activeSkinKey = bezelOverlayProfile.skinId.ifBlank { GrafxPrefs.getSkinKey(shaderTabSystem) }
+    val activeSkinSummary = if (bezelOverlayProfile.enable3dShell) {
+        val skinLabel = GrafxPrefs.getSkinDisplayLabel(context, shaderTabSystem, activeSkinKey)
+        if (autoOrient) "$skinLabel (${stringResource(R.string.auto_skin_bezel_title)})" else skinLabel
     } else {
-        stringResource(R.string.skin_bezel_none)
+        stringResource(R.string.off_label)
     }
     StormDsPreferenceCard(
-        title = stringResource(R.string.skin_tab_artistic_bezels),
-        summary = bezelSummary,
-        onClick = { showBezelPicker = true },
+        title = stringResource(R.string.skin_bezel_unified_title),
+        summary = activeSkinSummary,
+        onClick = { dlg.showUnifiedSkinBezelDialog = true },
     )
-    if (showBezelPicker) {
-        BezelPickerDialog(
+    if (dlg.showUnifiedSkinBezelDialog) {
+        UnifiedSkinBezelDialog(
             initialSystem = shaderTabSystem,
-            onDismiss = { showBezelPicker = false },
+            onDismiss = { dlg.showUnifiedSkinBezelDialog = false },
+        )
+    }
+
+    val tvMode = TvCalibrationMode.fromId(cfg.tvCalibrationMode)
+    StormDsPreferenceCard(
+        title = stringResource(R.string.tv_calibration_title),
+        summary = if (tvMode == TvCalibrationMode.OFF) {
+            stringResource(R.string.tv_calibration_desc)
+        } else {
+            context.getString(grafxTvCalibrationModeResId(tvMode))
+        },
+        onClick = { dlg.showTvCalibrationDialog = true },
+    )
+    StormDsSwitchPreferenceCard(
+        title = stringResource(R.string.tv_calibration_bg_toggle),
+        summary = stringResource(R.string.tv_calibration_bg_desc),
+        checked = cfg.tvCalibrationAsBackground,
+        onCheckedChange = { checked ->
+            GrafxPrefs.updateCoreConfig {
+                val nextMode = if (checked && TvCalibrationMode.fromId(it.tvCalibrationMode) == TvCalibrationMode.OFF) {
+                    TvCalibrationMode.WHITE_SNOW.id
+                } else {
+                    it.tvCalibrationMode
+                }
+                it.copy(tvCalibrationAsBackground = checked, tvCalibrationMode = nextMode)
+            }
+        },
+    )
+    if (dlg.showTvCalibrationDialog) {
+        StormTvCalibrationFullscreenDialog(
+            initialMode = tvMode,
+            backgroundEnabled = cfg.tvCalibrationAsBackground,
+            onSelectMode = { mode ->
+                GrafxPrefs.updateCoreConfig { it.copy(tvCalibrationMode = mode.id) }
+            },
+            onToggleBackground = { enabled ->
+                GrafxPrefs.updateCoreConfig {
+                    val nextMode = if (enabled && TvCalibrationMode.fromId(it.tvCalibrationMode) == TvCalibrationMode.OFF) {
+                        TvCalibrationMode.WHITE_SNOW.id
+                    } else {
+                        it.tvCalibrationMode
+                    }
+                    it.copy(tvCalibrationAsBackground = enabled, tvCalibrationMode = nextMode)
+                }
+            },
+            onDismiss = { dlg.showTvCalibrationDialog = false },
+            modeLabel = { m -> context.getString(grafxTvCalibrationModeResId(m)) },
+            titleText = stringResource(R.string.tv_calibration_title),
+            backgroundToggleLabel = stringResource(R.string.tv_calibration_bg_toggle),
+            hudHintText = stringResource(R.string.tv_calibration_hud_hint),
+            closeLabel = stringResource(R.string.close),
         )
     }
 
@@ -585,5 +633,19 @@ internal fun SettingsVideoPageContent(
             },
             onDismiss = { dlg.showShaderPresetChoice = false },
         )
+    }
+}
+
+private fun grafxTvCalibrationModeResId(mode: TvCalibrationMode): Int {
+    return when (mode) {
+        TvCalibrationMode.OFF -> R.string.tv_mode_off
+        TvCalibrationMode.WHITE_SNOW -> R.string.tv_mode_white_snow
+        TvCalibrationMode.UEIT -> R.string.tv_mode_ueit
+        TvCalibrationMode.TIT_0249 -> R.string.tv_mode_tit_0249
+        TvCalibrationMode.SMPTE -> R.string.tv_mode_smpte
+        TvCalibrationMode.PM5544 -> R.string.tv_mode_pm5544
+        TvCalibrationMode.EBU -> R.string.tv_mode_ebu
+        TvCalibrationMode.FUBK -> R.string.tv_mode_fubk
+        TvCalibrationMode.INDIAN_HEAD -> R.string.tv_mode_indian_head
     }
 }

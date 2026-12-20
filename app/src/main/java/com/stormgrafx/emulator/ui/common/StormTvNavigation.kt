@@ -215,9 +215,16 @@ fun isSoftwareKeyboardVisible(view: android.view.View?): Boolean {
 private class StormDialogWindowCallback(
     private val delegate: Window.Callback,
     private val dispatcher: StormTvInputDispatcher,
+    private val imeVisible: () -> Boolean = { false },
 ) : Window.Callback by delegate {
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean = dispatcher.dispatchKeyEvent(event) { delegate.dispatchKeyEvent(it) }
-    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean = dispatcher.dispatchGenericMotionEvent(event) { delegate.dispatchGenericMotionEvent(it) }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (imeVisible()) return delegate.dispatchKeyEvent(event)
+        return dispatcher.dispatchKeyEvent(event) { delegate.dispatchKeyEvent(it) }
+    }
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (imeVisible()) return delegate.dispatchGenericMotionEvent(event)
+        return dispatcher.dispatchGenericMotionEvent(event) { delegate.dispatchGenericMotionEvent(it) }
+    }
 }
 
 @Composable
@@ -238,6 +245,7 @@ fun StormDialogGamepadInputEffect(
         if (orig == null || orig is StormDialogWindowCallback) { onDispose { } } else {
             val dispatcher = StormTvInputDispatcher(
                 focusManagerProvider = { curFm.value },
+                imeVisibleProvider = { isSoftwareKeyboardVisible(view) },
                 isGameplayPassthrough = { false },
                 onBack = {
                     val cb = curBack.value
@@ -251,7 +259,7 @@ fun StormDialogGamepadInputEffect(
                 onPrevTab = { val cb = curPrev.value; if (cb != null) { cb(); true } else false },
                 onNextTab = { val cb = curNext.value; if (cb != null) { cb(); true } else false },
             )
-            val wrapped = StormDialogWindowCallback(orig, dispatcher)
+            val wrapped = StormDialogWindowCallback(orig, dispatcher) { isSoftwareKeyboardVisible(view) }
             dialogWindow.callback = wrapped
             onDispose { if (dialogWindow.callback === wrapped) dialogWindow.callback = orig }
         }
@@ -294,12 +302,7 @@ fun Modifier.stormGamepadTextField(
         }
 }
 
-fun Modifier.cancelDpadDownIf(isLastRow: Boolean): Modifier =
-    if (isLastRow) {
-        this.focusProperties { down = FocusRequester.Cancel }
-    } else {
-        this
-    }
+fun Modifier.cancelDpadDownIf(isLastRow: Boolean): Modifier = this
 
 /**
  * Reusable Activity dispatcher for TV Remote, Gamepad (stick + hat + A/B/L1/R1),
@@ -307,6 +310,7 @@ fun Modifier.cancelDpadDownIf(isLastRow: Boolean): Modifier =
  */
 class StormTvInputDispatcher(
     private val focusManagerProvider: () -> FocusManager?,
+    private val imeVisibleProvider: () -> Boolean = { false },
     private val isGameplayPassthrough: () -> Boolean = { false },
     private val onBack: () -> Boolean,
     private val onMenu: (() -> Boolean)? = null,
@@ -327,7 +331,7 @@ class StormTvInputDispatcher(
         event: KeyEvent,
         superDispatch: (KeyEvent) -> Boolean,
     ): Boolean {
-        if (isGameplayPassthrough()) {
+        if (imeVisibleProvider() || isGameplayPassthrough()) {
             return superDispatch(event)
         }
         val action = event.action
@@ -349,6 +353,11 @@ class StormTvInputDispatcher(
                 KeyEvent.KEYCODE_CHANNEL_UP,
                 KeyEvent.KEYCODE_PAGE_DOWN,
                 -> if (onNextTab?.invoke() == true) return true
+
+                KeyEvent.KEYCODE_TAB -> {
+                    val cb = if (event.isShiftPressed) onPrevTab else onNextTab
+                    if (cb?.invoke() == true) return true
+                }
 
                 KeyEvent.KEYCODE_BUTTON_B,
                 KeyEvent.KEYCODE_ESCAPE,
@@ -384,7 +393,7 @@ class StormTvInputDispatcher(
         event: MotionEvent,
         superDispatch: (MotionEvent) -> Boolean,
     ): Boolean {
-        if (isGameplayPassthrough()) {
+        if (imeVisibleProvider() || isGameplayPassthrough()) {
             return superDispatch(event)
         }
 

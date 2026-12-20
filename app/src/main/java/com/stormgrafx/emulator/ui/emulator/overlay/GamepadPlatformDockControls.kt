@@ -107,9 +107,9 @@ internal fun StormDrawerIconButton(
     val isRewind = item.id == DockHotkeyId.REWIND
     val isFastForward = item.id == DockHotkeyId.FAST_FORWARD
     val pulseWhenActive = isFastForward || isRewind
-    val effBorderGlow = if (isRewind) Color(0xFF00E5FF) else item.borderGlow
-    val activeAccent = lerp(effBorderGlow, item.accent, 0.35f)
     val highlighted = item.active || pressed
+    val engagedGlow = if (isRewind && highlighted) Color(0xFF00E5FF) else item.borderGlow
+    val activeAccent = lerp(engagedGlow, item.accent, 0.35f)
 
     val glowAlpha by animateFloatAsState(
         targetValue = if (highlighted) 1f else 0f,
@@ -128,7 +128,7 @@ internal fun StormDrawerIconButton(
         label = "dockBtnBg",
     )
     val borderColor by animateColorAsState(
-        targetValue = if (highlighted) activeAccent else effBorderGlow.copy(alpha = 0.44f),
+        targetValue = if (highlighted) activeAccent else item.borderGlow.copy(alpha = 0.44f),
         animationSpec = tween(durationMillis = 220),
         label = "dockBtnBorder",
     )

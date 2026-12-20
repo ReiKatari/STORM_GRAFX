@@ -393,7 +393,12 @@ data class RomEntry(
 
     val displayTitle: String get() {
         val base = fileName.substringBeforeLast('.').replace('_', ' ').replace(Regex("""\s+"""), " ").trim()
-        return if (base.isNotBlank()) base else internalTitle.ifBlank { fileName.replace('_', ' ') }
+        if (base.isNotBlank() && !com.stormgrafx.emulator.data.RomRepository.isGenericRomTitle(base)) return base
+        val cleanInternal = internalTitle.trim()
+        if (cleanInternal.isNotBlank() && !com.stormgrafx.emulator.data.RomRepository.isGenericRomTitle(cleanInternal)) {
+            return cleanInternal
+        }
+        return base.ifBlank { cleanInternal.ifBlank { fileName.replace('_', ' ') } }
     }
 
     val cleanTitleBeforeYear: String get() {
@@ -486,7 +491,10 @@ data class GrafxCoreConfig(
     val autoLoadOnStart: Boolean = false,
     val periodicAutoSaveMin: Int = 0,
     val audioLatencyMs: Int = 48,
+    val audioStereoPanorama: Int = 0,
     val muteAudioOnFastForward: Boolean = false,
+    val tvCalibrationMode: String = "off",
+    val tvCalibrationAsBackground: Boolean = false,
     val showTouchControls: Boolean = true,
     val hideTouchOnGamepad: Boolean = true,
     val keepHotkeysOnGamepad: Boolean = true,

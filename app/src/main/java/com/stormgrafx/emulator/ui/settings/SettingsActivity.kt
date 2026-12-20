@@ -17,6 +17,7 @@ import com.stormgrafx.emulator.ui.common.StormFolderPickerLogic
 import com.stormgrafx.emulator.ui.common.StormPickerMode
 import com.stormgrafx.emulator.ui.common.StormTvInputDispatcher
 import com.stormgrafx.emulator.ui.common.StormTvMode
+import com.stormgrafx.emulator.ui.common.isSoftwareKeyboardVisible
 import java.io.File
 import kotlin.math.abs
 import androidx.activity.compose.setContent
@@ -42,7 +43,9 @@ import com.stormgrafx.emulator.model.GamepadAxisBinding
 import com.stormgrafx.emulator.model.PhysicalAction
 import com.stormgrafx.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormgrafx.emulator.ui.theme.AppThemeManager
+import com.stormgrafx.emulator.ui.theme.StormBlockFocusCycle
 import com.stormgrafx.emulator.ui.theme.StormWatermelonTheme
+import com.stormgrafx.emulator.ui.theme.cycleFocusBlock
 import com.stormgrafx.emulator.update.StormUpdateSession
 import kotlinx.coroutines.launch
 
@@ -114,9 +117,11 @@ class SettingsActivity : AppCompatActivity() {
     private val biosRefreshTick = mutableIntStateOf(0)
     private val tvPickerTargetState = mutableStateOf(SettingsTvPickerTarget.NONE)
     private var activeFocusManager: FocusManager? = null
+    private var settingsBlockCycleRef: StormBlockFocusCycle? = null
 
     private val tvInputDispatcher = StormTvInputDispatcher(
         focusManagerProvider = { activeFocusManager },
+        imeVisibleProvider = { isSoftwareKeyboardVisible(window.decorView) },
         isGameplayPassthrough = { awaitingTargetState.value != null },
         onBack = {
             if (tvPickerTargetState.value != SettingsTvPickerTarget.NONE) {
@@ -126,6 +131,14 @@ class SettingsActivity : AppCompatActivity() {
                 onBackPressedDispatcher.onBackPressed()
                 true
             }
+        },
+        onPrevTab = {
+            val cycle = settingsBlockCycleRef
+            cycle != null && cycleFocusBlock(cycle, forward = false)
+        },
+        onNextTab = {
+            val cycle = settingsBlockCycleRef
+            cycle != null && cycleFocusBlock(cycle, forward = true)
         },
     )
 
@@ -266,6 +279,7 @@ class SettingsActivity : AppCompatActivity() {
                                 }
                             }
                         },
+                        onRegisterBlockCycle = { settingsBlockCycleRef = it },
                     )
 
                     when (tvPickerTargetState.value) {
@@ -316,6 +330,9 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) {
+            return super.dispatchKeyEvent(event)
+        }
         val target = awaitingTargetState.value
         if (target != null) {
             if (event.action == KeyEvent.ACTION_DOWN) {
@@ -333,6 +350,9 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) {
+            return super.dispatchGenericMotionEvent(ev)
+        }
         val target = awaitingTargetState.value
         if (target != null &&
             ((ev.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
@@ -395,7 +415,10 @@ internal class SettingsDialogFlags {
     var showVideoFilterChoice by mutableStateOf(false)
     var showUpscalerChoice by mutableStateOf(false)
     var showAudioLatencyChoice by mutableStateOf(false)
+    var showAudioStereoPanoramaChoice by mutableStateOf(false)
     var showAudioInterpChoice by mutableStateOf(false)
+    var showUnifiedSkinBezelDialog by mutableStateOf(false)
+    var showTvCalibrationDialog by mutableStateOf(false)
     var showPeriodicSaveChoice by mutableStateOf(false)
     var showCardStyleChoice by mutableStateOf(false)
     var showDisplayNameChoice by mutableStateOf(false)

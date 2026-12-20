@@ -1757,6 +1757,11 @@ STORM_GRAFX_API void storm_grafx_set_audio_buffer_level(StormGrafxContext* ctx, 
     ctx->audio_dsp.set_buffer_fill_ratio(fill_ratio);
 }
 
+STORM_GRAFX_API void storm_grafx_set_audio_stereo_panorama(StormGrafxContext* ctx, int level_0_to_12) {
+    if (!ctx) return;
+    ctx->audio_dsp.set_stereo_panorama(level_0_to_12);
+}
+
 STORM_GRAFX_API int storm_grafx_save_state_file(StormGrafxContext* ctx, const char* path) {
     if (!ctx || !path) return STORM_ERR_NOT_LOADED;
     std::lock_guard<std::recursive_mutex> lk(ctx->mutex);

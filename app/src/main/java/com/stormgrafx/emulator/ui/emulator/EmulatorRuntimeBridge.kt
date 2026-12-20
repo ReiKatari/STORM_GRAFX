@@ -282,7 +282,7 @@ internal class EmulatorRuntimeBridge(
                     StormGrafxRelaySessionHolder.attachToNativeHandle(h)
 
                     val started = runCatching {
-                        NativeCore.nativeAudioStartWithConfig(h, sampleRate, cfg.audioLatencyMs.coerceIn(16, 160))
+                        NativeCore.nativeAudioStartWithConfig(h, sampleRate, cfg.audioLatencyMs.coerceIn(6, 160))
                     }.getOrDefault(false)
                     if (!started) NativeCore.nativeAudioStart(h)
                     if (cfg.audioMuted) NativeCore.nativeAudioPause(true)
@@ -361,6 +361,7 @@ internal class EmulatorRuntimeBridge(
         NativeCore.nativeSetPerformance(h, effOverclockPct, cfg.frameSkip)
         NativeCore.nativeSetOptimizationProfile(h, GrafxPrefs.getEffectiveOptimizationProfile())
         NativeCore.nativeSetFastForwardMute(h, cfg.muteAudioOnFastForward)
+        NativeCore.nativeSetAudioStereoPanorama(h, cfg.audioStereoPanorama.coerceIn(0, 12))
         if (sys == ConsoleSystem.PC9801 || sys == ConsoleSystem.PC9821) {
             runCatching { NativeCore.nativeSetPc98KeyboardLayout(h, if (cfg.pc98KeyboardUs) 1 else 0) }
         }

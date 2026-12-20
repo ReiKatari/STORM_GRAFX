@@ -560,21 +560,11 @@ fun StormDsHomePreferenceCard(
                 )
                 .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.greenDim)
-                    .border(1.dp, colors.line, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = colors.green,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+            StormSettingsIconBadge(
+                icon = icon,
+                size = 44.dp,
+                iconSize = 24.dp,
+            )
             Column(
                 modifier = Modifier
                     .weight(1f)

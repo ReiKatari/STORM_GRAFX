@@ -67,7 +67,7 @@
     <string name="set_controls_summary">Размер экранов NEC, 3D-скины консолей, оверлеи, геймпад и клавиатура</string>
     <string name="set_multiplayer_title">Мультиплеер и сетевой линк</string>
     <string name="set_multiplayer_summary">LAN/Wi-Fi линк (2P-5P), беспроводная связь, серийный порт, захват PNG</string>
-    <string name="set_ra_title">С достижениями</string>
+    <string name="set_ra_title">RetroAchievements</string>
     <string name="set_library_title">Папки и список игр</string>
     <string name="set_library_summary">Раздельное включение обложек Libretro/RA и бейджей (выключено по умолчанию)</string>
     <string name="set_general_title">Основные</string>

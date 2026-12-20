@@ -46,6 +46,7 @@ import com.stormgrafx.emulator.model.GrafxBackNavigation
 import com.stormgrafx.emulator.model.LeftControlModePolicy
 import com.stormgrafx.emulator.model.OverlayLayoutPreset
 import com.stormgrafx.emulator.model.RomEntry
+import com.stormgrafx.emulator.ui.common.isSoftwareKeyboardVisible
 import com.stormgrafx.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgrafx.emulator.ui.common.stormTopSystemBarInsets
@@ -693,8 +694,28 @@ class EmulatorActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean = if (inputCtrl.handleKeyDown(keyCode, event)) true else super.onKeyDown(keyCode, event)
-    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean = if (inputCtrl.handleKeyUp(keyCode, event)) true else super.onKeyUp(keyCode, event)
-    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean = if (isGameplayMotionActive() && inputCtrl.handleGenericMotionEvent(ev)) true else super.dispatchGenericMotionEvent(ev)
-    override fun onGenericMotionEvent(event: MotionEvent?): Boolean = if (isGameplayMotionActive() && inputCtrl.handleGenericMotionEvent(event)) true else super.onGenericMotionEvent(event)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) return super.dispatchKeyEvent(event)
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) return super.onKeyDown(keyCode, event)
+        return if (inputCtrl.handleKeyDown(keyCode, event)) true else super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) return super.onKeyUp(keyCode, event)
+        return if (inputCtrl.handleKeyUp(keyCode, event)) true else super.onKeyUp(keyCode, event)
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) return super.dispatchGenericMotionEvent(ev)
+        return if (isGameplayMotionActive() && inputCtrl.handleGenericMotionEvent(ev)) true else super.dispatchGenericMotionEvent(ev)
+    }
+
+    override fun onGenericMotionEvent(event: MotionEvent?): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) return super.onGenericMotionEvent(event)
+        return if (isGameplayMotionActive() && inputCtrl.handleGenericMotionEvent(event)) true else super.onGenericMotionEvent(event)
+    }
 }

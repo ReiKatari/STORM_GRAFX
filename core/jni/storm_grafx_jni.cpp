@@ -556,6 +556,12 @@ Java_ru_stormgames_grafx_NativeCore_nativeAudioStartWithConfig(JNIEnv*, jclass, 
 }
 
 JNIEXPORT void JNICALL
+Java_ru_stormgames_grafx_NativeCore_nativeSetAudioStereoPanorama(JNIEnv*, jclass, jlong handle, jint level) {
+    auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);
+    if (ctx) storm_grafx_set_audio_stereo_panorama(ctx, static_cast<int>(level));
+}
+
+JNIEXPORT void JNICALL
 Java_ru_stormgames_grafx_NativeCore_nativeSetTurboSpeed(JNIEnv*, jclass, jlong handle, jint port, jint speedI, jint speedII) {
     auto* ctx = reinterpret_cast<StormGrafxContext*>(handle);
     if (ctx) storm_grafx_set_turbo_speed(ctx, static_cast<int>(port), static_cast<int>(speedI), static_cast<int>(speedII));

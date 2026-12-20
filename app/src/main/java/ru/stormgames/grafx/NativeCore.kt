@@ -391,6 +391,7 @@ object NativeCore {
 
     @JvmStatic external fun nativeAudioStart(handle: Long): Boolean
     @JvmStatic external fun nativeAudioStartWithConfig(handle: Long, sampleRate: Int, latencyMs: Int): Boolean
+    @JvmStatic external fun nativeSetAudioStereoPanorama(handle: Long, level: Int)
     @JvmStatic external fun nativeAudioStop()
     @JvmStatic external fun nativeAudioPause(paused: Boolean)
     @JvmStatic external fun nativeSetTurboSpeed(handle: Long, port: Int, speedI: Int, speedII: Int)

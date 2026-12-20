@@ -6,10 +6,12 @@ import android.os.BatteryManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,10 +19,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.Icon
+import androidx.compose.material.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +52,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.data.GrafxPrefs
@@ -53,9 +62,15 @@ import com.stormgrafx.emulator.data.RaGameSession
 import com.stormgrafx.emulator.model.CheatItem
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.RomEntry
+import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
+import com.stormgrafx.emulator.ui.common.UnifiedBackButton
 import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgrafx.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgrafx.emulator.ui.ra.GameAchievementsDialog
 import com.stormgrafx.emulator.ui.ra.RaMeasuredProgress
+import com.stormgrafx.emulator.ui.theme.Manrope
+import com.stormgrafx.emulator.ui.theme.rememberStormBlockFocusCycle
+import com.stormgrafx.emulator.ui.theme.stormBlockFocusCycle
 import com.stormgrafx.emulator.ui.theme.watermelon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -224,24 +239,26 @@ fun PauseMenuOverlay(
         store.getVisibleOrderedOptions(availableOptions, isExtendedPauseMenuEnabled)
     }
 
-    val gridColumns = if (isLandscape) {
-        when {
-            displayedOptions.size <= 9 -> 3
-            displayedOptions.size <= 12 -> 4
-            else -> 5
+    val isLandscapePauseSplit = isLandscape
+    val excludeSpeedTiles = isLandscapePauseSplit
+    val leftPaneWeight = 0.42f
+    val gridOptions = remember(displayedOptions, excludeSpeedTiles) {
+        if (excludeSpeedTiles) {
+            displayedOptions.filterNot {
+                it == GrafxPauseMenuOption.FAST_FORWARD || it == GrafxPauseMenuOption.REWIND
+            }
+        } else {
+            displayedOptions
         }
+    }
+    val pauseFocusCycle = rememberStormBlockFocusCycle(if (isLandscapePauseSplit) 2 else 1)
+
+    val gridColumns = if (isLandscapePauseSplit) {
+        if (gridOptions.size <= 12) 3 else 4
     } else {
         3
     }
-    val panelMaxWidth = if (isLandscape) {
-        when (gridColumns) {
-            3 -> 480.dp
-            4 -> 560.dp
-            else -> 650.dp
-        }
-    } else {
-        460.dp
-    }
+    val panelMaxWidth = 460.dp
 
     BackHandler {
         when {
@@ -362,48 +379,176 @@ fun PauseMenuOverlay(
                 } else {
                     false
                 }
-            },
-        contentAlignment = if (isLandscape) Alignment.Center else Alignment.BottomCenter,
+            }
+            .stormBlockFocusCycle(pauseFocusCycle),
+        contentAlignment = if (isLandscapePauseSplit) Alignment.Center else Alignment.BottomCenter,
     ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = panelMaxWidth)
-                .fillMaxWidth()
-                .let { if (isLandscape) it.fillMaxHeight() else it }
-                .stormHorizontalSafePadding()
-                .navigationBarsPadding()
-                .padding(
-                    top = if (isLandscape) 4.dp else 8.dp,
-                    bottom = if (isLandscape) 4.dp else 8.dp,
+        if (isLandscapePauseSplit) {
+            // E293: Fullscreen 2-block landscape Pause Menu (PauseLandscapeTwoColumn)
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .stormTopSystemBarPadding()
+                    .stormHorizontalSafePadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .focusProperties { canFocus = false }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { /* consume clicks inside panel */ },
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(leftPaneWeight)
+                        .fillMaxHeight()
+                        .focusRequester(pauseFocusCycle.blocks[0])
+                        .focusGroup()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    PauseMenuTopInfoBar(
+                        rom = rom,
+                        system = system,
+                        boxArtPath = boxArtPath,
+                        activeBackendLabel = activeBackendLabel,
+                        isLandscape = true,
+                        horizontalEdge = 0.dp,
+                        currentTimeStr = currentTimeStr,
+                        batteryLevel = batteryLevel,
+                        formattedSession = formattedSession,
+                        raSession = raSession,
+                        raHardcoreActive = raHardcoreActive,
+                        raRichPresence = raRichPresence,
+                        onToggleHardcoreMode = onToggleHardcoreMode,
+                        onResume = onResume,
+                    )
+                    PauseLandscapeSpeedAndPerfControls(
+                        cfg = cfg,
+                        fastForwardActive = fastForwardActive,
+                        raHardcoreActive = raHardcoreActive,
+                        onToggleFastForward = onToggleFastForward,
+                        onRewindStep = onRewindStep,
+                        onOpenMultiplayer = { subDialog = PauseSubDialog.MULTIPLAYER },
+                        onConfigApplied = onConfigApplied,
+                    )
+                    PauseMenuBottomControlsBar(
+                        isLandscape = true,
+                        horizontalEdge = 0.dp,
+                        activeQuickSlot = activeQuickSlot,
+                        isExtendedPauseMenuEnabled = isExtendedPauseMenuEnabled,
+                        onResume = onResume,
+                        onOpenSlots = { subDialog = PauseSubDialog.SLOTS },
+                        onOpenCustomizer = { subDialog = PauseSubDialog.CUSTOMIZER },
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f - leftPaneWeight)
+                        .fillMaxHeight()
+                        .focusRequester(pauseFocusCycle.blocks[1])
+                        .focusGroup(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.pause_landscape_actions_header),
+                        color = colors.text2,
+                        fontFamily = Manrope,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    val compactHeight = gridOptions.size > 12
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(gridColumns),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                    ) {
+                        items(gridOptions, key = { it.name }) { option ->
+                            val locked = isHardcoreLocked(option, raHardcoreActive)
+                            val badge = optionBadgeFor(
+                                option = option,
+                                locked = locked,
+                                activeQuickSlot = activeQuickSlot,
+                                fastForwardActive = fastForwardActive,
+                                fastForwardMultiplier = cfg.fastForwardMultiplier,
+                                slowMotionActive = localSlowMotionActive,
+                                slowMotionSpeed = localSlowMotionSpeed,
+                                rewindAvailableFrames = rewindAvailableFrames,
+                                keyboardVisible = keyboardVisible,
+                                supportsMediaSwap = supportsMediaSwap,
+                                system = system,
+                                resolutionScale = cfg.resolutionScale,
+                                activeCoreName = activeCoreName,
+                                raSession = raSession,
+                                raHardcoreActive = raHardcoreActive,
+                                framesUnitFmt = R.string.unit_frames_short,
+                            )
+
+                            PauseOptionTile(
+                                tileKey = option.key,
+                                label = stringResource(option.textResource),
+                                icon = pauseOptionIcon(option),
+                                badge = badge,
+                                isLandscape = true,
+                                compactHeight = compactHeight,
+                                destructive = isDestructive(option),
+                                lockedInHardcore = locked,
+                                focusRequester = if (option == gridOptions.firstOrNull()) resumeFocusRequester else null,
+                                onClick = {
+                                    if (needsConfirmation(option)) {
+                                        confirmingOption = option
+                                    } else {
+                                        handleOptionClick(option)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    UnifiedBackButton(
+                        onClick = onResume,
+                        modifier = Modifier.align(Alignment.End),
+                    )
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = panelMaxWidth)
+                    .fillMaxWidth()
+                    .stormHorizontalSafePadding()
+                    .navigationBarsPadding()
+                    .padding(top = 8.dp, bottom = 8.dp)
+                    .focusProperties { canFocus = false }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { /* consume clicks inside panel */ },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val horizontalEdge = 12.dp
+
+                PauseMenuTopInfoBar(
+                    rom = rom,
+                    system = system,
+                    boxArtPath = boxArtPath,
+                    activeBackendLabel = activeBackendLabel,
+                    isLandscape = false,
+                    horizontalEdge = horizontalEdge,
+                    currentTimeStr = currentTimeStr,
+                    batteryLevel = batteryLevel,
+                    formattedSession = formattedSession,
+                    raSession = raSession,
+                    raHardcoreActive = raHardcoreActive,
+                    raRichPresence = raRichPresence,
+                    onToggleHardcoreMode = onToggleHardcoreMode,
+                    onResume = onResume,
                 )
-                .focusProperties { canFocus = false }
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { /* consume clicks inside panel */ },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val horizontalEdge = if (isLandscape) 16.dp else 12.dp
 
-
-            PauseMenuTopInfoBar(
-                rom = rom,
-                system = system,
-                boxArtPath = boxArtPath,
-                activeBackendLabel = activeBackendLabel,
-                isLandscape = isLandscape,
-                horizontalEdge = horizontalEdge,
-                currentTimeStr = currentTimeStr,
-                batteryLevel = batteryLevel,
-                formattedSession = formattedSession,
-                raSession = raSession,
-                raHardcoreActive = raHardcoreActive,
-                raRichPresence = raRichPresence,
-                onToggleHardcoreMode = onToggleHardcoreMode,
-                onResume = onResume,
-            )
-
-            if (!isLandscape) {
                 PauseMenuPortraitQuickSlotBar(
                     horizontalEdge = horizontalEdge,
                     activeQuickSlot = activeQuickSlot,
@@ -414,71 +559,71 @@ fun PauseMenuOverlay(
                     onHardcoreBlocked = onHardcoreBlocked,
                     onResume = onResume,
                 )
-            }
 
-            val compactHeight = displayedOptions.size > 12
+                val compactHeight = gridOptions.size > 12
 
-            // Customizable Icon Tile Grid
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(gridColumns),
-                horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 7.dp),
-                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 7.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = isLandscape)
-                    .padding(horizontal = horizontalEdge, vertical = if (isLandscape) 3.dp else 4.dp),
-            ) {
-                items(displayedOptions, key = { it.name }) { option ->
-                    val locked = isHardcoreLocked(option, raHardcoreActive)
-                    val badge = optionBadgeFor(
-                        option = option,
-                        locked = locked,
-                        activeQuickSlot = activeQuickSlot,
-                        fastForwardActive = fastForwardActive,
-                        fastForwardMultiplier = cfg.fastForwardMultiplier,
-                        slowMotionActive = localSlowMotionActive,
-                        slowMotionSpeed = localSlowMotionSpeed,
-                        rewindAvailableFrames = rewindAvailableFrames,
-                        keyboardVisible = keyboardVisible,
-                        supportsMediaSwap = supportsMediaSwap,
-                        system = system,
-                        resolutionScale = cfg.resolutionScale,
-                        activeCoreName = activeCoreName,
-                        raSession = raSession,
-                        raHardcoreActive = raHardcoreActive,
-                        framesUnitFmt = R.string.unit_frames_short,
-                    )
+                // Customizable Icon Tile Grid
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(gridColumns),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .padding(horizontal = horizontalEdge, vertical = 4.dp),
+                ) {
+                    items(gridOptions, key = { it.name }) { option ->
+                        val locked = isHardcoreLocked(option, raHardcoreActive)
+                        val badge = optionBadgeFor(
+                            option = option,
+                            locked = locked,
+                            activeQuickSlot = activeQuickSlot,
+                            fastForwardActive = fastForwardActive,
+                            fastForwardMultiplier = cfg.fastForwardMultiplier,
+                            slowMotionActive = localSlowMotionActive,
+                            slowMotionSpeed = localSlowMotionSpeed,
+                            rewindAvailableFrames = rewindAvailableFrames,
+                            keyboardVisible = keyboardVisible,
+                            supportsMediaSwap = supportsMediaSwap,
+                            system = system,
+                            resolutionScale = cfg.resolutionScale,
+                            activeCoreName = activeCoreName,
+                            raSession = raSession,
+                            raHardcoreActive = raHardcoreActive,
+                            framesUnitFmt = R.string.unit_frames_short,
+                        )
 
-                    PauseOptionTile(
-                        tileKey = option.key,
-                        label = stringResource(option.textResource),
-                        icon = pauseOptionIcon(option),
-                        badge = badge,
-                        isLandscape = isLandscape,
-                        compactHeight = compactHeight,
-                        destructive = isDestructive(option),
-                        lockedInHardcore = locked,
-                        focusRequester = if (option == displayedOptions.firstOrNull()) resumeFocusRequester else null,
-                        onClick = {
-                            if (needsConfirmation(option)) {
-                                confirmingOption = option
-                            } else {
-                                handleOptionClick(option)
-                            }
-                        },
-                    )
+                        PauseOptionTile(
+                            tileKey = option.key,
+                            label = stringResource(option.textResource),
+                            icon = pauseOptionIcon(option),
+                            badge = badge,
+                            isLandscape = false,
+                            compactHeight = compactHeight,
+                            destructive = isDestructive(option),
+                            lockedInHardcore = locked,
+                            focusRequester = if (option == gridOptions.firstOrNull()) resumeFocusRequester else null,
+                            onClick = {
+                                if (needsConfirmation(option)) {
+                                    confirmingOption = option
+                                } else {
+                                    handleOptionClick(option)
+                                }
+                            },
+                        )
+                    }
                 }
-            }
 
-            PauseMenuBottomControlsBar(
-                isLandscape = isLandscape,
-                horizontalEdge = horizontalEdge,
-                activeQuickSlot = activeQuickSlot,
-                isExtendedPauseMenuEnabled = isExtendedPauseMenuEnabled,
-                onResume = onResume,
-                onOpenSlots = { subDialog = PauseSubDialog.SLOTS },
-                onOpenCustomizer = { subDialog = PauseSubDialog.CUSTOMIZER },
-            )
+                PauseMenuBottomControlsBar(
+                    isLandscape = false,
+                    horizontalEdge = horizontalEdge,
+                    activeQuickSlot = activeQuickSlot,
+                    isExtendedPauseMenuEnabled = isExtendedPauseMenuEnabled,
+                    onResume = onResume,
+                    onOpenSlots = { subDialog = PauseSubDialog.SLOTS },
+                    onOpenCustomizer = { subDialog = PauseSubDialog.CUSTOMIZER },
+                )
+            }
         }
         // Sub-modals
         when (subDialog) {
@@ -569,6 +714,24 @@ fun PauseMenuOverlay(
                 onDismiss = { subDialog = PauseSubDialog.NONE },
                 onApplied = { customizationVersion++ },
             )
+            PauseSubDialog.MULTIPLAYER -> StormDsDialogScaffold(
+                onDismiss = { subDialog = PauseSubDialog.NONE },
+                title = stringResource(R.string.np4_hub_title),
+                icon = Icons.Filled.Wifi,
+                maxWidth = 540.dp,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    MultiplayerPanelContent(
+                        nativeHandle = nativeHandle,
+                        romTitle = rom.displayTitle,
+                    )
+                }
+            }
             PauseSubDialog.NONE -> {}
         }
 

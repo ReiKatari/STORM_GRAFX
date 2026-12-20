@@ -41,6 +41,7 @@ import com.stormgrafx.emulator.data.GrafxPrefs
 import com.stormgrafx.emulator.ui.common.ProvideStormTvMode
 import com.stormgrafx.emulator.ui.common.StormBottomBackBar
 import com.stormgrafx.emulator.ui.common.StormTvInputDispatcher
+import com.stormgrafx.emulator.ui.common.isSoftwareKeyboardVisible
 import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgrafx.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgrafx.emulator.ui.library.PlayerStatsDialog
@@ -56,6 +57,7 @@ class PlayerStatsActivity : AppCompatActivity() {
 
     private val tvInputDispatcher = StormTvInputDispatcher(
         focusManagerProvider = { activeFocusManager },
+        imeVisibleProvider = { isSoftwareKeyboardVisible(window.decorView) },
         onBack = {
             finish()
             true
@@ -156,9 +158,13 @@ class PlayerStatsActivity : AppCompatActivity() {
         if (hasFocus) AppThemeManager.applyImmersiveFullscreen(this)
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        tvInputDispatcher.dispatchKeyEvent(event) { super.dispatchKeyEvent(it) }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) return super.dispatchKeyEvent(event)
+        return tvInputDispatcher.dispatchKeyEvent(event) { super.dispatchKeyEvent(it) }
+    }
 
-    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
-        tvInputDispatcher.dispatchGenericMotionEvent(event) { super.dispatchGenericMotionEvent(it) }
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) return super.dispatchGenericMotionEvent(event)
+        return tvInputDispatcher.dispatchGenericMotionEvent(event) { super.dispatchGenericMotionEvent(it) }
+    }
 }

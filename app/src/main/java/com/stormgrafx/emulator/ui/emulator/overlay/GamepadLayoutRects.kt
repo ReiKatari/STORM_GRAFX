@@ -246,17 +246,18 @@ private fun computeLandscapeLayout(
     dp: (Float) -> Float,
     cs: (CustomControlPos) -> Float,
 ): ResolvedControlRects {
-    val vpMargin = 4f
-    val compactRailPx = dp(156f)
-    val leftMinX = safeL + dp(8f)
-    val leftAvailMaxX = (playfield.gameRect.left - vpMargin).coerceAtLeast(leftMinX + 120f)
-    val leftW = minOf((leftAvailMaxX - leftMinX).coerceAtLeast(120f), compactRailPx)
+    val edgeAnchorMargin = dp(PlayfieldLayoutSolver.EDGE_ANCHOR_MARGIN_DP)
+    val bezelInvariantRail = minOf(
+        dp(PlayfieldLayoutSolver.BEZEL_INVARIANT_RAIL_DP),
+        (w * PlayfieldLayoutSolver.LANDSCAPE_RAIL_FRACTION - edgeAnchorMargin).coerceAtLeast(120f),
+    )
+    val leftMinX = safeL + edgeAnchorMargin
+    val leftW = bezelInvariantRail
     val leftMaxX = leftMinX + leftW
-    val rightMaxX = w - safeR - dp(8f)
-    val rightAvailMinX = (playfield.gameRect.right + vpMargin).coerceAtMost(rightMaxX - 120f)
-    val rightW = minOf((rightMaxX - rightAvailMinX).coerceAtLeast(120f), compactRailPx)
+    val rightMaxX = w - safeR - edgeAnchorMargin
+    val rightW = bezelInvariantRail
     val rightMinX = rightMaxX - rightW
-    val wingW = minOf(leftW, rightW)
+    val wingW = bezelInvariantRail
     val usableH = (h - safeT - safeB).coerceAtLeast(240f)
 
     // Cap every control radius/width so 0 px viewport intrusion is mathematically guaranteed
@@ -350,7 +351,7 @@ private fun computeLandscapeLayout(
         val maxBottomY = (mainBottomY - r6 - 4f).coerceAtLeast(minBottomY)
         val clusterBottomY = (mainMidY + rowGap * 0.48f).coerceIn(minBottomY, maxBottomY)
         val clusterTopY = clusterBottomY - rowGap
-        val cx = rightCenterX.coerceIn(rightMinX + r6 + stepX + 4f, rightMaxX - r6 - stepX - 4f)
+        val cx = (rightMaxX - r6 - stepX - edgeAnchorMargin * 0.5f).coerceIn(rightMinX + r6 + stepX + 4f, rightMaxX - r6 - stepX - 4f)
         rawFaceButtons = listOf(
             ResolvedFaceButton("III", NativeCore.KEY_III, Offset(cx - stepX, clusterBottomY), isPrimary = false, radius = r6),
             ResolvedFaceButton("II", NativeCore.KEY_II, Offset(cx, clusterBottomY - arcMid), isPrimary = true, radius = r6),
@@ -371,7 +372,7 @@ private fun computeLandscapeLayout(
         val minBaseY = mainTopY + r2 + dy + 8f
         val maxBaseY = (mainBottomY - r2 - dy - 4f).coerceAtLeast(minBaseY)
         val baseY = mainMidY.coerceIn(minBaseY, maxBaseY)
-        val cx = rightCenterX.coerceIn(rightMinX + r2 + dx + 4f, rightMaxX - r2 - dx - 4f)
+        val cx = (rightMaxX - r2 - dx - edgeAnchorMargin * 0.5f).coerceIn(rightMinX + r2 + dx + 4f, rightMaxX - r2 - dx - 4f)
         rawFaceButtons = listOf(
             ResolvedFaceButton("II", NativeCore.KEY_II, Offset(cx - dx, baseY + dy), isPrimary = true, radius = r2),
             ResolvedFaceButton("I", NativeCore.KEY_I, Offset(cx + dx, baseY - dy), isPrimary = true, radius = r2),
@@ -382,7 +383,7 @@ private fun computeLandscapeLayout(
     }
 
     val dpadDefaultCenter = Offset(
-        (leftMinX + leftW * 0.50f).coerceIn(leftMinX + dpadR + 4f, leftMaxX - dpadR - 4f),
+        (leftMinX + dpadR + edgeAnchorMargin * 0.5f).coerceIn(leftMinX + dpadR + 4f, leftMaxX - dpadR - 4f),
         mainMidY.coerceIn(mainTopY + dpadR + 4f, (mainBottomY - dpadR - 4f).coerceAtLeast(mainTopY + dpadR + 4f)),
     )
 

@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GRAFX_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GRAFX_VERSION_STRING "1.10.9"
+#define STORM_GRAFX_VERSION_STRING "1.10.10"
 
 /* Structured error codes */
 #define STORM_OK                   0
@@ -416,6 +416,7 @@ STORM_GRAFX_API int storm_grafx_get_raw_frame_rgba(const StormGrafxContext* ctx,
 STORM_GRAFX_API int storm_grafx_read_audio(StormGrafxContext* ctx, int16_t* dst_interleaved, int max_frames);
 STORM_GRAFX_API int storm_grafx_get_audio_queued_frames(const StormGrafxContext* ctx);
 STORM_GRAFX_API void storm_grafx_set_audio_buffer_level(StormGrafxContext* ctx, float fill_ratio);
+STORM_GRAFX_API void storm_grafx_set_audio_stereo_panorama(StormGrafxContext* ctx, int level_0_to_12);
 
 /* Savestates & BRAM/SRAM */
 STORM_GRAFX_API int storm_grafx_save_state_file(StormGrafxContext* ctx, const char* path);

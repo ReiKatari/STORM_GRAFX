@@ -41,12 +41,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.ImageLoader
 import com.stormgrafx.emulator.R
+import com.stormgrafx.emulator.data.GrafxPrefs
 import com.stormgrafx.emulator.data.RomRepository
 import com.stormgrafx.emulator.model.RomEntry
 import com.stormgrafx.emulator.sgw.SgwApiClient
@@ -60,6 +62,8 @@ import com.stormgrafx.emulator.sgw.SgwUpdateCandidate
 import com.stormgrafx.emulator.sgw.SgwVersionMatcher
 import com.stormgrafx.emulator.ui.common.rememberStormPillPalette
 import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgrafx.emulator.ui.theme.StormTvCalibrationBackgroundLayer
+import com.stormgrafx.emulator.ui.theme.TvCalibrationMode
 import com.stormgrafx.emulator.ui.theme.watermelon
 import java.io.File
 import java.util.Locale
@@ -271,12 +275,25 @@ fun StormGamesWorldScreen(
         regionFilter != SgwRegionFilter.ALL ||
         searchQuery.isNotBlank() ||
         sortMode != SgwSortMode.NAME_ASC
+    val cfg by GrafxPrefs.coreConfigState
+    val tvCalMode = TvCalibrationMode.fromId(cfg.tvCalibrationMode)
+    val tvBgEnabled = cfg.tvCalibrationAsBackground && tvCalMode != TvCalibrationMode.OFF
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.bg),
     ) {
+        StormTvCalibrationBackgroundLayer(
+            mode = tvCalMode,
+            enabled = tvBgEnabled,
+            isDarkTheme = colors.isDark,
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(if (tvBgEnabled) Color.Transparent else colors.bg),
+        ) {
         SgwTopHeaderBar(
             snapshot = snapshot,
             totalCatalogCount = totalCatalogCount,
@@ -552,6 +569,7 @@ fun StormGamesWorldScreen(
             },
             onBack = onBack,
         )
+        }
     }
 
     if (showSortDialog) {

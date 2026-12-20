@@ -35,6 +35,8 @@ object PlayfieldLayoutSolver {
     const val MIN_WING_DP = 56f
     const val STRETCH_WING_THRESHOLD_DP = 48f
     const val LANDSCAPE_RAIL_FRACTION = 0.195f
+    const val BEZEL_INVARIANT_RAIL_DP = 156f
+    const val EDGE_ANCHOR_MARGIN_DP = 8f
 
     fun effectiveDensity(containerW: Float, containerH: Float, densityPx: Float): Float {
         val minDim = minOf(containerW, containerH).coerceAtLeast(240f)
@@ -253,20 +255,22 @@ object PlayfieldLayoutSolver {
         )
 
         if (isLandscape) {
-            val symSafeX = maxOf(safeRect.left, fullW - safeRect.right)
-            val outerPad = 8f * d
-            val useSymWings = gameRect.left >= symSafeX + outerPad + MIN_WING_DP * d &&
-                (fullW - gameRect.right) >= symSafeX + outerPad + MIN_WING_DP * d
-            val leftStart = (if (useSymWings) symSafeX else safeRect.left) + outerPad
-            val rightEnd = (if (useSymWings) fullW - symSafeX else safeRect.right) - outerPad
+            val edgeAnchorMargin = EDGE_ANCHOR_MARGIN_DP * d
+            val leftStart = safeRect.left + edgeAnchorMargin
+            val rightEnd = safeRect.right - edgeAnchorMargin
             val availLeftW = (gameRect.left - leftStart).coerceAtLeast(0f)
             val availRightW = (rightEnd - gameRect.right).coerceAtLeast(0f)
             val isStretch = forceStretch || availLeftW < STRETCH_WING_THRESHOLD_DP * d || availRightW < STRETCH_WING_THRESHOLD_DP * d
             val hasSideWings = !isStretch && availLeftW >= MIN_WING_DP * d && availRightW >= MIN_WING_DP * d
 
-            val compactRailMaxW = 156f * d
-            val leftWingW = minOf(availLeftW, compactRailMaxW)
-            val rightWingW = minOf(availRightW, compactRailMaxW)
+            // Fixed bezel-invariant landscape side rail anchored to outer safe margins
+            val fixedLandscapeRail = minOf(
+                BEZEL_INVARIANT_RAIL_DP * d,
+                (fullW * LANDSCAPE_RAIL_FRACTION - edgeAnchorMargin).coerceAtLeast(MIN_WING_DP * d),
+            )
+            val bezelInvariantRail = fixedLandscapeRail
+            val leftWingW = bezelInvariantRail
+            val rightWingW = bezelInvariantRail
             val leftWingRect = Rect(leftStart, safeRect.top, leftStart + leftWingW, safeRect.bottom)
             val rightWingRect = Rect(rightEnd - rightWingW, safeRect.top, rightEnd, safeRect.bottom)
             return PlayfieldLayout(

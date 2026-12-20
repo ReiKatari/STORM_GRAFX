@@ -91,11 +91,24 @@ enum class SkinPickerCategory {
 }
 
 @Composable
+fun UnifiedSkinBezelDialog(
+    initialSystem: ConsoleSystem,
+    onDismiss: () -> Unit,
+    initialCategoryOverride: SkinPickerCategory? = null,
+) {
+    ConsoleSkinPickerDialog(
+        initialSystem = initialSystem,
+        onDismiss = onDismiss,
+        initialCategoryOverride = initialCategoryOverride,
+    )
+}
+
+@Composable
 fun BezelPickerDialog(
     initialSystem: ConsoleSystem,
     onDismiss: () -> Unit,
 ) {
-    ConsoleSkinPickerDialog(
+    UnifiedSkinBezelDialog(
         initialSystem = initialSystem,
         onDismiss = onDismiss,
         initialCategoryOverride = SkinPickerCategory.ARTISTIC_BEZELS,
@@ -166,8 +179,8 @@ fun ConsoleSkinPickerDialog(
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
-        title = stringResource(R.string.skin_title),
-        subtitle = stringResource(R.string.skin_subtitle),
+        title = stringResource(R.string.skin_bezel_unified_title),
+        subtitle = stringResource(R.string.skin_bezel_unified_desc),
         icon = Icons.Filled.Devices,
         iconTint = colors.green,
         fullScreen = true,
@@ -243,6 +256,11 @@ fun ConsoleSkinPickerDialog(
                             text = stringResource(R.string.auto_skin_bezel_sub),
                             color = colors.text2,
                             fontSize = 10.5.sp,
+                        )
+                        Text(
+                            text = stringResource(R.string.skin_bezel_auto_cascade_hint),
+                            color = colors.text2.copy(alpha = 0.85f),
+                            fontSize = 10.sp,
                         )
                     }
                     WatermelonSwitch(
