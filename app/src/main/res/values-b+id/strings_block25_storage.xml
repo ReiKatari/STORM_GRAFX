@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">Akses semua file</string>
+    <string name="storage_all_files_dialog_message">Izinkan akses penyimpanan agar STORM GRAFX dapat membuat /storage/emulated/0/STORM GRAFX/ dan mengelola game, BIOS, simpanan, shader, bingkai, dan sampul.</string>
+    <string name="storage_all_files_dialog_grant">Izinkan</string>
+    <string name="storage_all_files_dialog_later">Nanti</string>
+</resources>

@@ -199,18 +199,6 @@ internal fun SettingsGeneralPageContent(
     )
 
     StormDsPreferenceCategory(stringResource(R.string.gen_cat_speed))
-    StormDsPreferenceCard(
-        title = stringResource(R.string.gen_fast_forward_speed),
-        summary = "${cfg.fastForwardMultiplier.roundToInt()}x",
-        onClick = { dlg.showFastForwardSpeedChoice = true },
-    )
-    if (cfg.rewindEnabled) {
-        StormDsPreferenceCard(
-            title = stringResource(R.string.gen_rewind_speed),
-            summary = formatRewindSpeedLabel(cfg.rewindSpeedMultiplier),
-            onClick = { dlg.showRewindSpeedChoice = true },
-        )
-    }
     StormDsSwitchPreferenceCard(
         title = stringResource(R.string.ctrl_fast_forward_section),
         summary = stringResource(if (cfg.fastForwardMode.equals("toggle", ignoreCase = true)) R.string.ctrl_ff_mode_toggle else R.string.ctrl_ff_mode_hold),

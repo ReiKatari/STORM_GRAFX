@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">All Files Access</string>
+    <string name="storage_all_files_dialog_message">Allow access to storage so STORM GRAFX can create /storage/emulated/0/STORM GRAFX/ and access game folders, BIOS files, saves, shaders, bezels, and covers.</string>
+    <string name="storage_all_files_dialog_grant">Allow</string>
+    <string name="storage_all_files_dialog_later">Later</string>
+</resources>

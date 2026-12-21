@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">所有文件访问权限</string>
+    <string name="storage_all_files_dialog_message">请允许访问存储空间，以便 STORM GRAFX 创建 /storage/emulated/0/STORM GRAFX/ 并管理游戏、BIOS、存档、着色器、边框与封面。</string>
+    <string name="storage_all_files_dialog_grant">允许</string>
+    <string name="storage_all_files_dialog_later">稍后</string>
+</resources>

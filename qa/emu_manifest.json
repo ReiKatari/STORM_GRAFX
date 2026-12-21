@@ -2,14 +2,14 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM GRAFX",
   "platform": "android",
-  "version": "1.10.12",
-  "artifact_path": "releases/STORM_GRAFX_1.10.12.apk",
-  "artifact_sha256": "c37b07aeb2bfc1fb0012059efb3c92ff37b28c9b68a7deb0f3387bca76a340cb",
+  "version": "1.10.13",
+  "artifact_path": "releases/STORM_GRAFX_1.10.13.apk",
+  "artifact_sha256": "581786541bfd409e9a6fec202e34655ce66f917f1a2bc53d7a1867df0ad5719d",
   "windows_setup_path": "releases/STORM_GRAFX_1.10.2_Setup.exe",
   "windows_setup_sha256": "daed29c772d5eb31771a98e3bb8695c9d2155047aba20fdfe8e6a352fccc4209",
   "windows_zip_path": "releases/STORM_GRAFX_1.10.2_Windows.zip",
   "windows_zip_sha256": "0234ddbcebc3e9ebc9e4201aeaebe9c5fcf43df17b64ae42c1bcdbe2e7249c70",
-  "rules_version_audited": 317,
+  "rules_version_audited": 322,
   "audited_at": "2026-12-16T10:12:00+03:00",
   "device_verified": "SM_S938B (R5CY52F0SKW)",
   "screen_categories_verified": [
@@ -126,24 +126,24 @@
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
   "package": "com.stormgrafx.emulator",
-  "version_code": 11012,
+  "version_code": 11013,
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GRAFX_1.10.12.apk",
-      "sha256": "c37b07aeb2bfc1fb0012059efb3c92ff37b28c9b68a7deb0f3387bca76a340cb",
-      "size_bytes": 56881733
+      "path": "releases/STORM_GRAFX_1.10.13.apk",
+      "sha256": "581786541bfd409e9a6fec202e34655ce66f917f1a2bc53d7a1867df0ad5719d",
+      "size_bytes": 56887621
     },
     "windows_setup": {
-      "path": "releases/STORM_GRAFX_1.10.12_Setup.exe",
-      "sha256": "f6d395f26cda46bf0e38463bf30403de5d52ffb4f8d58fee4dfd9c6d8ef582ad",
-      "size_bytes": 139140016
+      "path": "releases/STORM_GRAFX_1.10.13_Setup.exe",
+      "sha256": "2a46f9bcfc75e28c2781a2e257558fe2128a3ab5b7392dfff1dc2da32e8f7def",
+      "size_bytes": 139140528
     },
     "windows_zip": {
-      "path": "releases/STORM_GRAFX_1.10.12_Windows.zip",
-      "sha256": "304778d5397277f989e3d2889cdae1aef9ea34184a634e14a72e7162e384f298",
-      "size_bytes": 86991059
+      "path": "releases/STORM_GRAFX_1.10.13_Windows.zip",
+      "sha256": "6e7c29a23a580af318358ef1e9a5fec640a48f40a2aad9c592c14518744d6047",
+      "size_bytes": 86991397
     }
   },
-  "verified_at_utc": "2026-12-21T14:18:31Z",
-  "previous_version": "1.10.11"
+  "verified_at_utc": "2026-12-21T20:52:10Z",
+  "previous_version": "1.10.12"
 }

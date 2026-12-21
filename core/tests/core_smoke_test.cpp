@@ -1,4 +1,6 @@
 #include "storm_grafx_core.h"
+#include "StormAudioStereoPanorama.hpp"
+#include <cmath>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -709,12 +711,40 @@ int main(int argc, char** argv) {
 
     int fails = 0;
 
-    if (std::strcmp(storm_grafx_version(), "1.10.12") != 0 ||
+    if (std::strcmp(storm_grafx_version(), "1.10.13") != 0 ||
         std::strcmp(storm_grafx_version(), STORM_GRAFX_VERSION_STRING) != 0) {
-        std::printf("[FAIL] Expected version '1.10.3', got '%s'\n", storm_grafx_version());
+        std::printf("[FAIL] Expected version '1.10.13', got '%s'\n", storm_grafx_version());
         ++fails;
     } else {
         std::printf("[PASS] Core version == %s\n", storm_grafx_version());
+    }
+
+    // E319 Stereo Panorama DSP: L0 bit-exact + monotonic separation L1 < L3 < L6 < L12
+    {
+        auto measure_sep = [](int level) -> double {
+            std::vector<int16_t> buf(2048 * 2);
+            for (size_t i = 0; i < 2048; ++i) {
+                const float s = 0.4f * std::sin(6.2831853f * 440.0f * static_cast<float>(i) / 48000.0f);
+                const int16_t v = static_cast<int16_t>(s * 32767.0f);
+                buf[i * 2] = v;
+                buf[i * 2 + 1] = v;
+            }
+            const auto orig = buf;
+            storm::audio::storm_apply_stereo_panorama_s16(buf.data(), 2048, level);
+            if (level == 0) return (buf == orig) ? 0.0 : 999.0;
+            double acc = 0.0;
+            for (size_t i = 512; i < 2048; ++i) {
+                acc += std::fabs(static_cast<double>(buf[i * 2]) - static_cast<double>(buf[i * 2 + 1]));
+            }
+            return acc / 1536.0;
+        };
+        const double l0 = measure_sep(0), l1 = measure_sep(1), l3 = measure_sep(3), l6 = measure_sep(6), l12 = measure_sep(12);
+        if (l0 != 0.0 || !(l1 > 0.0 && l1 < l3 && l3 < l6 && l6 < l12)) {
+            std::printf("[FAIL] E319 StereoPanorama check failed: L0=%.2f L1=%.2f L3=%.2f L6=%.2f L12=%.2f\n", l0, l1, l3, l6, l12);
+            ++fails;
+        } else {
+            std::printf("[PASS] E319 StereoPanorama monotonic (L0=0, L1=%.1f < L3=%.1f < L6=%.1f < L12=%.1f)\n", l1, l3, l6, l12);
+        }
     }
 
     /* 1. BIOS Missing Guards */

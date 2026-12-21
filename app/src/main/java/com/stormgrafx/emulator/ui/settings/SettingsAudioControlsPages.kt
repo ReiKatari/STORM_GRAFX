@@ -40,6 +40,7 @@ import com.stormgrafx.emulator.ui.common.StormPlatformDropdown
 import com.stormgrafx.emulator.ui.emulator.overlay.ButtonThemeManager
 import com.stormgrafx.emulator.ui.emulator.overlay.labelRes
 import ru.stormgames.grafx.NativeCore
+import com.stormgrafx.emulator.ui.emulator.overlay.formatRewindSpeedLabel
 import kotlin.math.roundToInt
 
 @Composable
@@ -335,4 +336,17 @@ internal fun SettingsControlsPageContent(
             }
         },
     )
+    StormDsPreferenceCategory(stringResource(R.string.gen_cat_speed))
+    StormDsPreferenceCard(
+        title = stringResource(R.string.gen_fast_forward_speed),
+        summary = "${cfg.fastForwardMultiplier.roundToInt()}x",
+        onClick = { dlg.showFastForwardSpeedChoice = true },
+    )
+    if (cfg.rewindEnabled) {
+        StormDsPreferenceCard(
+            title = stringResource(R.string.gen_rewind_speed),
+            summary = formatRewindSpeedLabel(cfg.rewindSpeedMultiplier),
+            onClick = { dlg.showRewindSpeedChoice = true },
+        )
+    }
 }

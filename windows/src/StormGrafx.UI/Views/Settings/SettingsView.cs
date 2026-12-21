@@ -985,15 +985,6 @@ public class SettingsView : Grid
         p.Children.Add(rwCheck);
         p.Children.Add(CreateSlider(GrafxLoc.T("SetRunAheadLabel"), 0, 2, s.RunAheadFrames, GrafxLoc.T("UnitFrames"), v => s.RunAheadFrames = (int)v));
         p.Children.Add(CreateSlider(GrafxLoc.T("SetRewindBufLabel"), 4, 128, s.RewindBufferMb, GrafxLoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
-        p.Children.Add(CreateSlider(
-            GrafxLoc.T("SetRewindSpeedLabel"),
-            0.5,
-            4.0,
-            s.RewindSpeedMultiplier,
-            "x",
-            v => s.RewindSpeedMultiplier = (float)v,
-            quantize: v => Math.Clamp(Math.Round(v * 2.0) / 2.0, 0.5, 4.0)));
-        p.Children.Add(CreateSlider(GrafxLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
 
         // Interactive BIOS Manager Card (All 11 NEC Systems)
         p.Children.Add(CreateSectionTitle(GrafxLoc.T("BiosTitle")));
@@ -2982,6 +2973,15 @@ public class SettingsView : Grid
             grid.Children.Add(row);
         }
         p.Children.Add(grid);
+        p.Children.Add(CreateSlider(
+            GrafxLoc.T("SetRewindSpeedLabel"),
+            0.5,
+            4.0,
+            s.RewindSpeedMultiplier,
+            "x",
+            v => s.RewindSpeedMultiplier = (float)v,
+            quantize: v => Math.Clamp(Math.Round(v * 2.0) / 2.0, 0.5, 4.0)));
+        p.Children.Add(CreateSlider(GrafxLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
 
         var resetKeysBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(14, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 4) };
         resetKeysBtn.Content = new TextBlock { Text = GrafxLoc.T("ResetDefaultKeys"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };

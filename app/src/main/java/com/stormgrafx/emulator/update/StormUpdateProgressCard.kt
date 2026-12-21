@@ -142,6 +142,7 @@ fun StormUpdateProgressDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -339,6 +340,7 @@ fun StormUpdateInfoDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -491,15 +493,14 @@ internal fun UpdateDialogCardShell(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = isLandscape)
+                        .weight(1f, fill = false)
                         .clip(RoundedCornerShape(20.dp))
                         .background(colors.surface)
                         .border(1.2.dp, colors.line, RoundedCornerShape(20.dp))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                        ) { }
-                        .verticalScroll(rememberScrollState()),
+                        ) { },
                 ) {
                     content()
                 }

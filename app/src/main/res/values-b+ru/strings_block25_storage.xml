@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">Доступ ко всем файлам</string>
+    <string name="storage_all_files_dialog_message">Разрешите доступ к хранилищу, чтобы STORM GRAFX мог создать папку /storage/emulated/0/STORM GRAFX/ и работать с играми, BIOS, сохранениями, шейдерами, рамками и обложками.</string>
+    <string name="storage_all_files_dialog_grant">Разрешить</string>
+    <string name="storage_all_files_dialog_later">Позже</string>
+</resources>

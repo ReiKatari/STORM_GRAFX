@@ -1,6 +1,6 @@
 # Third-Party Licenses & Open-Source Attributions - STORM GRAFX
 
-**STORM GRAFX (version 1.10.12)** is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)**. See [LICENSE](LICENSE) for the full project license notice.
+**STORM GRAFX (version 1.10.13)** is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)**. See [LICENSE](LICENSE) for the full project license notice.
 
 ---
 

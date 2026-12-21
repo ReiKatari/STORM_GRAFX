@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_all_files_dialog_title">सभी फ़ाइलों तक पहुंच</string>
+    <string name="storage_all_files_dialog_message">कृपया स्टोरेज एक्सेस की अनुमति दें ताकि STORM GRAFX /storage/emulated/0/STORM GRAFX/ बना सके और गेम, BIOS, सेव, शेडर, बेज़ल और कवर प्रबंधित कर सके।</string>
+    <string name="storage_all_files_dialog_grant">अनुमति दें</string>
+    <string name="storage_all_files_dialog_later">बाद में</string>
+</resources>
