@@ -274,26 +274,27 @@ abstract class SgwApiClientBase : SgwApiClientCoreBase() {
         val primaryDl: String
         val fallbackUrls: List<String>
         if (sourceKind == SgwSourceKind.MAIN_CATALOG) {
-            primaryDl = "$SgwApiClient.BASE_URL/api/games/$id/download"
+            primaryDl = "${SgwApiClient.BASE_URL}/api/games/$id/download"
             fallbackUrls = listOfNotNull(
                 fallbackStatic,
-                if (hasTrans || hasMods) "$SgwApiClient.BASE_URL/dl/game/$id" else null,
+                if (hasTrans || hasMods) "${SgwApiClient.BASE_URL}/dl/game/$id" else null,
             ).filter { it.isNotBlank() && it != primaryDl }.distinct()
         } else {
             primaryDl = if (releaseId != null) {
-                "$SgwApiClient.BASE_URL/dl/$releaseId"
+                "${SgwApiClient.BASE_URL}/dl/$releaseId"
             } else {
-                "$SgwApiClient.BASE_URL/dl/game/$id"
+                "${SgwApiClient.BASE_URL}/dl/game/$id"
             }
             fallbackUrls = listOfNotNull(
                 fallbackStatic,
-                "$SgwApiClient.BASE_URL/dl/game/$id",
-                "$SgwApiClient.BASE_URL/api/games/$id/download",
+                "${SgwApiClient.BASE_URL}/dl/game/$id",
+                "${SgwApiClient.BASE_URL}/api/games/$id/download",
             ).filter { it.isNotBlank() && it != primaryDl }.distinct()
         }
 
         val md5 = o.optCleanString("md5").takeIf { it.isNotBlank() }
         val crc = o.optCleanString("crc").takeIf { it.isNotBlank() }
+        val chdSha1 = o.optCleanString("chdSha1").ifBlank { o.optCleanString("chd_sha1") }.takeIf { it.isNotBlank() }
         val fileName = o.optCleanString("fileName")
             .ifBlank { o.optCleanString("filename") }
             .takeIf { it.isNotBlank() }
@@ -324,6 +325,7 @@ abstract class SgwApiClientBase : SgwApiClientCoreBase() {
             crc = crc,
             fileName = fileName,
             gameVersion = gameVersion,
+            chdSha1 = chdSha1,
         )
     }
 

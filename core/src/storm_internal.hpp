@@ -74,6 +74,7 @@ struct AudioDsp {
     std::atomic<bool> ff_mute{false};
     std::atomic<bool> rewind_active{false};
     std::atomic<int> stereo_panorama_level{0};
+    std::atomic<float> panorama_sample_rate_hz{48000.0f};
     storm::audio::StormStereoPanoramaState panorama_state;
 
     /* Lock-free SPSC ring buffer (allocated once in constructor, never resized) */

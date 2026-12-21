@@ -48,7 +48,7 @@ void AudioDsp::reset() {
     rewind_active.store(false, std::memory_order_relaxed);
     gain_cur = 1.0f;
     last_use_wsola = false;
-    panorama_state = {};
+    panorama_state.reset();
     clear_ring();
     reset_wsola();
 }
@@ -315,6 +315,7 @@ void AudioDsp::push_source_frames(const int16_t* src_interleaved, int src_frames
     const float gain_target = compute_gain_target();
 
     const double dst_rate = (cfg.target_sample_rate > 0) ? static_cast<double>(cfg.target_sample_rate) : 48000.0;
+    panorama_sample_rate_hz.store(static_cast<float>(dst_rate), std::memory_order_relaxed);
     double drc_adj = 1.0;
     if (cfg.dynamic_rate_control && cur_ff <= 1.03f) {
         const double max_skew = std::clamp(static_cast<double>(cfg.drc_max_skew), 0.0, 0.05);
@@ -429,13 +430,15 @@ int AudioDsp::read_frames(int16_t* dst_interleaved, int max_frames) {
     }
     ring_read.store(r + to_read, std::memory_order_release);
     const int pano_level = stereo_panorama_level.load(std::memory_order_acquire);
+    const float pano_sr = panorama_sample_rate_hz.load(std::memory_order_relaxed);
+    panorama_state.set_sample_rate(pano_sr);
     if (pano_level > 0) {
         storm::audio::storm_apply_stereo_panorama_s16(
             dst_interleaved,
             to_read,
             pano_level,
             panorama_state,
-            48000.0f,
+            pano_sr,
             true
         );
     }

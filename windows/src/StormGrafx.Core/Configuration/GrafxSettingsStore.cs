@@ -292,6 +292,9 @@ public sealed class GrafxAppSettings
     public bool DynamicRateControl { get; set; } = true;
     public float DrcMaxSkew { get; set; } = 0.015f;
     public bool AudioMuted { get; set; } = false;
+    public int AudioStereoPanorama { get; set; } = 0;
+    public string TvCalibrationMode { get; set; } = "off";
+    public bool TvCalibrationAsBackground { get; set; } = false;
 
     // Per-System 3D NEC Console Skins & Overlays (all 11 NEC systems)
     public bool Enable3dConsoleShell { get; set; } = false;
@@ -982,6 +985,7 @@ public static class GrafxSettingsStore
             ? Math.Clamp(s.FastForwardMultiplier, 1.0f, 8.0f)
             : 3.0f;
         s.MasterVolume = Math.Clamp(s.MasterVolume, 0f, 2.0f);
+        s.AudioStereoPanorama = Math.Clamp(s.AudioStereoPanorama, 0, 12);
         s.DrcMaxSkew = Math.Clamp(s.DrcMaxSkew, 0.001f, 0.05f);
 
         s.SystemSkins ??= GrafxAppSettings.CreateDefaultSkins();

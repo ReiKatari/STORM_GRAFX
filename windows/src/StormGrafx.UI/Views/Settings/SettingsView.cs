@@ -2075,6 +2075,60 @@ public class SettingsView : Grid
         p.Children.Add(CreateCheck(GrafxLoc.T("SetBoot3dCheck"), s.Show3DBootSplash, v => s.Show3DBootSplash = v));
         p.Children.Add(CreateCheck(GrafxLoc.T("SetScreenViewLocked"), s.ScreenViewLocked, v => s.ScreenViewLocked = v));
 
+        bool isRuTv = string.Equals(GrafxLoc.CurrentLanguage, "ru", StringComparison.OrdinalIgnoreCase);
+        var tvModes = StormTvCalibrationModeHelper.AllModes;
+        int tvSelIdx = Math.Max(0, Array.IndexOf(tvModes, StormTvCalibrationModeHelper.FromId(s.TvCalibrationMode)));
+        p.Children.Add(CreateCombo(
+            GrafxLoc.T("TvCalibLabelColon"),
+            tvModes.Select(m => StormTvCalibrationModeHelper.GetDisplayName(m, isRuTv)).ToArray(),
+            tvSelIdx,
+            idx =>
+            {
+                var chosen = tvModes[Math.Clamp(idx, 0, tvModes.Length - 1)];
+                s.TvCalibrationMode = StormTvCalibrationModeHelper.ToId(chosen);
+                if (chosen == StormTvCalibrationMode.Off) s.TvCalibrationAsBackground = false;
+                StormGrafxUiState.Instance.SaveSettings();
+            }));
+        p.Children.Add(CreateCheck(
+            GrafxLoc.T("TvCalibUseAsBg"),
+            s.TvCalibrationAsBackground,
+            v =>
+            {
+                s.TvCalibrationAsBackground = v;
+                if (v && StormTvCalibrationModeHelper.FromId(s.TvCalibrationMode) == StormTvCalibrationMode.Off)
+                {
+                    s.TvCalibrationMode = "white_snow";
+                }
+                StormGrafxUiState.Instance.SaveSettings();
+            }));
+        var tvOpenBtn = new Button { Content = GrafxLoc.T("TvCalibOpenViewer"), Padding = new Thickness(12, 6), HorizontalAlignment = HorizontalAlignment.Left };
+        tvOpenBtn.Click += (_, _) =>
+        {
+            var win = new Window
+            {
+                Title = GrafxLoc.T("TvCalibTitle"),
+                Width = 960,
+                Height = 720,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowState = WindowState.FullScreen,
+            };
+            win.Content = StormTvCalibrationControl.BuildFullscreenViewer(
+                s.TvCalibrationMode,
+                s.TvCalibrationAsBackground,
+                isRuTv,
+                m => { s.TvCalibrationMode = StormTvCalibrationModeHelper.ToId(m); StormGrafxUiState.Instance.SaveSettings(); },
+                (m, en) =>
+                {
+                    s.TvCalibrationMode = StormTvCalibrationModeHelper.ToId(m);
+                    s.TvCalibrationAsBackground = en;
+                    StormGrafxUiState.Instance.SaveSettings();
+                },
+                () => win.Close());
+            if (TopLevel.GetTopLevel(this) is Window owner) win.ShowDialog(owner);
+            else win.Show();
+        };
+        p.Children.Add(tvOpenBtn);
+
         var shaderPlat = StormGrafxUiState.Instance.IsEmulationActive && StormGrafxUiState.Instance.Emulator.ActivePlatform != StormPlatform.None
             ? StormGrafxUiState.Instance.Emulator.ActivePlatform
             : _selectedSkinPlatform;
@@ -2613,6 +2667,45 @@ public class SettingsView : Grid
         p.Children.Add(CreateSlider("DRC Max Skew:", 0.002, 0.050, s.DrcMaxSkew, "", v => s.DrcMaxSkew = (float)v));
         p.Children.Add(CreateCheck(GrafxLoc.T("AudMuteLabel"), s.AudioMuted, v => s.AudioMuted = v));
         p.Children.Add(CreateSlider(GrafxLoc.T("AudMasterVolLabel"), 0.0, 2.0, s.MasterVolume, "x", v => s.MasterVolume = (float)v));
+
+        bool isRuAud = string.Equals(GrafxLoc.CurrentLanguage, "ru", StringComparison.OrdinalIgnoreCase);
+        var panoValText = new TextBlock
+        {
+            Text = s.AudioStereoPanorama <= 0 ? GrafxLoc.T("TvCalibOff") : $"{s.AudioStereoPanorama} / 12",
+            FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+            MinWidth = 78,
+            Foreground = StormThemeBrushes.PrimaryText,
+        };
+        var panoSlider = new Slider
+        {
+            Minimum = 0,
+            Maximum = 12,
+            Value = Math.Clamp(s.AudioStereoPanorama, 0, 12),
+            TickFrequency = 1,
+            IsSnapToTickEnabled = true,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        panoSlider.PropertyChanged += (_, ev) =>
+        {
+            if (ev.Property == Slider.ValueProperty)
+            {
+                int lv = Math.Clamp((int)Math.Round(panoSlider.Value), 0, 12);
+                s.AudioStereoPanorama = lv;
+                panoValText.Text = lv <= 0 ? GrafxLoc.T("TvCalibOff") : $"{lv} / 12";
+                StormGrafxUiState.Instance.SaveSettings();
+                StormGrafxUiState.Instance.Emulator.ApplySettings(s);
+            }
+        };
+        var panoRow = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(0, 2, 0, 2) };
+        var panoLbl = new TextBlock { Text = GrafxLoc.T("AudStereoPanoramaColon"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = StormThemeBrushes.PrimaryText, Margin = new Thickness(0, 0, 12, 0) };
+        Grid.SetColumn(panoSlider, 1);
+        Grid.SetColumn(panoValText, 2);
+        panoValText.Margin = new Thickness(12, 0, 0, 0);
+        panoRow.Children.Add(panoLbl);
+        panoRow.Children.Add(panoSlider);
+        panoRow.Children.Add(panoValText);
+        p.Children.Add(panoRow);
 
         string[] chLabels = [GrafxLoc.T("AudCh1"), GrafxLoc.T("AudCh2"), GrafxLoc.T("AudCh3"), GrafxLoc.T("AudCh4"), GrafxLoc.T("AudCh5"), GrafxLoc.T("AudCh6")];
         var chCard = new Border

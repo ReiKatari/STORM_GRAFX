@@ -162,15 +162,29 @@ object StormFolderPickerLogic {
 
     fun requestAllFilesAccess(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            runCatching {
+            val prefs = context.getSharedPreferences("storm_storage_prompt", Context.MODE_PRIVATE)
+            prefs.edit().putBoolean("storage_all_files_prompted", true).commit()
+            try {
                 val intent = Intent(
                     Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                     Uri.parse("package:${context.packageName}"),
-                )
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
+                }
                 context.startActivity(intent)
-            }.onFailure {
+            } catch (_: ActivityNotFoundException) {
                 runCatching {
-                    context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                    val fallback = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
+                    }
+                    context.startActivity(fallback)
+                }
+            } catch (_: Throwable) {
+                runCatching {
+                    val fallback = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
+                    }
+                    context.startActivity(fallback)
                 }
             }
         }

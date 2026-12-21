@@ -123,6 +123,7 @@ internal fun LibraryItemsArea(
     alphabetIndex: Map<Char, Int>,
     isScanning: Boolean,
     hasActiveSearchOrFilter: Boolean,
+    hasConfiguredFolders: Boolean = false,
     emptyModFilterActive: Boolean = false,
     onRefresh: () -> Unit,
     onLaunchRom: (RomEntry) -> Unit,
@@ -145,8 +146,9 @@ internal fun LibraryItemsArea(
 
     Box(modifier = modifier.pullRefresh(refreshState)) {
         if (roms.isEmpty()) {
-            if (hasActiveSearchOrFilter) {
-                Box(
+            when {
+                isScanning -> ScanningLibraryCard()
+                hasActiveSearchOrFilter -> Box(
                     modifier = Modifier.fillMaxSize().padding(32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -156,9 +158,12 @@ internal fun LibraryItemsArea(
                         textAlign = TextAlign.Center,
                     )
                 }
-            } else {
-                EmptyLibraryOnboarding(
-                    isScanning = isScanning,
+                hasConfiguredFolders -> ConfiguredFolderEmptyCard(
+                    onRefresh = onRefresh,
+                    onAddFolder = onAddFolder,
+                )
+                else -> EmptyLibraryOnboarding(
+                    isScanning = false,
                     onAddFolder = onAddFolder,
                     onAddVolumePath = onAddVolumePath,
                     onOpenSingleFile = onOpenSingleFile,
@@ -341,6 +346,7 @@ internal fun WatermelonLibraryHeader(
     onLaunchRandomRom: () -> Unit,
     onShowPlayerStats: () -> Unit,
     onReportProblem: () -> Unit,
+    tvBgEnabled: Boolean = false,
 ) {
     val colors = watermelon
     var overflowOpen by remember { mutableStateOf(false) }
@@ -352,7 +358,7 @@ internal fun WatermelonLibraryHeader(
         onSearchOpenChange(false)
     }
 
-    Column(modifier = Modifier.fillMaxWidth().background(colors.bg)) {
+    Column(modifier = Modifier.fillMaxWidth().background(if (tvBgEnabled) Color.Transparent else colors.bg)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

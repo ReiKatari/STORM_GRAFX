@@ -202,9 +202,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppThemeManager.init(this)
+        setTheme(AppThemeManager.themeState.value.getThemeResId())
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
         AppThemeManager.applyEdgeToEdgeTheme(this)
+        window?.decorView?.post { AppThemeManager.applyImmersiveFullscreen(this) }
 
         lifecycleScope.launch(Dispatchers.IO) {
             ShaderRepository.ensureBuiltInShaders(this@MainActivity)
@@ -347,6 +350,7 @@ class MainActivity : AppCompatActivity() {
                     viewMode = viewModeState.value,
                     searchQuery = searchQueryState.value,
                     isScanning = isScanningState.value,
+                    hasConfiguredFolders = GrafxPrefs.getRomFolders().isNotEmpty(),
                     hasUpdateAvailable = latestUpdateState.value != null,
                     onSearchQueryChange = { searchQueryState.value = it },
                     onFilterChange = { f ->
@@ -396,9 +400,7 @@ class MainActivity : AppCompatActivity() {
                     },
                     onAddVolumePath = { volPath ->
                         if (!volPath.startsWith("content://") && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !android.os.Environment.isExternalStorageManager()) {
-                            runCatching {
-                                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-                            }
+                            StormFolderPickerLogic.requestAllFilesAccess(this@MainActivity)
                         } else {
                             GrafxPrefs.addRomFolder(volPath)
                             rescanLibrary(forceRescan = true)
@@ -559,7 +561,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         supportActionBar?.hide()
-        AppThemeManager.applyImmersiveFullscreen(this)
+        window?.decorView?.post { AppThemeManager.applyImmersiveFullscreen(this) }
         StormUpdateSession.retryPendingInstallIfPermitted(this)
         installedMetaByUriState.value = GrafxPrefs.getSgwInstalledMeta()
         if (GrafxPrefs.consumeRomFoldersDirty()) {
@@ -634,7 +636,9 @@ class MainActivity : AppCompatActivity() {
             isScanningState.value = true
             val scanned = RomRepository.scanFolders(this@MainActivity, forceRescan = forceRescan)
             withContext(Dispatchers.IO) {
-                GrafxPrefs.pruneMissingCachedRoms(this@MainActivity)
+                if (scanned.isNotEmpty()) {
+                    GrafxPrefs.pruneMissingCachedRoms(this@MainActivity)
+                }
             }
             installedMetaByUriState.value = GrafxPrefs.getSgwInstalledMeta()
             romsState.value = scanned

@@ -87,6 +87,18 @@ data class SgwTranslationRelease(
     val translationType: String? = null,
     val progress: Int? = null,
     val fileName: String? = null,
+    val md5: String? = null,
+    val crc: String? = null,
+    val chdSha1: String? = null,
+)
+
+data class SgwReleaseFingerprint(
+    val releaseId: Int,
+    val version: String,
+    val fileSizeBytes: Long,
+    val md5: String? = null,
+    val crc: String? = null,
+    val chdSha1: String? = null,
 )
 
 data class SgwGameEntry(
@@ -118,6 +130,8 @@ data class SgwGameEntry(
     val crc: String? = null,
     val fileName: String? = null,
     val gameVersion: String? = null,
+    val chdSha1: String? = null,
+    val releaseFingerprints: List<SgwReleaseFingerprint> = emptyList(),
 ) {
     val entryKey: String
         get() = "${platform.name}_${sourceKind.name}_${id}_${translationReleaseId ?: 0}"

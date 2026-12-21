@@ -108,6 +108,36 @@ abstract class SgwVersionMatcherBase {
             .trim()
     }
 
+    private val BASE_ROM_TUPLE_REGEX = Regex("""\(\s*\d+(?:\.\d+)*\s*-\s*[A-Za-z0-9]{1,8}(?:[-_][A-Za-z0-9]{1,8})*\s*-\s*[0-9A-Fa-f]{6,12}\s*\)""")
+
+    fun readChdV5Sha1(file: java.io.File): String? {
+        if (!file.isFile || !file.canRead() || file.length() < 124L) return null
+        return runCatching {
+            java.io.RandomAccessFile(file, "r").use { raf ->
+                val header = ByteArray(124)
+                raf.readFully(header)
+                val magic = String(header, 0, 8, Charsets.US_ASCII)
+                if (magic != "MComprHD") return@use null
+                val headerLen = ((header[8].toInt() and 0xFF) shl 24) or
+                    ((header[9].toInt() and 0xFF) shl 16) or
+                    ((header[10].toInt() and 0xFF) shl 8) or
+                    (header[11].toInt() and 0xFF)
+                val version = ((header[12].toInt() and 0xFF) shl 24) or
+                    ((header[13].toInt() and 0xFF) shl 16) or
+                    ((header[14].toInt() and 0xFF) shl 8) or
+                    (header[15].toInt() and 0xFF)
+                if (version != 5 || headerLen < 124) return@use null
+                val sb = StringBuilder(40)
+                for (i in 84 until 104) {
+                    val b = header[i].toInt() and 0xFF
+                    sb.append(Character.forDigit(b ushr 4, 16))
+                    sb.append(Character.forDigit(b and 0x0F, 16))
+                }
+                sb.toString().lowercase(Locale.ROOT)
+            }
+        }.getOrNull()
+    }
+
     fun extractVersion(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
         val sanitized = EM_EN_DASH_REGEX.replace(raw, "-")
@@ -134,8 +164,9 @@ abstract class SgwVersionMatcherBase {
                 return candidate
             }
         }
-        // 4) Fallback dotted version
-        for (match in EXTRACT_DOTTED_VERSION_REGEX.findAll(sanitized)) {
+        // 4) Fallback dotted version (strip base-ROM tuples like "(1.0 - T-32094 - 1DF4ADA9)")
+        val sanitizedNoBaseTuple = BASE_ROM_TUPLE_REGEX.replace(sanitized, " ")
+        for (match in EXTRACT_DOTTED_VERSION_REGEX.findAll(sanitizedNoBaseTuple)) {
             val candidate = match.groupValues.getOrNull(1)?.trim().orEmpty()
             if (candidate.isNotBlank()) {
                 return candidate

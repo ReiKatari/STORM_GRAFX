@@ -317,7 +317,7 @@ internal fun SettingsScreen(
     val searchIndex = buildSettingsSearchIndex()
     val tvCalMode = TvCalibrationMode.fromId(cfg.tvCalibrationMode)
     val tvBgEnabled = cfg.tvCalibrationAsBackground && tvCalMode != TvCalibrationMode.OFF
-    val panelBg = if (tvBgEnabled) colors.bg.copy(alpha = 0.72f) else colors.bg
+    val panelBg = if (tvBgEnabled) androidx.compose.ui.graphics.Color.Transparent else colors.bg
 
     Box(
         modifier = Modifier

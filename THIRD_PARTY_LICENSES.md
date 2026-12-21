@@ -1,6 +1,6 @@
 # Third-Party Licenses & Open-Source Attributions - STORM GRAFX
 
-**STORM GRAFX (version 1.10.10)** is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)**. See [LICENSE](LICENSE) for the full project license notice.
+**STORM GRAFX (version 1.10.11)** is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)**. See [LICENSE](LICENSE) for the full project license notice.
 
 ---
 
@@ -88,4 +88,6 @@ Referenced in `StormGrafx.Desktop.csproj`, `StormGrafx.UI.csproj`, `StormGrafx.C
 
 - **Libretro (`libretro-common`)** (MIT) - Unified frontend/core bridge interfaces, VFS abstractions, and CD-ROM image access utilities.
 - **Libretro Thumbnails** (https://github.com/libretro-thumbnails) - Optional public cover art repository (fetched via GitHub Raw and jsDelivr CDN mirrors).
-- **Android Custom Vulkan & PanVK Driver Ecosystem** - Optional user-initiated GPU driver hub supporting open-source driver repositories, including **Mesa Freedreno Turnip**, **Adreno Tools (bylaws)**, and **malisx2 (ARM Mali PanVK)**, as well as upstream **WatermelonDS / SapphireRhodonite** UI architecture inspiration.
+- **Android Custom Vulkan & PanVK Driver Ecosystem** - Optional user-initiated GPU driver hub supporting open-source driver repositories, including **Mesa Freedreno Turnip**, **Adreno Tools (bylaws)**, and **malisx2 (ARM Mali PanVK)**.
+- **melonDS** (Android port: **rafaelvcaetano**) - Referenced independently for portable Android emulator ergonomics.
+- **WatermelonDS** (**SapphireRhodonite**) - UI architecture inspiration (independent from rafaelvcaetano's melonDS Android port).

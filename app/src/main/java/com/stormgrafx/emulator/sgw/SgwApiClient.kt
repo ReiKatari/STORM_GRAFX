@@ -149,11 +149,13 @@ object SgwApiClient : SgwApiClientBase() {
             val o = arr.optJSONObject(i) ?: continue
             val platform = forcedPlatform ?: resolvePlatformFromId(o.optInt("platformId", 0)) ?: continue
             val baseGame = parseGameObject(o, platform, SgwSourceKind.TRANSLATION) ?: continue
-            val best = pickBestTranslationRelease(o.optJSONArray("translationReleases"), baseGame.id)
+            val relArr = o.optJSONArray("translationReleases")
+            val fingerprints = collectReleaseFingerprints(relArr)
+            val best = pickBestTranslationRelease(relArr, baseGame.id)
             val resolvedEntry = if (best != null) {
                 val orderedUrls = listOfNotNull(
-                    best.fileUrl.takeIf { it.isNotBlank() }?.let(::resolveUrl),
                     best.id.takeIf { it > 0 }?.let { "$BASE_URL/dl/$it" },
+                    best.fileUrl.takeIf { it.isNotBlank() }?.let(::resolveUrl),
                     "$BASE_URL/dl/game/${baseGame.id}",
                     "$BASE_URL/api/games/${baseGame.id}/download",
                 ).distinct()
@@ -183,11 +185,38 @@ object SgwApiClient : SgwApiClientBase() {
                     translationProgress = best.progress ?: baseGame.translationProgress,
                     translationNotes = best.notes.takeIf { it.isNotBlank() } ?: baseGame.translationNotes,
                     fileName = best.fileName?.takeIf { it.isNotBlank() } ?: baseGame.fileName,
+                    md5 = best.md5?.takeIf { it.isNotBlank() } ?: baseGame.md5,
+                    crc = best.crc?.takeIf { it.isNotBlank() } ?: baseGame.crc,
+                    chdSha1 = best.chdSha1?.takeIf { it.isNotBlank() } ?: baseGame.chdSha1,
+                    releaseFingerprints = fingerprints.ifEmpty { baseGame.releaseFingerprints },
                 )
+            } else if (fingerprints.isNotEmpty()) {
+                baseGame.copy(releaseFingerprints = fingerprints)
             } else {
                 baseGame
             }
             out.add(resolvedEntry)
+        }
+        return out
+    }
+
+    private fun collectReleaseFingerprints(arr: JSONArray?): List<SgwReleaseFingerprint> {
+        if (arr == null || arr.length() == 0) return emptyList()
+        val out = ArrayList<SgwReleaseFingerprint>(arr.length())
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optBoolean("isDeleted", false) || o.optCleanString("deletedAt").isNotBlank()) continue
+            val id = o.optInt("id", 0)
+            val ver = stripVersionPrefix(o.optCleanString("version"))
+            val sz = o.optLong("fileSizeBytes", 0L).takeIf { it > 0L }
+                ?: o.optLong("fileSize", 0L).takeIf { it > 0L }
+                ?: o.optLong("sizeBytes", 0L)
+            val md5 = o.optCleanString("md5").takeIf { it.isNotBlank() }
+            val crc = o.optCleanString("crc").takeIf { it.isNotBlank() }
+            val chdSha1 = o.optCleanString("chdSha1").ifBlank { o.optCleanString("chd_sha1") }.takeIf { it.isNotBlank() }
+            if (id > 0 || !md5.isNullOrBlank() || !crc.isNullOrBlank() || !chdSha1.isNullOrBlank()) {
+                out.add(SgwReleaseFingerprint(id, ver, sz, md5, crc, chdSha1))
+            }
         }
         return out
     }
@@ -237,6 +266,9 @@ object SgwApiClient : SgwApiClientBase() {
             val updatedAt = o.optCleanString("updatedAt").ifBlank { o.optCleanString("createdAt") }
             val isCurrent = o.optBoolean("isCurrent", false)
             val internalBuild = o.optInt("internalBuild", 0)
+            val relMd5 = o.optCleanString("md5").takeIf { it.isNotBlank() }
+            val relCrc = o.optCleanString("crc").takeIf { it.isNotBlank() }
+            val relChdSha1 = o.optCleanString("chdSha1").ifBlank { o.optCleanString("chd_sha1") }.takeIf { it.isNotBlank() }
 
             candidates.add(
                 ParsedTranslationRelease(
@@ -252,6 +284,9 @@ object SgwApiClient : SgwApiClientBase() {
                         translationType = translationType,
                         progress = progress,
                         fileName = fileName,
+                        md5 = relMd5,
+                        crc = relCrc,
+                        chdSha1 = relChdSha1,
                     ),
                     isCurrent = isCurrent,
                     internalBuild = internalBuild,
@@ -297,6 +332,17 @@ object SgwApiClient : SgwApiClientBase() {
             )
         }
 
+        val metaFile = File(partFile.parentFile, partFile.name + ".sgwmeta")
+        val expectedPartStamp = "${entry.id}:${entry.translationReleaseId ?: 0}:${entry.translationVersion.orEmpty()}:${entry.version}:${entry.fileSizeBytes}"
+        val prevStamp = runCatching { if (metaFile.exists()) metaFile.readText() else null }.getOrNull()
+        if (partFile.exists() && prevStamp != expectedPartStamp) {
+            partFile.delete()
+        }
+        runCatching {
+            partFile.parentFile?.mkdirs()
+            metaFile.writeText(expectedPartStamp)
+        }
+
         // STORM DS 9.0.1 parallel 4-chunk Range acceleration + mirror ranking
         var rankedUrls = urls
         val probeMap = runCatching {
@@ -327,7 +373,9 @@ object SgwApiClient : SgwApiClientBase() {
                     isCancelled = isCancelled,
                 )
             }.getOrDefault(false)
-            if (parallelOk && partFile.exists() && partFile.length() == topProbe.totalBytes) {
+            val sizeMatchesExpected = entry.fileSizeBytes <= 0L || partFile.length() == entry.fileSizeBytes
+            if (parallelOk && partFile.exists() && partFile.length() == topProbe.totalBytes && sizeMatchesExpected) {
+                runCatching { metaFile.delete() }
                 return@withContext DownloadOutcome(
                     success = true,
                     file = partFile,
@@ -456,6 +504,12 @@ object SgwApiClient : SgwApiClientBase() {
                                 lastError = StormGrafxApplication.appString(R.string.err_empty_download)
                                 return@use
                             }
+                            if (entry.fileSizeBytes > 0L && partFile.length() != entry.fileSizeBytes) {
+                                partFile.delete()
+                                lastError = StormGrafxApplication.appString(R.string.err_download_failed)
+                                return@use
+                            }
+                            runCatching { metaFile.delete() }
 
                             return@withContext DownloadOutcome(
                                 success = true,

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Версия 1.10.10</strong> -
+  <strong>Версия 1.10.11</strong> -
   <a href="https://github.com/ReiKatari/STORM_GRAFX">GitHub Repository</a> -
   <a href="https://github.com/ReiKatari/STORM_GRAFX/releases/latest">Последний релиз (Latest Release)</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GRAFX">Страница на STORM GAMES WORLD</a> -
@@ -161,5 +161,7 @@ dotnet publish windows/src/StormGrafx.Desktop/StormGrafx.Desktop.csproj -c Relea
 - **[librashader](https://github.com/SnowflakePowered/librashader)** (**Ronny Chan / SnowflakePowered**) - кросс-API движок шейдеров RetroArch `.slangp` для OpenGL ES 3 и Vulkan.
 - **[RetroAchievements / rcheevos](https://github.com/RetroAchievements/rcheevos)** (**Jamiras** и сообщество RetroAchievements) - хеширование, достижения, таблицы лидеров, Rich Presence и поддержка режима Hardcore.
 - **[Google Oboe](https://github.com/google/oboe)** - низколатентный вывод звука AAudio / OpenSL ES на Android.
-- **[AMD FidelityFX FSR](https://github.com/GPUOpen-Effects/FidelityFX-FSR)** и **[WatermelonDS / SapphireRhodonite](https://github.com/melonDS-emu/melonDS)** - алгоритмы масштабирования и вдохновение в области портативного Android UI.
+- **[AMD FidelityFX FSR](https://github.com/GPUOpen-Effects/FidelityFX-FSR)** - алгоритмы пространственного масштабирования изображения.
+- **[melonDS](https://github.com/melonDS-emu/melonDS)** (Android-порт: **rafaelvcaetano**) - референсные идеи управления для портативных Android-приложений.
+- **[WatermelonDS](https://github.com/SapphireRhodonite/WatermelonDS)** (**SapphireRhodonite**) - вдохновение в области современного интерфейса Android UI.
 - **[Avalonia UI](https://avaloniaui.net/)**, **[SkiaSharp](https://github.com/mono/SkiaSharp)**, **Jetpack Compose**, **Coil**, **libchdr**, **Zstandard**, **LZMA SDK** и **[Libretro Thumbnails](https://github.com/libretro-thumbnails)** - UI-фреймворки, форматы сжатия дисков и официальная база обложек.

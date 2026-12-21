@@ -232,6 +232,7 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         }
 
         _audioOut.IsMuted = settings.AudioMuted;
+        _audioOut.StereoPanoramaLevel = Math.Clamp(settings.AudioStereoPanorama, 0, 12);
         _audioOut.Volume = 1.0f;
         _fastForwardMult = Math.Clamp(settings.FastForwardMultiplier, 1f, 8f);
         _configuredFastForwardMult = _fastForwardMult;
