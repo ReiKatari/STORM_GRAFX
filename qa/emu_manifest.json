@@ -2,14 +2,14 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM GRAFX",
   "platform": "android",
-  "version": "1.10.11",
-  "artifact_path": "releases/STORM_GRAFX_1.10.11.apk",
-  "artifact_sha256": "1d3d15d125937962fe4063ba0b834b9a21e5957f05d67216113451e96e33d880",
+  "version": "1.10.12",
+  "artifact_path": "releases/STORM_GRAFX_1.10.12.apk",
+  "artifact_sha256": "c37b07aeb2bfc1fb0012059efb3c92ff37b28c9b68a7deb0f3387bca76a340cb",
   "windows_setup_path": "releases/STORM_GRAFX_1.10.2_Setup.exe",
   "windows_setup_sha256": "daed29c772d5eb31771a98e3bb8695c9d2155047aba20fdfe8e6a352fccc4209",
   "windows_zip_path": "releases/STORM_GRAFX_1.10.2_Windows.zip",
   "windows_zip_sha256": "0234ddbcebc3e9ebc9e4201aeaebe9c5fcf43df17b64ae42c1bcdbe2e7249c70",
-  "rules_version_audited": 308,
+  "rules_version_audited": 317,
   "audited_at": "2026-12-16T10:12:00+03:00",
   "device_verified": "SM_S938B (R5CY52F0SKW)",
   "screen_categories_verified": [
@@ -117,28 +117,33 @@
     "audio_clean_verified": true,
     "rewind_slowmo_verified": true,
     "hotkey_no_overlap_verified": true,
-    "windows_parity_verified": true
+    "windows_parity_verified": true,
+    "ui_canonical_12_locale_verified": true,
+    "zero_hscroll_and_overlap_verified": true,
+    "compiler_simd_wx_verified": true,
+    "hotpath_zero_alloc_verified": true,
+    "internal_storage_storm_root_verified": true
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
   "package": "com.stormgrafx.emulator",
-  "version_code": 11011,
+  "version_code": 11012,
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GRAFX_1.10.11.apk",
-      "sha256": "1d3d15d125937962fe4063ba0b834b9a21e5957f05d67216113451e96e33d880",
-      "size_bytes": 56879733
+      "path": "releases/STORM_GRAFX_1.10.12.apk",
+      "sha256": "c37b07aeb2bfc1fb0012059efb3c92ff37b28c9b68a7deb0f3387bca76a340cb",
+      "size_bytes": 56881733
     },
     "windows_setup": {
-      "path": "releases/STORM_GRAFX_1.10.11_Setup.exe",
-      "sha256": "fec111d6c0dd6751b2389665967a24149569284e92b1ccc330620d72d43e5c0d",
-      "size_bytes": 139135920
+      "path": "releases/STORM_GRAFX_1.10.12_Setup.exe",
+      "sha256": "f6d395f26cda46bf0e38463bf30403de5d52ffb4f8d58fee4dfd9c6d8ef582ad",
+      "size_bytes": 139140016
     },
     "windows_zip": {
-      "path": "releases/STORM_GRAFX_1.10.11_Windows.zip",
-      "sha256": "977325938ae7313d78ef37c31c5998f58aa0f50142dfd8afbf4f088a41c3bee0",
-      "size_bytes": 86986830
+      "path": "releases/STORM_GRAFX_1.10.12_Windows.zip",
+      "sha256": "304778d5397277f989e3d2889cdae1aef9ea34184a634e14a72e7162e384f298",
+      "size_bytes": 86991059
     }
   },
-  "verified_at_utc": "2026-12-21T07:04:38Z",
-  "previous_version": "1.10.10"
+  "verified_at_utc": "2026-12-21T14:18:31Z",
+  "previous_version": "1.10.11"
 }

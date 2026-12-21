@@ -205,6 +205,7 @@ fun QuickSlotCarouselOverlay(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Horizontal Carousel of Slots 1..10
+            // storm:media-carousel (horizontal media thumbnail shelf)
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 16.dp),

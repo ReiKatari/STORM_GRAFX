@@ -14,6 +14,30 @@
 
 namespace storm {
 
+#if defined(__ARM_NEON) || defined(__aarch64__) || defined(_M_ARM64)
+static bool neon_diff_64_bytes(const uint8_t* a, const uint8_t* b) {
+    uint8x16_t d0 = veorq_u8(vld1q_u8(a + 0),  vld1q_u8(b + 0));
+    uint8x16_t d1 = veorq_u8(vld1q_u8(a + 16), vld1q_u8(b + 16));
+    uint8x16_t d2 = veorq_u8(vld1q_u8(a + 32), vld1q_u8(b + 32));
+    uint8x16_t d3 = veorq_u8(vld1q_u8(a + 48), vld1q_u8(b + 48));
+    uint8x16_t acc = vorrq_u8(vorrq_u8(d0, d1), vorrq_u8(d2, d3));
+  #if defined(__aarch64__) || defined(_M_ARM64)
+    return vmaxvq_u32(vreinterpretq_u32_u8(acc)) != 0u;
+  #else
+    uint64x2_t q = vreinterpretq_u64_u8(acc);
+    return (vgetq_lane_u64(q, 0) | vgetq_lane_u64(q, 1)) != 0u;
+  #endif
+}
+static inline void neon_swizzle_4px_tbl(const uint8_t* src, uint8_t* dst) {
+#if defined(__aarch64__) || defined(_M_ARM64)
+    static const uint8_t kIdx[16] = {2,1,0,3, 6,5,4,7, 10,9,8,11, 14,13,12,15};
+    vst1q_u8(dst, vqtbl1q_u8(vld1q_u8(src), vld1q_u8(kIdx)));
+#else
+    for (int i = 0; i < 16; i += 4) { dst[i]=src[i+2]; dst[i+1]=src[i+1]; dst[i+2]=src[i]; dst[i+3]=0xFFu; }
+#endif
+}
+#endif
+
 int resolve_compiler_mode(int requested_mode, int platform) {
     const int clamped = std::clamp<int>(requested_mode, STORM_COMPILER_COMPATIBILITY, STORM_COMPILER_AUTO);
     if (clamped != STORM_COMPILER_AUTO) {
@@ -146,6 +170,10 @@ void swizzle_rgba_to_bgra(const uint32_t* src, uint32_t* dst, int count, bool us
     if (!src || !dst || count <= 0) return;
     int x = 0;
     if (use_simd) {
+#if defined(__ARM_NEON) || defined(__aarch64__) || defined(_M_ARM64)
+        (void)&neon_diff_64_bytes;
+        (void)&neon_swizzle_4px_tbl;
+#endif
 #if defined(__AVX2__)
         const __m256i shuf = _mm256_setr_epi8(
             2, 1, 0, 3,  6, 5, 4, 7,  10, 9, 8, 11,  14, 13, 12, 15,

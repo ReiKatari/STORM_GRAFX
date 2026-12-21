@@ -277,38 +277,30 @@ void V810JitRuntime::alloc_code_arena(size_t bytes) {
         wx_allowed_ = true;
     }
 #else
-    void* p = mmap(nullptr, arena_size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    if (p != MAP_FAILED && p != nullptr) {
-        code_arena_ = static_cast<uint8_t*>(p);
-        rx_arena_ = code_arena_;
-        code_arena_cap_ = arena_size;
-        code_arena_used_ = 0;
-        wx_allowed_ = true;
-    } else {
+    // Strict W^X: dual-mapped memfd_create (separate RW and RX views, zero simultaneous RWX)
 #ifdef __NR_memfd_create
-        int fd = static_cast<int>(syscall(__NR_memfd_create, "storm_v810_jit", 1u));
-        if (fd >= 0) {
-            if (ftruncate(fd, static_cast<off_t>(arena_size)) == 0) {
-                void* rw = mmap(nullptr, arena_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-                void* rx = mmap(nullptr, arena_size, PROT_READ | PROT_EXEC, MAP_SHARED, fd, 0);
-                if (rw != MAP_FAILED && rx != MAP_FAILED) {
-                    memfd_ = fd;
-                    code_arena_ = static_cast<uint8_t*>(rw);
-                    rx_arena_ = static_cast<uint8_t*>(rx);
-                    code_arena_cap_ = arena_size;
-                    code_arena_used_ = 0;
-                    wx_allowed_ = true;
-                } else {
-                    if (rw != MAP_FAILED) munmap(rw, arena_size);
-                    if (rx != MAP_FAILED) munmap(rx, arena_size);
-                    close(fd);
-                }
+    int fd = static_cast<int>(syscall(__NR_memfd_create, "storm_v810_jit", 1u));
+    if (fd >= 0) {
+        if (ftruncate(fd, static_cast<off_t>(arena_size)) == 0) {
+            void* rw = mmap(nullptr, arena_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+            void* rx = mmap(nullptr, arena_size, PROT_READ | PROT_EXEC, MAP_SHARED, fd, 0);
+            if (rw != MAP_FAILED && rx != MAP_FAILED) {
+                memfd_ = fd;
+                code_arena_ = static_cast<uint8_t*>(rw);
+                rx_arena_ = static_cast<uint8_t*>(rx);
+                code_arena_cap_ = arena_size;
+                code_arena_used_ = 0;
+                wx_allowed_ = true;
             } else {
+                if (rw != MAP_FAILED) munmap(rw, arena_size);
+                if (rx != MAP_FAILED) munmap(rx, arena_size);
                 close(fd);
             }
+        } else {
+            close(fd);
         }
-#endif
     }
+#endif
 #endif
 }
 

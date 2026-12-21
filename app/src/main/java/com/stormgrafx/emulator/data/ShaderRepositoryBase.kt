@@ -84,7 +84,7 @@ abstract class ShaderRepositoryBase {
     }
 
     fun getCustomShadersDir(context: Context): File =
-        File(context.filesDir, "custom_shaders").apply { mkdirs() }
+        File(StormUserStorage.resolveSubdir(context, "shaders"), "custom").apply { mkdirs() }
 
     fun getRetroArchPackDir(context: Context): File =
         File(context.filesDir, "retroarch_pack").apply { mkdirs() }

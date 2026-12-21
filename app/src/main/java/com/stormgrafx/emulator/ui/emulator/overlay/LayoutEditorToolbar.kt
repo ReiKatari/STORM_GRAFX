@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.stormgrafx.emulator.ui.emulator.overlay
 
 import androidx.compose.foundation.background
@@ -7,6 +9,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -83,13 +87,10 @@ internal fun LayoutEditorToolbar(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // Row 1: Action buttons (Settings, Snap Grid Off/2%/4%/5%/8%, Rulers, Mirror, Live Test, Undo, Dock, Reset, Done)
-        Row(
+        FlowRow(
             modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),) {
             ToolbarIconChip(
                 icon = Icons.Filled.Tune,
                 label = stringResource(R.string.layout_screen_btn),

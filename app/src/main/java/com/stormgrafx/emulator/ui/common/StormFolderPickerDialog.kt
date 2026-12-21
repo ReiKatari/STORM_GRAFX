@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.stormgrafx.emulator.ui.common
 
 import android.content.ActivityNotFoundException
@@ -15,6 +17,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -241,8 +245,10 @@ fun StormFolderPickerDialog(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (roots.isNotEmpty()) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(roots, key = { it.dir.absolutePath }) { root ->
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+                    roots.forEach { root ->
                         val active = currentDir.absolutePath.startsWith(root.dir.absolutePath)
                         val icon = when (root.kind) {
                             StorageVolumeKind.USB_OTG -> Icons.Filled.Usb

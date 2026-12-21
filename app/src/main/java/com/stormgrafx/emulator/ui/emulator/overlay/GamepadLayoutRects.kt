@@ -252,8 +252,8 @@ private fun computeLandscapeLayout(
         (w * PlayfieldLayoutSolver.LANDSCAPE_RAIL_FRACTION - edgeAnchorMargin).coerceAtLeast(120f),
     )
     val leftMinX = safeL + edgeAnchorMargin
-    val leftW = bezelInvariantRail
-    val leftMaxX = leftMinX + leftW
+    val leftRailW = bezelInvariantRail
+    val leftMaxX = leftMinX + leftRailW
     val rightMaxX = w - safeR - edgeAnchorMargin
     val rightW = bezelInvariantRail
     val rightMinX = rightMaxX - rightW
@@ -307,8 +307,8 @@ private fun computeLandscapeLayout(
     // Symmetric 2x2 top wing rows (matched to GamepadDockBar actual density-scaled wing height)
     val topRow1Y = safeT + maxQBtnR + 8f
     val topRow2Y = topRow1Y + maxQBtnR * 2f + 10f
-    val lCol1X = leftMinX + leftW * 0.27f
-    val lCol2X = leftMinX + leftW * 0.73f
+    val lCol1X = leftMinX + leftRailW * 0.27f
+    val lCol2X = leftMinX + leftRailW * 0.73f
     val rCol1X = rightMinX + rightW * 0.27f
     val rCol2X = rightMinX + rightW * 0.73f
 

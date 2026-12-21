@@ -7,7 +7,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 if(MSVC)
-    add_compile_options(/MP2 /wd4244 /wd4267 /wd4146 /wd4996 /wd4018 /wd4200 /wd4305 /wd4819 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
+    add_compile_options(/MP2 /wd4244 /wd4267 /wd4146 /wd4996 /wd4018 /wd4200 /wd4305 /wd4819 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot> $<$<NOT:$<CONFIG:Debug>>:/Gy>)
+    add_link_options($<$<NOT:$<CONFIG:Debug>>:/OPT:REF> $<$<NOT:$<CONFIG:Debug>>:/OPT:ICF>)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
 else()
     add_compile_options(-Wno-unused-parameter -Wno-sign-compare $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
@@ -157,6 +158,7 @@ if(ANDROID)
         jni/storm_librashader.cpp
         jni/storm_gles3_renderer.cpp
         jni/storm_vulkan_renderer.cpp
+        jni/storm_adpf.cpp
     )
 endif()
 

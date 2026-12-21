@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.stormgrafx.emulator.ui.emulator
 
 import android.widget.Toast
@@ -10,6 +12,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -373,12 +377,10 @@ fun ShaderChainEditorDialog(
                 }
 
                 // Category Chips
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                ) {
+                        .fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp),) {
                     ShaderRepository.CATEGORIES.forEach { cat ->
                         val selected = selectedCategory == cat
                         Box(

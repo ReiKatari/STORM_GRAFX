@@ -95,10 +95,8 @@ object BiosRepository {
     }
 
     fun effectiveBiosDir(context: Context): File {
-        val fallback = File(context.filesDir, "bios").apply { mkdirs() }
         val configured = GrafxPrefs.coreConfigState.value.biosDirPath.trim()
-        val canUseExtPerm =
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
+        val canUseExtPerm = StormUserStorage.hasStoragePermission(context)
         if (configured.isNotEmpty()) {
             val f = File(configured)
             val isExt = configured.startsWith("/storage/") || configured.startsWith("/sdcard/")
@@ -106,13 +104,7 @@ object BiosRepository {
                 return f
             }
         }
-        if (canUseExtPerm) {
-            val external = File("/storage/emulated/0/STORM GRAFX/bios")
-            if (external.isDirectory && external.canRead()) {
-                return external
-            }
-        }
-        return fallback
+        return StormUserStorage.resolveSubdir(context, "bios")
     }
 
     fun inspectSystem(context: Context, system: ConsoleSystem): SystemBiosInfo {

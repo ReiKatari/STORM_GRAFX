@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.stormgrafx.emulator.vulkandriver
 
 import android.net.Uri
@@ -361,11 +363,12 @@ internal fun CatalogDriversTabContent(
         )
 
         if (availableCategories.size > 1) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(availableCategories, key = { it.name }) { cat ->
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+                availableCategories.forEach { cat ->
                     val label = when (cat) {
                         DriverRepoCategory.ALL -> stringResource(R.string.vk_mgr_cat_all, repoGroups.size)
                         DriverRepoCategory.STORM -> stringResource(R.string.vk_mgr_cat_storm)

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.stormgrafx.emulator.ui.ra
 
 import android.content.Intent
@@ -19,6 +21,8 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -132,7 +136,6 @@ import com.stormgrafx.emulator.ui.common.StormDsPreferenceCard
 import com.stormgrafx.emulator.ui.common.StormDsPreferenceCategory
 import com.stormgrafx.emulator.ui.common.StormDsSwitchPreferenceCard
 import com.stormgrafx.emulator.ui.common.StormSettingsChoiceDialog
-import com.stormgrafx.emulator.ui.common.UnifiedBackButton
 import com.stormgrafx.emulator.ui.theme.DarkWatermelonColors
 import com.stormgrafx.emulator.ui.theme.Manrope
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
@@ -202,16 +205,14 @@ internal fun AchievementsHeader(
                             fontFamily = SpaceGrotesk,
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = softcoreColor,
-                        )
+                            color = softcoreColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.weight(1f))
                         Text(
                             text = "${session.unlockedCount}/${session.totalCount}",
                             fontFamily = WatermelonMono,
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = colors.text,
-                        )
+                            color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(Modifier.height(3.dp))
                     Text(
@@ -252,16 +253,14 @@ internal fun AchievementsHeader(
                             fontFamily = SpaceGrotesk,
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = hardcoreColor,
-                        )
+                            color = hardcoreColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.weight(1f))
                         Text(
                             text = "${session.hardcoreUnlockedCount}/${session.totalCount}",
                             fontFamily = WatermelonMono,
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = colors.text,
-                        )
+                            color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(Modifier.height(3.dp))
                     val hcPts = session.hardcoreEarnedPoints * 2
@@ -305,11 +304,12 @@ internal fun <T> ConsoleChipRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
-    LazyRow(
+    FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        items(options) { option ->
+        options.forEach { option ->
             val isSelected = option == selected
             Text(
                 text = label(option),

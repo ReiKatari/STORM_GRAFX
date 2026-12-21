@@ -222,7 +222,7 @@ internal class EmulatorStorageController(
                 val h = getNativeHandle()
                 if (h == 0L) null else captureCurrentFrameBitmapLocked(h)
             } ?: return@launch
-            val dir = File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES), "STORM_GRAFX").apply { mkdirs() }
+            val dir = com.stormgrafx.emulator.data.StormUserStorage.resolveSubdir(context, "screenshots")
             val safeTitle = rom.displayTitle.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(32).ifBlank { "shot" }
             val outFile = File(dir, "${safeTitle}_${System.currentTimeMillis()}.png")
             val saved = runCatching {

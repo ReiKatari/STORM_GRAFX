@@ -160,7 +160,7 @@ object RomRepository {
             ext.mkdirs()
             return ext
         }
-        return File(context.getExternalFilesDir(null) ?: context.filesDir, "roms").apply { mkdirs() }
+        return StormUserStorage.resolveSubdir(context, "roms")
     }
 
     fun hasLocalFallbackRoms(context: Context): Boolean {
@@ -673,7 +673,7 @@ object RomRepository {
             ext.mkdirs()
             return ext
         }
-        return File(context.getExternalFilesDir(null) ?: context.filesDir, "saves").apply { mkdirs() }
+        return StormUserStorage.resolveSubdir(context, "saves")
     }
 
     fun getStateDir(context: Context): File {
@@ -682,7 +682,7 @@ object RomRepository {
             ext.mkdirs()
             return ext
         }
-        return File(context.getExternalFilesDir(null) ?: context.filesDir, "states").apply { mkdirs() }
+        return StormUserStorage.resolveSubdir(context, "states")
     }
 
     fun getSramFile(context: Context, rom: RomEntry): File =

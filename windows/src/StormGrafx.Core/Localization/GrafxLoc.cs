@@ -8,12 +8,12 @@ namespace StormGrafx.Core.Localization;
 public sealed record GrafxLanguageInfo(string Code, string NativeName, string EnglishName);
 
 /// <summary>
-/// Complete 12-language localization dictionary for STORM GRAFX 1.10.11 (13 NEC systems).
+/// Complete 12-language localization dictionary for STORM GRAFX 1.10.12 (13 NEC systems).
 /// Enforces 100% key parity across all 11 languages, full words, and zero em-dashes/en-dashes.
 /// </summary>
 public static class GrafxLoc
 {
-    public const string AppVersion = "1.10.11";
+    public const string AppVersion = "1.10.12";
 
     public static event Action<string>? LanguageChanged;
 
@@ -149,7 +149,7 @@ public static class GrafxLoc
             ["SetHideTouchOnGamepad"] = "Скрывать сенсорный оверлей при подключении геймпада",
             ["SetFastForwardMode"] = "Режим клавиши ускорения:",
             ["FastForwardHold"] = "Удержание кнопки",
-            ["FastForwardToggle"] = "Вкл / Выкл нажатием",
+            ["FastForwardToggle"] = "Включение / выключение нажатием",
             ["BindHoldFastForward"] = "Ускорение (удержание)",
             ["BindOpenMenu"] = "Открыть меню паузы",
             ["SetXinputHotkeysTitle"] = "Горячие клавиши геймпада (XInput)",
@@ -241,7 +241,7 @@ public static class GrafxLoc
             ["OptHardwareBadges"] = "Показывать аппаратные бейджи (CD-ROM / 6-BTN / ARCADE / KB / MOUSE)",
             ["OptRaBadge"] = "Показывать бейдж RetroAchievements (кубок)",
             ["BtnClearCoverCache"] = "Очистить кэш обложек",
-            ["BtnFetchCoversNow"] = "Загрузить обложки сейчас",
+            ["BtnFetchCoversNow"] = "Загрузить обложки",
             ["OptProfileTitle"] = "Режим производительности",
             ["OptLite"] = "Лёгкий (Старые ПК / энергосбережение)",
             ["OptBalanced"] = "Сбалансированный (Рекомендуется)",
@@ -287,7 +287,7 @@ public static class GrafxLoc
             ["UpdateCurrentLabel"] = "Текущая",
             ["UpdateNewLabel"] = "Новая",
             ["UpdateWhatsNewLabel"] = "Что нового:",
-            ["UpdateNowBtn"] = "Обновить сейчас",
+            ["UpdateNowBtn"] = "Обновить",
             ["UpdateRemindLaterBtn"] = "Напомнить позже",
             ["UpdateSkipVersionBtn"] = "Пропустить версию",
             ["UpdateOpenPageBtn"] = "Открыть страницу релиза",
@@ -750,7 +750,7 @@ public static class GrafxLoc
             ["SetCpuOverclockHardcore"] = "Разгон процессора (Hardcore 100%):",
             ["SetCpuOverclockLabel"] = "Частота ЦП (Overclock):",
             ["SetFrameSkipLabel"] = "Пропуск кадров (Frame Skip):",
-            ["SetFrameSkip0"] = "Выкл (0)",
+            ["SetFrameSkip0"] = "Выключено (0)",
             ["SetFrameSkip1"] = "1 кадр",
             ["SetFrameSkip2"] = "2 кадра",
             ["SetFrameSkip3"] = "3 кадра",
@@ -877,7 +877,7 @@ public static class GrafxLoc
             ["SetSecLangUpdater"] = "Язык интерфейса и автообновление (GitHub + STORM GAMES WORLD)",
             ["SetLangLabel"] = "Язык приложения:",
             ["SetAutoCheckUpdatesChk"] = "Автопроверка обновлений",
-            ["SetBtnCheckUpdatesNow"] = "Проверить обновления сейчас",
+            ["SetBtnCheckUpdatesNow"] = "Проверить обновления",
             ["SetSecAboutOpenSource"] = "О программе и благодарности",
             ["SetAboutMplDescFmt"] = "STORM GRAFX {0} - 100% бесплатное ПО с открытым исходным кодом (MPL-2.0): без рекламы, без платных подписок и без телеметрии.",
             ["SetGithubSourceBtn"] = "Исходный код на GitHub",
@@ -1166,7 +1166,7 @@ public static class GrafxLoc
             ["Np4RoomCreatedFmt"] = "Комната создана: {0}",
             ["Np4RoomJoinedFmt"] = "Вход в комнату {0} (P{1})",
             ["Np4ErrorFmt"] = "Ошибка релея: {0}",
-            ["Np4PacketsFmt"] = "Отпр. {0} / Получ. {1}",
+            ["Np4PacketsFmt"] = "Отправлено {0} / Получено {1}",
             ["Np4LocalStarted"] = "Локальный мультиплеер активен",
             ["SettingsWindowTitle"] = "Настройки",
             ["SettingsRestoreDefaultsBtn"] = "По умолчанию",

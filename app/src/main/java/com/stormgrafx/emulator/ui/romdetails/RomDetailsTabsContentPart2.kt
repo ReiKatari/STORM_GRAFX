@@ -183,14 +183,12 @@ fun RomOfflineAchievementsTab(
                         fontFamily = SpaceGrotesk,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.5.sp,
-                        color = Color.White,
-                    )
+                        color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         text = stringResource(R.string.rom_offline_queue_title),
                         fontFamily = WatermelonMono,
                         fontSize = 9.5.sp,
-                        color = Color.White.copy(alpha = 0.75f),
-                    )
+                        color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

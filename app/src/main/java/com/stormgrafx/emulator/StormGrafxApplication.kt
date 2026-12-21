@@ -11,6 +11,7 @@ import android.system.Os
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import com.stormgrafx.emulator.data.GrafxPrefs
+import com.stormgrafx.emulator.data.StormUserStorage
 import com.stormgrafx.emulator.ui.theme.AppOrientationManager
 import com.stormgrafx.emulator.ui.theme.AppThemeManager
 import java.io.File
@@ -48,6 +49,7 @@ class StormGrafxApplication : Application() {
         AppOrientationManager.registerLifecycleCallbacks(this)
         AppThemeManager.init(this)
         createNotificationChannels()
+        StormUserStorage.ensureAndMigrateAsync(this)
     }
 
     private fun configureMesaAndPanvkEnvironment() {

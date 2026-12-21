@@ -117,7 +117,7 @@ struct V810SuperBlock {
 int resolve_compiler_mode(int requested_mode, int platform = STORM_PLATFORM_NONE);
 
 /* Unified STORM COMPILER State, 2-Way FastDispatch & Telemetry Tracker */
-class StormCompilerEngine {
+class alignas(64) StormCompilerEngine {
 public:
     void configure(int enabled, int mode, int cache_mb, const char* backend_name, int platform = STORM_PLATFORM_NONE);
     void reset();

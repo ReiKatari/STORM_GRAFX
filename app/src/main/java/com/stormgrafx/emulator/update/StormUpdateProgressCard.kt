@@ -168,14 +168,12 @@ fun StormUpdateProgressDialog(
                         color = colors.text,
                         fontFamily = SpaceGrotesk,
                         fontSize = 16.5.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
+                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             text = "STORM GRAFX $cleanVer",
                             color = colors.text2,
                             fontFamily = WatermelonMono,
-                            fontSize = 11.sp,
-                        )
+                            fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Box(
                         modifier = Modifier

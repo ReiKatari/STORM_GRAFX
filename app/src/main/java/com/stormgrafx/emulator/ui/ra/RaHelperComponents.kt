@@ -132,7 +132,6 @@ import com.stormgrafx.emulator.ui.common.StormDsPreferenceCard
 import com.stormgrafx.emulator.ui.common.StormDsPreferenceCategory
 import com.stormgrafx.emulator.ui.common.StormDsSwitchPreferenceCard
 import com.stormgrafx.emulator.ui.common.StormSettingsChoiceDialog
-import com.stormgrafx.emulator.ui.common.UnifiedBackButton
 import com.stormgrafx.emulator.ui.theme.DarkWatermelonColors
 import com.stormgrafx.emulator.ui.theme.Manrope
 import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
@@ -218,23 +217,20 @@ fun AchievementDetailOverlay(
                     fontFamily = WatermelonMono,
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.6.sp,
-                )
+                    letterSpacing = 0.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = "- ${achievement.points}",
                     color = WatermelonColors.gold,
                     fontFamily = WatermelonMono,
                     fontSize = 9.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = stringResource(R.string.ra_points).uppercase(),
                     color = WatermelonColors.gold,
                     fontFamily = WatermelonMono,
-                    fontSize = 8.sp,
-                )
+                    fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(14.dp))
             Text(

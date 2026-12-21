@@ -155,16 +155,14 @@ object ShaderRepository : ShaderRepositoryBase() {
 
     @Synchronized
     fun ensureBuiltInShaders(context: Context): File {
-        val dir = File(context.filesDir, "shaders").apply { mkdirs() }
+        val dir = StormUserStorage.resolveSubdir(context, "shaders")
         val stampFile = File(dir, STAMP_FILE_NAME)
         val currentStamp = runCatching { stampFile.takeIf { it.exists() }?.readText()?.trim() }.getOrNull()
         val catalogFile = File(dir, "shaders_catalog.json")
         val dotFile = File(dir, "handheld/shaders/dot.glsl")
         if (currentStamp != SHADER_EXTRACT_VERSION || !catalogFile.exists() || !dotFile.exists()) {
             runCatching {
-                if (dir.exists() && currentStamp != SHADER_EXTRACT_VERSION) {
-                    dir.deleteRecursively()
-                }
+                // Preserve user custom shaders inside /storage/emulated/0/STORM GRAFX/shaders across updates.
                 dir.mkdirs()
                 copyAssetDirRecursively(context.assets, "shaders", dir)
                 stampFile.writeText(SHADER_EXTRACT_VERSION)

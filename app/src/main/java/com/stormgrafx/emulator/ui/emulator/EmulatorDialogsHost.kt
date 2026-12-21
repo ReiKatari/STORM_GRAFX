@@ -148,13 +148,11 @@ internal fun SwapMediaDialog(
                             color = colors.text,
                             fontFamily = SpaceGrotesk,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                        )
+                            fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             text = stringResource(R.string.swap_media_subtitle),
                             color = colors.text2,
-                            fontSize = 11.sp,
-                        )
+                            fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -284,14 +282,12 @@ internal fun MissingBiosPreLaunchDialog(
                             color = colors.text,
                             fontFamily = SpaceGrotesk,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
-                        )
+                            fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             text = biosInfo.system.fullName,
                             color = Color(0xFFF59E0B),
                             fontFamily = WatermelonMono,
-                            fontSize = 11.sp,
-                        )
+                            fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 

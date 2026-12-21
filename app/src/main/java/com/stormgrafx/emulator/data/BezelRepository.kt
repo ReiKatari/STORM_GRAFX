@@ -78,7 +78,7 @@ object BezelRepository {
         !key.isNullOrBlank() && (key.startsWith("bezel:") || key.startsWith("custom_bezel:"))
 
     fun getCustomBezelsDir(context: Context): File =
-        File(context.filesDir, "custom_bezels").apply { mkdirs() }
+        StormUserStorage.resolveSubdir(context, "bezels")
 
     fun loadCatalog(context: Context): List<ImageBezelDef> {
         catalogCache?.let { return it }

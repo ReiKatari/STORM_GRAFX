@@ -712,7 +712,7 @@ public sealed class StormTvCalibrationControl : Control
         };
         closeBtn.Click += (_, _) => onClose();
 
-        var modeStrip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        var modeStrip = new WrapPanel { Orientation = Orientation.Horizontal };
         void RefreshHud()
         {
             titleText.Text = StormTvCalibrationModeHelper.GetDisplayName(current, isRussian);
@@ -726,6 +726,7 @@ public sealed class StormTvCalibrationControl : Control
                 {
                     Content = StormTvCalibrationModeHelper.GetDisplayName(captured, isRussian),
                     Padding = new Thickness(10, 5),
+                    Margin = new Thickness(3),
                     Background = active ? new SolidColorBrush(Color.Parse("#00E5A3")) : new SolidColorBrush(Color.FromArgb(150, 20, 24, 34)),
                     Foreground = active ? Brushes.Black : Brushes.White,
                 };
@@ -760,7 +761,13 @@ public sealed class StormTvCalibrationControl : Control
                         HorizontalAlignment = HorizontalAlignment.Center,
                         Children = { titleText, bgBtn, closeBtn }
                     },
-                    new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = modeStrip }
+                    new ScrollViewer
+                    {
+                        HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+                        VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                        MaxHeight = 140,
+                        Content = modeStrip,
+                    }
                 }
             }
         };

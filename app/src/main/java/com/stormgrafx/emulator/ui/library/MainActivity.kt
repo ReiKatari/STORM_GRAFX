@@ -560,6 +560,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.stormgrafx.emulator.data.StormUserStorage.ensureAndMigrateAsync(this, force = true)
         supportActionBar?.hide()
         window?.decorView?.post { AppThemeManager.applyImmersiveFullscreen(this) }
         StormUpdateSession.retryPendingInstallIfPermitted(this)
