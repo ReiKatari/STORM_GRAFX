@@ -1,39 +1,39 @@
-# STORM GRAFX 1.10.14 - Release Notes
+# STORM GRAFX 1.10.15 - Release Notes
 
 ## English (en)
-- Block 26 unification and polish (E323-E329): unified STORM GAMES WORLD to the exact 3-dropdown STORM DREAM layout (removed inline Translations/Updates options, moved 3 StormIconDropdown calls and StormBottomBackBar into StormGamesWorldScreen.kt), replaced storage permission dialog with dark `StormModalDialog`, replaced `.readBytes()` in `RomRepository.kt` with bounded 8 MB stream reads, and renamed `.part` payload before inspection in `RomFileReplacementManager.kt`. Clean Windows native core ABI rebuild for E319 Stereo Panorama DSP (`kDelayBufferSize` 64 -> 512).
-- Preserves all 1.10.13 Block 25 fixes (E318-E322): bounded Update Dialog, upgraded dual-tap Haas Stereo Panorama DSP, first-launch dark storage permission prompt for `/storage/emulated/0/STORM GRAFX/`, and Controls-only FF/Rewind speed settings.
+- Block 27 unification and polish (E323, E330, E331): switched Row 1 SGW platform dropdown to localized `All Platforms` (12 locales, Android + Windows, removed Translations/Updates from Windows dropdown), removed redundant `VideoInterlockCompactLine` banner from Pause Menu video dialog, and added multi-line cheat input with localized `Add to code` button (Android + Windows).
+- Preserves all 1.10.14 Block 25-26 fixes (E318-E329): unified STORM GAMES WORLD layout, dark `StormModalDialog` storage prompt with bottom back button, streaming ROM I/O, and upgraded E319 Stereo Panorama DSP.
 
 ## Русский (ru)
-- Унификация и полировка блока 26 (E323-E329): каталог STORM GAMES WORLD приведен к единому 3-списковому макету STORM DREAM (убраны пункты «Переводы» и «Обновления», 3 `StormIconDropdown` и `StormBottomBackBar` вынесены прямо в `StormGamesWorldScreen.kt`), диалог доступа к памяти переведен на темный `StormModalDialog`, вызовы `.readBytes()` в `RomRepository.kt` заменены на потоковое чтение до 8 МБ, а `.part` переименовывается до проверки в `RomFileReplacementManager.kt`. Чистая пересборка ABI нативного ядра Windows для E319 (`kDelayBufferSize` 64 -> 512).
-- Сохранены все исправления 1.10.13 блока 25 (E318-E322): корректная разметка окна обновлений, усиленная двухступенчатая стереопанорама Хааса, темный запрос доступа к `/storage/emulated/0/STORM GRAFX/` и перенос скоростей ускорения и перемотки в «Управление и геймпады».
+- Унификация и полировка блока 27 (E323, E330, E331): список платформ SGW переведен на «Все платформы» (12 локалей, Android + Windows, убраны «Переводы» и «Обновления» на Windows), убран лишний баннер `VideoInterlockCompactLine` в диалоге видео меню паузы, добавлен многострочный ввод читов с кнопкой «Добавить к коду» (Android + Windows).
+- Сохранены все исправления 1.10.14 блоков 25-26 (E318-E329): единый каталог STORM GAMES WORLD, темный запрос доступа к памяти `StormModalDialog` с нижней кнопкой «Назад», потоковое чтение ROM и усиленная стереопанорама E319.
 
 ## Español (es)
-- Bloque 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, bounded streaming ROM I/O, .part rename, clean E319 ABI rebuild. Incluye todas las correcciones de 1.10.13 (E318-E322).
+- Bloque 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. Conserva todas las mejoras de 1.10.14 (E318-E329).
 
 ## Français (fr)
-- Bloc 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, bounded streaming ROM I/O, .part rename, clean E319 ABI rebuild. Inclut tous les correctifs de 1.10.13 (E318-E322).
+- Bloc 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. Conserve toutes les améliorations de 1.10.14 (E318-E329).
 
 ## Deutsch (de)
-- Block 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, bounded streaming ROM I/O, .part rename, clean E319 ABI rebuild. Inklusive aller Korrekturen aus 1.10.13 (E318-E322).
+- Block 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. Inklusive aller Verbesserungen aus 1.10.14 (E318-E329).
 
 ## Italiano (it)
-- Blocco 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, bounded streaming ROM I/O, .part rename, clean E319 ABI rebuild. Incluse tutte le correzioni di 1.10.13 (E318-E322).
+- Blocco 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. Mantiene tutti i miglioramenti di 1.10.14 (E318-E329).
 
 ## Português (pt-BR)
-- Bloco 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, bounded streaming ROM I/O, .part rename, clean E319 ABI rebuild. Inclui todas as correções de 1.10.13 (E318-E322).
+- Bloco 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. Mantém todas as melhorias de 1.10.14 (E318-E329).
 
 ## Bahasa Indonesia (id)
-- Blok 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, bounded streaming ROM I/O, .part rename, clean E319 ABI rebuild. Termasuk seluruh perbaikan 1.10.13 (E318-E322).
+- Blok 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. Mempertahankan seluruh peningkatan 1.10.14 (E318-E329).
 
 ## 日本語 (ja)
-- ブロック 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, bounded streaming ROM I/O, .part rename, clean E319 ABI rebuild. 1.10.13 の全修正 (E318-E322) を収録。
+- ブロック 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. 1.10.14 の全改善 (E318-E329) を収録。
 
 ## 한국어 (ko)
-- 블록 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, bounded streaming ROM I/O, .part rename, clean E319 ABI rebuild. 1.10.13 전체 수정 사항 (E318-E322) 포함.
+- 블록 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. 1.10.14의 모든 개선 사항 (E318-E329) 포함.
 
 ## 简体中文 (zh-Hans)
-- 模块 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, bounded streaming ROM I/O, .part rename, clean E319 ABI rebuild. 包含 1.10.13 的全部修复 (E318-E322)。
+- 模块 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. 保留 1.10.14 的全部改进 (E318-E329)。
 
 ## हिन्दी (hi)
-- ब्लॉक 26 (E323-E329): SGW 3 dropdowns (DREAM parity), StormModalDialog storage prompt, bounded streaming ROM I/O, .part rename, clean E319 ABI rebuild. 1.10.13 के सभी सुधारों (E318-E322) सहित।
+- ब्लॉक 27 (E323, E330, E331): SGW All Platforms (12 locales, Android + Windows), clean Pause Menu, multi-line cheats + Add to code. 1.10.14 के सभी सुधार (E318-E329) शामिल।

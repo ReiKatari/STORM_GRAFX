@@ -53,7 +53,6 @@ import com.stormgrafx.emulator.ui.common.StormPreferenceCardRow
 import com.stormgrafx.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormgrafx.emulator.ui.settings.InterlockInlineHint
 import com.stormgrafx.emulator.ui.settings.VideoInterlockBanner
-import com.stormgrafx.emulator.ui.settings.VideoInterlockCompactLine
 import com.stormgrafx.emulator.ui.settings.applyBalancedProfile
 import com.stormgrafx.emulator.ui.settings.computeVideoInterlockState
 import com.stormgrafx.emulator.ui.settings.readDisplayRefreshHz
@@ -163,11 +162,6 @@ internal fun VideoSettingsDialog(
                 enabled = cfg.enableStormCompiler,
                 mode = cfg.stormCompilerMode,
                 stats = compilerStats,
-            )
-
-            VideoInterlockCompactLine(
-                state = interlock,
-                onClick = {},
             )
 
             VideoInterlockBanner(

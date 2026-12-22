@@ -791,7 +791,7 @@ public sealed class CatalogView : Grid
             _platformComboKinds.Clear();
             var platformItems = new List<DropdownOptionItem>
             {
-                new($"{GrafxLoc.T("CatalogFilterAll")} ({allCount})", "ic_plat_all.png")
+                new($"{GrafxLoc.T("FilterAllPlatforms")} ({allCount})", "ic_plat_all.png")
             };
             _platformComboKinds.Add(CatalogFilterKind.All);
 
@@ -802,11 +802,7 @@ public sealed class CatalogView : Grid
                 _platformComboKinds.Add(tab.Kind);
             }
 
-            platformItems.Add(new($"{GrafxLoc.T("CatalogFilterTranslations")} ({transCount})", "ic_cat_translations.png"));
-            _platformComboKinds.Add(CatalogFilterKind.Translations);
 
-            platformItems.Add(new(string.Format(CultureInfo.InvariantCulture, GrafxLoc.T("CatalogFilterUpdatesFmt"), updateCount), "ic_cat_all_games.png"));
-            _platformComboKinds.Add(CatalogFilterKind.Updates);
 
             _platformCombo.ItemsSource = platformItems;
             int pIdx = _platformComboKinds.IndexOf(_activeFilter);

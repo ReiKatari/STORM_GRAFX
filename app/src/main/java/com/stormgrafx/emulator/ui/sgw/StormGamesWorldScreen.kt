@@ -372,7 +372,7 @@ fun StormGamesWorldScreen(
             val tabOptions = listOf(
                 StormDropdownOption(
                     key = SgwStoreTab.ALL,
-                    label = stringResource(R.string.sgw_filter_all),
+                    label = stringResource(R.string.sgw_all_platforms),
                     iconRes = R.drawable.ic_plat_all,
                     countBadge = snapshot.allMainGames.size.toString(),
                 ),

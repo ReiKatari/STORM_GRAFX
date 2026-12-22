@@ -711,9 +711,9 @@ int main(int argc, char** argv) {
 
     int fails = 0;
 
-    if (std::strcmp(storm_grafx_version(), "1.10.14") != 0 ||
+    if (std::strcmp(storm_grafx_version(), "1.10.15") != 0 ||
         std::strcmp(storm_grafx_version(), STORM_GRAFX_VERSION_STRING) != 0) {
-        std::printf("[FAIL] Expected version '1.10.14', got '%s'\n", storm_grafx_version());
+        std::printf("[FAIL] Expected version '1.10.15', got '%s'\n", storm_grafx_version());
         ++fails;
     } else {
         std::printf("[PASS] Core version == %s\n", storm_grafx_version());

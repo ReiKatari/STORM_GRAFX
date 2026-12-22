@@ -39,7 +39,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.FocusRequester
@@ -53,6 +57,7 @@ import com.stormgrafx.emulator.model.RomEntry
 import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
 import com.stormgrafx.emulator.ui.common.StormDsSwitch
 import com.stormgrafx.emulator.ui.theme.Manrope
+import com.stormgrafx.emulator.ui.theme.WatermelonMono
 import com.stormgrafx.emulator.ui.theme.watermelon
 import ru.stormgames.grafx.NativeCore
 import java.util.UUID
@@ -155,7 +160,7 @@ internal fun CheatsDialog(
     val key = remember(rom) { RomRepository.getRomStorageKey(rom) }
     var cheats by remember { mutableStateOf(GrafxPrefs.getCheatsForRom(key)) }
     var newName by remember { mutableStateOf("") }
-    var newCode by remember { mutableStateOf("") }
+    var newCode by remember { mutableStateOf(TextFieldValue("")) }
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
@@ -195,37 +200,60 @@ internal fun CheatsDialog(
                 value = newCode,
                 onValueChange = { newCode = it },
                 label = { Text(stringResource(R.string.cheat_code_hint), fontFamily = Manrope) },
+                singleLine = false,
+                minLines = 2,
+                maxLines = 8,
+                textStyle = TextStyle(color = colors.text, fontFamily = WatermelonMono, fontSize = 12.5.sp),
                 shape = RoundedCornerShape(12.dp),
                 colors = tfColors,
                 modifier = Modifier.fillMaxWidth().stormGamepadTextField(codeFocus, singleLine = false),
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(colors.green)
-                    .clickable {
-                        if (newCode.isNotBlank()) {
-                            val next = cheats + CheatItem(
-                                id = UUID.randomUUID().toString(),
-                                name = newName.ifBlank { context.getString(R.string.cheat_default_name_fmt, cheats.size + 1) },
-                                code = newCode.trim(),
-                                enabled = true,
-                            )
-                            cheats = next
-                            GrafxPrefs.saveCheatsForRom(key, next)
-                            onCheatsUpdated(next)
-                            newName = ""
-                            newCode = ""
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.green, RoundedCornerShape(10.dp))
+                        .clickable {
+                            val nextTxt = if (newCode.text.isEmpty() || newCode.text.endsWith("\n")) newCode.text else newCode.text + "\n"
+                            newCode = TextFieldValue(text = nextTxt, selection = TextRange(nextTxt.length))
+                            codeFocus.requestFocus()
                         }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(R.string.cheat_add_to_code), color = colors.green, fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.green)
+                        .clickable {
+                            val cleanCode = newCode.text.trim()
+                            if (cleanCode.isNotEmpty()) {
+                                val next = cheats + CheatItem(
+                                    id = UUID.randomUUID().toString(),
+                                    name = newName.ifBlank { context.getString(R.string.cheat_default_name_fmt, cheats.size + 1) },
+                                    code = cleanCode,
+                                    enabled = true,
+                                )
+                                cheats = next
+                                GrafxPrefs.saveCheatsForRom(key, next)
+                                onCheatsUpdated(next)
+                                newName = ""
+                                newCode = TextFieldValue("")
+                            }
+                        }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Add, contentDescription = null, tint = Color(0xFF05060A), modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.action_add), color = Color(0xFF05060A), fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                     }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Add, contentDescription = null, tint = Color(0xFF05060A), modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.action_add), color = Color(0xFF05060A), fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                 }
             }
             cheats.forEach { item ->

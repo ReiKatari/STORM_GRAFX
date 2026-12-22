@@ -109,11 +109,11 @@ public sealed class GrafxCheatService
         {
             if (!string.IsNullOrWhiteSpace(cheat.Code))
             {
-                NativeCoreBindings.storm_grafx_cheat_add(
-                    nativeCtx,
-                    string.IsNullOrWhiteSpace(cheat.Name) ? GrafxLoc.T("CheatDefaultName") : cheat.Name,
-                    cheat.Code,
-                    1);
+                string cname = string.IsNullOrWhiteSpace(cheat.Name) ? GrafxLoc.T("CheatDefaultName") : cheat.Name;
+                foreach (var line in cheat.Code.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    NativeCoreBindings.storm_grafx_cheat_add(nativeCtx, cname, line, 1);
+                }
             }
         }
     }
