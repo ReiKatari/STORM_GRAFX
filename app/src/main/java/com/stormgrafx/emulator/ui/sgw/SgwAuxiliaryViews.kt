@@ -69,6 +69,7 @@ internal fun SgwBottomSortBar(
     onOpenSort: () -> Unit,
     onResetFilters: () -> Unit,
     onBack: () -> Unit,
+    showBackBar: Boolean = true,
 ) {
     val colors = watermelon
     Column(
@@ -145,12 +146,14 @@ internal fun SgwBottomSortBar(
             )
         }
 
-        StormBottomBackBar(
-            onBack = onBack,
-            backgroundColor = colors.bg,
-            showDivider = true,
-            applyNavigationBarPadding = true,
-        )
+        if (showBackBar) {
+            StormBottomBackBar(
+                onBack = onBack,
+                backgroundColor = colors.bg,
+                showDivider = true,
+                applyNavigationBarPadding = true,
+            )
+        }
     }
 }
 

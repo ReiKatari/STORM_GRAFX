@@ -57,7 +57,18 @@ import com.stormgrafx.emulator.sgw.SgwDownloadProgress
 import com.stormgrafx.emulator.sgw.SgwEntryStatus
 import com.stormgrafx.emulator.sgw.SgwGameEntry
 import com.stormgrafx.emulator.sgw.SgwInstalledMeta
+import com.stormgrafx.emulator.sgw.SgwPlatform
 import com.stormgrafx.emulator.sgw.SgwReplaceResult
+import com.stormgrafx.emulator.ui.common.StormBottomBackBar
+import com.stormgrafx.emulator.ui.common.StormDropdownOption
+import com.stormgrafx.emulator.ui.common.StormIconDropdown
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import com.stormgrafx.emulator.sgw.SgwUpdateCandidate
 import com.stormgrafx.emulator.sgw.SgwVersionMatcher
 import com.stormgrafx.emulator.ui.common.rememberStormPillPalette
@@ -310,21 +321,147 @@ fun StormGamesWorldScreen(
                 .fillMaxWidth()
                 .stormHorizontalSafePadding(),
         ) {
-            SgwSearchAndFilterBar(
-                snapshot = snapshot,
-                searchQuery = searchQuery,
-                selectedTab = selectedTab,
-                sourceFilter = sourceFilter,
-                regionFilter = regionFilter,
-                pills = pills,
-                onSearchChange = onSearchChange,
-                onSelectTab = { tab ->
+            // Search bar + unified 3-dropdown layout (STORM DREAM parity, E323)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Search,
+                    contentDescription = null,
+                    tint = colors.green,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Box(modifier = Modifier.weight(1f)) {
+                    if (searchQuery.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.sgw_search_hint),
+                            color = colors.text3,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchChange,
+                        singleLine = true,
+                        textStyle = TextStyle(color = colors.text, fontSize = 13.sp),
+                        cursorBrush = SolidColor(colors.green),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (searchQuery.isNotEmpty()) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = null,
+                        tint = colors.text3,
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clickable { onSearchChange("") },
+                    )
+                }
+            }
+            val tabOptions = listOf(
+                StormDropdownOption(
+                    key = SgwStoreTab.ALL,
+                    label = stringResource(R.string.sgw_filter_all),
+                    iconRes = R.drawable.ic_plat_all,
+                    countBadge = snapshot.allMainGames.size.toString(),
+                ),
+            ) + SgwPlatform.entries.mapNotNull { plat ->
+                val tab = SgwStoreTab.entries.firstOrNull { it.platform == plat } ?: return@mapNotNull null
+                StormDropdownOption(
+                    key = tab,
+                    label = plat.label,
+                    iconRes = sgwPlatformIconRes(plat),
+                    countBadge = snapshot.gamesFor(plat).size.toString(),
+                )
+            }
+            val activeTabOpt = tabOptions.firstOrNull { it.key == selectedTab } ?: tabOptions.first()
+            StormIconDropdown(
+                selectedKey = selectedTab,
+                options = tabOptions,
+                triggerLabel = activeTabOpt.label,
+                triggerIconRes = activeTabOpt.iconRes,
+                triggerCountBadge = activeTabOpt.countBadge,
+                highlighted = selectedTab != SgwStoreTab.ALL,
+                onSelect = { tab ->
                     selectedItemKey = null
                     onSelectTab(tab)
                 },
-                onSelectSource = { sourceFilter = it },
-                onSelectRegion = { regionFilter = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
             )
+            val otherTeams = (snapshot.allMainGames + snapshot.translations)
+                .mapNotNull { it.translatorTeam?.trim() }
+                .filter { it.isNotBlank() && !it.equals("STORM TEAM", ignoreCase = true) && !it.equals("STORM", ignoreCase = true) }
+                .distinctBy { it.lowercase(Locale.ROOT) }
+                .sortedBy { it.lowercase(Locale.ROOT) }
+            val statusOptions = SgwStatusFilter.entries.map { flt ->
+                val label = when (flt) {
+                    SgwStatusFilter.STORM_TEAM -> "STORM TEAM"
+                    else -> flt.labelRes?.let { stringResource(it) } ?: flt.name
+                }
+                StormDropdownOption(
+                    key = SgwSourceFilterKey(status = flt),
+                    label = label,
+                    iconRes = sgwSourceIconRes(flt),
+                )
+            } + otherTeams.map { team ->
+                StormDropdownOption(
+                    key = SgwSourceFilterKey(status = SgwStatusFilter.TRANSLATIONS, teamName = team),
+                    label = team,
+                    iconRes = sgwSourceIconRes(SgwStatusFilter.TRANSLATIONS, team),
+                )
+            }
+            val regionOptions = SgwRegionFilter.entries.map { reg ->
+                val label = when (reg) {
+                    SgwRegionFilter.ALL -> stringResource(R.string.sgw_filter_region_all)
+                    else -> reg.code ?: "WW"
+                }
+                StormDropdownOption(
+                    key = reg,
+                    label = label,
+                    iconRes = sgwRegionIconRes(reg.code),
+                )
+            }
+            val activeStatusOpt = statusOptions.firstOrNull { it.key == sourceFilter } ?: statusOptions.first()
+            val activeRegionOpt = regionOptions.firstOrNull { it.key == regionFilter } ?: regionOptions.first()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StormIconDropdown(
+                    selectedKey = sourceFilter,
+                    options = statusOptions,
+                    triggerLabel = activeStatusOpt.label,
+                    triggerIconRes = activeStatusOpt.iconRes,
+                    highlighted = sourceFilter != SgwSourceFilterKey(),
+                    onSelect = { sourceFilter = it },
+                    modifier = Modifier.weight(1f),
+                )
+                StormIconDropdown(
+                    selectedKey = regionFilter,
+                    options = regionOptions,
+                    triggerLabel = activeRegionOpt.label,
+                    triggerIconRes = activeRegionOpt.iconRes,
+                    highlighted = regionFilter != SgwRegionFilter.ALL,
+                    onSelect = { regionFilter = it },
+                    modifier = Modifier.weight(1f),
+                )
+            }
 
             // Active Download Progress Card
             AnimatedVisibility(visible = downloadProgress != null) {
@@ -568,6 +705,13 @@ fun StormGamesWorldScreen(
                 onSearchChange("")
             },
             onBack = onBack,
+            showBackBar = false,
+        )
+        StormBottomBackBar(
+            onBack = onBack,
+            backgroundColor = colors.bg,
+            showDivider = true,
+            applyNavigationBarPadding = true,
         )
         }
     }

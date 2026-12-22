@@ -620,7 +620,17 @@ object RomRepository {
                         if (entry.isDirectory) continue
                         val eExt = entry.name.substringAfterLast('.', "").lowercase(Locale.ROOT)
                         if (eExt in ROM_EXTENSIONS) {
-                            return zis.readBytes() to entry.name.substringAfterLast('/')
+                            val outBuf = java.io.ByteArrayOutputStream()
+                            val chunk = ByteArray(65536)
+                            val maxBytes = 8 * 1024 * 1024
+                            var total = 0
+                            while (total < maxBytes) {
+                                val rd = zis.read(chunk, 0, minOf(chunk.size, maxBytes - total))
+                                if (rd <= 0) break
+                                outBuf.write(chunk, 0, rd)
+                                total += rd
+                            }
+                            return outBuf.toByteArray() to entry.name.substringAfterLast('/')
                         }
                     }
                 }
@@ -655,7 +665,20 @@ object RomRepository {
             }
             return null
         }
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        val outBuf = java.io.ByteArrayOutputStream()
+        val chunk = ByteArray(65536)
+        val maxBytes = 8 * 1024 * 1024
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            var total = 0
+            while (total < maxBytes) {
+                val rd = input.read(chunk, 0, minOf(chunk.size, maxBytes - total))
+                if (rd <= 0) break
+                outBuf.write(chunk, 0, rd)
+                total += rd
+            }
+        } ?: return null
+        val bytes = outBuf.toByteArray()
+        if (bytes.isEmpty()) return null
         return bytes to name
     }
 
