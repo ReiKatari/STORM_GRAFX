@@ -45,7 +45,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "hardware_art.webp",
+      "portraitFile": "hardware_art_portrait.webp",
+      "sizeBytes": 20232,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "classic_cartridge",
@@ -90,7 +95,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "classic_cartridge.webp",
+      "portraitFile": "classic_cartridge_portrait.webp",
+      "sizeBytes": 15264,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "super_border",
@@ -135,7 +145,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "super_border.webp",
+      "portraitFile": "super_border_portrait.webp",
+      "sizeBytes": 15082,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "cyber_arcade",
@@ -180,7 +195,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "cyber_arcade.webp",
+      "portraitFile": "cyber_arcade_portrait.webp",
+      "sizeBytes": 18488,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "museum_dark",
@@ -225,7 +245,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "museum_dark.webp",
+      "portraitFile": "museum_dark_portrait.webp",
+      "sizeBytes": 11688,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "retro_magazine",
@@ -270,7 +295,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "retro_magazine.webp",
+      "portraitFile": "retro_magazine_portrait.webp",
+      "sizeBytes": 22790,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "tg16__hardware_art",
@@ -305,7 +335,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "tg16/hardware_art.webp",
+      "portraitFile": "tg16/hardware_art_portrait.webp",
+      "sizeBytes": 26194,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "tg16__classic_cartridge",
@@ -340,7 +375,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "tg16/classic_cartridge.webp",
+      "portraitFile": "tg16/classic_cartridge_portrait.webp",
+      "sizeBytes": 17148,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "tg16__super_border",
@@ -375,7 +415,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "tg16/super_border.webp",
+      "portraitFile": "tg16/super_border_portrait.webp",
+      "sizeBytes": 17716,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "tg16__cyber_arcade",
@@ -410,7 +455,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "tg16/cyber_arcade.webp",
+      "portraitFile": "tg16/cyber_arcade_portrait.webp",
+      "sizeBytes": 22852,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "tg16__museum_dark",
@@ -445,7 +495,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "tg16/museum_dark.webp",
+      "portraitFile": "tg16/museum_dark_portrait.webp",
+      "sizeBytes": 13678,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "tg16__retro_magazine",
@@ -480,7 +535,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "tg16/retro_magazine.webp",
+      "portraitFile": "tg16/retro_magazine_portrait.webp",
+      "sizeBytes": 31740,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc_engine__hardware_art",
@@ -515,7 +575,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc_engine/hardware_art.webp",
+      "portraitFile": "pc_engine/hardware_art_portrait.webp",
+      "sizeBytes": 20232,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc_engine__classic_cartridge",
@@ -550,7 +615,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc_engine/classic_cartridge.webp",
+      "portraitFile": "pc_engine/classic_cartridge_portrait.webp",
+      "sizeBytes": 15264,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc_engine__super_border",
@@ -585,7 +655,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc_engine/super_border.webp",
+      "portraitFile": "pc_engine/super_border_portrait.webp",
+      "sizeBytes": 15082,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc_engine__cyber_arcade",
@@ -620,7 +695,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc_engine/cyber_arcade.webp",
+      "portraitFile": "pc_engine/cyber_arcade_portrait.webp",
+      "sizeBytes": 18488,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc_engine__museum_dark",
@@ -655,7 +735,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc_engine/museum_dark.webp",
+      "portraitFile": "pc_engine/museum_dark_portrait.webp",
+      "sizeBytes": 11688,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc_engine__retro_magazine",
@@ -690,7 +775,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc_engine/retro_magazine.webp",
+      "portraitFile": "pc_engine/retro_magazine_portrait.webp",
+      "sizeBytes": 22790,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "turboexpress__hardware_art",
@@ -725,7 +815,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "turboexpress/hardware_art.webp",
+      "portraitFile": "turboexpress/hardware_art_portrait.webp",
+      "sizeBytes": 29836,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "turboexpress__classic_cartridge",
@@ -760,7 +855,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "turboexpress/classic_cartridge.webp",
+      "portraitFile": "turboexpress/classic_cartridge_portrait.webp",
+      "sizeBytes": 15060,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "turboexpress__super_border",
@@ -795,7 +895,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "turboexpress/super_border.webp",
+      "portraitFile": "turboexpress/super_border_portrait.webp",
+      "sizeBytes": 16336,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "turboexpress__cyber_arcade",
@@ -830,7 +935,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "turboexpress/cyber_arcade.webp",
+      "portraitFile": "turboexpress/cyber_arcade_portrait.webp",
+      "sizeBytes": 22934,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "turboexpress__museum_dark",
@@ -865,7 +975,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "turboexpress/museum_dark.webp",
+      "portraitFile": "turboexpress/museum_dark_portrait.webp",
+      "sizeBytes": 11730,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "turboexpress__retro_magazine",
@@ -900,7 +1015,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "turboexpress/retro_magazine.webp",
+      "portraitFile": "turboexpress/retro_magazine_portrait.webp",
+      "sizeBytes": 36644,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "tgcd__hardware_art",
@@ -935,7 +1055,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "tgcd/hardware_art.webp",
+      "portraitFile": "tgcd/hardware_art_portrait.webp",
+      "sizeBytes": 24400,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "tgcd__classic_cartridge",
@@ -970,7 +1095,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "tgcd/classic_cartridge.webp",
+      "portraitFile": "tgcd/classic_cartridge_portrait.webp",
+      "sizeBytes": 17666,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "tgcd__super_border",
@@ -1005,7 +1135,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "tgcd/super_border.webp",
+      "portraitFile": "tgcd/super_border_portrait.webp",
+      "sizeBytes": 18128,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "tgcd__cyber_arcade",
@@ -1040,7 +1175,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "tgcd/cyber_arcade.webp",
+      "portraitFile": "tgcd/cyber_arcade_portrait.webp",
+      "sizeBytes": 22256,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "tgcd__museum_dark",
@@ -1075,7 +1215,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "tgcd/museum_dark.webp",
+      "portraitFile": "tgcd/museum_dark_portrait.webp",
+      "sizeBytes": 12648,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "tgcd__retro_magazine",
@@ -1110,7 +1255,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "tgcd/retro_magazine.webp",
+      "portraitFile": "tgcd/retro_magazine_portrait.webp",
+      "sizeBytes": 28794,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc_engine_cd__hardware_art",
@@ -1145,7 +1295,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc_engine_cd/hardware_art.webp",
+      "portraitFile": "pc_engine_cd/hardware_art_portrait.webp",
+      "sizeBytes": 45294,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc_engine_cd__classic_cartridge",
@@ -1180,7 +1335,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc_engine_cd/classic_cartridge.webp",
+      "portraitFile": "pc_engine_cd/classic_cartridge_portrait.webp",
+      "sizeBytes": 29446,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc_engine_cd__super_border",
@@ -1215,7 +1375,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc_engine_cd/super_border.webp",
+      "portraitFile": "pc_engine_cd/super_border_portrait.webp",
+      "sizeBytes": 29936,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc_engine_cd__cyber_arcade",
@@ -1250,7 +1415,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc_engine_cd/cyber_arcade.webp",
+      "portraitFile": "pc_engine_cd/cyber_arcade_portrait.webp",
+      "sizeBytes": 41528,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc_engine_cd__museum_dark",
@@ -1285,7 +1455,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc_engine_cd/museum_dark.webp",
+      "portraitFile": "pc_engine_cd/museum_dark_portrait.webp",
+      "sizeBytes": 22954,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc_engine_cd__retro_magazine",
@@ -1320,7 +1495,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc_engine_cd/retro_magazine.webp",
+      "portraitFile": "pc_engine_cd/retro_magazine_portrait.webp",
+      "sizeBytes": 49970,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "sgfx__hardware_art",
@@ -1355,7 +1535,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "sgfx/hardware_art.webp",
+      "portraitFile": "sgfx/hardware_art_portrait.webp",
+      "sizeBytes": 48528,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "sgfx__classic_cartridge",
@@ -1390,7 +1575,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "sgfx/classic_cartridge.webp",
+      "portraitFile": "sgfx/classic_cartridge_portrait.webp",
+      "sizeBytes": 30388,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "sgfx__super_border",
@@ -1425,7 +1615,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "sgfx/super_border.webp",
+      "portraitFile": "sgfx/super_border_portrait.webp",
+      "sizeBytes": 34212,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "sgfx__cyber_arcade",
@@ -1460,7 +1655,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "sgfx/cyber_arcade.webp",
+      "portraitFile": "sgfx/cyber_arcade_portrait.webp",
+      "sizeBytes": 43626,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "sgfx__museum_dark",
@@ -1495,7 +1695,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "sgfx/museum_dark.webp",
+      "portraitFile": "sgfx/museum_dark_portrait.webp",
+      "sizeBytes": 23796,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "sgfx__retro_magazine",
@@ -1530,7 +1735,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "sgfx/retro_magazine.webp",
+      "portraitFile": "sgfx/retro_magazine_portrait.webp",
+      "sizeBytes": 56612,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pcfx__hardware_art",
@@ -1565,7 +1775,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pcfx/hardware_art.webp",
+      "portraitFile": "pcfx/hardware_art_portrait.webp",
+      "sizeBytes": 22612,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pcfx__classic_cartridge",
@@ -1600,7 +1815,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pcfx/classic_cartridge.webp",
+      "portraitFile": "pcfx/classic_cartridge_portrait.webp",
+      "sizeBytes": 15914,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pcfx__super_border",
@@ -1635,7 +1855,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pcfx/super_border.webp",
+      "portraitFile": "pcfx/super_border_portrait.webp",
+      "sizeBytes": 15922,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pcfx__cyber_arcade",
@@ -1670,7 +1895,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pcfx/cyber_arcade.webp",
+      "portraitFile": "pcfx/cyber_arcade_portrait.webp",
+      "sizeBytes": 21040,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pcfx__museum_dark",
@@ -1705,7 +1935,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pcfx/museum_dark.webp",
+      "portraitFile": "pcfx/museum_dark_portrait.webp",
+      "sizeBytes": 11544,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pcfx__retro_magazine",
@@ -1740,7 +1975,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pcfx/retro_magazine.webp",
+      "portraitFile": "pcfx/retro_magazine_portrait.webp",
+      "sizeBytes": 26262,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc6001__hardware_art",
@@ -1775,7 +2015,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc6001/hardware_art.webp",
+      "portraitFile": "pc6001/hardware_art_portrait.webp",
+      "sizeBytes": 38694,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc6001__classic_cartridge",
@@ -1810,7 +2055,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc6001/classic_cartridge.webp",
+      "portraitFile": "pc6001/classic_cartridge_portrait.webp",
+      "sizeBytes": 26700,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc6001__super_border",
@@ -1845,7 +2095,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc6001/super_border.webp",
+      "portraitFile": "pc6001/super_border_portrait.webp",
+      "sizeBytes": 26658,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc6001__cyber_arcade",
@@ -1880,7 +2135,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc6001/cyber_arcade.webp",
+      "portraitFile": "pc6001/cyber_arcade_portrait.webp",
+      "sizeBytes": 35304,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc6001__museum_dark",
@@ -1915,7 +2175,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc6001/museum_dark.webp",
+      "portraitFile": "pc6001/museum_dark_portrait.webp",
+      "sizeBytes": 21000,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc6001__retro_magazine",
@@ -1950,7 +2215,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc6001/retro_magazine.webp",
+      "portraitFile": "pc6001/retro_magazine_portrait.webp",
+      "sizeBytes": 44664,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc6601__hardware_art",
@@ -1985,7 +2255,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc6601/hardware_art.webp",
+      "portraitFile": "pc6601/hardware_art_portrait.webp",
+      "sizeBytes": 30114,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc6601__classic_cartridge",
@@ -2020,7 +2295,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc6601/classic_cartridge.webp",
+      "portraitFile": "pc6601/classic_cartridge_portrait.webp",
+      "sizeBytes": 21620,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc6601__super_border",
@@ -2055,7 +2335,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc6601/super_border.webp",
+      "portraitFile": "pc6601/super_border_portrait.webp",
+      "sizeBytes": 21354,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc6601__cyber_arcade",
@@ -2090,7 +2375,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc6601/cyber_arcade.webp",
+      "portraitFile": "pc6601/cyber_arcade_portrait.webp",
+      "sizeBytes": 28090,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc6601__museum_dark",
@@ -2125,7 +2415,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc6601/museum_dark.webp",
+      "portraitFile": "pc6601/museum_dark_portrait.webp",
+      "sizeBytes": 16214,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc6601__retro_magazine",
@@ -2160,7 +2455,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc6601/retro_magazine.webp",
+      "portraitFile": "pc6601/retro_magazine_portrait.webp",
+      "sizeBytes": 34306,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc8001__hardware_art",
@@ -2195,7 +2495,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc8001/hardware_art.webp",
+      "portraitFile": "pc8001/hardware_art_portrait.webp",
+      "sizeBytes": 38306,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc8001__classic_cartridge",
@@ -2230,7 +2535,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc8001/classic_cartridge.webp",
+      "portraitFile": "pc8001/classic_cartridge_portrait.webp",
+      "sizeBytes": 25368,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc8001__super_border",
@@ -2265,7 +2575,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc8001/super_border.webp",
+      "portraitFile": "pc8001/super_border_portrait.webp",
+      "sizeBytes": 26236,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc8001__cyber_arcade",
@@ -2300,7 +2615,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc8001/cyber_arcade.webp",
+      "portraitFile": "pc8001/cyber_arcade_portrait.webp",
+      "sizeBytes": 32196,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc8001__museum_dark",
@@ -2335,7 +2655,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc8001/museum_dark.webp",
+      "portraitFile": "pc8001/museum_dark_portrait.webp",
+      "sizeBytes": 19776,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc8001__retro_magazine",
@@ -2370,7 +2695,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc8001/retro_magazine.webp",
+      "portraitFile": "pc8001/retro_magazine_portrait.webp",
+      "sizeBytes": 46290,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc8801__hardware_art",
@@ -2405,7 +2735,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc8801/hardware_art.webp",
+      "portraitFile": "pc8801/hardware_art_portrait.webp",
+      "sizeBytes": 19636,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc8801__classic_cartridge",
@@ -2440,7 +2775,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc8801/classic_cartridge.webp",
+      "portraitFile": "pc8801/classic_cartridge_portrait.webp",
+      "sizeBytes": 15178,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc8801__super_border",
@@ -2475,7 +2815,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc8801/super_border.webp",
+      "portraitFile": "pc8801/super_border_portrait.webp",
+      "sizeBytes": 14680,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc8801__cyber_arcade",
@@ -2510,7 +2855,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc8801/cyber_arcade.webp",
+      "portraitFile": "pc8801/cyber_arcade_portrait.webp",
+      "sizeBytes": 18800,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc8801__museum_dark",
@@ -2545,7 +2895,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc8801/museum_dark.webp",
+      "portraitFile": "pc8801/museum_dark_portrait.webp",
+      "sizeBytes": 11382,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc8801__retro_magazine",
@@ -2580,7 +2935,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc8801/retro_magazine.webp",
+      "portraitFile": "pc8801/retro_magazine_portrait.webp",
+      "sizeBytes": 23260,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc9801__hardware_art",
@@ -2615,7 +2975,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc9801/hardware_art.webp",
+      "portraitFile": "pc9801/hardware_art_portrait.webp",
+      "sizeBytes": 25288,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc9801__classic_cartridge",
@@ -2650,7 +3015,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc9801/classic_cartridge.webp",
+      "portraitFile": "pc9801/classic_cartridge_portrait.webp",
+      "sizeBytes": 19564,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc9801__super_border",
@@ -2685,7 +3055,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc9801/super_border.webp",
+      "portraitFile": "pc9801/super_border_portrait.webp",
+      "sizeBytes": 18678,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc9801__cyber_arcade",
@@ -2720,7 +3095,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc9801/cyber_arcade.webp",
+      "portraitFile": "pc9801/cyber_arcade_portrait.webp",
+      "sizeBytes": 24008,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc9801__museum_dark",
@@ -2755,7 +3135,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc9801/museum_dark.webp",
+      "portraitFile": "pc9801/museum_dark_portrait.webp",
+      "sizeBytes": 14394,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc9801__retro_magazine",
@@ -2790,7 +3175,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc9801/retro_magazine.webp",
+      "portraitFile": "pc9801/retro_magazine_portrait.webp",
+      "sizeBytes": 28434,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc9821__hardware_art",
@@ -2825,7 +3215,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc9821/hardware_art.webp",
+      "portraitFile": "pc9821/hardware_art_portrait.webp",
+      "sizeBytes": 40532,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc9821__classic_cartridge",
@@ -2860,7 +3255,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc9821/classic_cartridge.webp",
+      "portraitFile": "pc9821/classic_cartridge_portrait.webp",
+      "sizeBytes": 30284,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc9821__super_border",
@@ -2895,7 +3295,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc9821/super_border.webp",
+      "portraitFile": "pc9821/super_border_portrait.webp",
+      "sizeBytes": 29110,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc9821__cyber_arcade",
@@ -2930,7 +3335,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc9821/cyber_arcade.webp",
+      "portraitFile": "pc9821/cyber_arcade_portrait.webp",
+      "sizeBytes": 37146,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc9821__museum_dark",
@@ -2965,7 +3375,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc9821/museum_dark.webp",
+      "portraitFile": "pc9821/museum_dark_portrait.webp",
+      "sizeBytes": 20580,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "pc9821__retro_magazine",
@@ -3000,7 +3415,768 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "pc9821/retro_magazine.webp",
+      "portraitFile": "pc9821/retro_magazine_portrait.webp",
+      "sizeBytes": 45114,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
+    },
+    {
+      "id": "bp_pce",
+      "name": "PC Engine / TurboGrafx - Bp Pce",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "bp_pce.webp",
+      "portraitAssetFile": "bp_pce_portrait.webp",
+      "file": "bp_pce.webp",
+      "portraitFile": "bp_pce_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 20856,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "bp_pce_cd",
+      "name": "PC Engine / TurboGrafx - Bp Pce Cd",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "bp_pce_cd.webp",
+      "portraitAssetFile": "bp_pce_cd_portrait.webp",
+      "file": "bp_pce_cd.webp",
+      "portraitFile": "bp_pce_cd_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 19852,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "bp_pcfx",
+      "name": "PC Engine / TurboGrafx - Bp Pcfx",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "bp_pcfx.webp",
+      "portraitAssetFile": "bp_pcfx_portrait.webp",
+      "file": "bp_pcfx.webp",
+      "portraitFile": "bp_pcfx_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 18838,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "bp_sgfx",
+      "name": "PC Engine / TurboGrafx - Bp Sgfx",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "bp_sgfx.webp",
+      "portraitAssetFile": "bp_sgfx_portrait.webp",
+      "file": "bp_sgfx.webp",
+      "portraitFile": "bp_sgfx_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 27056,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "bp_tg16",
+      "name": "PC Engine / TurboGrafx - Bp Tg16",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "bp_tg16.webp",
+      "portraitAssetFile": "bp_tg16_portrait.webp",
+      "file": "bp_tg16.webp",
+      "portraitFile": "bp_tg16_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 20132,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "bp_tgcd",
+      "name": "PC Engine / TurboGrafx - Bp Tgcd",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "bp_tgcd.webp",
+      "portraitAssetFile": "bp_tgcd_portrait.webp",
+      "file": "bp_tgcd.webp",
+      "portraitFile": "bp_tgcd_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 20372,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "duimon_pc8801",
+      "name": "PC Engine / TurboGrafx - Duimon Pc8801",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "duimon_pc8801.webp",
+      "portraitAssetFile": "duimon_pc8801_portrait.webp",
+      "file": "duimon_pc8801.webp",
+      "portraitFile": "duimon_pc8801_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 18582,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "duimon_pc9801",
+      "name": "PC Engine / TurboGrafx - Duimon Pc9801",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "duimon_pc9801.webp",
+      "portraitAssetFile": "duimon_pc9801_portrait.webp",
+      "file": "duimon_pc9801.webp",
+      "portraitFile": "duimon_pc9801_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 18882,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "duimon_pce",
+      "name": "PC Engine / TurboGrafx - Duimon Pce",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "duimon_pce.webp",
+      "portraitAssetFile": "duimon_pce_portrait.webp",
+      "file": "duimon_pce.webp",
+      "portraitFile": "duimon_pce_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 20856,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "duimon_pce_cd",
+      "name": "PC Engine / TurboGrafx - Duimon Pce Cd",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "duimon_pce_cd.webp",
+      "portraitAssetFile": "duimon_pce_cd_portrait.webp",
+      "file": "duimon_pce_cd.webp",
+      "portraitFile": "duimon_pce_cd_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 19852,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "duimon_pcfx",
+      "name": "PC Engine / TurboGrafx - Duimon Pcfx",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "duimon_pcfx.webp",
+      "portraitAssetFile": "duimon_pcfx_portrait.webp",
+      "file": "duimon_pcfx.webp",
+      "portraitFile": "duimon_pcfx_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 18838,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "duimon_sgfx",
+      "name": "PC Engine / TurboGrafx - Duimon Sgfx",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "duimon_sgfx.webp",
+      "portraitAssetFile": "duimon_sgfx_portrait.webp",
+      "file": "duimon_sgfx.webp",
+      "portraitFile": "duimon_sgfx_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 27056,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "duimon_sgfx_alt",
+      "name": "PC Engine / TurboGrafx - Duimon Sgfx Alt",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "duimon_sgfx_alt.webp",
+      "portraitAssetFile": "duimon_sgfx_alt_portrait.webp",
+      "file": "duimon_sgfx_alt.webp",
+      "portraitFile": "duimon_sgfx_alt_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 29390,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "duimon_tg16",
+      "name": "PC Engine / TurboGrafx - Duimon Tg16",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "duimon_tg16.webp",
+      "portraitAssetFile": "duimon_tg16_portrait.webp",
+      "file": "duimon_tg16.webp",
+      "portraitFile": "duimon_tg16_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 20132,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "duimon_tgcd",
+      "name": "PC Engine / TurboGrafx - Duimon Tgcd",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "duimon_tgcd.webp",
+      "portraitAssetFile": "duimon_tgcd_portrait.webp",
+      "file": "duimon_tgcd.webp",
+      "portraitFile": "duimon_tgcd_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 20372,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "duimon_tgcd_alt",
+      "name": "PC Engine / TurboGrafx - Duimon Tgcd Alt",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "duimon_tgcd_alt.webp",
+      "portraitAssetFile": "duimon_tgcd_alt_portrait.webp",
+      "file": "duimon_tgcd_alt.webp",
+      "portraitFile": "duimon_tgcd_alt_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 20740,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "side_pc6001",
+      "name": "PC Engine / TurboGrafx - Side Pc6001",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "side_pc6001.webp",
+      "portraitAssetFile": "side_pc6001_portrait.webp",
+      "file": "side_pc6001.webp",
+      "portraitFile": "side_pc6001_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 19162,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "side_pc6001_crt",
+      "name": "PC Engine / TurboGrafx - Side Pc6001 Crt",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "side_pc6001_crt.webp",
+      "portraitAssetFile": "side_pc6001_crt_portrait.webp",
+      "file": "side_pc6001_crt.webp",
+      "portraitFile": "side_pc6001_crt_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 17870,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "side_pc8001",
+      "name": "PC Engine / TurboGrafx - Side Pc8001",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "side_pc8001.webp",
+      "portraitAssetFile": "side_pc8001_portrait.webp",
+      "file": "side_pc8001.webp",
+      "portraitFile": "side_pc8001_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 19046,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "side_pc8001_crt",
+      "name": "PC Engine / TurboGrafx - Side Pc8001 Crt",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "side_pc8001_crt.webp",
+      "portraitAssetFile": "side_pc8001_crt_portrait.webp",
+      "file": "side_pc8001_crt.webp",
+      "portraitFile": "side_pc8001_crt_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 17998,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "side_pc8801",
+      "name": "PC Engine / TurboGrafx - Side Pc8801",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "side_pc8801.webp",
+      "portraitAssetFile": "side_pc8801_portrait.webp",
+      "file": "side_pc8801.webp",
+      "portraitFile": "side_pc8801_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 18174,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "side_pc9801",
+      "name": "PC Engine / TurboGrafx - Side Pc9801",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "side_pc9801.webp",
+      "portraitAssetFile": "side_pc9801_portrait.webp",
+      "file": "side_pc9801.webp",
+      "portraitFile": "side_pc9801_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 18882,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "side_pc9821",
+      "name": "PC Engine / TurboGrafx - Side Pc9821",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "side_pc9821.webp",
+      "portraitAssetFile": "side_pc9821_portrait.webp",
+      "file": "side_pc9821.webp",
+      "portraitFile": "side_pc9821_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 18362,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "side_pc9821_pro",
+      "name": "PC Engine / TurboGrafx - Side Pc9821 Pro",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "side_pc9821_pro.webp",
+      "portraitAssetFile": "side_pc9821_pro_portrait.webp",
+      "file": "side_pc9821_pro.webp",
+      "portraitFile": "side_pc9821_pro_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 20628,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "univ_arcade_neon",
+      "name": "PC Engine / TurboGrafx - Univ Arcade Neon",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "univ_arcade_neon.webp",
+      "portraitAssetFile": "univ_arcade_neon_portrait.webp",
+      "file": "univ_arcade_neon.webp",
+      "portraitFile": "univ_arcade_neon_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 18684,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "univ_storm_aurora",
+      "name": "PC Engine / TurboGrafx - Univ Storm Aurora",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "univ_storm_aurora.webp",
+      "portraitAssetFile": "univ_storm_aurora_portrait.webp",
+      "file": "univ_storm_aurora.webp",
+      "portraitFile": "univ_storm_aurora_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 18836,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
+    },
+    {
+      "id": "univ_trinitron",
+      "name": "PC Engine / TurboGrafx - Univ Trinitron",
+      "source": "Curated Studio Bezel",
+      "category": "Studio Hardware",
+      "systems": [
+        "TG16",
+        "PCE",
+        "PCFX"
+      ],
+      "assetFile": "univ_trinitron.webp",
+      "portraitAssetFile": "univ_trinitron_portrait.webp",
+      "file": "univ_trinitron.webp",
+      "portraitFile": "univ_trinitron_portrait.webp",
+      "width": 2560,
+      "height": 1440,
+      "cutoutLeft": 0.1695,
+      "cutoutTop": 0.0597,
+      "cutoutRight": 0.8301,
+      "cutoutBottom": 0.9403,
+      "sizeBytes": 19792,
+      "portraitWidth": 720,
+      "portraitHeight": 1600,
+      "portraitCutoutLeft": 0.0597,
+      "portraitCutoutTop": 0.2,
+      "portraitCutoutRight": 0.9403,
+      "portraitCutoutBottom": 0.4963
     }
   ]
 }
