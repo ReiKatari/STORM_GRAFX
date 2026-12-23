@@ -237,7 +237,7 @@
     <string name="update_latest">최신 버전 %s 입니다</string>
     <string name="update_available_fmt">업데이트 가능: %s</string>
     <string name="update_dialog_title">업데이트 가능</string>
-    <string name="update_dialog_size_mb_fmt">크기 %.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">크기 %1$.1f MB</string>
     <string name="update_now">업데이트</string>
     <string name="update_skip">건너뛰기</string>
     <string name="update_install">업데이트 설치</string>
@@ -948,7 +948,7 @@
     <string name="key_btn_iv">버튼 IV</string>
     <string name="key_btn_v">버튼 V</string>
     <string name="key_btn_vi">버튼 VI</string>
-    <string name="key_run">Run</string>
+    <string name="key_run">달리기</string>
     <string name="key_toggle_keyboard">키보드 전환</string>
     <string name="nec_mouse_left_btn">좌클릭</string>
     <string name="nec_mouse_right_btn">우클릭</string>
@@ -991,7 +991,7 @@
     <string name="skin_pce_duo_rx">NEC PC Engine Duo-RX</string>
     <string name="skin_pce_gt_carbon">PC Engine GT 카본</string>
     <string name="skin_pce_white">NEC PC Engine 화이트</string>
-    <string name="skin_pcfx_dark_edition">NEC PC-FX Dark Edition</string>
+    <string name="skin_pcfx_dark_edition">NEC PC-FX 다크 에디션</string>
     <string name="skin_pcfx_tower_white">NEC PC-FX Tower 화이트</string>
     <string name="skin_supergrafx_cyber">NEC SuperGrafx 사이버</string>
     <string name="skin_tg16_charcoal">NEC TurboGrafx-16 차콜</string>
@@ -1405,7 +1405,7 @@
     <string name="qbtn_dpad_stick">십자키 / 스틱</string>
     <string name="qbtn_face_buttons">액션 버튼</string>
     <string name="qbtn_select">SELECT</string>
-    <string name="qbtn_run">RUN</string>
+    <string name="qbtn_run">실행</string>
     <string name="qbtn_turbo">터보 스위치</string>
     <string name="layout_tap_select_hint">드래그하여 이동, 탭하여 크기 조절</string>
     <string name="qbtn_translate">자동 번역</string>
@@ -1439,14 +1439,14 @@
     <string name="skin_sgfx_neon_violet">SuperGrafx 네온 바이올렛</string>
     <string name="skin_sgfx_super_cd">SuperGrafx Super CD</string>
     <string name="skin_sgfx_dev_unit">SuperGrafx Dev Kit</string>
-    <string name="skin_sgfx_arcadia">SuperGrafx Arcadia</string>
+    <string name="skin_sgfx_arcadia">SuperGrafx 아르카디아</string>
     <string name="skin_sgfx_bronze_pro">SuperGrafx 브론즈 프로</string>
     <string name="skin_sgfx_storm_plasma">SuperGrafx STORM PLASMA</string>
     <string name="skin_sgfx_storm_prism">SuperGrafx STORM PRISM</string>
     <string name="skin_pcfx_ga_board">NEC PC-FXGA Dev</string>
     <string name="skin_pcfx_pearl_silver">PC-FX 펄 실버</string>
     <string name="skin_pcfx_midnight_blue">PC-FX Midnight 블루</string>
-    <string name="skin_pcfx_champagne_pro">PC-FX Champagne Pro</string>
+    <string name="skin_pcfx_champagne_pro">PC-FX 샴페인 프로</string>
     <string name="skin_pcfx_ruby_limited">PC-FX 루비 한정판</string>
     <string name="skin_pcfx_crystal_ice">PC-FX 크리스탈 아이스</string>
     <string name="skin_pcfx_storm_quantum">PC-FX STORM QUANTUM</string>
@@ -1463,7 +1463,7 @@
     <string name="skin_pc8001_green_crt">PC-8001 그린 CRT</string>
     <string name="skin_pc8001_amber_crt">PC-8001 앰버 CRT</string>
     <string name="skin_pc8001_mono_crt">PC-8001 모노 CRT</string>
-    <string name="skin_pc8001_onyx_dev">PC-8001 Onyx Dev</string>
+    <string name="skin_pc8001_onyx_dev">PC-8001 오닉스 데브</string>
     <string name="skin_pc8001_storm_magenta">PC-8001 STORM MAGENTA</string>
     <string name="skin_pc8001_storm_cobalt">PC-8001 STORM COBALT</string>
     <string name="skin_pc8801_fh">NEC PC-8801FH</string>

@@ -237,7 +237,7 @@
     <string name="update_latest">Hai l\'ultima versione %s</string>
     <string name="update_available_fmt">Aggiornamento disponibile: %s</string>
     <string name="update_dialog_title">Aggiornamento disponibile</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB dimensione</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB dimensione</string>
     <string name="update_now">Aggiorna</string>
     <string name="update_skip">Salta</string>
     <string name="update_install">Installa aggiornamento</string>
@@ -948,7 +948,7 @@
     <string name="key_btn_iv">Pulsante IV</string>
     <string name="key_btn_v">Pulsante V</string>
     <string name="key_btn_vi">Pulsante VI</string>
-    <string name="key_run">Run</string>
+    <string name="key_run">Corri</string>
     <string name="key_toggle_keyboard">Mostra / nascondi tastiera</string>
     <string name="nec_mouse_left_btn">SX</string>
     <string name="nec_mouse_right_btn">DX</string>
@@ -1058,7 +1058,7 @@
     <string name="aud_latency_ms_fmt">%d ms (latenza)</string>
     <string name="aud_latency_title">Ritardo audio</string>
     <string name="aud_mute_ff">Disattiva audio durante l\'avanzamento rapido</string>
-    <string name="bios_min_label">NEC BIOS</string>
+    <string name="bios_min_label">BIOS NEC</string>
     <string name="bios_min_optional">Opzionale (se non selezionato viene usato automaticamente il FreeBIOS integrato)</string>
     <string name="cat_interface_info">Interfaccia e informazioni</string>
     <string name="cat_library_saves">Libreria e salvataggi</string>
@@ -1405,7 +1405,7 @@
     <string name="qbtn_dpad_stick">D-Pad / Stick</string>
     <string name="qbtn_face_buttons">Pulsanti azione</string>
     <string name="qbtn_select">SELECT</string>
-    <string name="qbtn_run">RUN</string>
+    <string name="qbtn_run">AVVIA</string>
     <string name="qbtn_turbo">Interruttori Turbo</string>
     <string name="layout_tap_select_hint">Trascina per spostare, tocca per ridimensionare</string>
     <string name="qbtn_translate">Traduttore auto</string>
@@ -1572,7 +1572,7 @@
     <string name="tv_picker_grant_storage">Consenti accesso a tutti i file</string>
     <string name="tv_picker_no_saf">Selettore di sistema non disponibile su questo dispositivo.</string>
     <string name="ff_speed_menu_title">VELOCITA</string>
-    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ff_speed_unlimited">MASSIMO</string>
     <string name="toast_ff_speed_set">Avanzamento rapido: %1$s</string>
     <string name="toast_left_handed_on">Modalita mancino ATTIVA</string>
     <string name="toast_left_handed_off">Modalita mancino DISATTIVA</string>
@@ -1589,7 +1589,7 @@
     <string name="layout_grid_off">Spento</string>
     <string name="toast_turbo_i_fmt">Turbo I: %1$s</string>
     <string name="toast_turbo_ii_fmt">Turbo II: %1$s</string>
-    <string name="turbo_level_off">OFF</string>
+    <string name="turbo_level_off">SPENTO</string>
     <string name="turbo_level_med">MED</string>
     <string name="turbo_level_high">ALTO</string>
     <string name="toast_fx_mode1_fmt">MODO 1: %1$s</string>

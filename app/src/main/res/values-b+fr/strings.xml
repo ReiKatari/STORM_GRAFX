@@ -237,7 +237,7 @@
     <string name="update_latest">Vous avez la dernière version %s</string>
     <string name="update_available_fmt">Mise à jour disponible : %s</string>
     <string name="update_dialog_title">Mise à jour disponible</string>
-    <string name="update_dialog_size_mb_fmt">%.1f Mo</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f Mo</string>
     <string name="update_now">Mettre à jour</string>
     <string name="update_skip">Ignorer</string>
     <string name="update_install">Installer la mise à jour</string>
@@ -948,7 +948,7 @@
     <string name="key_btn_iv">Bouton IV</string>
     <string name="key_btn_v">Bouton V</string>
     <string name="key_btn_vi">Bouton VI</string>
-    <string name="key_run">Run</string>
+    <string name="key_run">Courir</string>
     <string name="key_toggle_keyboard">Afficher / masquer le clavier</string>
     <string name="nec_mouse_left_btn">CLIC G</string>
     <string name="nec_mouse_right_btn">CLIC D</string>
@@ -989,9 +989,9 @@
     <string name="skin_pc9801_vm">NEC PC-9801VM</string>
     <string name="skin_pc9821_ra">NEC PC-9821Ra</string>
     <string name="skin_pce_duo_rx">NEC PC Engine Duo-RX</string>
-    <string name="skin_pce_gt_carbon">PC Engine GT Carbon</string>
+    <string name="skin_pce_gt_carbon">PC Engine GT Carbone</string>
     <string name="skin_pce_white">NEC PC Engine Blanc</string>
-    <string name="skin_pcfx_dark_edition">NEC PC-FX Dark Edition</string>
+    <string name="skin_pcfx_dark_edition">NEC PC-FX Édition Sombre</string>
     <string name="skin_pcfx_tower_white">NEC PC-FX Tower Blanc</string>
     <string name="skin_supergrafx_cyber">NEC SuperGrafx Cyber</string>
     <string name="skin_tg16_charcoal">NEC TurboGrafx-16 Anthracite</string>
@@ -1058,7 +1058,7 @@
     <string name="aud_latency_ms_fmt">%d ms (latence)</string>
     <string name="aud_latency_title">Latence audio</string>
     <string name="aud_mute_ff">Couper le son en avance rapide</string>
-    <string name="bios_min_label">NEC BIOS</string>
+    <string name="bios_min_label">BIOS NEC</string>
     <string name="bios_min_optional">Optionnel (le FreeBIOS intégré est utilisé automatiquement par défaut)</string>
     <string name="cat_interface_info">Interface et informations</string>
     <string name="cat_library_saves">Bibliothèque et sauvegardes</string>
@@ -1405,7 +1405,7 @@
     <string name="qbtn_dpad_stick">Croix / Stick</string>
     <string name="qbtn_face_buttons">Boutons d\'action</string>
     <string name="qbtn_select">SELECT</string>
-    <string name="qbtn_run">RUN</string>
+    <string name="qbtn_run">LANCER</string>
     <string name="qbtn_turbo">Interrupteurs Turbo</string>
     <string name="layout_tap_select_hint">Glisser pour déplacer, toucher pour redimensionner</string>
     <string name="qbtn_translate">Traducteur auto</string>
@@ -1431,14 +1431,14 @@
     <string name="skin_pce_duo_r_white">PC Engine Duo-R</string>
     <string name="skin_turboduo_gold">TurboDuo Or Champagne</string>
     <string name="skin_laseractive_pac_n1">LaserActive PAC-N1</string>
-    <string name="skin_pce_cd_super">Super CD-ROM2 Deck</string>
+    <string name="skin_pce_cd_super">Lecteur Super CD-ROM2</string>
     <string name="skin_tgcd_storm_azure">TG-CD STORM AZURE</string>
     <string name="skin_tgcd_storm_obsidian">TG-CD STORM OBSIDIAN</string>
-    <string name="skin_sgfx_titanium">SuperGrafx Titanium</string>
+    <string name="skin_sgfx_titanium">SuperGrafx Titane</string>
     <string name="skin_sgfx_stealth_blk">SuperGrafx Stealth Noir</string>
     <string name="skin_sgfx_neon_violet">SuperGrafx Violet Neon</string>
     <string name="skin_sgfx_super_cd">SuperGrafx Super CD</string>
-    <string name="skin_sgfx_dev_unit">SuperGrafx Dev Kit</string>
+    <string name="skin_sgfx_dev_unit">SuperGrafx Kit de développement</string>
     <string name="skin_sgfx_arcadia">SuperGrafx Arcadia</string>
     <string name="skin_sgfx_bronze_pro">SuperGrafx Bronze Pro</string>
     <string name="skin_sgfx_storm_plasma">SuperGrafx STORM PLASMA</string>
@@ -1572,7 +1572,7 @@
     <string name="tv_picker_grant_storage">Autoriser l\'accès à tous les fichiers</string>
     <string name="tv_picker_no_saf">Le selecteur systeme est indisponible sur cet appareil.</string>
     <string name="ff_speed_menu_title">VITESSE</string>
-    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ff_speed_unlimited">MAXI</string>
     <string name="toast_ff_speed_set">Avance rapide : %1$s</string>
     <string name="toast_left_handed_on">Mode gaucher ACTIVE</string>
     <string name="toast_left_handed_off">Mode gaucher DESACTIVE</string>

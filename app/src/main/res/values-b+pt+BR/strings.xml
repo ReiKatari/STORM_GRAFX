@@ -237,7 +237,7 @@
     <string name="update_latest">Você tem a versão mais recente %s</string>
     <string name="update_available_fmt">Atualização disponível: %s</string>
     <string name="update_dialog_title">Atualização disponível</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB tamanho</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB tamanho</string>
     <string name="update_now">Atualizar</string>
     <string name="update_skip">Pular</string>
     <string name="update_install">Instalar atualização</string>
@@ -948,7 +948,7 @@
     <string name="key_btn_iv">Botão IV</string>
     <string name="key_btn_v">Botão V</string>
     <string name="key_btn_vi">Botão VI</string>
-    <string name="key_run">Run</string>
+    <string name="key_run">Correr</string>
     <string name="key_toggle_keyboard">Mostrar / ocultar teclado</string>
     <string name="nec_mouse_left_btn">BOTÃO E</string>
     <string name="nec_mouse_right_btn">BOTÃO D</string>
@@ -989,9 +989,9 @@
     <string name="skin_pc9801_vm">NEC PC-9801VM</string>
     <string name="skin_pc9821_ra">NEC PC-9821Ra</string>
     <string name="skin_pce_duo_rx">NEC PC Engine Duo-RX</string>
-    <string name="skin_pce_gt_carbon">PC Engine GT Carbon</string>
+    <string name="skin_pce_gt_carbon">PC Engine GT Carbono</string>
     <string name="skin_pce_white">NEC PC Engine Branco</string>
-    <string name="skin_pcfx_dark_edition">NEC PC-FX Dark Edition</string>
+    <string name="skin_pcfx_dark_edition">NEC PC-FX Edição Escura</string>
     <string name="skin_pcfx_tower_white">NEC PC-FX Tower Branco</string>
     <string name="skin_supergrafx_cyber">NEC SuperGrafx Cyber</string>
     <string name="skin_tg16_charcoal">NEC TurboGrafx-16 Carvao</string>
@@ -1248,7 +1248,7 @@
     <string name="pause_session_minutes">%1$d min</string>
     <string name="qbtn_keyboard">Teclado</string>
     <string name="qbtn_media">Disco / Mídia</string>
-    <string name="qbtn_mouse">Mouse</string>
+    <string name="qbtn_mouse">Rato</string>
     <string name="qbtn_right_stick">Stick direito</string>
     <string name="qbtn_screenshot">Captura</string>
     <string name="qbtn_six_btn">6 botões</string>
@@ -1258,7 +1258,7 @@
     <string name="quick_slot_btn_save">Salvar</string>
     <string name="quick_slot_btn_select">Selecionar</string>
     <string name="quick_slot_carousel_title">Slots de salvamento rápido</string>
-    <string name="quick_slot_slot_format">Slot %1$d</string>
+    <string name="quick_slot_slot_format">Espaço %1$d</string>
     <string name="right_stick_deadzone">Zona morta do analógico direito</string>
     <string name="right_stick_mode_auto">Auto (Mouse no PC-FX / PC-98, botões nos consoles)</string>
     <string name="right_stick_mode_dpad_mirror">Espelhar D-Pad</string>
@@ -1402,10 +1402,10 @@
     <string name="layout_switch_dpad">Direcional</string>
     <string name="layout_rstick_map_title">Mapeamento do stick direito</string>
     <string name="layout_gameplay_buttons_section">Sticks e botões do controle</string>
-    <string name="qbtn_dpad_stick">D-Pad / Stick</string>
+    <string name="qbtn_dpad_stick">Direcional / Analógico</string>
     <string name="qbtn_face_buttons">Botões de ação</string>
     <string name="qbtn_select">SELECT</string>
-    <string name="qbtn_run">RUN</string>
+    <string name="qbtn_run">EXECUTAR</string>
     <string name="qbtn_turbo">Chaves Turbo</string>
     <string name="layout_tap_select_hint">Arraste para mover, toque para redimensionar</string>
     <string name="qbtn_translate">Tradutor auto</string>
@@ -1434,7 +1434,7 @@
     <string name="skin_pce_cd_super">Super CD-ROM2 Deck</string>
     <string name="skin_tgcd_storm_azure">TG-CD STORM AZURE</string>
     <string name="skin_tgcd_storm_obsidian">TG-CD STORM OBSIDIAN</string>
-    <string name="skin_sgfx_titanium">SuperGrafx Titanium</string>
+    <string name="skin_sgfx_titanium">SuperGrafx Titânio</string>
     <string name="skin_sgfx_stealth_blk">SuperGrafx Stealth Preto</string>
     <string name="skin_sgfx_neon_violet">SuperGrafx Violeta Neon</string>
     <string name="skin_sgfx_super_cd">SuperGrafx Super CD</string>
@@ -1446,7 +1446,7 @@
     <string name="skin_pcfx_ga_board">NEC PC-FXGA Dev</string>
     <string name="skin_pcfx_pearl_silver">PC-FX Prata Perola</string>
     <string name="skin_pcfx_midnight_blue">PC-FX Midnight Azul</string>
-    <string name="skin_pcfx_champagne_pro">PC-FX Champagne Pro</string>
+    <string name="skin_pcfx_champagne_pro">PC-FX Champanhe Pro</string>
     <string name="skin_pcfx_ruby_limited">PC-FX Rubi Limitado</string>
     <string name="skin_pcfx_crystal_ice">PC-FX Gelo Cristal</string>
     <string name="skin_pcfx_storm_quantum">PC-FX STORM QUANTUM</string>
@@ -1463,7 +1463,7 @@
     <string name="skin_pc8001_green_crt">PC-8001 CRT Verde</string>
     <string name="skin_pc8001_amber_crt">PC-8001 CRT Ambar</string>
     <string name="skin_pc8001_mono_crt">PC-8001 CRT Mono</string>
-    <string name="skin_pc8001_onyx_dev">PC-8001 Onyx Dev</string>
+    <string name="skin_pc8001_onyx_dev">PC-8001 Ônix Dev</string>
     <string name="skin_pc8001_storm_magenta">PC-8001 STORM MAGENTA</string>
     <string name="skin_pc8001_storm_cobalt">PC-8001 STORM COBALT</string>
     <string name="skin_pc8801_fh">NEC PC-8801FH</string>
@@ -1572,7 +1572,7 @@
     <string name="tv_picker_grant_storage">Permitir acesso a todos os arquivos</string>
     <string name="tv_picker_no_saf">O seletor de arquivos do sistema nao esta disponivel neste dispositivo.</string>
     <string name="ff_speed_menu_title">VELOCIDADE</string>
-    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ff_speed_unlimited">MÁX</string>
     <string name="toast_ff_speed_set">Avanco rapido: %1$s</string>
     <string name="toast_left_handed_on">Modo canhoto ATIVADO</string>
     <string name="toast_left_handed_off">Modo canhoto DESATIVADO</string>

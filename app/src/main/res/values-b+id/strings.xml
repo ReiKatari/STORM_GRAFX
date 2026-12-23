@@ -237,7 +237,7 @@
     <string name="update_latest">Anda sudah memakai versi terbaru %s</string>
     <string name="update_available_fmt">Pembaruan tersedia: %s</string>
     <string name="update_dialog_title">Pembaruan Tersedia</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB</string>
     <string name="update_now">Perbarui</string>
     <string name="update_skip">Lewati</string>
     <string name="update_install">Pasang Pembaruan</string>
@@ -925,7 +925,7 @@
     <string name="btn_style_stealth_glass">Kaca Gelap</string>
     <string name="btn_style_supergrafx_neon">SuperGrafx Neon</string>
     <string name="btn_style_tg16_charcoal">TG-16 Arang</string>
-    <string name="compiler_mode_fast_dispatch">Fast Dispatch</string>
+    <string name="compiler_mode_fast_dispatch">Pengiriman Cepat</string>
     <string name="compiler_mode_interpreter">Penerjemah (Interpreter)</string>
     <string name="compiler_mode_native_jit">STORM COMPILER</string>
     <string name="compiler_mode_off">Mati</string>
@@ -948,7 +948,7 @@
     <string name="key_btn_iv">Tombol IV</string>
     <string name="key_btn_v">Tombol V</string>
     <string name="key_btn_vi">Tombol VI</string>
-    <string name="key_run">Run</string>
+    <string name="key_run">Lari</string>
     <string name="key_toggle_keyboard">Tampilkan/Sembunyikan Papan Ketik</string>
     <string name="nec_mouse_left_btn">KLIK KIRI</string>
     <string name="nec_mouse_right_btn">KLIK KANAN</string>
@@ -1058,7 +1058,7 @@
     <string name="aud_latency_ms_fmt">%d md</string>
     <string name="aud_latency_title">Latensi suara</string>
     <string name="aud_mute_ff">Bisukan saat percepat maju</string>
-    <string name="bios_min_label">NEC BIOS</string>
+    <string name="bios_min_label">BIOS NEC</string>
     <string name="bios_min_optional">Opsional (FreeBIOS bawaan digunakan otomatis jika tidak dipilih)</string>
     <string name="cat_interface_info">Antarmuka dan Informasi</string>
     <string name="cat_library_saves">Pustaka dan Penyimpanan</string>
@@ -1405,7 +1405,7 @@
     <string name="qbtn_dpad_stick">D-Pad / Stik</string>
     <string name="qbtn_face_buttons">Tombol Aksi</string>
     <string name="qbtn_select">SELECT</string>
-    <string name="qbtn_run">RUN</string>
+    <string name="qbtn_run">JALANKAN</string>
     <string name="qbtn_turbo">Sakelar Turbo</string>
     <string name="layout_tap_select_hint">Seret untuk memindahkan, ketuk untuk mengubah ukuran</string>
     <string name="qbtn_translate">Penerjemah Otomatis</string>
@@ -1431,7 +1431,7 @@
     <string name="skin_pce_duo_r_white">PC Engine Duo-R</string>
     <string name="skin_turboduo_gold">TurboDuo Emas Sampanye</string>
     <string name="skin_laseractive_pac_n1">LaserActive PAC-N1</string>
-    <string name="skin_pce_cd_super">Super CD-ROM2 Deck</string>
+    <string name="skin_pce_cd_super">Dek Super CD-ROM2</string>
     <string name="skin_tgcd_storm_azure">TG-CD STORM AZURE</string>
     <string name="skin_tgcd_storm_obsidian">TG-CD STORM OBSIDIAN</string>
     <string name="skin_sgfx_titanium">SuperGrafx Titanium</string>

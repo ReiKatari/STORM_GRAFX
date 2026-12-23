@@ -63,7 +63,7 @@
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, 120-FPS-Frame-Gen, Shader</string>
     <string name="set_audio_title">Audio &amp; Mischer</string>
     <string name="set_audio_summary">Hochpassfilter, Hermite-Interpolation, DRC, 6-Kanal-Mixer</string>
-    <string name="set_controls_title">Steuerung, Bildschirme &amp; 3D-Skins</string>
+    <string name="set_controls_title">Steuerung</string>
     <string name="set_controls_summary">NEC-Bildschirmgröße pro System, 3D-Konsolen-Skins, Overlays, Gamepad &amp; Tastatur</string>
     <string name="set_multiplayer_title">Mehrspieler &amp; Net-Link</string>
     <string name="set_multiplayer_summary">LAN/Wi-Fi Net-Link (2P-5P), Funk-Link, Serieller Link, Bildschirmaufnahme</string>
@@ -237,7 +237,7 @@
     <string name="update_latest">Aktuelle Version %s installiert</string>
     <string name="update_available_fmt">Update verfügbar: %s</string>
     <string name="update_dialog_title">Update verfügbar</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB Größe</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB Größe</string>
     <string name="update_now">Aktualisieren</string>
     <string name="update_skip">Überspringen</string>
     <string name="update_install">Update installieren</string>
@@ -532,7 +532,7 @@
     <string name="video_interlock_banner_fsr_vulkan_fmt">Aktiv: %1$s (Vulkan CPU-Upscaling; fuer GPU-Shader OpenGL oder .slangp waehlen)</string>
     <string name="video_interlock_banner_builtin">Integrierter Filter aktiv. Für Schärfe und Presets AMD FSR 1 oder AMD FSR 3 wählen</string>
     <string name="video_interlock_locked_by_slangp">Durch aktives .slangp-Preset gesperrt</string>
-    <string name="video_interlock_locked_by_max_perf_tag">Im Leistungsprofil gesperrt</string>
+    <string name="video_interlock_locked_by_max_perf_tag">In Leistung gesperrt</string>
     <string name="video_interlock_frame_gen_locked_max_perf">Im Leistungsprofil gesperrt. Optimierungsprofil auf Ausgewogen oder Hohe Genauigkeit stellen</string>
     <string name="fsr_interlock_requires_fsr">Nur verfügbar, wenn AMD FSR 1 oder AMD FSR 3.1 ausgewählt ist</string>
     <string name="video_interlock_frame_gen_vulkan_hz_warn">Vulkan benoetigt ein 90+ Hz Display; bei 60 Hz OpenGL nutzen</string>
@@ -925,7 +925,7 @@
     <string name="btn_style_stealth_glass">Stealth-Glas</string>
     <string name="btn_style_supergrafx_neon">SuperGrafx Neon-Stil</string>
     <string name="btn_style_tg16_charcoal">TG-16 Anthrazit</string>
-    <string name="compiler_mode_fast_dispatch">Fast Dispatch</string>
+    <string name="compiler_mode_fast_dispatch">Schneller Dispatch</string>
     <string name="compiler_mode_interpreter">Interpreter-Modus</string>
     <string name="compiler_mode_native_jit">STORM COMPILER</string>
     <string name="compiler_mode_off">Aus</string>
@@ -948,7 +948,7 @@
     <string name="key_btn_iv">Taste IV</string>
     <string name="key_btn_v">Taste V</string>
     <string name="key_btn_vi">Taste VI</string>
-    <string name="key_run">Run</string>
+    <string name="key_run">Laufen</string>
     <string name="key_toggle_keyboard">Tastatur ein-/ausblenden</string>
     <string name="nec_mouse_left_btn">LMT</string>
     <string name="nec_mouse_right_btn">RMT</string>
@@ -1006,7 +1006,7 @@
     <string name="swap_media_title">Medien- &amp; Laufwerksverwaltung</string>
     <string name="sys_arcade_card">Arcade Card aktivieren (2 MB CD-RAM)</string>
     <string name="sys_compiler_mode_aggressive">STORM COMPILER (Max)</string>
-    <string name="sys_compiler_mode_fast_dispatch">Fast Dispatch</string>
+    <string name="sys_compiler_mode_fast_dispatch">Schneller Dispatch</string>
     <string name="sys_compiler_mode_off">Interpreter-Modus</string>
     <string name="sys_compiler_mode_superblock">STORM COMPILER Superblock</string>
     <string name="sys_core_pce">PC Engine / TG-16 / CD Kern</string>
@@ -1258,7 +1258,7 @@
     <string name="quick_slot_btn_save">Speichern</string>
     <string name="quick_slot_btn_select">Wählen</string>
     <string name="quick_slot_carousel_title">Schnellspeicher-Slots</string>
-    <string name="quick_slot_slot_format">Slot %1$d</string>
+    <string name="quick_slot_slot_format">Platz %1$d</string>
     <string name="right_stick_deadzone">Totzone rechter Stick</string>
     <string name="right_stick_mode_auto">Auto (Maus auf PC-FX / PC-98, Tasten auf Konsolen)</string>
     <string name="right_stick_mode_dpad_mirror">Steuerkreuz-Spiegelung (D-Pad)</string>
@@ -1323,7 +1323,7 @@
     <string name="video_shader_catalog_title">Shader-Galerie</string>
     <string name="video_shader_catalog_summary">Gruppierte GPU- &amp; libretro-Shader</string>
     <string name="shader_cat_featured">Empfohlen</string>
-    <string name="shader_cat_handheld">Handheld LCD</string>
+    <string name="shader_cat_handheld">Handheld-LCD</string>
     <string name="shader_cat_crt">CRT-Monitore</string>
     <string name="shader_cat_pixel">Pixelschärfe</string>
     <string name="shader_cat_upscale_aa">Upscaling &amp; Kantenglättung</string>
@@ -1434,7 +1434,7 @@
     <string name="skin_pce_cd_super">Super CD-ROM2 Deck</string>
     <string name="skin_tgcd_storm_azure">TG-CD STORM AZURE</string>
     <string name="skin_tgcd_storm_obsidian">TG-CD STORM OBSIDIAN</string>
-    <string name="skin_sgfx_titanium">SuperGrafx Titanium</string>
+    <string name="skin_sgfx_titanium">SuperGrafx Titan</string>
     <string name="skin_sgfx_stealth_blk">SuperGrafx Stealth Schwarz</string>
     <string name="skin_sgfx_neon_violet">SuperGrafx Neonviolett</string>
     <string name="skin_sgfx_super_cd">SuperGrafx Super CD</string>
@@ -1446,7 +1446,7 @@
     <string name="skin_pcfx_ga_board">NEC PC-FXGA Dev</string>
     <string name="skin_pcfx_pearl_silver">PC-FX Perlsilber</string>
     <string name="skin_pcfx_midnight_blue">PC-FX Midnight Blau</string>
-    <string name="skin_pcfx_champagne_pro">PC-FX Champagne Pro</string>
+    <string name="skin_pcfx_champagne_pro">PC-FX Champagner Pro</string>
     <string name="skin_pcfx_ruby_limited">PC-FX Rubin-Edition</string>
     <string name="skin_pcfx_crystal_ice">PC-FX Kristalleis</string>
     <string name="skin_pcfx_storm_quantum">PC-FX STORM QUANTUM</string>
@@ -1572,7 +1572,7 @@
     <string name="tv_picker_grant_storage">Vollen Dateizugriff erlauben</string>
     <string name="tv_picker_no_saf">Systemdateiauswahl ist auf diesem Geraet nicht verfuegbar.</string>
     <string name="ff_speed_menu_title">TEMPO</string>
-    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ff_speed_unlimited">MAXIMAL</string>
     <string name="toast_ff_speed_set">Schnellvorlauf: %1$s</string>
     <string name="toast_left_handed_on">Linkshandmodus EIN</string>
     <string name="toast_left_handed_off">Linkshandmodus AUS</string>

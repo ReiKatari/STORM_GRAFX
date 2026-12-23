@@ -22,12 +22,13 @@ public enum AuroraLanguage
     Spanish,     // es
     Italian,     // it
     Portuguese,  // pt
-    Hindi        // hi
+    Hindi,       // hi
+    Indonesian   // id
 }
 
 /// <summary>
 /// Universal multi-language localization service for STORM applications.
-/// Supports 11 languages, OS Culture auto-detection, strict dd.MM.yyyy / HH:mm formatting,
+/// Supports 12 languages, OS Culture auto-detection, strict dd.MM.yyyy / HH:mm formatting,
 /// and Russian 3-form pluralization.
 /// </summary>
 public sealed class AuroraLocalizationService
@@ -62,6 +63,7 @@ public sealed class AuroraLocalizationService
             "it" => AuroraLanguage.Italian,
             "pt" => AuroraLanguage.Portuguese,
             "hi" => AuroraLanguage.Hindi,
+            "id" or "in" => AuroraLanguage.Indonesian,
             _ => AuroraLanguage.English
         };
     }
@@ -91,6 +93,7 @@ public sealed class AuroraLocalizationService
             "it" => AuroraLanguage.Italian,
             "pt" => AuroraLanguage.Portuguese,
             "hi" => AuroraLanguage.Hindi,
+            "id" or "in" => AuroraLanguage.Indonesian,
             _ => AuroraLanguage.English
         };
         SetLanguage(lang);
@@ -360,6 +363,25 @@ public sealed class AuroraLocalizationService
             ["TrayOpenMainWindow"] = "मुख्य विंडो खोलें",
             ["TrayExit"] = "बाहर निकलें",
             ["UpdaterBothMirrorsFailed"] = "GitHub Releases और STORM GAMES WORLD मिरर से कनेक्ट नहीं हो सका।"
+        };
+
+        // 12. Indonesian (id)
+        _stringTables[AuroraLanguage.Indonesian] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AppTitle"] = "STORM GRAFX",
+            ["Play"] = "Mainkan",
+            ["Pause"] = "Jeda",
+            ["Stop"] = "Berhenti",
+            ["Settings"] = "Pengaturan",
+            ["Library"] = "Pustaka",
+            ["Favorites"] = "Favorit",
+            ["Recent"] = "Baru Dimainkan",
+            ["Search"] = "Cari...",
+            ["UpdateAvailable"] = "Pembaruan tersedia",
+            ["Exit"] = "Keluar",
+            ["TrayOpenMainWindow"] = "Buka jendela utama",
+            ["TrayExit"] = "Keluar",
+            ["UpdaterBothMirrorsFailed"] = "Gagal terhubung ke GitHub Releases dan mirror STORM GAMES WORLD."
         };
     }
 }

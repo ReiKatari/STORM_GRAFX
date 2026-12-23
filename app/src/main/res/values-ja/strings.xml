@@ -237,7 +237,7 @@
     <string name="update_latest">最新バージョン %s です</string>
     <string name="update_available_fmt">アップデート可能: %s</string>
     <string name="update_dialog_title">アップデート利用可能</string>
-    <string name="update_dialog_size_mb_fmt">サイズ %.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">サイズ %1$.1f MB</string>
     <string name="update_now">更新</string>
     <string name="update_skip">スキップ</string>
     <string name="update_install">アップデートをインストール</string>
@@ -991,7 +991,7 @@
     <string name="skin_pce_duo_rx">NEC PC Engine Duo-RX</string>
     <string name="skin_pce_gt_carbon">PC Engine GT カーボン</string>
     <string name="skin_pce_white">NEC PC Engine ホワイト</string>
-    <string name="skin_pcfx_dark_edition">NEC PC-FX Dark Edition</string>
+    <string name="skin_pcfx_dark_edition">NEC PC-FX ダークエディション</string>
     <string name="skin_pcfx_tower_white">NEC PC-FX Tower ホワイト</string>
     <string name="skin_supergrafx_cyber">NEC SuperGrafx サイバー</string>
     <string name="skin_tg16_charcoal">NEC TurboGrafx-16 チャコール</string>
@@ -1431,7 +1431,7 @@
     <string name="skin_pce_duo_r_white">PC Engine Duo-R</string>
     <string name="skin_turboduo_gold">TurboDuo シャンパンゴールド</string>
     <string name="skin_laseractive_pac_n1">LaserActive PAC-N1</string>
-    <string name="skin_pce_cd_super">Super CD-ROM2 Deck</string>
+    <string name="skin_pce_cd_super">Super CD-ROM2 デッキ</string>
     <string name="skin_tgcd_storm_azure">TG-CD STORM AZURE</string>
     <string name="skin_tgcd_storm_obsidian">TG-CD STORM OBSIDIAN</string>
     <string name="skin_sgfx_titanium">SuperGrafx チタニウム</string>
@@ -1439,14 +1439,14 @@
     <string name="skin_sgfx_neon_violet">SuperGrafx ネオンバイオレット</string>
     <string name="skin_sgfx_super_cd">SuperGrafx Super CD</string>
     <string name="skin_sgfx_dev_unit">SuperGrafx Dev Kit</string>
-    <string name="skin_sgfx_arcadia">SuperGrafx Arcadia</string>
+    <string name="skin_sgfx_arcadia">SuperGrafx アルカディア</string>
     <string name="skin_sgfx_bronze_pro">SuperGrafx ブロンズプロ</string>
     <string name="skin_sgfx_storm_plasma">SuperGrafx STORM PLASMA</string>
     <string name="skin_sgfx_storm_prism">SuperGrafx STORM PRISM</string>
     <string name="skin_pcfx_ga_board">NEC PC-FXGA Dev</string>
     <string name="skin_pcfx_pearl_silver">PC-FX パールシルバー</string>
     <string name="skin_pcfx_midnight_blue">PC-FX Midnight ブルー</string>
-    <string name="skin_pcfx_champagne_pro">PC-FX Champagne Pro</string>
+    <string name="skin_pcfx_champagne_pro">PC-FX シャンパンプロ</string>
     <string name="skin_pcfx_ruby_limited">PC-FX ルビー限定</string>
     <string name="skin_pcfx_crystal_ice">PC-FX クリスタルアイス</string>
     <string name="skin_pcfx_storm_quantum">PC-FX STORM QUANTUM</string>
@@ -1589,7 +1589,7 @@
     <string name="layout_grid_off">オフ</string>
     <string name="toast_turbo_i_fmt">連射 I: %1$s</string>
     <string name="toast_turbo_ii_fmt">連射 II: %1$s</string>
-    <string name="turbo_level_off">OFF</string>
+    <string name="turbo_level_off">オフ</string>
     <string name="turbo_level_med">中</string>
     <string name="turbo_level_high">高速</string>
     <string name="toast_fx_mode1_fmt">MODE 1: %1$s</string>

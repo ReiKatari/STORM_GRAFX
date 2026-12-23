@@ -237,7 +237,7 @@
     <string name="update_latest">आपके पास नवीनतम संस्करण %s है</string>
     <string name="update_available_fmt">अपडेट उपलब्ध है: %s</string>
     <string name="update_dialog_title">अपडेट उपलब्ध है</string>
-    <string name="update_dialog_size_mb_fmt">%.1f एमबी</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f एमबी</string>
     <string name="update_now">अपडेट करें</string>
     <string name="update_skip">छोड़ें</string>
     <string name="update_install">अपडेट इंस्टॉल करें</string>
@@ -948,7 +948,7 @@
     <string name="key_btn_iv">बटन IV</string>
     <string name="key_btn_v">बटन V</string>
     <string name="key_btn_vi">बटन VI</string>
-    <string name="key_run">Run</string>
+    <string name="key_run">दौड़ें</string>
     <string name="key_toggle_keyboard">कीबोर्ड टॉगल करें</string>
     <string name="nec_mouse_left_btn">बायां बटन</string>
     <string name="nec_mouse_right_btn">दायां बटन</string>
@@ -991,7 +991,7 @@
     <string name="skin_pce_duo_rx">NEC PC Engine Duo-RX</string>
     <string name="skin_pce_gt_carbon">PC Engine GT कार्बन</string>
     <string name="skin_pce_white">NEC PC Engine सफेद</string>
-    <string name="skin_pcfx_dark_edition">NEC PC-FX Dark Edition</string>
+    <string name="skin_pcfx_dark_edition">NEC PC-FX डार्क एडिशन</string>
     <string name="skin_pcfx_tower_white">NEC PC-FX Tower सफेद</string>
     <string name="skin_supergrafx_cyber">NEC SuperGrafx साइबर</string>
     <string name="skin_tg16_charcoal">NEC TurboGrafx-16 चारकोल</string>
@@ -1405,7 +1405,7 @@
     <string name="qbtn_dpad_stick">D-Pad / स्टिक</string>
     <string name="qbtn_face_buttons">एक्शन बटन</string>
     <string name="qbtn_select">SELECT</string>
-    <string name="qbtn_run">RUN</string>
+    <string name="qbtn_run">चलाएं</string>
     <string name="qbtn_turbo">टर्बो स्विच</string>
     <string name="layout_tap_select_hint">स्थानांतरित करने के लिए खींचें, आकार बदलने के लिए टैप करें</string>
     <string name="qbtn_translate">ऑटो-अनुवादक</string>
@@ -1446,7 +1446,7 @@
     <string name="skin_pcfx_ga_board">NEC PC-FXGA Dev</string>
     <string name="skin_pcfx_pearl_silver">PC-FX पर्ल सिल्वर</string>
     <string name="skin_pcfx_midnight_blue">PC-FX Midnight नीला</string>
-    <string name="skin_pcfx_champagne_pro">PC-FX Champagne Pro</string>
+    <string name="skin_pcfx_champagne_pro">PC-FX शैम्पेन प्रो</string>
     <string name="skin_pcfx_ruby_limited">PC-FX रूबी लिमिटेड</string>
     <string name="skin_pcfx_crystal_ice">PC-FX क्रिस्टल आइस</string>
     <string name="skin_pcfx_storm_quantum">PC-FX STORM QUANTUM</string>
