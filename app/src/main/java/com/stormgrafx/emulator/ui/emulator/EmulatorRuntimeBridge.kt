@@ -358,6 +358,9 @@ internal class EmulatorRuntimeBridge(
             if (throttled) 1 else cfg.resolutionScale,
             if (throttled) NativeCore.UPSCALE_NONE else cfg.upscaleMode,
         )
+        if (overlayProf.rightStickMode == com.stormgrafx.emulator.model.RightStickMode.NEC_MOUSE) {
+            NativeCore.nativeSetMouseEnabled(h, true)
+        }
         NativeCore.nativeSetPerformance(h, effOverclockPct, cfg.frameSkip)
         NativeCore.nativeSetOptimizationProfile(h, GrafxPrefs.getEffectiveOptimizationProfile())
         NativeCore.nativeSetFastForwardMute(h, cfg.muteAudioOnFastForward)

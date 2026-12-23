@@ -430,6 +430,12 @@ public sealed partial class GrafxRomLibrary
         }
     }
 
+    public void SaveMetadata()
+    {
+        SaveCache();
+        LibraryChanged?.Invoke();
+    }
+
     private void SaveCache()
     {
         try
@@ -582,6 +588,10 @@ public sealed partial class GrafxRomLibrary
                     rec.IsFavorite = prev.IsFavorite;
                     rec.PlayCount = prev.PlayCount;
                     rec.LastPlayedUtc = prev.LastPlayedUtc;
+                    rec.OverrideVideoFilter = prev.OverrideVideoFilter;
+                    rec.OverrideScaleMode = prev.OverrideScaleMode;
+                    rec.OverrideFastForwardMultiplier = prev.OverrideFastForwardMultiplier;
+                    rec.OverrideRewindEnabled = prev.OverrideRewindEnabled;
                     if (string.IsNullOrWhiteSpace(rec.CoverLocalPath)) rec.CoverLocalPath = prev.CoverLocalPath;
                     if (string.IsNullOrWhiteSpace(rec.RaHash)) rec.RaHash = prev.RaHash;
                 }
@@ -915,6 +925,10 @@ public sealed partial class GrafxRomLibrary
                 rec.IsFavorite = old.IsFavorite;
                 rec.PlayCount = old.PlayCount;
                 rec.LastPlayedUtc = old.LastPlayedUtc;
+                rec.OverrideVideoFilter = old.OverrideVideoFilter;
+                rec.OverrideScaleMode = old.OverrideScaleMode;
+                rec.OverrideFastForwardMultiplier = old.OverrideFastForwardMultiplier;
+                rec.OverrideRewindEnabled = old.OverrideRewindEnabled;
                 if (string.IsNullOrWhiteSpace(rec.CoverLocalPath) && !string.IsNullOrWhiteSpace(old.CoverLocalPath) && File.Exists(old.CoverLocalPath))
                 {
                     rec.CoverLocalPath = old.CoverLocalPath;

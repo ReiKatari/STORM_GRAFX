@@ -60,7 +60,9 @@ import com.stormgrafx.emulator.model.RomViewMode
 import com.stormgrafx.emulator.sgw.SgwInstalledMeta
 import com.stormgrafx.emulator.sgw.SgwUpdateCandidate
 import com.stormgrafx.emulator.ui.common.StormRequestInitialFocus
-import com.stormgrafx.emulator.ui.common.stormAllSystemBarsPadding
+import com.stormgrafx.emulator.ui.common.stormBottomSystemBarPadding
+import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgrafx.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgrafx.emulator.ui.emulator.LinkStatusInfo
 import com.stormgrafx.emulator.ui.emulator.MultiplayerDialog
 import com.stormgrafx.emulator.ui.romdetails.FullScreenCoverDialog
@@ -185,7 +187,9 @@ fun RomBrowserScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .stormAllSystemBarsPadding(),
+                    .stormTopSystemBarPadding()
+                    .stormHorizontalSafePadding()
+                    .stormBottomSystemBarPadding(),
             ) {
             Box(
                 modifier = Modifier
@@ -469,7 +473,8 @@ fun RomBrowserScreen(
                 message = topToastMessage,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .stormAllSystemBarsPadding(),
+                    .stormTopSystemBarPadding()
+                    .stormHorizontalSafePadding(),
             )
         }
         }

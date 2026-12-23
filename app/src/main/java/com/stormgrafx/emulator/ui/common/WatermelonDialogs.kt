@@ -49,11 +49,13 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.AlertDialog
 import androidx.compose.material.Icon
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -367,22 +369,103 @@ fun StormDsSwitch(
 }
 
 @Composable
-fun StormDsPreferenceCategory(
+fun StormHintTrigger(
     title: String,
+    message: String,
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
-    Text(
-        text = title.uppercase(),
-        color = colors.green,
-        fontFamily = SpaceGrotesk,
-        fontSize = 12.5.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.0.sp,
+    var open by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = modifier
+            .size(26.dp)
+            .clip(CircleShape)
+            .background(colors.surface3.copy(alpha = 0.7f))
+            .border(1.dp, colors.line, CircleShape)
+            .clickable { open = true },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Info,
+            contentDescription = title,
+            tint = colors.green,
+            modifier = Modifier.size(15.dp),
+        )
+    }
+
+    if (open) {
+        StormModalDialog(
+            onDismissRequest = { open = false },
+            showBottomBackButton = true,
+            maxWidth = 420.dp,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface2, RoundedCornerShape(16.dp))
+                    .border(1.dp, colors.line, RoundedCornerShape(16.dp))
+                    .padding(20.dp),
+            ) {
+                Text(
+                    text = title,
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = message,
+                    color = colors.text2,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = { open = false }) {
+                        Text(
+                            text = stringResource(R.string.ok),
+                            color = colors.green,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StormDsPreferenceCategory(
+    title: String,
+    modifier: Modifier = Modifier,
+    hintText: String? = null,
+) {
+    val colors = watermelon
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
-    )
+    ) {
+        Text(
+            text = title.uppercase(),
+            color = colors.green,
+            fontFamily = SpaceGrotesk,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.0.sp,
+            modifier = Modifier.weight(1f),
+        )
+        if (!hintText.isNullOrBlank()) {
+            Spacer(Modifier.width(8.dp))
+            StormHintTrigger(title = title, message = hintText)
+        }
+    }
 }
 
 @Suppress("DEPRECATION")

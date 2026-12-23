@@ -223,7 +223,7 @@ fun StormGamesWorldScreen(
 
             val selectedTeam = sourceFilter.teamName
             val statusOk = if (!selectedTeam.isNullOrBlank()) {
-                e.translatorTeam?.trim().equals(selectedTeam.trim(), ignoreCase = true)
+                !e.isStormTeam && e.translatorTeam?.trim().equals(selectedTeam.trim(), ignoreCase = true)
             } else {
                 when (sourceFilter.status) {
                     SgwStatusFilter.ALL -> true
@@ -402,6 +402,7 @@ fun StormGamesWorldScreen(
                     .padding(horizontal = 12.dp),
             )
             val otherTeams = (snapshot.allMainGames + snapshot.translations)
+                .filter { !it.isStormTeam }
                 .mapNotNull { it.translatorTeam?.trim() }
                 .filter { it.isNotBlank() && !it.equals("STORM TEAM", ignoreCase = true) && !it.equals("STORM", ignoreCase = true) }
                 .distinctBy { it.lowercase(Locale.ROOT) }

@@ -122,6 +122,8 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
     public bool IsRewindActive => _latchedRewindActive || _pointerRewindHold || _keyboardRewindHold || _gamepadRewindHold || _rightStickRewindHold;
     public bool IsHardcoreMode => _hardcoreMode;
     public float FastForwardMultiplier => _fastForwardMult;
+    public StormVideoFilter? ActiveVideoFilterOverride { get; private set; }
+    public GrafxScaleMode? ActiveScaleModeOverride { get; private set; }
     public nint NativeContext => _ctx;
     public StormPlatform ActivePlatform { get; private set; } = StormPlatform.None;
     public StormHwFlags ActiveHardwareFlags { get; private set; } = StormHwFlags.None;
@@ -298,13 +300,39 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         _raService = raService;
         _hardcoreMode = raService.IsEnabled && raService.IsHardcoreMode;
         LoadedRaHash = string.Empty;
+        ActiveVideoFilterOverride = null;
+        ActiveScaleModeOverride = null;
 
-        // Hint the native core with the record's detected NEC platform when Auto
+        // Hint the native core with the record's detected NEC platform when Auto and apply per-game overrides temporarily
         var prevHint = settings.PreferredPlatformHint;
+        var prevVideoFilter = settings.VideoFilter;
+        var prevScaleMode = settings.ScaleMode;
+        var prevFastForward = settings.FastForwardMultiplier;
+        var prevRewind = settings.RewindEnabled;
+
         if (prevHint == StormPlatform.None && rom.Platform != StormPlatform.None)
         {
             settings.PreferredPlatformHint = rom.Platform;
         }
+        if (rom.OverrideVideoFilter.HasValue)
+        {
+            settings.VideoFilter = rom.OverrideVideoFilter.Value;
+        }
+        if (rom.OverrideScaleMode.HasValue)
+        {
+            settings.ScaleMode = rom.OverrideScaleMode.Value;
+        }
+        if (rom.OverrideFastForwardMultiplier.HasValue)
+        {
+            settings.FastForwardMultiplier = Math.Clamp(rom.OverrideFastForwardMultiplier.Value, 1.0f, 8.0f);
+        }
+        if (rom.OverrideRewindEnabled.HasValue)
+        {
+            settings.RewindEnabled = rom.OverrideRewindEnabled.Value;
+        }
+
+        ActiveVideoFilterOverride = rom.OverrideVideoFilter;
+        ActiveScaleModeOverride = rom.OverrideScaleMode;
         try
         {
             ApplySettings(settings, _hardcoreMode);
@@ -312,6 +340,10 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
         finally
         {
             settings.PreferredPlatformHint = prevHint;
+            settings.VideoFilter = prevVideoFilter;
+            settings.ScaleMode = prevScaleMode;
+            settings.FastForwardMultiplier = prevFastForward;
+            settings.RewindEnabled = prevRewind;
         }
 
         int rc = NativeCoreBindings.StormErrLoadFailed;
@@ -495,6 +527,8 @@ public sealed unsafe class GrafxEmulatorSession : IDisposable
             _primedAchievements.Clear();
         }
         LoadedRaHash = string.Empty;
+        ActiveVideoFilterOverride = null;
+        ActiveScaleModeOverride = null;
 
         lock (_coreLock)
         {

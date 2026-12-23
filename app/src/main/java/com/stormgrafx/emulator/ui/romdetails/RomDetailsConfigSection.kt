@@ -61,6 +61,7 @@ import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
 import com.stormgrafx.emulator.ui.common.StormDsPreferenceCard
 import com.stormgrafx.emulator.ui.common.StormDsPreferenceCategory
 import com.stormgrafx.emulator.ui.common.StormDsSwitchPreferenceCard
+import com.stormgrafx.emulator.ui.common.StormHintTrigger
 import com.stormgrafx.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormgrafx.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormgrafx.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
@@ -204,6 +205,10 @@ fun RomConfigTab(
                         fontWeight = FontWeight.Bold,
                     )
                 }
+                StormHintTrigger(
+                    title = stringResource(R.string.rom_details_configuration_tab),
+                    message = stringResource(R.string.rom_config_overrides_none),
+                )
             }
         }
 

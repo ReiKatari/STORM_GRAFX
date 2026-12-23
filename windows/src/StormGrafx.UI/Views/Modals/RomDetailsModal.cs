@@ -69,6 +69,7 @@ public class RomDetailsModal : AuroraGlassCard
             Content = new AuroraVectorIcon { Kind = AuroraIconKind.WindowClose, Size = 13 }
         };
         closeBtn.Click += (_, _) => CloseRequested?.Invoke();
+        StormTooltipHelper.Apply(closeBtn, GrafxLoc.T("ActionClose"));
         header.Children.Add(closeBtn);
         Grid.SetColumn(closeBtn, 2);
         mainGrid.Children.Add(header);
@@ -78,6 +79,7 @@ public class RomDetailsModal : AuroraGlassCard
         AddTabHeader(1, AuroraIconKind.CheatMatrix, GrafxLoc.T("InspectorBtnCheats"));
         AddTabHeader(2, AuroraIconKind.TrophyCrown, GrafxLoc.T("RomDetailsTabAchievements"));
         AddTabHeader(3, AuroraIconKind.SaveSlotRibbon, GrafxLoc.T("RomDetailsTabSaves"));
+        AddTabHeader(4, AuroraIconKind.SettingsCore, GrafxLoc.T("MenuSettings"));
         mainGrid.Children.Add(_tabBar);
         Grid.SetRow(_tabBar, 1);
 
@@ -89,12 +91,13 @@ public class RomDetailsModal : AuroraGlassCard
 
         GrafxLoc.LanguageChanged += _ => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            if (_tabLabels.Count >= 4)
+            if (_tabLabels.Count >= 5)
             {
                 _tabLabels[0].Text = GrafxLoc.T("RomDetailsTabInfo");
                 _tabLabels[1].Text = GrafxLoc.T("InspectorBtnCheats");
                 _tabLabels[2].Text = GrafxLoc.T("RomDetailsTabAchievements");
                 _tabLabels[3].Text = GrafxLoc.T("RomDetailsTabSaves");
+                _tabLabels[4].Text = GrafxLoc.T("MenuSettings");
             }
             LoadTab(_selectedTab);
         });
@@ -129,6 +132,7 @@ public class RomDetailsModal : AuroraGlassCard
             AuroraTactileFeedbackService.Instance.PlayClick();
             LoadTab(idx);
         };
+        StormTooltipHelper.Apply(btn, title);
         _tabBar.Children.Add(btn);
     }
 
@@ -159,6 +163,7 @@ public class RomDetailsModal : AuroraGlassCard
             case 1: BuildCheatsTab(stack); break;
             case 2: BuildRaTab(stack); break;
             case 3: BuildSavesTab(stack); break;
+            case 4: BuildConfigTab(stack); break;
         }
         scroll.Content = stack;
         _tabContent.Content = scroll;
@@ -551,13 +556,163 @@ public class RomDetailsModal : AuroraGlassCard
         stack.Children.Add(openRaBtn);
     }
 
-    private static Grid CreateMetaRow(string label, string val)
+    private void BuildConfigTab(StackPanel stack)
+    {
+        var ui = StormGrafxUiState.Instance;
+        var s = ui.Settings;
+
+        StormVideoFilter? workingFilter = _rom.OverrideVideoFilter;
+        GrafxScaleMode? workingScale = _rom.OverrideScaleMode;
+        float? workingFastForward = _rom.OverrideFastForwardMultiplier;
+        bool? workingRewind = _rom.OverrideRewindEnabled;
+
+        stack.Children.Add(new TextBlock
+        {
+            Text = $"{GrafxLoc.T("MenuSettings")} - {_rom.GetCleanTitleBeforeYear()}",
+            FontSize = 13,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 4)
+        });
+
+        string globalLbl = GrafxLoc.T("SettingsRestoreDefaultsBtn");
+
+        ComboBox AddComboRow(string label, string[] items, int selectedIdx, Action<int> onPick, string? tooltip = null)
+        {
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("190,*"), ColumnSpacing = 8, Margin = new Thickness(0, 2) };
+            g.Children.Add(new TextBlock
+            {
+                Text = label,
+                FontSize = 11.5,
+                Foreground = StormThemeBrushes.SecondaryText,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap
+            });
+            var cb = new ComboBox
+            {
+                ItemsSource = items,
+                SelectedIndex = Math.Clamp(selectedIdx, 0, Math.Max(0, items.Length - 1)),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                FontSize = 11.5
+            };
+            cb.SelectionChanged += (_, _) =>
+            {
+                if (cb.SelectedIndex >= 0) onPick(cb.SelectedIndex);
+            };
+            g.Children.Add(cb);
+            Grid.SetColumn(cb, 1);
+            StormTooltipHelper.Apply(g, tooltip ?? label.TrimEnd(':'));
+            StormTooltipHelper.Apply(cb, tooltip ?? label.TrimEnd(':'));
+            stack.Children.Add(g);
+            return cb;
+        }
+
+        // Video Filter Override
+        string[] filterNames =
+        [
+            globalLbl,
+            GrafxLoc.T("FilterNearest"),
+            GrafxLoc.T("FilterBilinear"),
+            GrafxLoc.T("FilterCrtScanlines"),
+            GrafxLoc.T("FilterLcdGrid"),
+            GrafxLoc.T("FilterRgbSubpixel"),
+            GrafxLoc.T("FilterXbrzLite"),
+            GrafxLoc.T("FilterSharpBilinear"),
+            GrafxLoc.T("FilterFsr1"),
+            GrafxLoc.T("FilterFsr3"),
+        ];
+        int filterIdx = workingFilter.HasValue ? (int)workingFilter.Value + 1 : 0;
+        AddComboRow(GrafxLoc.T("SetVideoFilterLabel"), filterNames, filterIdx, idx =>
+        {
+            workingFilter = idx == 0 ? null : (StormVideoFilter)(idx - 1);
+        }, $"{GrafxLoc.T("SetVideoFilterLabel").TrimEnd(':')} ({GrafxLoc.T("FilterCrtScanlines")} / {GrafxLoc.T("FilterFsr1")})");
+
+        // Aspect / Scale Mode Override
+        string[] scaleNames =
+        [
+            globalLbl,
+            GrafxLoc.T("SetAspectKeep"),
+            GrafxLoc.T("SetAspectInt"),
+            GrafxLoc.T("SetAspectStretch"),
+        ];
+        int scaleIdx = workingScale.HasValue ? (int)workingScale.Value + 1 : 0;
+        AddComboRow(GrafxLoc.T("SetAspectModeLabel"), scaleNames, scaleIdx, idx =>
+        {
+            workingScale = idx == 0 ? null : (GrafxScaleMode)(idx - 1);
+        });
+
+        // Fast-Forward Override
+        float[] ffValues = [1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f];
+        string[] ffNames = [globalLbl, "1.5x", "2x", "3x", "4x", "6x", "8x"];
+        int ffIdx = 0;
+        if (workingFastForward.HasValue)
+        {
+            int best = Array.FindIndex(ffValues, v => Math.Abs(v - workingFastForward.Value) < 0.1f);
+            ffIdx = best >= 0 ? best + 1 : 0;
+        }
+        AddComboRow(GrafxLoc.T("SetFastForwardLabel"), ffNames, ffIdx, idx =>
+        {
+            workingFastForward = idx == 0 ? null : ffValues[Math.Clamp(idx - 1, 0, ffValues.Length - 1)];
+        }, $"{GrafxLoc.T("SetFastForwardLabel").TrimEnd(':')} ({s.FastForwardMultiplier:0.#}x)");
+
+        // Rewind Override
+        string[] rewindOpts = [globalLbl, GrafxLoc.T("SetRewindEnable"), GrafxLoc.T("AudHpOff")];
+        int rewindIdx = workingRewind.HasValue ? (workingRewind.Value ? 1 : 2) : 0;
+        AddComboRow(GrafxLoc.T("SetRewindEnable"), rewindOpts, rewindIdx, idx =>
+        {
+            workingRewind = idx == 0 ? null : (idx == 1);
+        }, GrafxLoc.T("SetRewindEnable"));
+
+        // Save + Reset buttons
+        var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 12, 0, 4) };
+        var saveBtn = new AuroraVolumetricButton
+        {
+            IsHero = true,
+            Height = 34,
+            Padding = new Thickness(16, 4),
+            Content = new TextBlock { Text = GrafxLoc.T("SaveSettingsBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White }
+        };
+        StormTooltipHelper.Apply(saveBtn, GrafxLoc.T("SaveSettingsBtn"));
+        saveBtn.Click += (_, _) =>
+        {
+            _rom.OverrideVideoFilter = workingFilter;
+            _rom.OverrideScaleMode = workingScale;
+            _rom.OverrideFastForwardMultiplier = workingFastForward;
+            _rom.OverrideRewindEnabled = workingRewind;
+            ui.Library.SaveMetadata();
+            ui.NotifyStatus(GrafxLoc.T("SettingsSavedMsg"));
+        };
+        var resetBtn = new AuroraVolumetricButton
+        {
+            Height = 34,
+            Padding = new Thickness(14, 4),
+            Content = new TextBlock { Text = GrafxLoc.T("SettingsRestoreDefaultsBtn"), FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText }
+        };
+        StormTooltipHelper.Apply(resetBtn, GrafxLoc.T("SettingsRestoreDefaultsBtn"));
+        resetBtn.Click += (_, _) =>
+        {
+            _rom.OverrideVideoFilter = null;
+            _rom.OverrideScaleMode = null;
+            _rom.OverrideFastForwardMultiplier = null;
+            _rom.OverrideRewindEnabled = null;
+            ui.Library.SaveMetadata();
+            ui.NotifyStatus(GrafxLoc.T("RestoreDefaultsConfirmMsg"));
+            LoadTab(4);
+        };
+        btnRow.Children.Add(saveBtn);
+        btnRow.Children.Add(resetBtn);
+        stack.Children.Add(btnRow);
+    }
+
+    private static Grid CreateMetaRow(string label, string val, string? tooltip = null)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("190,*"), Margin = new Thickness(0, 2) };
         g.Children.Add(new TextBlock { Text = label, FontSize = 11, Foreground = StormThemeBrushes.SecondaryText });
         var vt = new TextBlock { Text = val, FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, TextTrimming = TextTrimming.CharacterEllipsis };
         g.Children.Add(vt);
         Grid.SetColumn(vt, 1);
+        StormTooltipHelper.Apply(g, tooltip ?? $"{label.TrimEnd(':')} {val}".Trim());
         return g;
     }
 }

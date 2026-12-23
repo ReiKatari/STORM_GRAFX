@@ -733,6 +733,17 @@ public sealed class GrafxRomRecord
     public bool IsFavorite { get; set; }
     public int PlayCount { get; set; }
     public DateTime? LastPlayedUtc { get; set; }
+    public StormVideoFilter? OverrideVideoFilter { get; set; }
+    public GrafxScaleMode? OverrideScaleMode { get; set; }
+    public float? OverrideFastForwardMultiplier { get; set; }
+    public bool? OverrideRewindEnabled { get; set; }
+
+    [JsonIgnore]
+    public bool HasPerGameOverrides =>
+        OverrideVideoFilter.HasValue ||
+        OverrideScaleMode.HasValue ||
+        OverrideFastForwardMultiplier.HasValue ||
+        OverrideRewindEnabled.HasValue;
 
     [JsonIgnore] public bool IsCloudSgw { get; set; }
     [JsonIgnore] public int SgwGameId { get; set; }

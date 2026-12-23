@@ -822,6 +822,7 @@ public sealed class CatalogView : Grid
             _statusComboEntries.Add((CatalogStatusFilter.Installed, null));
 
             var otherTeams = allGames
+                .Where(g => !g.IsStormTeam)
                 .Select(g => g.EffectiveTranslator.Trim())
                 .Where(t => !string.IsNullOrWhiteSpace(t)
                     && !string.Equals(t, "STORM TEAM", StringComparison.OrdinalIgnoreCase)
@@ -945,7 +946,7 @@ public sealed class CatalogView : Grid
             CatalogStatusFilter.Translations => filtered.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
             CatalogStatusFilter.Installed => filtered.Where(g => state.CatalogService.IsCatalogGameInstalled(g, library)),
             CatalogStatusFilter.OtherTeam when !string.IsNullOrWhiteSpace(_activeOtherTeam) =>
-                filtered.Where(g => string.Equals(g.EffectiveTranslator.Trim(), _activeOtherTeam.Trim(), StringComparison.OrdinalIgnoreCase)),
+                filtered.Where(g => !g.IsStormTeam && string.Equals(g.EffectiveTranslator.Trim(), _activeOtherTeam.Trim(), StringComparison.OrdinalIgnoreCase)),
             _ => filtered
         };
 

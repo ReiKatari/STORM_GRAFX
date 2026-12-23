@@ -47,6 +47,7 @@ import com.stormgrafx.emulator.ui.common.StormChoiceOption
 import com.stormgrafx.emulator.ui.common.StormDsPreferenceCard
 import com.stormgrafx.emulator.ui.common.StormDsPreferenceCategory
 import com.stormgrafx.emulator.ui.common.StormDsSwitchPreferenceCard
+import com.stormgrafx.emulator.ui.common.StormHintTrigger
 import com.stormgrafx.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgrafx.emulator.ui.emulator.MultiplayerPanelContent
@@ -449,6 +450,12 @@ internal fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.save_sram_info_title),
                         summary = stringResource(R.string.save_sram_info_sub),
+                        trailing = {
+                            StormHintTrigger(
+                                title = stringResource(R.string.save_sram_info_title),
+                                message = stringResource(R.string.save_sram_info_sub),
+                            )
+                        },
                     )
                 }
 

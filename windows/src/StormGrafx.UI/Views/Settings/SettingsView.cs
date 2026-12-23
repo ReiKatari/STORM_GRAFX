@@ -231,6 +231,7 @@ public class SettingsView : Grid
         spStack.Children.Add(_savePillLabel);
 
         savePill.Child = spStack;
+        StormTooltipHelper.Apply(savePill, GrafxLoc.T("SaveSettingsBtn"));
 
         savePill.PointerPressed += (_, _) =>
 
@@ -4457,11 +4458,12 @@ public class SettingsView : Grid
 
 
 
-    private Control CreateCheck(string label, bool initial, Action<bool> onChange)
+    private Control CreateCheck(string label, bool initial, Action<bool> onChange, string? tooltip = null)
 
     {
 
         var cb = new AuroraNeonCheckBox { Label = label, IsChecked = initial, Margin = new Thickness(0, 2) };
+        StormTooltipHelper.Apply(cb, tooltip ?? label);
 
         cb.IsCheckedChanged += (_, chk) =>
 
@@ -4479,7 +4481,7 @@ public class SettingsView : Grid
 
 
 
-    private Grid CreateSlider(string label, double min, double max, double initial, string unit, Action<double> onChange, Func<double, double>? quantize = null)
+    private Grid CreateSlider(string label, double min, double max, double initial, string unit, Action<double> onChange, Func<double, double>? quantize = null, string? tooltip = null)
 
     {
 
@@ -4492,6 +4494,9 @@ public class SettingsView : Grid
         g.Children.Add(lbl);
 
         var slider = new AuroraVolumetricSlider { Minimum = min, Maximum = max, Value = Math.Clamp(initVal, min, max), Height = 24 };
+        string tipText = tooltip ?? $"{label.TrimEnd(':')} ({min:0.##}..{max:0.##} {unit})".Trim();
+        StormTooltipHelper.Apply(g, tipText);
+        StormTooltipHelper.Apply(slider, tipText);
 
         slider.ValueChanged += (_, val) =>
 
@@ -4517,7 +4522,7 @@ public class SettingsView : Grid
 
 
 
-    private Grid CreateCombo(string label, string[] options, int selectedIndex, Action<int> onSelect, bool reloadAfter = false)
+    private Grid CreateCombo(string label, string[] options, int selectedIndex, Action<int> onSelect, bool reloadAfter = false, string? tooltip = null)
 
     {
 
@@ -4554,6 +4559,9 @@ public class SettingsView : Grid
             SelectedIndex = Math.Clamp(selectedIndex, 0, Math.Max(0, options.Length - 1))
 
         };
+        string tipText = tooltip ?? label.TrimEnd(':');
+        StormTooltipHelper.Apply(g, tipText);
+        StormTooltipHelper.Apply(combo, tipText);
 
         combo.SelectionChanged += (_, _) =>
 
@@ -4584,7 +4592,7 @@ public class SettingsView : Grid
         return g;
     }
 
-    private Grid CreateIconCombo(string label, DropdownOptionItem[] options, int selectedIndex, Action<int> onSelect, bool reloadAfter = false)
+    private Grid CreateIconCombo(string label, DropdownOptionItem[] options, int selectedIndex, Action<int> onSelect, bool reloadAfter = false, string? tooltip = null)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,275"), Margin = new Thickness(0, 4) };
         g.Children.Add(new TextBlock
@@ -4604,6 +4612,9 @@ public class SettingsView : Grid
             ItemsSource = options,
             SelectedIndex = Math.Clamp(selectedIndex, 0, Math.Max(0, options.Length - 1))
         };
+        string tipText = tooltip ?? label.TrimEnd(':');
+        StormTooltipHelper.Apply(g, tipText);
+        StormTooltipHelper.Apply(combo, tipText);
         combo.SelectionChanged += (_, _) =>
         {
             if (combo.SelectedIndex >= 0)
@@ -4623,7 +4634,7 @@ public class SettingsView : Grid
 
 
 
-    private Grid CreateTextRow(string label, string initial, Action<string> onChange)
+    private Grid CreateTextRow(string label, string initial, Action<string> onChange, string? tooltip = null)
 
     {
 
@@ -4648,6 +4659,9 @@ public class SettingsView : Grid
         });
 
         var tb = new TextBox { Text = initial, Height = 30, MinWidth = 0 };
+        string tipText = tooltip ?? label.TrimEnd(':');
+        StormTooltipHelper.Apply(g, tipText);
+        StormTooltipHelper.Apply(tb, tipText);
 
         tb.TextChanged += (_, _) =>
 
@@ -4669,7 +4683,7 @@ public class SettingsView : Grid
 
 
 
-    private Grid CreatePathRow(string label, string initial, string[] patterns, Action<string> onTextChange, Action<string> onPicked)
+    private Grid CreatePathRow(string label, string initial, string[] patterns, Action<string> onTextChange, Action<string> onPicked, string? tooltip = null)
 
     {
 
@@ -4694,6 +4708,9 @@ public class SettingsView : Grid
         });
 
         var tb = new TextBox { Text = initial, Height = 30, MinWidth = 0 };
+        string tipText = tooltip ?? label.TrimEnd(':');
+        StormTooltipHelper.Apply(g, tipText);
+        StormTooltipHelper.Apply(tb, tipText);
 
         tb.TextChanged += (_, _) => onTextChange(tb.Text ?? string.Empty);
 
@@ -4718,6 +4735,7 @@ public class SettingsView : Grid
             Cursor = new Cursor(StandardCursorType.Hand)
 
         };
+        StormTooltipHelper.Apply(btn, GrafxLoc.T("BtnBrowse"));
 
         btn.Click += async (_, _) =>
 

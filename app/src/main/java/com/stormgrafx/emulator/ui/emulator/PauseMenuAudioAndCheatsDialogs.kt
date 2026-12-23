@@ -107,29 +107,29 @@ internal fun AudioMixerDialog(
             }
 
             var masterVolSlider by remember(cfg.masterVolume) {
-                mutableFloatStateOf(cfg.masterVolume)
+                mutableFloatStateOf((cfg.masterVolume * 100f).coerceIn(0f, 200f))
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.aud_master), color = colors.text, fontFamily = Manrope, fontSize = 12.5.sp)
-                Text("${(masterVolSlider * 100).roundToInt()}%", color = colors.green, fontFamily = Manrope, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("${masterVolSlider.roundToInt()}%", color = colors.green, fontFamily = Manrope, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
             Slider(
                 value = masterVolSlider,
                 onValueChange = { v -> masterVolSlider = v },
                 onValueChangeFinished = {
-                    GrafxPrefs.updateCoreConfig { it.copy(masterVolume = masterVolSlider) }
+                    GrafxPrefs.updateCoreConfig { it.copy(masterVolume = (masterVolSlider / 100f).coerceIn(0f, 2.0f)) }
                     onConfigApplied()
                 },
-                valueRange = 0f..1.5f,
+                valueRange = 0f..200f,
                 colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
             )
 
             chNameResIds.forEachIndexed { idx, nameRes ->
                 val vol = cfg.channelVolumes.getOrElse(idx) { 1f }
-                var chVolSlider by remember(vol) { mutableFloatStateOf(vol) }
+                var chVolSlider by remember(vol) { mutableFloatStateOf((vol * 100f).coerceIn(0f, 200f)) }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(nameRes), color = colors.text2, fontFamily = Manrope, fontSize = 12.sp)
-                    Text("${(chVolSlider * 100).roundToInt()}%", color = colors.green, fontFamily = Manrope, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("${chVolSlider.roundToInt()}%", color = colors.green, fontFamily = Manrope, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Slider(
                     value = chVolSlider,
@@ -137,11 +137,11 @@ internal fun AudioMixerDialog(
                     onValueChangeFinished = {
                         val next = GrafxPrefs.coreConfigState.value.channelVolumes.toMutableList()
                         while (next.size < 6) next.add(1f)
-                        next[idx] = chVolSlider
+                        next[idx] = (chVolSlider / 100f).coerceIn(0f, 2.0f)
                         GrafxPrefs.updateCoreConfig { it.copy(channelVolumes = next) }
                         onConfigApplied()
                     },
-                    valueRange = 0f..1.5f,
+                    valueRange = 0f..200f,
                     colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
                 )
             }

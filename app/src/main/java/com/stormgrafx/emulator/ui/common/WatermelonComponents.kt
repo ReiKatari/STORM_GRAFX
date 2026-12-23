@@ -300,7 +300,7 @@ val StormBackButtonSize: Dp = 42.dp
 
 val StormBackButtonLandscapeSize: Dp = 38.dp
 
-val StormBackButtonIconSize: Dp = 20.dp
+val StormBackButtonIconSize: Dp = 19.dp
 
 val StormBackButtonLandscapeIconSize: Dp = 19.dp
 

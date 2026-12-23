@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="storm_compiler_profile_options">
+        <item>@string/compiler_profile_auto</item>
+        <item>@string/compiler_profile_compatibility</item>
+        <item>@string/compiler_profile_balanced</item>
+        <item>@string/compiler_profile_performance</item>
+        <item>@string/compiler_profile_ultra</item>
+    </string-array>
+</resources>

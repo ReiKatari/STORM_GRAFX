@@ -151,14 +151,17 @@ internal fun SettingsAudioPageContent(
     StormDsSeekBarPreferenceCard(
         title = stringResource(R.string.aud_master),
         valueText = "${(cfg.masterVolume * 100).roundToInt()}%",
-        value = cfg.masterVolume * 100f,
-        valueRange = 0f..150f,
+        value = (cfg.masterVolume * 100f).coerceIn(0f, 200f),
+        valueRange = 0f..200f,
         formatValue = { "${it.roundToInt()}%" },
         onValueChangeFinished = { v ->
-            GrafxPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 1.5f)) }
+            GrafxPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 2.0f)) }
         },
     )
-    StormDsPreferenceCategory(stringResource(R.string.aud_cat_dsp))
+    StormDsPreferenceCategory(
+        title = stringResource(R.string.aud_cat_dsp),
+        hintText = stringResource(R.string.aud_interp_hermite_desc),
+    )
     StormDsPreferenceCard(
         title = stringResource(R.string.aud_latency_title),
         summary = when (cfg.audioLatencyMs) {
@@ -299,7 +302,10 @@ internal fun SettingsControlsPageContent(
         onCheckedChange = { c -> GrafxPrefs.updateCoreConfig { it.copy(showTouchMouseCrosshair = c) } },
     )
 
-    StormDsPreferenceCategory(stringResource(R.string.ctrl_cat_right_stick))
+    StormDsPreferenceCategory(
+        title = stringResource(R.string.ctrl_cat_right_stick),
+        hintText = stringResource(R.string.right_stick_mode_auto_desc),
+    )
     StormDsSwitchPreferenceCard(
         title = stringResource(R.string.right_stick_show),
         summary = stringResource(R.string.right_stick_show_sub),

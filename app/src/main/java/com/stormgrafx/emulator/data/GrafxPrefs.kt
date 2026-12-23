@@ -45,7 +45,7 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
 
     override fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when {
         system == ConsoleSystem.PCFX -> SystemOverlayProfile(
-            layoutVersion = 11,
+            layoutVersion = 12,
             layoutPreset = OverlayLayoutPreset.FX_PAD.key,
             buttonStyle = "pcfx_ceramic",
             skinId = GrafxSkinId.NONE.key,
@@ -64,7 +64,7 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         system == ConsoleSystem.TURBOEXPRESS -> SystemOverlayProfile(
-            layoutVersion = 11,
+            layoutVersion = 12,
             layoutPreset = OverlayLayoutPreset.TURBOPAD.key,
             buttonStyle = "pce_crimson",
             skinId = GrafxSkinId.NONE.key,
@@ -83,7 +83,7 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         system.isComputer -> SystemOverlayProfile(
-            layoutVersion = 11,
+            layoutVersion = 12,
             layoutPreset = OverlayLayoutPreset.NEC_COMPUTER_HYBRID.key,
             buttonStyle = if (system == ConsoleSystem.PC9801 || system == ConsoleSystem.PC9821) "pc98_ivory" else "amber_crt",
             skinId = GrafxSkinId.NONE.key,
@@ -102,7 +102,7 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         system == ConsoleSystem.SGFX -> SystemOverlayProfile(
-            layoutVersion = 11,
+            layoutVersion = 12,
             layoutPreset = OverlayLayoutPreset.TURBOPAD.key,
             buttonStyle = "supergrafx_neon",
             skinId = GrafxSkinId.NONE.key,
@@ -121,7 +121,7 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         else -> SystemOverlayProfile(
-            layoutVersion = 11,
+            layoutVersion = 12,
             layoutPreset = OverlayLayoutPreset.TURBOPAD.key,
             buttonStyle = "pce_crimson",
             skinId = GrafxSkinId.NONE.key,
@@ -291,8 +291,11 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
             depth3dStrength = allowedStrength,
             stormCompilerMode = compilerMode,
             stormCompilerProfile = compilerProfileLabel(compilerMode),
-            stormCompilerCacheMb = cfg.stormCompilerCacheMb.coerceIn(4, 128),
+            stormCompilerCacheMb = cfg.stormCompilerCacheMb.coerceIn(32, 512),
             cpuOverclockPct = cfg.cpuOverclockPct.coerceIn(50, 400),
+            masterVolume = cfg.masterVolume.coerceIn(0f, 2.0f),
+            drcMaxSkew = cfg.drcMaxSkew.coerceIn(0.001f, 0.05f),
+            fastForwardMultiplier = cfg.fastForwardMultiplier.coerceIn(1.0f, 8.0f),
             audioLatencyMs = cfg.audioLatencyMs.coerceIn(6, 128),
             audioStereoPanorama = cfg.audioStereoPanorama.coerceIn(0, 12),
             tvCalibrationMode = cfg.tvCalibrationMode.ifBlank { "off" },
@@ -496,7 +499,7 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                if (decoded.layoutVersion < 11) {
+                if (decoded.layoutVersion < 12) {
                     val migratedPortraitScreen = if (decoded.layoutVersion < 7 && decoded.portraitScreen.screenPreset == 0) {
                         decoded.portraitScreen.copy(screenPreset = 1)
                     } else {
@@ -547,7 +550,8 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
                         decoded.landscapeControls
                     }
                     val migrated = decoded.copy(
-                        layoutVersion = 11,
+                        layoutVersion = 12,
+                        showTurboSwitches = if (!system.isComputer) true else decoded.showTurboSwitches,
                         showRightStick = if (decoded.layoutVersion < 11) false else decoded.showRightStick,
                         enable3dShell = if (decoded.layoutVersion < 7) false else decoded.enable3dShell,
                         skinId = if (decoded.layoutVersion < 7) GrafxSkinId.NONE.key else decoded.skinId,
