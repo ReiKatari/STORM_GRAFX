@@ -11,6 +11,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -45,13 +48,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.stormgrafx.emulator.R
+import com.stormgrafx.emulator.ui.common.stormTvFocusRing
 import kotlin.math.roundToInt
 
 /**
@@ -98,6 +104,8 @@ internal fun StormDrawerIconButton(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
     val latestItem by rememberUpdatedState(item)
     var pressed by remember { mutableStateOf(false) }
     var centerInRoot by remember { mutableStateOf(Offset.Zero) }
@@ -169,24 +177,32 @@ internal fun StormDrawerIconButton(
     }
 
     val gestureMod = if (speedController != null) {
-        Modifier.speedHotkeyGestures(
-            key = item.id,
-            scope = scope,
-            controller = speedController,
-            onPressedChanged = { pressed = it },
-        )
+        Modifier
+            .focusable(interactionSource = interactionSource)
+            .speedHotkeyGestures(
+                key = item.id,
+                scope = scope,
+                controller = speedController,
+                onPressedChanged = {
+                    if (it && !pressed) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    pressed = it
+                },
+            )
     } else {
-        Modifier.pointerInput(item.id) {
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
-                pressed = true
-                val up = waitForUpOrCancellation()
-                pressed = false
-                if (up != null) {
-                    latestItem.onTap()
+        Modifier
+            .focusable(interactionSource = interactionSource)
+            .pointerInput(item.id) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    pressed = true
+                    val up = waitForUpOrCancellation()
+                    pressed = false
+                    if (up != null) {
+                        latestItem.onTap()
+                    }
                 }
             }
-        }
     }
 
     Box(
@@ -217,6 +233,8 @@ internal fun StormDrawerIconButton(
             .clip(shape)
             .background(bgColor)
             .border(width = if (item.active) 1.6.dp else 1.0.dp, color = borderColor, shape = shape)
+            .hoverable(interactionSource)
+            .stormTvFocusRing(interactionSource, shape = shape)
             .then(gestureMod),
         contentAlignment = Alignment.Center,
     ) {

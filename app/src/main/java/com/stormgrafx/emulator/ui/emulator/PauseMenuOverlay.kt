@@ -63,6 +63,7 @@ import com.stormgrafx.emulator.model.CheatItem
 import com.stormgrafx.emulator.model.ConsoleSystem
 import com.stormgrafx.emulator.model.RomEntry
 import com.stormgrafx.emulator.ui.common.StormDsDialogScaffold
+import com.stormgrafx.emulator.ui.common.StormHintTrigger
 import com.stormgrafx.emulator.ui.common.UnifiedBackButton
 import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgrafx.emulator.ui.common.stormTopSystemBarPadding
@@ -452,13 +453,23 @@ fun PauseMenuOverlay(
                         .focusGroup(),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.pause_landscape_actions_header),
-                        color = colors.text2,
-                        fontFamily = Manrope,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.pause_landscape_actions_header),
+                            color = colors.text2,
+                            fontFamily = Manrope,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        StormHintTrigger(
+                            title = stringResource(R.string.pause_landscape_actions_header),
+                            message = stringResource(if (raHardcoreActive) R.string.ra_hardcore_sub else R.string.save_sram_info_sub),
+                        )
+                    }
                     val compactHeight = gridOptions.size > 12
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(gridColumns),

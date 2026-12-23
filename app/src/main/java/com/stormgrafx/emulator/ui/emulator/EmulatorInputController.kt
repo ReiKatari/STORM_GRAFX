@@ -273,7 +273,7 @@ internal class EmulatorInputController(
         nativeMouseCurrentlyEnabled = next
         coreLock.withLock {
             val h = getNativeHandle()
-            if (h != 0L) NativeCore.setMouseEnabled(h, next)
+            if (h != 0L) NativeCore.nativeSetMouseEnabled(h, next)
         }
         if (!next && mouseButtonsMask != 0) {
             mouseButtonsMask = 0
@@ -301,6 +301,14 @@ internal class EmulatorInputController(
         }
         GrafxPrefs.updateOverlayProfile(system) {
             it.copy(rightStickMode = mapped, showRightStick = mapped != RightStickMode.OFF)
+        }
+        val wantMouse = mapped == RightStickMode.NEC_MOUSE || necMouseEnabledState.value
+        if (nativeMouseCurrentlyEnabled != wantMouse) {
+            nativeMouseCurrentlyEnabled = wantMouse
+            coreLock.withLock {
+                val h = getNativeHandle()
+                if (h != 0L) NativeCore.nativeSetMouseEnabled(h, wantMouse)
+            }
         }
         if (mapped == RightStickMode.OFF) clearRightStickDigitalState()
     }
@@ -402,7 +410,7 @@ internal class EmulatorInputController(
             RightStickMode.NEC_MOUSE -> {
                 if (!nativeMouseCurrentlyEnabled) {
                     nativeMouseCurrentlyEnabled = true
-                    coreLock.withLock { getNativeHandle().takeIf { it != 0L }?.let { NativeCore.setMouseEnabled(it, true) } }
+                    coreLock.withLock { getNativeHandle().takeIf { it != 0L }?.let { NativeCore.nativeSetMouseEnabled(it, true) } }
                 }
                 if (momentary) {
                     if (pressed) scope.launch { sendMouseClick(1) }

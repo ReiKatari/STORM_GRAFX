@@ -1,36 +1,38 @@
 package com.stormgrafx.emulator.ui.emulator.overlay
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -56,96 +58,121 @@ internal fun ConcaveCircleButton(
     iconOverride: ImageVector? = null,
 ) {
     val density = LocalDensity.current
-    val sizeDp = with(density) { (radiusPx * 2.10f).toDp() }
-    val halfExtent = radiusPx * 1.05f
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.91f else 1f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessHigh),
-        label = "btnScale",
+    val padPx = with(density) { 6.dp.toPx() }
+    val boxR = radiusPx + padPx
+    val boxDp = with(density) { (boxR * 2f).toDp() }
+    val skirtDepthPx = with(density) { 4.4.dp.toPx() }.coerceAtMost(radiusPx * 0.20f)
+    val pressAnim by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = spring(stiffness = 780f, dampingRatio = 0.72f),
+        label = "circlePress_$label",
     )
+    val normalStrokePx = with(density) { 1.4.dp.toPx() }
+    val pressedStrokePx = with(density) { 2.5.dp.toPx() }
+    val skirtDark = remember(bottomColor) { lerp(bottomColor, Color.Black, 0.58f) }
+    val skirtMid = remember(bottomColor) { lerp(bottomColor, Color.Black, 0.34f) }
 
     Box(
         modifier = Modifier
-            .offset { IntOffset((center.x - halfExtent).roundToInt(), (center.y - halfExtent).roundToInt()) }
-            .size(sizeDp)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
-            .alpha(alpha),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val cx = size.width * 0.5f
-            val cy = size.height * 0.5f
-            val r = radiusPx * 0.96f
+            .offset { IntOffset((center.x - boxR).roundToInt(), (center.y - boxR).roundToInt()) }
+            .size(boxDp)
+            .alpha(alpha)
+            .drawBehind {
+                val c = Offset(boxR, boxR)
+                val capY = c.y + skirtDepthPx * 0.80f * pressAnim
+                val capR = radiusPx * (1f - 0.032f * pressAnim)
 
-            if (pressed) {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(glowColor.copy(alpha = 0.55f), Color.Transparent),
-                        center = Offset(cx, cy),
-                        radius = r * 1.12f,
+                        listOf(Color(0xCC030509), Color(0x88070B12), Color.Transparent),
+                        Offset(c.x, c.y + skirtDepthPx * 0.45f),
+                        radiusPx + padPx * 0.85f,
                     ),
-                    radius = r * 1.12f,
-                    center = Offset(cx, cy),
+                    radius = radiusPx + padPx * 0.85f,
+                    center = Offset(c.x, c.y + skirtDepthPx * 0.45f),
+                )
+                drawCircle(
+                    color = lerp(Color.White.copy(alpha = 0.14f), glowColor.copy(alpha = 0.55f), pressAnim),
+                    radius = radiusPx + 1.8f,
+                    center = Offset(c.x, c.y + skirtDepthPx * 0.35f),
+                    style = Stroke(width = 1.6f),
+                )
+
+                if (pressAnim > 0.01f) {
+                    val glowR = radiusPx * (1.16f + 0.14f * pressAnim)
+                    drawCircle(
+                        Brush.radialGradient(listOf(glowColor.copy(alpha = 0.44f * pressAnim), Color.Transparent), Offset(c.x, capY), glowR),
+                        glowR,
+                        Offset(c.x, capY),
+                    )
+                }
+
+                val baseSkirtY = c.y + skirtDepthPx * (1f - 0.12f * pressAnim)
+                drawCircle(Color.Black.copy(alpha = 0.56f), capR * 1.01f, Offset(c.x, baseSkirtY + 2f))
+                for (step in 3 downTo 1) {
+                    val t = step / 3f
+                    drawCircle(lerp(skirtMid, skirtDark, t), capR, Offset(c.x, capY + (baseSkirtY - capY) * t))
+                }
+
+                val capCenter = Offset(c.x, capY)
+                drawCircle(
+                    Brush.verticalGradient(listOf(lerp(topColor, Color.White, 0.18f), bottomColor), capY - capR, capY + capR),
+                    capR,
+                    capCenter,
+                )
+                val dishR = capR * 0.78f
+                drawCircle(
+                    Brush.verticalGradient(listOf(lerp(bottomColor, Color.Black, 0.24f), lerp(bottomColor, topColor, 0.65f)), capY - dishR, capY + dishR),
+                    dishR,
+                    capCenter,
+                )
+                drawArc(
+                    color = lerp(Color.White.copy(alpha = 0.30f), glowColor.copy(alpha = 0.75f), pressAnim),
+                    startAngle = 205f,
+                    sweepAngle = 130f,
+                    useCenter = false,
+                    topLeft = Offset(c.x - capR + 2.5f, capY - capR + 2.5f),
+                    size = Size((capR - 2.5f) * 2f, (capR - 2.5f) * 2f),
+                    style = Stroke(width = 2.0f, cap = StrokeCap.Round),
+                )
+                drawCircle(
+                    lerp(borderColor.copy(alpha = 0.78f), glowColor, pressAnim),
+                    capR - 0.8f,
+                    capCenter,
+                    style = Stroke(width = normalStrokePx + (pressedStrokePx - normalStrokePx) * pressAnim),
+                )
+                if (pressAnim > 0.01f) {
+                    drawCircle(glowColor.copy(alpha = 0.42f * pressAnim), dishR, capCenter, style = Stroke(width = 1.6f))
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier.graphicsLayer {
+                val s = 1f - 0.032f * pressAnim
+                scaleX = s
+                scaleY = s
+                translationY = skirtDepthPx * 0.80f * pressAnim
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (iconOverride != null) {
+                Icon(
+                    imageVector = iconOverride,
+                    contentDescription = label,
+                    tint = labelColor,
+                    modifier = Modifier.size(with(density) { (radiusPx * 0.82f).toDp() }),
+                )
+            } else {
+                Text(
+                    text = label,
+                    color = labelColor,
+                    fontFamily = WatermelonMono,
+                    fontSize = with(density) { (radiusPx * (if (label.length >= 3) 0.45f else 0.54f)).coerceIn(13.5f, 28f).toSp() },
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
                 )
             }
-
-            // Outer recessed well shadow
-            drawCircle(
-                color = Color.Black.copy(alpha = 0.45f),
-                radius = r * 1.01f,
-                center = Offset(cx, cy + r * 0.08f),
-            )
-            // Main 3D concave cap
-            drawCircle(
-                brush = Brush.verticalGradient(
-                    colors = listOf(topColor, bottomColor),
-                    startY = cy - r,
-                    endY = cy + r,
-                ),
-                radius = r,
-                center = Offset(cx, cy),
-            )
-            // Inner concave dimple
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color.Black.copy(alpha = if (pressed) 0.28f else 0.16f),
-                        Color.White.copy(alpha = 0.10f),
-                        Color.Transparent,
-                    ),
-                    center = Offset(cx, cy),
-                    radius = r * 0.78f,
-                ),
-                radius = r * 0.78f,
-                center = Offset(cx, cy),
-            )
-            // Crisp rim stroke
-            drawCircle(
-                color = if (pressed) glowColor else borderColor.copy(alpha = 0.85f),
-                radius = r * 0.98f,
-                center = Offset(cx, cy),
-                style = Stroke(width = if (pressed) 2.8f else 2.0f),
-            )
-        }
-        if (iconOverride != null) {
-            Icon(
-                imageVector = iconOverride,
-                contentDescription = label,
-                tint = labelColor,
-                modifier = Modifier.size(with(density) { (radiusPx * 0.82f).toDp() }),
-            )
-        } else {
-            Text(
-                text = label,
-                color = labelColor,
-                fontFamily = WatermelonMono,
-                fontSize = with(density) { (radiusPx * (if (label.length >= 3) 0.45f else 0.54f)).coerceIn(13.5f, 28f).toSp() },
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-            )
         }
     }
 }
@@ -164,42 +191,109 @@ internal fun PillButton(
     pressed: Boolean,
 ) {
     val density = LocalDensity.current
-    val wDp = with(density) { widthPx.toDp() }
-    val hDp = with(density) { heightPx.toDp() }
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.92f else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessHigh),
-        label = "pillScale",
+    val padPx = with(density) { 4.dp.toPx() }
+    val boxW = widthPx + padPx * 2f
+    val boxH = heightPx + padPx * 2f
+    val wDp = with(density) { boxW.toDp() }
+    val hDp = with(density) { boxH.toDp() }
+    val skirtPx = with(density) { 2.6.dp.toPx() }.coerceAtMost(heightPx * 0.22f)
+    val pressAnim by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = spring(stiffness = 780f, dampingRatio = 0.72f),
+        label = "pillPress_$label",
     )
-    val shape = RoundedCornerShape(999.dp)
-    val bgAnim by animateColorAsState(
-        targetValue = if (pressed) glowColor.copy(alpha = 0.85f) else bgColor,
-        animationSpec = tween(140),
-        label = "pillBg",
-    )
+    val corner = remember(heightPx) { CornerRadius(heightPx * 0.5f, heightPx * 0.5f) }
+    val normalStroke = with(density) { 1.2.dp.toPx() }
+    val pressedStroke = with(density) { 2.2.dp.toPx() }
+    val skirtDark = remember(bgColor) { lerp(bgColor, Color.Black, 0.58f) }
+    val skirtMid = remember(bgColor) { lerp(bgColor, Color.Black, 0.34f) }
 
     Box(
         modifier = Modifier
-            .offset { IntOffset((center.x - widthPx * 0.5f).roundToInt(), (center.y - heightPx * 0.5f).roundToInt()) }
+            .offset { IntOffset((center.x - boxW * 0.5f).roundToInt(), (center.y - boxH * 0.5f).roundToInt()) }
             .size(wDp, hDp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
             .alpha(alpha)
-            .clip(shape)
-            .background(bgAnim)
-            .border(1.4.dp, if (pressed) Color.White else borderColor.copy(alpha = 0.72f), shape),
+            .drawBehind {
+                val capLeft = padPx
+                val capTop = padPx + skirtPx * 0.80f * pressAnim
+                val baseTop = padPx + skirtPx * (1f - 0.12f * pressAnim)
+
+                drawRoundRect(
+                    color = Color(0xCC030509),
+                    topLeft = Offset(capLeft - 1.5f, padPx + skirtPx * 0.40f),
+                    size = Size(widthPx + 3f, heightPx + skirtPx * 0.55f),
+                    cornerRadius = corner,
+                )
+                drawRoundRect(
+                    color = lerp(Color.White.copy(alpha = 0.12f), glowColor.copy(alpha = 0.45f), pressAnim),
+                    topLeft = Offset(capLeft - 1.5f, padPx + skirtPx * 0.35f),
+                    size = Size(widthPx + 3f, heightPx + skirtPx * 0.55f),
+                    cornerRadius = corner,
+                    style = Stroke(width = 1.4f),
+                )
+                if (pressAnim > 0.01f) {
+                    val glowR = widthPx * 0.65f
+                    drawCircle(
+                        Brush.radialGradient(listOf(glowColor.copy(alpha = 0.40f * pressAnim), Color.Transparent), Offset(boxW * 0.5f, capTop + heightPx * 0.5f), glowR),
+                        glowR,
+                        Offset(boxW * 0.5f, capTop + heightPx * 0.5f),
+                    )
+                }
+                drawRoundRect(Color.Black.copy(alpha = 0.54f), Offset(capLeft, baseTop + 1.5f), Size(widthPx, heightPx), corner)
+                for (step in 3 downTo 1) {
+                    val t = step / 3f
+                    drawRoundRect(
+                        color = lerp(skirtMid, skirtDark, t),
+                        topLeft = Offset(capLeft, capTop + (baseTop - capTop) * t),
+                        size = Size(widthPx, heightPx),
+                        cornerRadius = corner,
+                    )
+                }
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(lerp(bgColor, Color.White, 0.16f * (1f - pressAnim)), lerp(bgColor, glowColor, 0.42f * pressAnim)),
+                        startY = capTop,
+                        endY = capTop + heightPx,
+                    ),
+                    topLeft = Offset(capLeft, capTop),
+                    size = Size(widthPx, heightPx),
+                    cornerRadius = corner,
+                )
+                drawLine(
+                    color = lerp(Color.White.copy(alpha = 0.24f), glowColor.copy(alpha = 0.65f), pressAnim),
+                    start = Offset(capLeft + heightPx * 0.38f, capTop + 1.8f),
+                    end = Offset(capLeft + widthPx - heightPx * 0.38f, capTop + 1.8f),
+                    strokeWidth = 1.5f,
+                    cap = StrokeCap.Round,
+                )
+                drawRoundRect(
+                    color = lerp(borderColor.copy(alpha = 0.80f), glowColor, pressAnim),
+                    topLeft = Offset(capLeft, capTop),
+                    size = Size(widthPx, heightPx),
+                    cornerRadius = corner,
+                    style = Stroke(width = normalStroke + (pressedStroke - normalStroke) * pressAnim),
+                )
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            color = if (pressed) Color(0xFF060912) else labelColor,
-            fontFamily = WatermelonMono,
-            fontSize = with(density) { (heightPx * 0.42f).coerceIn(13.5f, 18f).toSp() },
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
-        )
+        Box(
+            modifier = Modifier.graphicsLayer {
+                val s = 1f - 0.032f * pressAnim
+                scaleX = s
+                scaleY = s
+                translationY = skirtPx * 0.80f * pressAnim
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                color = if (pressed) Color.White else labelColor,
+                fontFamily = WatermelonMono,
+                fontSize = with(density) { (heightPx * 0.42f).coerceIn(13.5f, 18f).toSp() },
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -218,32 +312,87 @@ internal fun QuickPillToggleButton(
     icon: ImageVector? = null,
 ) {
     val density = LocalDensity.current
-    val wDp = with(density) { widthPx.toDp() }
-    val hDp = with(density) { heightPx.toDp() }
-    val shape = RoundedCornerShape(999.dp)
-    val bgAnim by animateColorAsState(
-        targetValue = if (active) glowColor.copy(alpha = 0.32f) else bgColor.copy(alpha = 0.86f),
-        animationSpec = tween(220),
-        label = "quickPillBg",
+    val padPx = with(density) { 4.dp.toPx() }
+    val boxW = widthPx + padPx * 2f
+    val boxH = heightPx + padPx * 2f
+    val wDp = with(density) { boxW.toDp() }
+    val hDp = with(density) { boxH.toDp() }
+    val skirtPx = with(density) { 2.6.dp.toPx() }.coerceAtMost(heightPx * 0.22f)
+    val activeAnim by animateFloatAsState(
+        targetValue = if (active) 1f else 0f,
+        animationSpec = spring(stiffness = 780f, dampingRatio = 0.72f),
+        label = "quickPillAnim_$label",
     )
-    val borderAnim by animateColorAsState(
-        targetValue = if (active) glowColor else borderColor.copy(alpha = 0.65f),
-        animationSpec = tween(220),
-        label = "quickPillBorder",
-    )
+    val corner = remember(heightPx) { CornerRadius(heightPx * 0.5f, heightPx * 0.5f) }
+    val normalStroke = with(density) { 1.2.dp.toPx() }
+    val pressedStroke = with(density) { 2.1.dp.toPx() }
+    val skirtDark = remember(bgColor) { lerp(bgColor, Color.Black, 0.58f) }
+    val skirtMid = remember(bgColor) { lerp(bgColor, Color.Black, 0.34f) }
 
     Box(
         modifier = Modifier
-            .offset { IntOffset((center.x - widthPx * 0.5f).roundToInt(), (center.y - heightPx * 0.5f).roundToInt()) }
+            .offset { IntOffset((center.x - boxW * 0.5f).roundToInt(), (center.y - boxH * 0.5f).roundToInt()) }
             .size(wDp, hDp)
             .alpha(alpha)
-            .clip(shape)
-            .background(bgAnim)
-            .border(1.4.dp, borderAnim, shape)
+            .drawBehind {
+                val capLeft = padPx
+                val capTop = padPx + skirtPx * 0.65f * activeAnim
+                val baseTop = padPx + skirtPx * (1f - 0.10f * activeAnim)
+
+                drawRoundRect(
+                    color = Color(0xCC030509),
+                    topLeft = Offset(capLeft - 1.5f, padPx + skirtPx * 0.40f),
+                    size = Size(widthPx + 3f, heightPx + skirtPx * 0.55f),
+                    cornerRadius = corner,
+                )
+                if (activeAnim > 0.01f) {
+                    val glowR = widthPx * 0.62f
+                    drawCircle(
+                        Brush.radialGradient(listOf(glowColor.copy(alpha = 0.36f * activeAnim), Color.Transparent), Offset(boxW * 0.5f, capTop + heightPx * 0.5f), glowR),
+                        glowR,
+                        Offset(boxW * 0.5f, capTop + heightPx * 0.5f),
+                    )
+                }
+                drawRoundRect(Color.Black.copy(alpha = 0.52f), Offset(capLeft, baseTop + 1.5f), Size(widthPx, heightPx), corner)
+                for (step in 3 downTo 1) {
+                    val t = step / 3f
+                    drawRoundRect(lerp(skirtMid, skirtDark, t), Offset(capLeft, capTop + (baseTop - capTop) * t), Size(widthPx, heightPx), corner)
+                }
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(lerp(bgColor, Color.White, 0.14f * (1f - activeAnim)), lerp(bgColor, glowColor, 0.32f * activeAnim)),
+                        startY = capTop,
+                        endY = capTop + heightPx,
+                    ),
+                    topLeft = Offset(capLeft, capTop),
+                    size = Size(widthPx, heightPx),
+                    cornerRadius = corner,
+                )
+                drawLine(
+                    color = lerp(Color.White.copy(alpha = 0.22f), glowColor.copy(alpha = 0.65f), activeAnim),
+                    start = Offset(capLeft + heightPx * 0.38f, capTop + 1.8f),
+                    end = Offset(capLeft + widthPx - heightPx * 0.38f, capTop + 1.8f),
+                    strokeWidth = 1.4f,
+                    cap = StrokeCap.Round,
+                )
+                drawRoundRect(
+                    color = lerp(borderColor.copy(alpha = 0.70f), glowColor, activeAnim),
+                    topLeft = Offset(capLeft, capTop),
+                    size = Size(widthPx, heightPx),
+                    cornerRadius = corner,
+                    style = Stroke(width = normalStroke + (pressedStroke - normalStroke) * activeAnim),
+                )
+            }
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(
+            modifier = Modifier.graphicsLayer {
+                val s = 1f - 0.025f * activeAnim
+                scaleX = s
+                scaleY = s
+                translationY = skirtPx * 0.65f * activeAnim
+            },
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -269,10 +418,6 @@ internal fun QuickPillToggleButton(
 
 /**
  * Authentic NEC TurboPad 3-position Turbo switch (OFF / MED / HIGH) for T-II and T-I (GRAFX-061).
- * Visual 3-pip hardware slider indicator:
- *   level 0 = OFF (dim)
- *   level 1 = MED (amber LED)
- *   level 2 = HIGH (crimson/glow LED)
  */
 @Composable
 internal fun ThreePosTurboSwitchButton(
@@ -288,41 +433,87 @@ internal fun ThreePosTurboSwitchButton(
     alpha: Float,
 ) {
     val density = LocalDensity.current
-    val wDp = with(density) { widthPx.toDp() }
-    val hDp = with(density) { heightPx.toDp() }
-    val shape = RoundedCornerShape(10.dp)
+    val padPx = with(density) { 4.dp.toPx() }
+    val boxW = widthPx + padPx * 2f
+    val boxH = heightPx + padPx * 2f
+    val wDp = with(density) { boxW.toDp() }
+    val hDp = with(density) { boxH.toDp() }
+    val skirtPx = with(density) { 2.6.dp.toPx() }.coerceAtMost(heightPx * 0.22f)
+    val cornerPx = with(density) { 10.dp.toPx() }
+    val corner = remember(cornerPx) { CornerRadius(cornerPx, cornerPx) }
+    val activeAnim by animateFloatAsState(
+        targetValue = if (level > 0) 1f else 0f,
+        animationSpec = spring(stiffness = 780f, dampingRatio = 0.72f),
+        label = "turboAnim_$label",
+    )
     val levelColor = when (level) {
         NativeCore.TURBO_HIGH -> Color(0xFFEF4444)
         NativeCore.TURBO_MED -> Color(0xFFF59E0B)
         else -> borderColor.copy(alpha = 0.65f)
     }
-    val bgAnim by animateColorAsState(
-        targetValue = when (level) {
-            NativeCore.TURBO_HIGH -> Color(0xFFEF4444).copy(alpha = 0.28f)
-            NativeCore.TURBO_MED -> Color(0xFFF59E0B).copy(alpha = 0.24f)
-            else -> bgColor.copy(alpha = 0.88f)
-        },
-        animationSpec = tween(220),
-        label = "turboBg",
-    )
     val modeSuffix = when (level) {
         NativeCore.TURBO_HIGH -> "HI"
         NativeCore.TURBO_MED -> "MD"
         else -> "OFF"
     }
+    val skirtDark = remember(bgColor) { lerp(bgColor, Color.Black, 0.58f) }
+    val skirtMid = remember(bgColor) { lerp(bgColor, Color.Black, 0.34f) }
 
     Box(
         modifier = Modifier
-            .offset { IntOffset((center.x - widthPx * 0.5f).roundToInt(), (center.y - heightPx * 0.5f).roundToInt()) }
+            .offset { IntOffset((center.x - boxW * 0.5f).roundToInt(), (center.y - boxH * 0.5f).roundToInt()) }
             .size(wDp, hDp)
             .alpha(alpha)
-            .clip(shape)
-            .background(bgAnim)
-            .border(1.4.dp, if (level > 0) levelColor else borderColor.copy(alpha = 0.60f), shape)
+            .drawBehind {
+                val capLeft = padPx
+                val capTop = padPx + skirtPx * 0.55f * activeAnim
+                val baseTop = padPx + skirtPx * (1f - 0.10f * activeAnim)
+                drawRoundRect(Color(0xCC030509), Offset(capLeft - 1.5f, padPx + skirtPx * 0.40f), Size(widthPx + 3f, heightPx + skirtPx * 0.55f), corner)
+                if (level > 0) {
+                    val glowR = widthPx * 0.60f
+                    drawCircle(
+                        Brush.radialGradient(listOf(levelColor.copy(alpha = 0.34f * activeAnim), Color.Transparent), Offset(boxW * 0.5f, capTop + heightPx * 0.5f), glowR),
+                        glowR,
+                        Offset(boxW * 0.5f, capTop + heightPx * 0.5f),
+                    )
+                }
+                drawRoundRect(Color.Black.copy(alpha = 0.52f), Offset(capLeft, baseTop + 1.5f), Size(widthPx, heightPx), corner)
+                for (step in 3 downTo 1) {
+                    val t = step / 3f
+                    drawRoundRect(lerp(skirtMid, skirtDark, t), Offset(capLeft, capTop + (baseTop - capTop) * t), Size(widthPx, heightPx), corner)
+                }
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(lerp(bgColor, Color.White, 0.14f), lerp(bgColor, levelColor, 0.28f * activeAnim)),
+                        startY = capTop,
+                        endY = capTop + heightPx,
+                    ),
+                    topLeft = Offset(capLeft, capTop),
+                    size = Size(widthPx, heightPx),
+                    cornerRadius = corner,
+                )
+                drawLine(
+                    color = lerp(Color.White.copy(alpha = 0.22f), levelColor.copy(alpha = 0.70f), activeAnim),
+                    start = Offset(capLeft + cornerPx * 0.6f, capTop + 1.8f),
+                    end = Offset(capLeft + widthPx - cornerPx * 0.6f, capTop + 1.8f),
+                    strokeWidth = 1.4f,
+                    cap = StrokeCap.Round,
+                )
+                drawRoundRect(
+                    color = if (level > 0) levelColor else borderColor.copy(alpha = 0.65f),
+                    topLeft = Offset(capLeft, capTop),
+                    size = Size(widthPx, heightPx),
+                    cornerRadius = corner,
+                    style = Stroke(width = if (level > 0) 2.0.dp.toPx() else 1.2.dp.toPx()),
+                )
+            }
             .padding(horizontal = 4.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
+            modifier = Modifier.graphicsLayer {
+                translationY = skirtPx * 0.55f * activeAnim
+            },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -334,7 +525,6 @@ internal fun ThreePosTurboSwitchButton(
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
             )
-            // 3-position indicator pips (OFF / MED / HIGH)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (pip in 0..2) {
                     val lit = pip == level
@@ -373,24 +563,70 @@ internal fun FxModeSwitchButton(
     alpha: Float,
 ) {
     val density = LocalDensity.current
-    val wDp = with(density) { widthPx.toDp() }
-    val hDp = with(density) { heightPx.toDp() }
-    val shape = RoundedCornerShape(10.dp)
-    val accent = if (positionB) glowColor else borderColor.copy(alpha = 0.70f)
-    val bgAnim by animateColorAsState(
-        targetValue = if (positionB) glowColor.copy(alpha = 0.26f) else bgColor.copy(alpha = 0.88f),
-        animationSpec = tween(220),
-        label = "fxModeBg",
+    val padPx = with(density) { 4.dp.toPx() }
+    val boxW = widthPx + padPx * 2f
+    val boxH = heightPx + padPx * 2f
+    val wDp = with(density) { boxW.toDp() }
+    val hDp = with(density) { boxH.toDp() }
+    val skirtPx = with(density) { 2.6.dp.toPx() }.coerceAtMost(heightPx * 0.22f)
+    val cornerPx = with(density) { 10.dp.toPx() }
+    val corner = remember(cornerPx) { CornerRadius(cornerPx, cornerPx) }
+    val activeAnim by animateFloatAsState(
+        targetValue = if (positionB) 1f else 0f,
+        animationSpec = spring(stiffness = 780f, dampingRatio = 0.72f),
+        label = "fxModeAnim_$modeNumber",
     )
+    val skirtDark = remember(bgColor) { lerp(bgColor, Color.Black, 0.58f) }
+    val skirtMid = remember(bgColor) { lerp(bgColor, Color.Black, 0.34f) }
 
     Box(
         modifier = Modifier
-            .offset { IntOffset((center.x - widthPx * 0.5f).roundToInt(), (center.y - heightPx * 0.5f).roundToInt()) }
+            .offset { IntOffset((center.x - boxW * 0.5f).roundToInt(), (center.y - boxH * 0.5f).roundToInt()) }
             .size(wDp, hDp)
             .alpha(alpha)
-            .clip(shape)
-            .background(bgAnim)
-            .border(1.4.dp, accent, shape)
+            .drawBehind {
+                val capLeft = padPx
+                val capTop = padPx + skirtPx * 0.55f * activeAnim
+                val baseTop = padPx + skirtPx * (1f - 0.10f * activeAnim)
+                drawRoundRect(Color(0xCC030509), Offset(capLeft - 1.5f, padPx + skirtPx * 0.40f), Size(widthPx + 3f, heightPx + skirtPx * 0.55f), corner)
+                if (activeAnim > 0.01f) {
+                    val glowR = widthPx * 0.60f
+                    drawCircle(
+                        Brush.radialGradient(listOf(glowColor.copy(alpha = 0.34f * activeAnim), Color.Transparent), Offset(boxW * 0.5f, capTop + heightPx * 0.5f), glowR),
+                        glowR,
+                        Offset(boxW * 0.5f, capTop + heightPx * 0.5f),
+                    )
+                }
+                drawRoundRect(Color.Black.copy(alpha = 0.52f), Offset(capLeft, baseTop + 1.5f), Size(widthPx, heightPx), corner)
+                for (step in 3 downTo 1) {
+                    val t = step / 3f
+                    drawRoundRect(lerp(skirtMid, skirtDark, t), Offset(capLeft, capTop + (baseTop - capTop) * t), Size(widthPx, heightPx), corner)
+                }
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(lerp(bgColor, Color.White, 0.14f), lerp(bgColor, glowColor, 0.28f * activeAnim)),
+                        startY = capTop,
+                        endY = capTop + heightPx,
+                    ),
+                    topLeft = Offset(capLeft, capTop),
+                    size = Size(widthPx, heightPx),
+                    cornerRadius = corner,
+                )
+                drawLine(
+                    color = lerp(Color.White.copy(alpha = 0.22f), glowColor.copy(alpha = 0.70f), activeAnim),
+                    start = Offset(capLeft + cornerPx * 0.6f, capTop + 1.8f),
+                    end = Offset(capLeft + widthPx - cornerPx * 0.6f, capTop + 1.8f),
+                    strokeWidth = 1.4f,
+                    cap = StrokeCap.Round,
+                )
+                drawRoundRect(
+                    color = lerp(borderColor.copy(alpha = 0.70f), glowColor, activeAnim),
+                    topLeft = Offset(capLeft, capTop),
+                    size = Size(widthPx, heightPx),
+                    cornerRadius = corner,
+                    style = Stroke(width = if (positionB) 2.0.dp.toPx() else 1.2.dp.toPx()),
+                )
+            }
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -401,6 +637,9 @@ internal fun FxModeSwitchButton(
             fontSize = with(density) { (heightPx * 0.37f).coerceIn(13f, 16f).toSp() },
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
+            modifier = Modifier.graphicsLayer {
+                translationY = skirtPx * 0.55f * activeAnim
+            },
         )
     }
 }

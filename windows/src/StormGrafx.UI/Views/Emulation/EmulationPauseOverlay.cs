@@ -387,7 +387,7 @@ public class EmulationPauseOverlay : Border
         bool hc = StormGrafxUiState.Instance.Emulator.IsHardcoreMode;
         _bottomRewindBtn.IsEnabled = !hc;
         _bottomRewindBtn.Opacity = hc ? 0.42 : 1.0;
-        ToolTip.SetTip(_bottomRewindBtn, hc ? GrafxLoc.T("CoreRewindHardcoreBlocked") : GrafxLoc.T("PauseBtnRewind"));
+        StormTooltipHelper.Apply(_bottomRewindBtn, hc ? GrafxLoc.T("CoreRewindHardcoreBlocked") : GrafxLoc.T("PauseBtnRewind"));
 
         RefreshView();
     }
@@ -559,7 +559,7 @@ public class EmulationPauseOverlay : Border
             if (hc)
             {
                 loadBtn.Opacity = 0.45;
-                ToolTip.SetTip(loadBtn, GrafxLoc.T("CoreLoadHardcoreBlocked"));
+                StormTooltipHelper.Apply(loadBtn, GrafxLoc.T("CoreLoadHardcoreBlocked"));
             }
             btnRow.Children.Add(saveBtn);
             btnRow.Children.Add(loadBtn);
@@ -679,7 +679,7 @@ public class EmulationPauseOverlay : Border
             {
                 loadBtn.IsEnabled = false;
                 loadBtn.Opacity = 0.42;
-                ToolTip.SetTip(loadBtn, GrafxLoc.T("CoreLoadHardcoreBlocked"));
+                StormTooltipHelper.Apply(loadBtn, GrafxLoc.T("CoreLoadHardcoreBlocked"));
             }
             btns.Children.Add(loadBtn);
             row.Children.Add(btns);
@@ -907,7 +907,7 @@ public class EmulationPauseOverlay : Border
         {
             ocSlider.IsEnabled = false;
             ocSlider.Opacity = 0.45;
-            ToolTip.SetTip(ocSlider, GrafxLoc.T("CoreHardcoreActivated"));
+            StormTooltipHelper.Apply(ocSlider, GrafxLoc.T("CoreHardcoreActivated"));
         }
         _bodyPanel.Children.Add(ocSlider);
 
@@ -1915,6 +1915,7 @@ public class EmulationPauseOverlay : Border
             AuroraTactileFeedbackService.Instance.PlayClick();
             onClick();
         };
+        StormTooltipHelper.Apply(btn, text);
         return btn;
     }
 
@@ -1960,6 +1961,7 @@ public class EmulationPauseOverlay : Border
         Grid.SetColumn(textStack, 1);
 
         border.Child = row;
+        StormTooltipHelper.Apply(border, string.IsNullOrWhiteSpace(sub) ? title : $"{title} - {sub}");
         border.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
@@ -1981,6 +1983,7 @@ public class EmulationPauseOverlay : Border
             Cursor = new Cursor(StandardCursorType.Hand),
             Child = new TextBlock { Text = text, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center }
         };
+        StormTooltipHelper.Apply(b, text);
         b.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
@@ -2002,6 +2005,7 @@ public class EmulationPauseOverlay : Border
             Cursor = new Cursor(StandardCursorType.Hand),
             Child = new TextBlock { Text = text, FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center }
         };
+        StormTooltipHelper.Apply(b, text);
         b.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
@@ -2010,7 +2014,7 @@ public class EmulationPauseOverlay : Border
         return b;
     }
 
-    private static Grid CreateCombo(string label, string[] options, int selectedIdx, Action<int> onChanged)
+    private static Grid CreateCombo(string label, string[] options, int selectedIdx, Action<int> onChanged, string? tooltip = null)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,230"), ColumnSpacing = 10, Margin = new Thickness(0, 2) };
         g.Children.Add(new TextBlock { Text = label, FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
@@ -2021,16 +2025,22 @@ public class EmulationPauseOverlay : Border
         };
         g.Children.Add(combo);
         Grid.SetColumn(combo, 1);
+        string tipText = tooltip ?? label.TrimEnd(':');
+        StormTooltipHelper.Apply(g, tipText);
+        StormTooltipHelper.Apply(combo, tipText);
         return g;
     }
 
-    private static Grid CreateSlider(string label, double min, double max, double val, string unit, Action<double> onChanged, Func<double, double>? quantize = null)
+    private static Grid CreateSlider(string label, double min, double max, double val, string unit, Action<double> onChanged, Func<double, double>? quantize = null, string? tooltip = null)
     {
         double init = quantize != null ? quantize(val) : val;
         var g = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto"), RowSpacing = 3, Margin = new Thickness(0, 2) };
         var lbl = new TextBlock { Text = $"{label} {init:0.##} {unit}", FontSize = 11, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap };
         g.Children.Add(lbl);
         var sld = new AuroraVolumetricSlider { Minimum = min, Maximum = max, Value = Math.Clamp(init, min, max), Height = 22 };
+        string tipText = tooltip ?? $"{label.TrimEnd(':')} ({min:0.##}..{max:0.##} {unit})".Trim();
+        StormTooltipHelper.Apply(g, tipText);
+        StormTooltipHelper.Apply(sld, tipText);
         sld.ValueChanged += (_, v) =>
         {
             double qv = quantize != null ? quantize(v) : v;

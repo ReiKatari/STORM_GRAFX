@@ -49,7 +49,7 @@ public static class ArtisticBezelSelectorPanel
         var hdrRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
         hdrRow.Children.Add(new TextBlock
         {
-            Text = L("BezelSectionTitle", "Художественные рамки NEC (Безелы 4:3)"),
+            Text = L("BezelSectionTitle", "Художественные рамки NEC (Безели 4:3)"),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,

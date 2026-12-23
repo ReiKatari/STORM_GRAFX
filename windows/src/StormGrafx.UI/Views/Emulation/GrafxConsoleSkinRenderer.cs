@@ -304,17 +304,18 @@ public static class GrafxConsoleSkinRenderer
             preset = 0;
         }
 
+        var effectiveScaleMode = StormGrafxUiState.Instance.Emulator.ActiveScaleModeOverride ?? settings.ScaleMode;
         if (custom != null && (custom.UseCustom || preset == 4))
         {
             double boxW = Math.Max(80, width * Math.Clamp(custom.WidthFraction, 0.25f, 1.0f));
             double boxH = Math.Max(64, height * Math.Clamp(custom.HeightFraction, 0.20f, 1.0f));
             double cDrawW, cDrawH;
-            if (settings.ScaleMode == GrafxScaleMode.StretchFill && !hasBezel)
+            if (effectiveScaleMode == GrafxScaleMode.StretchFill && !hasBezel)
             {
                 cDrawW = boxW;
                 cDrawH = boxH;
             }
-            else if (settings.ScaleMode == GrafxScaleMode.IntegerPixelPerfect && !hasBezel)
+            else if (effectiveScaleMode == GrafxScaleMode.IntegerPixelPerfect && !hasBezel)
             {
                 int k = Math.Max(1, (int)Math.Floor(Math.Min(boxW / srcW, boxH / srcH)));
                 cDrawW = Math.Min(boxW, srcW * k);
@@ -397,12 +398,12 @@ public static class GrafxConsoleSkinRenderer
         double availH = Math.Max(64, height - padTop - padBottom);
 
         double drawW, drawH;
-        if (settings.ScaleMode == GrafxScaleMode.StretchFill && none)
+        if (effectiveScaleMode == GrafxScaleMode.StretchFill && none)
         {
             drawW = availW;
             drawH = availH;
         }
-        else if (settings.ScaleMode == GrafxScaleMode.IntegerPixelPerfect)
+        else if (effectiveScaleMode == GrafxScaleMode.IntegerPixelPerfect)
         {
             int k = Math.Max(1, (int)Math.Floor(Math.Min(availW / srcW, availH / srcH)));
             drawW = Math.Min(availW, srcW * k);
