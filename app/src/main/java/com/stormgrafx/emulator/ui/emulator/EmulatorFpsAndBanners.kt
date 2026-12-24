@@ -45,9 +45,34 @@ import kotlin.math.roundToInt
  *   so they never collide with Portrait DockBar or Landscape 2x2 hotkey wings!
  */
 @Composable
+private fun EmulatorFpsPillLeaf(
+    measuredFpsProvider: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    val fps = measuredFpsProvider()
+    if (fps <= 0.5f) return
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xB8090D18))
+            .border(1.dp, Color(0x6622C55E), RoundedCornerShape(8.dp))
+            .padding(horizontal = 7.dp, vertical = 3.dp),
+    ) {
+        Text(
+            text = "${fps.roundToInt()} FPS",
+            color = Color(0xFF4ADE80),
+            fontFamily = WatermelonMono,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.5.sp,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
 internal fun BoxScope.EmulatorFpsAndBanners(
     showFpsCounter: Boolean,
-    measuredFps: Float,
+    measuredFpsProvider: () -> Float,
     statusToast: String?,
     rightStickDeflected: Boolean,
     effectiveRightStickMode: RightStickMode,
@@ -58,28 +83,16 @@ internal fun BoxScope.EmulatorFpsAndBanners(
     raMeasuredPill: String?,
     raActiveLeaderboard: RaActiveLeaderboardData?,
 ) {
-    // Optional corner FPS counter (strictly outside DockBar, default OFF)
-    if (showFpsCounter && !pauseMenuOpen && measuredFps > 0.5f) {
-        Box(
+    // Optional corner FPS counter isolated in leaf composable (strictly outside DockBar, default OFF)
+    if (showFpsCounter && !pauseMenuOpen) {
+        EmulatorFpsPillLeaf(
+            measuredFpsProvider = measuredFpsProvider,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .stormTopSystemBarPadding()
                 .stormHorizontalSafePadding()
-                .padding(top = 6.dp, end = 8.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xB8090D18))
-                .border(1.dp, Color(0x6622C55E), RoundedCornerShape(8.dp))
-                .padding(horizontal = 7.dp, vertical = 3.dp),
-        ) {
-            Text(
-                text = "${measuredFps.roundToInt()} FPS",
-                color = Color(0xFF4ADE80),
-                fontFamily = WatermelonMono,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.5.sp,
-                maxLines = 1,
-            )
-        }
+                .padding(top = 6.dp, end = 8.dp),
+        )
     }
 
     // TopCenter R-STICK active indicator

@@ -401,7 +401,7 @@ class EmulatorActivity : AppCompatActivity() {
                     }
 
                     EmulatorFpsAndBanners(
-                        showFpsCounter = coreCfg.showFpsCounter, measuredFps = runtime.measuredFpsState.floatValue,
+                        showFpsCounter = coreCfg.showFpsCounter, measuredFpsProvider = { runtime.measuredFpsState.floatValue },
                         statusToast = statusToastState.value, rightStickDeflected = inputCtrl.rightStickDeflectedState.value,
                         effectiveRightStickMode = inputCtrl.resolveEffectiveRightStickMode(overlayProfile, currentSystem),
                         pauseMenuOpen = showPauseMenuState.value, raStartupBanner = raCtrl.raStartupBannerState.value,

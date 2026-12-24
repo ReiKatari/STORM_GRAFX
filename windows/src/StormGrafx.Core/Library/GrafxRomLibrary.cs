@@ -313,7 +313,7 @@ public sealed partial class GrafxRomLibrary
     public static readonly string[] NecMediaExtensions =
     [
         ".pce", ".sgx", ".hes", ".pcfx",
-        ".cue", ".ccd", ".chd", ".iso", ".toc", ".m3u",
+        ".cue", ".ccd", ".chd", ".iso", ".img", ".toc", ".m3u",
         ".p6", ".p6t", ".cas", ".wav",
         ".d88", ".88d", ".t88", ".n88", ".cmt", ".n80",
         ".fdi", ".hdm", ".xdf", ".2hd", ".nfd", ".hdi", ".nhd", ".vhd", ".d98", ".thd", ".fdd", ".nfdi",
@@ -461,15 +461,75 @@ public sealed partial class GrafxRomLibrary
 
     public static bool IsNecMediaExtension(string ext) => s_necExtensionSet.Contains(ext);
 
+    private static HashSet<string> CollectHiddenDiscTracks(IEnumerable<string> dirFiles)
+    {
+        var hidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var cueRx = new Regex(@"^\s*FILE\s+(?:""([^""]+)""|(\S+))", RegexOptions.IgnoreCase);
+        var gdiRx = new Regex(@"(?:""([^""]+)""|\s+(\S+\.\w+)\s+\d+\s*$)");
+        foreach (string file in dirFiles)
+        {
+            string ext = Path.GetExtension(file).ToLowerInvariant();
+            string? parent = Path.GetDirectoryName(file);
+            if (string.IsNullOrEmpty(parent)) continue;
+            try
+            {
+                if (ext == ".cue")
+                {
+                    foreach (string line in File.ReadLines(file))
+                    {
+                        var m = cueRx.Match(line);
+                        if (!m.Success) continue;
+                        string rel = !string.IsNullOrEmpty(m.Groups[1].Value) ? m.Groups[1].Value : m.Groups[2].Value;
+                        string leaf = Path.GetFileName(rel.Replace('/', Path.DirectorySeparatorChar).Trim());
+                        if (!string.IsNullOrEmpty(leaf)) hidden.Add(Path.GetFullPath(Path.Combine(parent, leaf)));
+                    }
+                }
+                else if (ext == ".gdi")
+                {
+                    foreach (string line in File.ReadLines(file))
+                    {
+                        var m = gdiRx.Match(line);
+                        if (!m.Success) continue;
+                        string rel = !string.IsNullOrEmpty(m.Groups[1].Value) ? m.Groups[1].Value : m.Groups[2].Value;
+                        string leaf = Path.GetFileName(rel.Replace('/', Path.DirectorySeparatorChar).Trim());
+                        if (!string.IsNullOrEmpty(leaf)) hidden.Add(Path.GetFullPath(Path.Combine(parent, leaf)));
+                    }
+                }
+                else if (ext == ".mds")
+                {
+                    hidden.Add(Path.GetFullPath(Path.Combine(parent, Path.GetFileNameWithoutExtension(file) + ".mdf")));
+                }
+                else if (ext == ".ccd")
+                {
+                    string stem = Path.GetFileNameWithoutExtension(file);
+                    hidden.Add(Path.GetFullPath(Path.Combine(parent, stem + ".img")));
+                    hidden.Add(Path.GetFullPath(Path.Combine(parent, stem + ".sub")));
+                    hidden.Add(Path.GetFullPath(Path.Combine(parent, stem + ".cue")));
+                }
+                else if (ext == ".m3u")
+                {
+                    foreach (string rawLine in File.ReadLines(file))
+                    {
+                        string trimmed = rawLine.Trim();
+                        if (trimmed.Length == 0 || trimmed.StartsWith('#')) continue;
+                        hidden.Add(Path.GetFullPath(Path.Combine(parent, trimmed.Replace('/', Path.DirectorySeparatorChar))));
+                    }
+                }
+            }
+            catch { }
+        }
+        return hidden;
+    }
+
     public static bool IsCompanionBinaryForCue(IReadOnlyCollection<string> dirFileNames, string fileName)
     {
         string ext = Path.GetExtension(fileName).ToLowerInvariant();
-        if (ext is not (".bin" or ".img" or ".iso" or ".wav")) return false;
+        if (ext is not (".bin" or ".img" or ".iso" or ".wav" or ".raw" or ".sub" or ".mdf")) return false;
         string baseName = Path.GetFileNameWithoutExtension(fileName).ToLowerInvariant();
         foreach (string f in dirFileNames)
         {
             string fLower = f.ToLowerInvariant();
-            if (fLower.EndsWith(".cue", StringComparison.Ordinal) || fLower.EndsWith(".ccd", StringComparison.Ordinal))
+            if (fLower.EndsWith(".cue", StringComparison.Ordinal) || fLower.EndsWith(".ccd", StringComparison.Ordinal) || fLower.EndsWith(".mds", StringComparison.Ordinal) || fLower.EndsWith(".gdi", StringComparison.Ordinal) || fLower.EndsWith(".m3u", StringComparison.Ordinal))
             {
                 string cueStem = Path.GetFileNameWithoutExtension(fLower);
                 if (!string.IsNullOrEmpty(cueStem) && baseName.StartsWith(cueStem, StringComparison.Ordinal))
@@ -648,12 +708,14 @@ public sealed partial class GrafxRomLibrary
         }
 
         var dirFileNames = files.Select(Path.GetFileName).OfType<string>().Where(n => !string.IsNullOrEmpty(n)).ToList();
+        var hiddenTracks = CollectHiddenDiscTracks(files);
         foreach (string file in files)
         {
             if (ct.IsCancellationRequested) return;
             if (!IsSupportedRomExtension(file)) continue;
+            string fullNorm = Path.GetFullPath(file);
             string leaf = Path.GetFileName(file);
-            if (IsCompanionBinaryForCue(dirFileNames, leaf)) continue;
+            if (hiddenTracks.Contains(fullNorm) || IsCompanionBinaryForCue(dirFileNames, leaf)) continue;
             if (!seenPaths.Add(file)) continue;
 
             var rec = InspectRomFile(file);

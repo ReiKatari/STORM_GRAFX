@@ -14,7 +14,7 @@ internal object RomDiscCompanionHelper {
     private val CUE_FILE_REGEX = Regex("""^\s*FILE\s+(?:"([^"]+)"|(\S+))""", RegexOption.IGNORE_CASE)
     private val TOC_FILE_REGEX = Regex("""^\s*(?:DATAFILE|AUDIOFILE|FILE)\s+"([^"]+)"""", RegexOption.IGNORE_CASE)
     private val TRACK_EXTENSIONS = setOf("bin", "img", "iso", "wav", "ogg", "flac", "sub", "pcm", "raw")
-    val DESCRIPTOR_EXTENSIONS = setOf("cue", "ccd", "toc", "m3u")
+    val DESCRIPTOR_EXTENSIONS = setOf("cue", "ccd", "toc", "m3u", "mds", "gdi")
 
     fun resolveDirectReadableFile(uri: Uri): File? {
         if (uri.scheme == "file") {
@@ -114,6 +114,18 @@ internal object RomDiscCompanionHelper {
                     refs.add("$stem.img")
                     refs.add("$stem.sub")
                     refs.add("$stem.cue")
+                }
+            }
+            "mds" -> {
+                val stem = descriptorName.substringBeforeLast('.')
+                if (stem.isNotBlank()) refs.add("$stem.mdf")
+            }
+            "gdi" -> {
+                val gdiRx = Regex("\"([^\"]+)\"|\\s+(\\S+\\.\\w+)\\s+\\d+\\s*$")
+                for (line in lines) {
+                    val m = gdiRx.find(line) ?: continue
+                    val raw = m.groupValues[1].ifBlank { m.groupValues[2] }.trim()
+                    normalizeRelativeRef(raw)?.let { refs.add(it) }
                 }
             }
             "m3u" -> {

@@ -18,13 +18,13 @@ import java.util.zip.ZipInputStream
 
 object RomRepository {
     val ROM_EXTENSIONS = setOf(
-        "pce", "sgx", "hes", "pcfx", "cue", "chd", "ccd", "toc", "m3u", "iso",
+        "pce", "sgx", "hes", "pcfx", "cue", "chd", "ccd", "toc", "m3u", "iso", "img",
         "p6", "p6t", "cas", "wav", "d88", "88d", "t88", "n88", "cmt", "n80",
         "fdi", "hdi", "nhd", "vhd", "d98", "thd", "fdd", "2hd", "xdf", "nfd", "nfdi",
         "rom", "bin"
     )
     private val DISC_OR_LARGE_EXTENSIONS = setOf(
-        "cue", "chd", "iso", "ccd", "toc", "m3u", "pcfx",
+        "cue", "chd", "iso", "img", "ccd", "toc", "m3u", "pcfx",
         "hdi", "nhd", "vhd", "thd", "fdi", "d88", "88d", "t88", "n88", "d98", "fdd", "2hd", "xdf", "nfd", "nfdi", "part"
     )
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
