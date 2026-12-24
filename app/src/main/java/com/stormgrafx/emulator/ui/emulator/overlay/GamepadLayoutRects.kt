@@ -274,7 +274,7 @@ private fun computeLandscapeLayout(
 
     val maxAuxW = (wingW - 14f) * 0.47f
     val auxPillW = (minOf(dp(56f), maxAuxW) * baseScale).coerceIn(72f, maxAuxW)
-    val auxPillH = (minOf(dp(24f), usableH * 0.044f) * baseScale).coerceIn(32f, 52f)
+    val auxPillH = (minOf(dp(30f), usableH * 0.072f) * baseScale).coerceIn(dp(24f), dp(36f))
     val kbdW = (auxPillW * cs(activeControls.keyboardBtnPos)).coerceIn(68f, maxAuxW)
     val kbdH = (auxPillH * cs(activeControls.keyboardBtnPos)).coerceIn(30f, 52f)
     val mediaW = (auxPillW * cs(activeControls.mediaBtnPos)).coerceIn(68f, maxAuxW)
@@ -288,7 +288,7 @@ private fun computeLandscapeLayout(
 
     val maxPillW = (wingW - 16f) * 0.465f
     val pillW = (minOf(dp(60f), maxPillW) * baseScale).coerceIn(74f, maxPillW)
-    val pillH = (minOf(dp(25f), usableH * 0.046f) * baseScale).coerceIn(32f, 54f)
+    val pillH = (minOf(dp(31f), usableH * 0.074f) * baseScale).coerceIn(dp(25f), dp(38f))
     val selectPillW = (pillW * cs(activeControls.selectPos)).coerceIn(68f, maxPillW)
     val selectPillH = (pillH * cs(activeControls.selectPos)).coerceIn(30f, 54f)
     val startPillW = (pillW * cs(activeControls.startPos)).coerceIn(68f, maxPillW)
@@ -317,10 +317,10 @@ private fun computeLandscapeLayout(
     val landscapeHotkeyReservePx = maxOf(
         topRow2Y + maxQBtnR - safeT,
         dp(6f) + renderedWingBtnPx * 2f + dp(6f),
-        dp(102f),
-    ).coerceAtMost(usableH * 0.36f)
+        dp(104f),
+    ).coerceAtMost(usableH * 0.38f)
     val wingBottomY = safeT + landscapeHotkeyReservePx
-    val auxRow1Y = wingBottomY + auxPillH * 0.5f + dp(8f)
+    val auxRow1Y = wingBottomY + auxPillH * 0.5f + dp(12f)
     val auxRow2Y = auxRow1Y + auxPillH + dp(6f)
 
     // Bottom row (SELECT + T-II on left wing, T-I + RUN on right wing)
@@ -351,7 +351,7 @@ private fun computeLandscapeLayout(
         val maxBottomY = (mainBottomY - r6 - 4f).coerceAtLeast(minBottomY)
         val clusterBottomY = (mainMidY + rowGap * 0.48f).coerceIn(minBottomY, maxBottomY)
         val clusterTopY = clusterBottomY - rowGap
-        val cx = (rightMaxX - r6 - stepX - edgeAnchorMargin * 0.5f).coerceIn(rightMinX + r6 + stepX + 4f, rightMaxX - r6 - stepX - 4f)
+        val cx = rightCenterX.coerceIn(rightMinX + r6 + stepX + 4f, rightMaxX - r6 - stepX - 4f)
         rawFaceButtons = listOf(
             ResolvedFaceButton("III", NativeCore.KEY_III, Offset(cx - stepX, clusterBottomY), isPrimary = false, radius = r6),
             ResolvedFaceButton("II", NativeCore.KEY_II, Offset(cx, clusterBottomY - arcMid), isPrimary = true, radius = r6),
@@ -372,7 +372,7 @@ private fun computeLandscapeLayout(
         val minBaseY = mainTopY + r2 + dy + 8f
         val maxBaseY = (mainBottomY - r2 - dy - 4f).coerceAtLeast(minBaseY)
         val baseY = mainMidY.coerceIn(minBaseY, maxBaseY)
-        val cx = (rightMaxX - r2 - dx - edgeAnchorMargin * 0.5f).coerceIn(rightMinX + r2 + dx + 4f, rightMaxX - r2 - dx - 4f)
+        val cx = rightCenterX.coerceIn(rightMinX + r2 + dx + 4f, rightMaxX - r2 - dx - 4f)
         rawFaceButtons = listOf(
             ResolvedFaceButton("II", NativeCore.KEY_II, Offset(cx - dx, baseY + dy), isPrimary = true, radius = r2),
             ResolvedFaceButton("I", NativeCore.KEY_I, Offset(cx + dx, baseY - dy), isPrimary = true, radius = r2),
@@ -382,8 +382,9 @@ private fun computeLandscapeLayout(
             .coerceIn(auxRow1Y + auxPillH * 0.5f + rStickR + 6f, (faceTopEdge - rStickR - 6f).coerceAtLeast(auxRow1Y + auxPillH * 0.5f + rStickR + 6f))
     }
 
+    val leftCenterX = leftMinX + leftRailW * 0.50f
     val dpadDefaultCenter = Offset(
-        (leftMinX + dpadR + edgeAnchorMargin * 0.5f).coerceIn(leftMinX + dpadR + 4f, leftMaxX - dpadR - 4f),
+        leftCenterX.coerceIn(leftMinX + dpadR + 4f, leftMaxX - dpadR - 4f),
         mainMidY.coerceIn(mainTopY + dpadR + 4f, (mainBottomY - dpadR - 4f).coerceAtLeast(mainTopY + dpadR + 4f)),
     )
 

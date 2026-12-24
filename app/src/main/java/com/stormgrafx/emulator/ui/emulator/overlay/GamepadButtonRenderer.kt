@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stormgrafx.emulator.ui.theme.WatermelonMono
+import com.stormgrafx.emulator.ui.theme.SpaceGrotesk
 import ru.stormgames.grafx.NativeCore
 import kotlin.math.roundToInt
 
@@ -167,8 +167,15 @@ internal fun ConcaveCircleButton(
                 Text(
                     text = label,
                     color = labelColor,
-                    fontFamily = WatermelonMono,
-                    fontSize = with(density) { (radiusPx * (if (label.length >= 3) 0.45f else 0.54f)).coerceIn(13.5f, 28f).toSp() },
+                    fontFamily = SpaceGrotesk,
+                    fontSize = remember(radiusPx, label, density.density) {
+                        val baseSp = (radiusPx / density.density * 0.58f).coerceIn(15f, 26f)
+                        when {
+                            label.length >= 3 -> (baseSp * 0.72f).coerceAtLeast(12.5f).sp
+                            label.length == 2 -> (baseSp * 0.84f).coerceAtLeast(13.5f).sp
+                            else -> baseSp.sp
+                        }
+                    },
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                 )
@@ -288,8 +295,12 @@ internal fun PillButton(
             Text(
                 text = label,
                 color = if (pressed) Color.White else labelColor,
-                fontFamily = WatermelonMono,
-                fontSize = with(density) { (heightPx * 0.42f).coerceIn(13.5f, 18f).toSp() },
+                fontFamily = SpaceGrotesk,
+                fontSize = run {
+                    val hDp = heightPx / density.density
+                    val wDp = widthPx / density.density
+                    minOf(hDp * 0.45f, (wDp - 8f) / (label.length.coerceAtLeast(1) * 0.66f)).coerceIn(10.5f, 14f).sp
+                },
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
             )
@@ -407,8 +418,13 @@ internal fun QuickPillToggleButton(
             Text(
                 text = label,
                 color = if (active) Color.White else labelColor,
-                fontFamily = WatermelonMono,
-                fontSize = with(density) { (heightPx * 0.38f).coerceIn(13.5f, 16f).toSp() },
+                fontFamily = SpaceGrotesk,
+                fontSize = run {
+                    val hDp = heightPx / density.density
+                    val wDp = widthPx / density.density
+                    val iconReserve = if (icon != null) (hDp * 0.48f + 4f) else 0f
+                    minOf(hDp * 0.42f, (wDp - 12f - iconReserve) / (label.length.coerceAtLeast(1) * 0.66f)).coerceIn(9.8f, 13f).sp
+                },
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
             )
@@ -520,8 +536,13 @@ internal fun ThreePosTurboSwitchButton(
             Text(
                 text = "$label $modeSuffix",
                 color = if (level > 0) Color.White else labelColor,
-                fontFamily = WatermelonMono,
-                fontSize = with(density) { (heightPx * 0.33f).coerceIn(12.5f, 15f).toSp() },
+                fontFamily = SpaceGrotesk,
+                fontSize = run {
+                    val hDp = heightPx / density.density
+                    val wDp = widthPx / density.density
+                    val txtLen = "$label $modeSuffix".length.coerceAtLeast(1)
+                    minOf(hDp * 0.37f, (wDp - 8f) / (txtLen * 0.64f)).coerceIn(9.5f, 12.5f).sp
+                },
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
             )
@@ -633,8 +654,12 @@ internal fun FxModeSwitchButton(
         Text(
             text = "M$modeNumber:${if (positionB) "B" else "A"}",
             color = if (positionB) Color.White else labelColor,
-            fontFamily = WatermelonMono,
-            fontSize = with(density) { (heightPx * 0.37f).coerceIn(13f, 16f).toSp() },
+            fontFamily = SpaceGrotesk,
+            fontSize = run {
+                val hDp = heightPx / density.density
+                val wDp = widthPx / density.density
+                minOf(hDp * 0.41f, (wDp - 8f) / (4f * 0.68f)).coerceIn(10f, 13.5f).sp
+            },
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
             modifier = Modifier.graphicsLayer {

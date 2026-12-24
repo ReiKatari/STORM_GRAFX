@@ -100,7 +100,7 @@ fun OnScreenNecKeyboard(
                 Text(
                     text = "X",
                     color = Color.White,
-                    fontSize = 11.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                 )
@@ -140,7 +140,7 @@ fun OnScreenNecKeyboard(
                     Box(
                         modifier = Modifier
                             .weight(key.weight)
-                            .height(33.dp)
+                            .height(36.dp)
                             .clip(RoundedCornerShape(6.dp))
                             .background(activeBg)
                             .border(1.dp, borderCol, RoundedCornerShape(6.dp))
@@ -167,7 +167,7 @@ fun OnScreenNecKeyboard(
                         Text(
                             text = key.label,
                             color = labelColor,
-                            fontSize = if (key.label.length >= 6) 8.5.sp else 9.8.sp,
+                            fontSize = if (key.label.length >= 6) 10.sp else 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                         )
