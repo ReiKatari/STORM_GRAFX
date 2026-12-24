@@ -699,7 +699,7 @@
     <string name="v870_rom_header_sav_status">सेव स्थिति</string>
     <string name="v870_rom_header_saves_label">सेव</string>
     <string name="v870_rom_header_view_cover">कवर देखें</string>
-    <string name="rom_filter_mods_all">सभी MOD</string>
+    <string name="rom_filter_mods_all">सभी मॉड</string>
     <string name="rom_filter_mod_empty">चयनित MOD फ़िल्टर से कोई गेम मेल नहीं खाता।</string>
     <string name="update_dialog_update_now">अपडेट करें</string>
     <string name="update_dialog_preparing">डाउनलोड की तैयारी...</string>
@@ -1542,7 +1542,7 @@
     <string name="np4_packets_fmt">भेजे %1$d / प्राप्त %2$d</string>
     <string name="np4_local_started">लोकल मल्टीप्लेयर सक्रिय है</string>
     <string name="toast_nec_mouse_status">NEC माउस: %1$s</string>
-    <string name="lib_platform_all">प्लेटफ़ॉर्म: सभी</string>
+    <string name="lib_platform_all">सभी प्लेटफ़ॉर्म</string>
     <string name="lib_platform_fmt">प्लेटफ़ॉर्म: %1$s</string>
     <string name="vid_vk_shader_cache">Vulkan शेडर कैश</string>
     <string name="vid_vk_shader_cache_sub">शेडर संकलन रुकावट दूर करने के लिए संकलित SPIR-V पाइपलाइन डिस्क पर सहेजें</string>

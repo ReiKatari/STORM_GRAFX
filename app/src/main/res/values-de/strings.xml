@@ -699,7 +699,7 @@
     <string name="v870_rom_header_sav_status">SAV-STATUS</string>
     <string name="v870_rom_header_saves_label">Speicher</string>
     <string name="v870_rom_header_view_cover">Cover öffnen</string>
-    <string name="rom_filter_mods_all">Alle MODs</string>
+    <string name="rom_filter_mods_all">Alle Mods</string>
     <string name="rom_filter_mod_empty">Keine Spiele für den ausgewählten MOD-Filter gefunden.</string>
     <string name="update_dialog_update_now">Aktualisieren</string>
     <string name="update_dialog_preparing">Download wird vorbereitet...</string>
@@ -1542,7 +1542,7 @@
     <string name="np4_packets_fmt">Gesendet %1$d / Empfangen %2$d</string>
     <string name="np4_local_started">Lokaler Mehrspieler aktiv</string>
     <string name="toast_nec_mouse_status">NEC-Maus: %1$s</string>
-    <string name="lib_platform_all">Plattform: Alle</string>
+    <string name="lib_platform_all">Alle Plattformen</string>
     <string name="lib_platform_fmt">Plattform: %1$s</string>
     <string name="vid_vk_shader_cache">Vulkan-Shader-Cache</string>
     <string name="vid_vk_shader_cache_sub">Kompilierte SPIR-V-Pipelines speichern, um Shader-Ruckler zu vermeiden</string>

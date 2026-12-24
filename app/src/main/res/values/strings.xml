@@ -699,7 +699,7 @@
     <string name="v870_rom_header_sav_status">SAVE STATUS</string>
     <string name="v870_rom_header_saves_label">Saves</string>
     <string name="v870_rom_header_view_cover">View Cover</string>
-    <string name="rom_filter_mods_all">All MODs</string>
+    <string name="rom_filter_mods_all">All Mods</string>
     <string name="rom_filter_mod_empty">No games match the selected MOD filter.</string>
     <string name="update_dialog_update_now">Update</string>
     <string name="update_dialog_preparing">Preparing download...</string>
@@ -1542,7 +1542,7 @@
     <string name="np4_packets_fmt">TX %1$d / RX %2$d</string>
     <string name="np4_local_started">Local multiplayer active</string>
     <string name="toast_nec_mouse_status">NEC Mouse: %1$s</string>
-    <string name="lib_platform_all">Platform: All</string>
+    <string name="lib_platform_all">All Platforms</string>
     <string name="lib_platform_fmt">Platform: %1$s</string>
     <string name="vid_vk_shader_cache">Vulkan Shader Cache</string>
     <string name="vid_vk_shader_cache_sub">Store compiled SPIR-V pipelines on disk to eliminate shader compilation stutters</string>

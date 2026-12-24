@@ -1542,7 +1542,7 @@
     <string name="np4_packets_fmt">送信 %1$d / 受信 %2$d</string>
     <string name="np4_local_started">ローカルマルチプレイ有効</string>
     <string name="toast_nec_mouse_status">NECマウス: %1$s</string>
-    <string name="lib_platform_all">プラットフォーム: すべて</string>
+    <string name="lib_platform_all">すべてのプラットフォーム</string>
     <string name="lib_platform_fmt">プラットフォーム: %1$s</string>
     <string name="vid_vk_shader_cache">Vulkanシェーダーキャッシュ</string>
     <string name="vid_vk_shader_cache_sub">コンパイル済みSPIR-Vパイプラインを保存しシェーダーのカクつきを防ぎます</string>

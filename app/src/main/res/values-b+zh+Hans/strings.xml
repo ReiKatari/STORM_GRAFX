@@ -699,7 +699,7 @@
     <string name="v870_rom_header_sav_status">存档状态</string>
     <string name="v870_rom_header_saves_label">存档</string>
     <string name="v870_rom_header_view_cover">查看封面</string>
-    <string name="rom_filter_mods_all">全部 MOD</string>
+    <string name="rom_filter_mods_all">全部模组</string>
     <string name="rom_filter_mod_empty">未找到符合所选 MOD 筛选条件的游戏。</string>
     <string name="update_dialog_update_now">更新</string>
     <string name="update_dialog_preparing">正在准备下载...</string>
@@ -1542,7 +1542,7 @@
     <string name="np4_packets_fmt">发送 %1$d / 接收 %2$d</string>
     <string name="np4_local_started">本地多人已启用</string>
     <string name="toast_nec_mouse_status">NEC 鼠标: %1$s</string>
-    <string name="lib_platform_all">平台: 全部</string>
+    <string name="lib_platform_all">全部平台</string>
     <string name="lib_platform_fmt">平台: %1$s</string>
     <string name="vid_vk_shader_cache">Vulkan 着色器缓存</string>
     <string name="vid_vk_shader_cache_sub">在磁盘缓存已编译的 SPIR-V 管线以消除着色器卡顿</string>

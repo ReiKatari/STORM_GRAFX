@@ -699,7 +699,7 @@
     <string name="v870_rom_header_sav_status">СТАТУС .SAV</string>
     <string name="v870_rom_header_saves_label">Сохранения</string>
     <string name="v870_rom_header_view_cover">Открыть обложку</string>
-    <string name="rom_filter_mods_all">Все MOD</string>
+    <string name="rom_filter_mods_all">Все моды</string>
     <string name="rom_filter_mod_empty">Игры с выбранным MOD не найдены.</string>
     <string name="update_dialog_update_now">Обновить</string>
     <string name="update_dialog_preparing">Подготовка загрузки...</string>
@@ -1542,7 +1542,7 @@
     <string name="np4_packets_fmt">Отпр. %1$d / Получ. %2$d</string>
     <string name="np4_local_started">Локальный мультиплеер активен</string>
     <string name="toast_nec_mouse_status">Мышь NEC: %1$s</string>
-    <string name="lib_platform_all">Платформа: Все</string>
+    <string name="lib_platform_all">Все платформы</string>
     <string name="lib_platform_fmt">Платформа: %1$s</string>
     <string name="vid_vk_shader_cache">Кэш шейдеров Vulkan</string>
     <string name="vid_vk_shader_cache_sub">Хранить скомпилированные конвейеры SPIR-V на диске для устранения фризов шейдеров</string>

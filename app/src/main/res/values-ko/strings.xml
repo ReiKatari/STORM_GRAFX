@@ -699,7 +699,7 @@
     <string name="v870_rom_header_sav_status">저장 상태</string>
     <string name="v870_rom_header_saves_label">세이브</string>
     <string name="v870_rom_header_view_cover">커버 보기</string>
-    <string name="rom_filter_mods_all">모든 MOD</string>
+    <string name="rom_filter_mods_all">모든 모드</string>
     <string name="rom_filter_mod_empty">선택한 MOD 필터와 일치하는 게임이 없습니다.</string>
     <string name="update_dialog_update_now">업데이트</string>
     <string name="update_dialog_preparing">다운로드 준비 중...</string>
@@ -1542,7 +1542,7 @@
     <string name="np4_packets_fmt">송신 %1$d / 수신 %2$d</string>
     <string name="np4_local_started">로컬 멀티플레이 활성화됨</string>
     <string name="toast_nec_mouse_status">NEC 마우스: %1$s</string>
-    <string name="lib_platform_all">플랫폼: 전체</string>
+    <string name="lib_platform_all">모든 플랫폼</string>
     <string name="lib_platform_fmt">플랫폼: %1$s</string>
     <string name="vid_vk_shader_cache">Vulkan 셰이더 캐시</string>
     <string name="vid_vk_shader_cache_sub">컴파일된 SPIR-V 파이프라인을 디스크에 저장하여 셰이더 끊김을 방지합니다</string>

@@ -699,7 +699,7 @@
     <string name="v870_rom_header_sav_status">STATO .SAV</string>
     <string name="v870_rom_header_saves_label">Salvataggi</string>
     <string name="v870_rom_header_view_cover">Apri copertina</string>
-    <string name="rom_filter_mods_all">Tutti i MOD</string>
+    <string name="rom_filter_mods_all">Tutti i mod</string>
     <string name="rom_filter_mod_empty">Nessun gioco corrisponde al filtro MOD selezionato.</string>
     <string name="update_dialog_update_now">Aggiorna</string>
     <string name="update_dialog_preparing">Preparazione download...</string>
@@ -1542,7 +1542,7 @@
     <string name="np4_packets_fmt">Inviati %1$d / Ricevuti %2$d</string>
     <string name="np4_local_started">Multigiocatore locale attivo</string>
     <string name="toast_nec_mouse_status">Mouse NEC: %1$s</string>
-    <string name="lib_platform_all">Piattaforma: Tutte</string>
+    <string name="lib_platform_all">Tutte le piattaforme</string>
     <string name="lib_platform_fmt">Piattaforma: %1$s</string>
     <string name="vid_vk_shader_cache">Cache shader Vulkan</string>
     <string name="vid_vk_shader_cache_sub">Salva le pipeline SPIR-V compilate su disco per eliminare gli scatti degli shader</string>
