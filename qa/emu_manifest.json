@@ -2,9 +2,9 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM GRAFX",
   "platform": "android",
-  "version": "1.10.16",
-  "artifact_path": "releases/STORM_GRAFX_1.10.16.apk",
-  "artifact_sha256": "a06b8450c82d687d11b14d5ef45bd5a5cb49c62c6da727931afd3e1061f45b27",
+  "version": "1.10.17",
+  "artifact_path": "F:\\STORM GRAFX\\app\\build\\outputs\\apk\\release\\STORM_GRAFX_1.10.17.apk",
+  "artifact_sha256": "9704286ae5029a47763eaed36b3768da06bb9dc808480874a9a48c2e3e7c6bdb",
   "windows_setup_path": "releases/STORM_GRAFX_1.10.2_Setup.exe",
   "windows_setup_sha256": "daed29c772d5eb31771a98e3bb8695c9d2155047aba20fdfe8e6a352fccc4209",
   "windows_zip_path": "releases/STORM_GRAFX_1.10.2_Windows.zip",
@@ -127,7 +127,7 @@
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
   "package": "com.stormgrafx.emulator",
-  "version_code": 11016,
+  "version_code": 11017,
   "release_artifacts": {
     "android_apk": {
       "path": "releases/STORM_GRAFX_1.10.16.apk",

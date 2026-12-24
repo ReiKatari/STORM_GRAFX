@@ -9,7 +9,7 @@
 
 > Флагманский бесплатный кроссплатформенный эмулятор полной линейки консолей и компьютеров NEC (11 систем) для Android и Windows x64. Объединяет единое ядро STORM CORE с суперблочным W^X JIT-компилятором STORM COMPILER (V810 для PC-FX), Vulkan 1.1 / OpenGL ES 3.2 / librashader / SkSL, 32 арт-рамки, 24 3D-скина, хаб драйверов ARM Mali PanVK / Adreno и каталог STORM GAMES WORLD.
 
-**Версия:** `1.10.16` | **GitHub:** [ReiKatari/STORM_GRAFX](https://github.com/ReiKatari/STORM_GRAFX) | **Релизы:** [STORM GRAFX 1.10.16](https://github.com/ReiKatari/STORM_GRAFX/releases/tag/1.10.16) | **STORM GAMES WORLD:** [Страница проекта](https://stormgamesworld.ru/programs?repo=STORM_GRAFX) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+**Версия:** `1.10.17` | **GitHub:** [ReiKatari/STORM_GRAFX](https://github.com/ReiKatari/STORM_GRAFX) | **Релизы:** [STORM GRAFX 1.10.17](https://github.com/ReiKatari/STORM_GRAFX/releases/tag/1.10.17) | **STORM GAMES WORLD:** [Страница проекта](https://stormgamesworld.ru/programs?repo=STORM_GRAFX) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 
 ---
 
@@ -57,9 +57,9 @@
 
 | Артефакт | Платформа | Назначение |
 | --- | --- | --- |
-| `STORM_GRAFX_1.10.16.apk` | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`) | Подписанная двух-архитектурная сборка с единым ядром STORM CORE, Google Oboe, librashader, 32 арт-рамками, 24 3D-скинами и хабом драйверов Vulkan / PanVK |
-| `STORM_GRAFX_1.10.16_Windows.zip` | Windows 10/11 (x64) | Портативная версия с `STORM GRAFX.exe` и 5 нативными DLL (`storm_grafx_core`, `pce`, `pcfx`, `q88`, `np2`) |
-| `STORM_GRAFX_1.10.16_Setup.exe` | Windows 10/11 (x64) | Подписанный установщик STORM INSTALLER (Standard / Portable, 11 языков) |
+| `STORM_GRAFX_1.10.17.apk` | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`) | Подписанная двух-архитектурная сборка с единым ядром STORM CORE, Google Oboe, librashader, 32 арт-рамками, 24 3D-скинами и хабом драйверов Vulkan / PanVK |
+| `STORM_GRAFX_1.10.17_Windows.zip` | Windows 10/11 (x64) | Портативная версия с `STORM GRAFX.exe` и 5 нативными DLL (`storm_grafx_core`, `pce`, `pcfx`, `q88`, `np2`) |
+| `STORM_GRAFX_1.10.17_Setup.exe` | Windows 10/11 (x64) | Подписанный установщик STORM INSTALLER (Standard / Portable, 11 языков) |
 
 ---
 
@@ -122,7 +122,7 @@ dotnet publish windows/src/StormGrafx.Desktop/StormGrafx.Desktop.csproj -c Relea
 ./gradlew :app:assembleRelease --max-workers=2 -Dorg.gradle.priority=low
 ```
 
-Готовые артефакты релиза сохраняются в папку `releases/` (`STORM_GRAFX_1.10.16.apk`, `STORM_GRAFX_1.10.16_Windows.zip`, `STORM_GRAFX_1.10.16_Setup.exe`).
+Готовые артефакты релиза сохраняются в папку `releases/` (`STORM_GRAFX_1.10.17.apk`, `STORM_GRAFX_1.10.17_Windows.zip`, `STORM_GRAFX_1.10.17_Setup.exe`).
 
 ---
 
