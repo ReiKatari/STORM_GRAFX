@@ -51,6 +51,7 @@ internal class EmulatorSurfaceRenderer(
     private val applyRetroArchShaderWithParams: (String?) -> Unit,
     private val syncPostProcessConfig: () -> Unit,
     private val showToast: (String) -> Unit,
+    private val getPerGameOverrides: () -> PerGameRuntimeOverrides = { PerGameRuntimeOverrides.EMPTY },
 ) {
     val vkLock = ReentrantLock()
     @Volatile var glView: GLSurfaceView? = null
@@ -174,7 +175,7 @@ internal class EmulatorSurfaceRenderer(
             override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
                 runCatching { NativeCore.nativeGlesSetCacheDir(activity.cacheDir.absolutePath) }
                 NativeCore.nativeGlesInit(BUILTIN_GLES3_DISPLAY_SHADER)
-                val preset = GrafxPrefs.getOverlayProfile(getActiveSystem()).retroArchShaderPath.ifBlank { null }
+                val preset = getPerGameOverrides().applyShaderPath(GrafxPrefs.getOverlayProfile(getActiveSystem()).retroArchShaderPath).ifBlank { null }
                 if (getNativeHandle() != 0L) applyRetroArchShaderWithParams(preset)
                 syncPostProcessConfig()
             }
@@ -190,6 +191,7 @@ internal class EmulatorSurfaceRenderer(
             override fun onDrawFrame(gl: GL10?) {
                 if (getNativeHandle() == 0L) return
                 val cfg = GrafxPrefs.coreConfigState.value
+                val pg = getPerGameOverrides()
                 val overlayProf = GrafxPrefs.getOverlayProfile(getActiveSystem())
                 val vp = resolveActiveViewport(glSurfaceW, glSurfaceH, isOpenGl = true)
                 coreLock.withLock {
@@ -198,11 +200,11 @@ internal class EmulatorSurfaceRenderer(
                         NativeCore.nativeGlesSetRotation(activeRotationDeg)
                         NativeCore.nativeGlesRender(
                             h, vp[0], vp[1], vp[2], vp[3],
-                            overlayProf.shaderOverlay,
+                            pg.applyFilter(overlayProf.shaderOverlay),
                             cfg.lcdGhosting.coerceIn(0, 100) / 100f,
                             if (cfg.colorCorrectionMode == NativeCore.CC_NONE) 0f else 1f,
                             false,
-                            cfg.aspectMode == 1,
+                            pg.applyAspect(cfg.aspectMode) == 1,
                         )
                     }
                 }
@@ -227,7 +229,7 @@ internal class EmulatorSurfaceRenderer(
                 if (ok) {
                     vulkanReady.set(true)
                     activeBackendLabelState.value = "Vulkan"
-                    val preset = GrafxPrefs.getOverlayProfile(getActiveSystem()).retroArchShaderPath.ifBlank { null }
+                    val preset = getPerGameOverrides().applyShaderPath(GrafxPrefs.getOverlayProfile(getActiveSystem()).retroArchShaderPath).ifBlank { null }
                     if (getNativeHandle() != 0L) applyRetroArchShaderWithParams(preset)
                     syncPostProcessConfig()
                     startVulkanRenderLoop()
@@ -310,7 +312,7 @@ internal class EmulatorSurfaceRenderer(
         val overlayProf = GrafxPrefs.getOverlayProfile(getActiveSystem())
         val vp = resolveActiveViewport(vkSurfaceW, vkSurfaceH, isOpenGl = false)
         // GRAFX-031: Un-clamped displayMode preserves 7 (FILTER_FSR1) & 8 (FILTER_FSR3) on Vulkan!
-        val displayMode = overlayProf.shaderOverlay
+        val displayMode = getPerGameOverrides().applyFilter(overlayProf.shaderOverlay)
         var fallbackNeeded = false
         vkLock.withLock {
             if (vulkanReady.get() && getNativeHandle() == h && h != 0L) {

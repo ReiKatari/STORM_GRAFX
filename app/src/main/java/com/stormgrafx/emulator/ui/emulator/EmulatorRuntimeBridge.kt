@@ -85,6 +85,7 @@ internal class EmulatorRuntimeBridge(
     }
 
     @Volatile var nativeHandle: Long = 0L
+    @Volatile var perGameOverrides: PerGameRuntimeOverrides = PerGameRuntimeOverrides.EMPTY
     val isPaused = AtomicBoolean(false)
     val isRunning = AtomicBoolean(false)
     val fastForward = AtomicBoolean(false)
@@ -119,6 +120,7 @@ internal class EmulatorRuntimeBridge(
         applyRetroArchShaderWithParams = ::applyRetroArchShaderWithParams,
         syncPostProcessConfig = ::syncPostProcessConfig,
         showToast = showToast,
+        getPerGameOverrides = { perGameOverrides },
     )
 
     fun applyRetroArchShaderWithParams(presetPath: String?) {
@@ -137,7 +139,7 @@ internal class EmulatorRuntimeBridge(
         val overlayProf = GrafxPrefs.getOverlayProfile(getActiveSystem())
         val throttled = isThermalThrottled.get()
         val effUpscaleMode = if (throttled) NativeCore.UPSCALE_NONE else cfg.upscaleMode
-        val effOverlay = if (throttled) NativeCore.FILTER_NONE else overlayProf.shaderOverlay
+        val effOverlay = if (throttled) NativeCore.FILTER_NONE else perGameOverrides.applyFilter(overlayProf.shaderOverlay)
         val effFsrMode = when {
             effOverlay == NativeCore.FILTER_FSR3 || effUpscaleMode == NativeCore.UPSCALE_FSR3_SHARP -> 2
             effOverlay == NativeCore.FILTER_FSR1 || effUpscaleMode == NativeCore.UPSCALE_FSR1_EASU -> 1
@@ -245,7 +247,8 @@ internal class EmulatorRuntimeBridge(
             }
             val raActiveHardcore = RetroAchievementsClient.isLoggedIn() && RetroAchievementsClient.isHardcore()
             setRaHardcoreInitial(raActiveHardcore)
-            val cfg = GrafxPrefs.coreConfigState.value
+            val pg = PerGameRuntimeOverrides.load(activity, rom).also { perGameOverrides = it }
+            val cfg = pg.applyCoreConfig(GrafxPrefs.coreConfigState.value)
             val sampleRate = resolveNativeAudioSampleRate()
             var loadErrorCode = 0
 
@@ -274,10 +277,10 @@ internal class EmulatorRuntimeBridge(
                     RetroAchievementsClient.currentCoreName = coreName
 
                     NativeCore.setHardcoreMode(h, raActiveHardcore)
-                    if (raActiveHardcore) NativeCore.nativeCheatsClear(h)
+                    if (raActiveHardcore || !pg.areCheatsEnabled()) NativeCore.nativeCheatsClear(h)
                     else applyCheatsLocked(h, GrafxPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom)))
 
-                    applyRetroArchShaderWithParams(GrafxPrefs.getOverlayProfile(getActiveSystem()).retroArchShaderPath.ifBlank { null })
+                    applyRetroArchShaderWithParams(pg.applyShaderPath(GrafxPrefs.getOverlayProfile(getActiveSystem()).retroArchShaderPath).ifBlank { null })
                     NativeCore.setMouseEnabled(h, false)
                     StormGrafxRelaySessionHolder.attachToNativeHandle(h)
 
@@ -313,16 +316,17 @@ internal class EmulatorRuntimeBridge(
         coreLock.withLock {
             if (nativeHandle != 0L) applyCoreConfigLocked(nativeHandle, rom)
         }
-        val preset = GrafxPrefs.getOverlayProfile(getActiveSystem()).retroArchShaderPath.ifBlank { null }
+        val preset = perGameOverrides.applyShaderPath(GrafxPrefs.getOverlayProfile(getActiveSystem()).retroArchShaderPath).ifBlank { null }
         if (nativeHandle != 0L) applyRetroArchShaderWithParams(preset)
         syncPostProcessConfig()
         surfaceRenderer.requestVideoRender()
     }
 
     fun applyCoreConfigLocked(h: Long, rom: RomEntry) {
-        val cfg = GrafxPrefs.coreConfigState.value
+        val pg = PerGameRuntimeOverrides.load(activity, rom).also { perGameOverrides = it }
+        val cfg = pg.applyCoreConfig(GrafxPrefs.coreConfigState.value)
         val sys = getActiveSystem()
-        val overlayProf = GrafxPrefs.getOverlayProfile(sys)
+        val overlayProf = pg.applyOverlay(GrafxPrefs.getOverlayProfile(sys))
         val hc = isRaHardcore()
         val throttled = isThermalThrottled.get()
         val effSixButton = overlayProf.showSixButtons || cfg.sixButtonPad || sys == ConsoleSystem.PCFX

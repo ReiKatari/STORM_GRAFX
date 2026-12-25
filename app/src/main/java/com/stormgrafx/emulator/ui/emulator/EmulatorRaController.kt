@@ -215,8 +215,12 @@ internal class EmulatorRaController(
                 NativeCore.setHardcoreMode(h, false)
                 getRom()?.let { rom ->
                     applyCoreConfigLocked(h, rom)
-                    val cheats = GrafxPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom))
-                    applyCheatsLocked(h, cheats)
+                    if (PerGameRuntimeOverrides.load(context, rom).areCheatsEnabled()) {
+                        val cheats = GrafxPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom))
+                        applyCheatsLocked(h, cheats)
+                    } else {
+                        NativeCore.nativeCheatsClear(h)
+                    }
                 }
                 raSessionState.value?.let { activateRaRuntimeLocked(h, it, false) }
             }

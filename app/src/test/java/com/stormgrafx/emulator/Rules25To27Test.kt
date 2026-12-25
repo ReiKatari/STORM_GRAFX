@@ -59,8 +59,11 @@ class Rules25To27Test {
         )
         requiredIcons.forEach { name ->
             assertTrue("Missing Android icon $name", File(root, "app/src/main/res/drawable-nodpi/$name").isFile)
-            assertTrue("Missing Windows icon $name", File(root, "windows/src/StormGrafx.UI/Assets/Icons/Dropdowns/$name").isFile)
         }
+        assertTrue("Missing Windows icon.png", File(root, "windows/assets/icon.png").isFile)
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue("Missing SVG ICON map in windows/ui/app.js", winAppJs.contains("const ICON = {"))
+        assertTrue("Missing sgwPlatform filter in windows/ui/app.js", winAppJs.contains("sgwPlatform"))
     }
 
     @Test
@@ -68,8 +71,10 @@ class Rules25To27Test {
         val root = findRepoRoot()
         val catalogFiles = listOf(
             File(root, "app/src/main/assets/shaders/shaders_catalog.json"),
-            File(root, "windows/src/StormGrafx.Desktop/assets/shaders/shaders_catalog.json"),
         )
+        assertTrue("Rust shaders.js must exist", File(root, "windows/ui/shaders.js").isFile)
+        val winShadersDir = File(root, "windows/assets/shaders")
+        assertTrue("Rust windows/assets/shaders must exist", winShadersDir.isDirectory && (winShadersDir.listFiles()?.isNotEmpty() == true))
         for (file in catalogFiles) {
             assertTrue("Missing catalog: ${file.path}", file.isFile)
             val arr = Json.parseToJsonElement(file.readText()).jsonArray
@@ -184,13 +189,15 @@ class Rules25To27Test {
             "app/src/main/java/com/stormgrafx/emulator/ui/emulator/overlay/VirtualGamepadOverlay.kt",
             "app/src/main/java/com/stormgrafx/emulator/ui/emulator/EmulatorRuntimeBridge.kt",
             "app/src/main/java/com/stormgrafx/emulator/ui/emulator/EmulatorActivity.kt",
-            "windows/src/StormGrafx.UI/Common/StormDropdownIcons.cs",
-            "windows/src/StormGrafx.UI/Views/Sections/CatalogView.cs",
-            "windows/src/StormGrafx.Core/Subsystems/RetroArchShaderCatalogService.cs",
-            "windows/src/StormGrafx.UI/Views/Emulation/RetroArchShaderEditorPanel.cs",
-            "windows/src/StormGrafx.UI/Views/Emulation/SpeedHotkeyGestureHandler.cs",
-            "windows/src/StormGrafx.Core/Engine/GrafxEmulatorSession.cs",
-            "windows/src/StormGrafx.UI/Views/Emulation/SingleScreenSessionView.cs",
+            "windows/src/main.rs",
+            "windows/src/core_abi.rs",
+            "windows/src/sgw.rs",
+            "windows/src/input.rs",
+            "windows/src/models.rs",
+            "windows/ui/app.js",
+            "windows/ui/shaders.js",
+            "windows/ui/viewport.js",
+            "windows/ui/i18n.js",
         )
         for (rel in touched) {
             val txt = File(root, rel).readText()
@@ -199,10 +206,10 @@ class Rules25To27Test {
             }
         }
 
-        val desktopCsproj = File(root, "windows/src/StormGrafx.Desktop/StormGrafx.Desktop.csproj").readText()
-        assertTrue(desktopCsproj.contains("<Version>1.10.17</Version>"))
+        val cargoToml = File(root, "windows/Cargo.toml").readText()
+        assertTrue(cargoToml.contains("version = \"1.10.18\""))
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionName = \"1.10.17\""))
-        assertTrue(gradle.contains("versionCode = 11017"))
+        assertTrue(gradle.contains("versionName = \"1.10.18\""))
+        assertTrue(gradle.contains("versionCode = 11018"))
     }
 }

@@ -197,6 +197,7 @@ class EmulatorActivity : AppCompatActivity() {
             showToast = ::showToast,
         )
 
+        runtime.perGameOverrides = PerGameRuntimeOverrides.load(this, rom)
         updateActiveSystem(rom.consoleSystem)
         inputCtrl.attach()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -229,10 +230,13 @@ class EmulatorActivity : AppCompatActivity() {
                 overlayForTheme.uiThemeKey.takeIf { it.isNotBlank() }?.let { Theme.fromPreference(it) }
             }
             StormWatermelonTheme(themeOverride = systemThemeOverride) {
+                val perGameOv = remember(rom) { runtime.perGameOverrides }
                 val skinKey = GrafxPrefs.skinStates[currentSystem]?.value ?: GrafxPrefs.defaultSkinFor(currentSystem)
                 val skinDim = GrafxPrefs.skinDimmingStates[currentSystem]?.intValue ?: 100
-                val overlayProfile = GrafxPrefs.overlayStates[currentSystem]?.value ?: GrafxPrefs.getOverlayProfile(currentSystem)
-                val coreCfg = GrafxPrefs.coreConfigState.value
+                val rawOverlayProfile = GrafxPrefs.overlayStates[currentSystem]?.value ?: GrafxPrefs.getOverlayProfile(currentSystem)
+                val rawCoreCfg = GrafxPrefs.coreConfigState.value
+                val overlayProfile = remember(rawOverlayProfile, perGameOv) { perGameOv.applyOverlay(rawOverlayProfile) }
+                val coreCfg = remember(rawCoreCfg, perGameOv) { perGameOv.applyCoreConfig(rawCoreCfg) }
                 val aspectMode = coreCfg.aspectMode
                 val isVulkanActive = sr.useVulkanState.value
                 val showKeyboard = showNecKeyboardState.value
@@ -262,22 +266,10 @@ class EmulatorActivity : AppCompatActivity() {
 
                     val autoOrient by GrafxPrefs.autoSkinBezelState
                     val isLandOrient = wPx > hPx
-                    val resolvedAutoKey = if (autoOrient) {
-                        if (isLandOrient) GrafxPrefs.resolveLandscapeBezelKey(currentSystem) else GrafxPrefs.resolvePortrait3dSkinKey(currentSystem)
-                    } else {
-                        skinKey
-                    }
-                    val shellEnabled = autoOrient || overlayProfile.enable3dShell
-                    val isArtisticBezel = BezelRepository.isImageBezelKey(resolvedAutoKey)
-                    val isFullscreenMode = activeScreenCfg.screenPreset == 1 || activeScreenCfg.screenPreset == 2 ||
-                        (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
-                    val isHiddenByFs = if (isArtisticBezel) activeScreenCfg.hideSkinInFullscreen && activeScreenCfg.screenPreset == 2
-                    else isFullscreenMode && activeScreenCfg.hideSkinInFullscreen
-                    val effectiveSkinKey = if (shellEnabled && !isHiddenByFs) resolvedAutoKey else GrafxSkinId.NONE.key
-                    val effectiveSkinId = remember(effectiveSkinKey, currentSystem, shellEnabled, isHiddenByFs) {
-                        if (shellEnabled && !isHiddenByFs && !BezelRepository.isImageBezelKey(effectiveSkinKey)) {
-                            GrafxSkinId.fromKey(effectiveSkinKey, currentSystem)
-                        } else GrafxSkinId.NONE
+                    val (effectiveSkinKey, effectiveSkinId) = remember(
+                        perGameOv, autoOrient, isLandOrient, skinKey, currentSystem, rawOverlayProfile.enable3dShell, activeScreenCfg,
+                    ) {
+                        perGameOv.resolveSkinAndBezel(currentSystem, autoOrient, isLandOrient, skinKey, rawOverlayProfile.enable3dShell, activeScreenCfg)
                     }
 
                     val layoutDirection = LocalLayoutDirection.current
@@ -440,7 +432,7 @@ class EmulatorActivity : AppCompatActivity() {
             }
         }
 
-        val initOverlay = GrafxPrefs.getOverlayProfile(activeSystem)
+        val initOverlay = runtime.perGameOverrides.applyOverlay(GrafxPrefs.getOverlayProfile(activeSystem))
         if (initOverlay.retroArchShaderPath.isNotBlank()) runtime.applyRetroArchShaderWithParams(initOverlay.retroArchShaderPath)
         runtime.checkBiosAndBoot(rom)
     }
@@ -552,6 +544,10 @@ class EmulatorActivity : AppCompatActivity() {
         if (raCtrl.raHardcoreActive.get()) {
             coreLock.withLock { if (runtime.nativeHandle != 0L) NativeCore.nativeCheatsClear(runtime.nativeHandle) }
             showToast(getString(R.string.ra_hardcore_blocked_cheats))
+            return
+        }
+        if (!runtime.perGameOverrides.areCheatsEnabled()) {
+            coreLock.withLock { if (runtime.nativeHandle != 0L) NativeCore.nativeCheatsClear(runtime.nativeHandle) }
             return
         }
         coreLock.withLock { if (runtime.nativeHandle != 0L) runtime.applyCheatsLocked(runtime.nativeHandle, cheats) }

@@ -86,6 +86,7 @@ fun RomConfigTab(
     onSendSaveFile: () -> Unit,
     onImportSaveFile: () -> Unit,
     onResetPlayStats: () -> Unit,
+    onOpenCheats: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
@@ -96,6 +97,8 @@ fun RomConfigTab(
 
     var romFilterOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_filter_$romKey", -1)) }
     var romAspectOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_aspect_$romKey", -1)) }
+    val unified = rememberPerGameUnifiedState(romUiPrefs, romKey, rom.coreOverride)
+    var pgDialog by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(RomConfigCategory.ALL) }
 
     var showRenameDialog by remember { mutableStateOf(false) }
@@ -145,7 +148,7 @@ fun RomConfigTab(
         rom.softPatchUri.isNotBlank(),
         romFilterOverride != -1,
         romAspectOverride != -1,
-    ).count { it }
+    ).count { it } + unified.activeCount
 
     val showSystem = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.SYSTEM
     val showVideo = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.VIDEO
@@ -301,6 +304,11 @@ fun RomConfigTab(
                     )
                 }
             }
+            PerGameGrafxCoreAndCompilerSection(
+                state = unified,
+                onOpenCore = { pgDialog = "core" },
+                onOpenCompiler = { pgDialog = "compiler" },
+            )
         }
 
         if (showVideo) {
@@ -315,6 +323,8 @@ fun RomConfigTab(
                 summary = aspectSummary,
                 onClick = { showAspectDialog = true },
             )
+            PerGameGrafxResScaleSection(state = unified, onOpenResScale = { pgDialog = "res" })
+            PerGameGrafxShaderSection(rom = rom, state = unified, onOpenShader = { pgDialog = "shader" })
         }
 
         if (showScreens) {
@@ -329,9 +339,25 @@ fun RomConfigTab(
                 summary = stringResource(R.string.overlay_subtitle),
                 onClick = { showOverlayPicker = true },
             )
+            PerGameGrafxBezelSkinSection(
+                rom = rom,
+                state = unified,
+                onOpenBezel = { pgDialog = "bezel" },
+                onOpenSkin = { pgDialog = "skin" },
+            )
         }
 
         if (showAudio) {
+            PerGameGrafxAudioControlsCheatsSections(
+                rom = rom,
+                romKey = romKey,
+                state = unified,
+                onOpenLatency = { pgDialog = "latency" },
+                onOpenPanorama = { pgDialog = "panorama" },
+                onOpenLayoutPreset = { pgDialog = "preset" },
+                onOpenDpadStyle = { pgDialog = "dpad" },
+                onOpenCheats = onOpenCheats,
+            )
             StormDsPreferenceCategory(title = stringResource(R.string.rom_config_section_saves))
             StormDsPreferenceCard(
                 title = stringResource(R.string.rom_action_send_save_file),
@@ -351,13 +377,15 @@ fun RomConfigTab(
         }
 
         if (activeOverridesCount > 0 || selectedCategory == RomConfigCategory.ALL) {
-            StormDsPreferenceCategory(title = stringResource(R.string.reset))
-            StormDsPreferenceCard(
-                title = stringResource(R.string.rom_config_reset_all),
-                summary = stringResource(R.string.rom_config_reset_all_confirm),
-                enabled = activeOverridesCount > 0,
-                onClick = { showResetConfigDialog = true },
-            )
+            PgGrafxSection(title = stringResource(R.string.reset)) {
+                PgGrafxRow(
+                    title = stringResource(R.string.rom_config_reset_all),
+                    value = if (activeOverridesCount > 0) stringResource(R.string.rom_config_overrides_active, activeOverridesCount) else stringResource(R.string.reset),
+                    showDivider = false,
+                    hintMessage = stringResource(R.string.pg_reset_hint),
+                    onClick = { if (activeOverridesCount > 0) showResetConfigDialog = true },
+                )
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -613,6 +641,7 @@ fun RomConfigTab(
                                 if (rom.softPatchUri.isNotBlank()) onClearSoftPatch()
                                 romFilterOverride = -1
                                 romAspectOverride = -1
+                                unified.resetAll()
                                 romUiPrefs.edit()
                                     .remove("rom_override_filter_$romKey")
                                     .remove("rom_override_aspect_$romKey")
@@ -628,4 +657,20 @@ fun RomConfigTab(
             }
         }
     }
+    PerGameGrafxUnifiedDialogs(
+        rom = rom,
+        state = unified,
+        showCore = pgDialog == "core",
+        showCompiler = pgDialog == "compiler",
+        showResScale = pgDialog == "res",
+        showShader = pgDialog == "shader",
+        showBezel = pgDialog == "bezel",
+        showSkin = pgDialog == "skin",
+        showLatency = pgDialog == "latency",
+        showPanorama = pgDialog == "panorama",
+        showLayoutPreset = pgDialog == "preset",
+        showDpadStyle = pgDialog == "dpad",
+        onSetCoreOverride = onSetCoreOverride,
+        onDismissAll = { pgDialog = "" },
+    )
 }
