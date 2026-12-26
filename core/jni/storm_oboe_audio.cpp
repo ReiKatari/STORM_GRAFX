@@ -64,6 +64,8 @@ public:
         paused_.store(paused, std::memory_order_release);
     }
 
+    std::atomic<int32_t> pending_buf_frames_{0};
+
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream* stream, void* audioData, int32_t numFrames) override {
         (void)stream;
         auto* dst = static_cast<int16_t*>(audioData);
@@ -95,10 +97,8 @@ public:
                 );
                 const int32_t target = std::clamp(safe_frames, frames_per_burst_ * 2, buffer_cap_);
                 if (target != current_buf_frames_) {
-                    auto sz_res = stream->setBufferSizeInFrames(target);
-                    if (sz_res) {
-                        current_buf_frames_ = sz_res.value();
-                    }
+                    pending_buf_frames_.store(target, std::memory_order_release);
+                    current_buf_frames_ = target;
                 }
             }
         }

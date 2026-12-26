@@ -57,3 +57,6 @@ windows/src/*/obj/
 windows/src/StormGrafx.Desktop/publish/
 windows/src/StormGrafx.Installer/publish/
 *.dylib
+# STORM unified ignores
+dist/
+windows/target/

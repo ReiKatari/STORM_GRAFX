@@ -69,8 +69,8 @@ android {
         applicationId = "com.stormgrafx.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11018
-        versionName = "1.10.18"
+        versionCode = 11019
+        versionName = "1.10.19"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
@@ -117,7 +117,7 @@ android {
                 cmake {
                     cFlags("-O3", "-ffunction-sections", "-fdata-sections")
                     cppFlags("-O3", "-fvisibility-inlines-hidden", "-ffunction-sections", "-fdata-sections")
-                    arguments("-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=-Wl,-z,max-page-size=16384,-Wl,-O3,--gc-sections")
+                    arguments("-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=-Wl,-z,max-page-size=16384,-Wl,-O3,--gc-sections,-Wl,-Bsymbolic-functions")
                 }
             }
         }

@@ -73,6 +73,7 @@ enum class MaliArchFamily(
         V11_VALHALL,
         V12_FIFTH_GEN,
         V13_FIFTH_GEN,
+        UNKNOWN_MALI,
         -> true
         else -> false
     }
@@ -148,6 +149,7 @@ data class GraphicsTelemetry(
     val vulkanDeviceApi: String,
     val vulkanInstanceApi: String,
     val glesVersion: String,
+    val driverInfo: String = "",
 )
 
 data class GpuDeviceProfile(

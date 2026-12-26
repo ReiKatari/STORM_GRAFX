@@ -321,7 +321,11 @@ internal fun SettingsChoiceModalsPart1(
             ),
             StormChoiceOption(
                 title = "Vulkan",
-                subtitle = if (vkSupported) stringResource(R.string.vid_min_vk_fmt, vkVerStr) else stringResource(R.string.vid_vk_not_supported),
+                subtitle = if (vkSupported) {
+                    listOf(stringResource(R.string.vid_min_vk_fmt, vkVerStr), gfxTelemetry.driverInfo.takeIf { it.isNotBlank() }).filterNotNull().joinToString(" \u2022 ")
+                } else {
+                    stringResource(R.string.vid_vk_not_supported)
+                },
                 enabled = vkSupported,
             ),
         )

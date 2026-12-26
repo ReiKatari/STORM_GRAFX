@@ -223,7 +223,7 @@ internal fun SettingsScreen(
     var biosSystemsInfo by remember { mutableStateOf<List<SystemBiosInfo>>(emptyList()) }
     var biosDirPath by remember { mutableStateOf(cfg.biosDirPath) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(cfg.customVulkanDriverPath) {
         val (tel, parsedVk, profile, libra) = withContext(Dispatchers.IO) {
             val t = VulkanDriverRepository.readGraphicsTelemetry(context)
             val vkRaw = runCatching { NativeCore.nativeGetVulkanTelemetry() }.getOrDefault("")

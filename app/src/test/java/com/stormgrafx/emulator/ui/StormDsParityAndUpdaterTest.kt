@@ -338,36 +338,36 @@ class StormDsParityAndUpdaterTest {
     fun grafx1100Wave2A_versionParity_dualAbi_cleanup_andUnifiedStandards() {
         val root = findRepoRoot()
 
-        // 1. Version 1.10.18 (11018) parity across Gradle, Rust Cargo.toml, Native Header, README, Licenses, Release Notes
+        // 1. Version 1.10.19 (11019) parity across Gradle, Rust Cargo.toml, Native Header, README, Licenses, Release Notes
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 11018"))
-        assertTrue(gradle.contains("versionName = \"1.10.18\""))
+        assertTrue(gradle.contains("versionCode = 11019"))
+        assertTrue(gradle.contains("versionName = \"1.10.19\""))
         assertTrue(gradle.contains("listOf(\"arm64-v8a\", \"armeabi-v7a\")"))
         assertFalse("x86_64 must be dropped from abiFilters", gradle.contains("\"x86_64\""))
         assertTrue(gradle.contains("DebugProbesKt.bin"))
         assertTrue(gradle.contains("META-INF/*.version"))
 
         val header = File(root, "core/include/storm_grafx_core.h").readText()
-        assertTrue(header.contains("#define STORM_GRAFX_VERSION_STRING \"1.10.18\""))
+        assertTrue(header.contains("#define STORM_GRAFX_VERSION_STRING \"1.10.19\""))
         assertTrue(header.contains("storm_grafx_get_target_fps"))
         assertTrue(header.contains("STORM_COMPILER_AUTO"))
 
         val cargoToml = File(root, "windows/Cargo.toml").readText()
-        assertTrue(cargoToml.contains("version = \"1.10.18\""))
+        assertTrue(cargoToml.contains("version = \"1.10.19\""))
 
         val readme = File(root, "README.md").readText()
-        assertFalse(readme.contains("v1.10.18", ignoreCase = true))
+        assertFalse(readme.contains("v1.10.19", ignoreCase = true))
         assertFalse(readme.contains("v1.10.17", ignoreCase = true))
 
         val licenses = File(root, "THIRD_PARTY_LICENSES.md").readText()
-        assertFalse(licenses.contains("v1.10.18", ignoreCase = true))
+        assertFalse(licenses.contains("v1.10.19", ignoreCase = true))
 
         // 2. Files/ contains ONLY STORM_Certificate.cer & dist/ removed
         val filesDir = File(root, "Files")
         assertTrue(filesDir.isDirectory)
         val fileNames = filesDir.listFiles()?.map { it.name }.orEmpty()
         assertTrue("Files/ must contain STORM_Certificate.cer", "STORM_Certificate.cer" in fileNames)
-        assertTrue("Files/ must contain only STORM_Certificate.cer or current release artifacts", fileNames.all { it == "STORM_Certificate.cer" || it.startsWith("STORM_GRAFX_1.10.18") })
+        assertTrue("Files/ must contain only STORM_Certificate.cer or current release artifacts", fileNames.all { it == "STORM_Certificate.cer" || it.startsWith("STORM_GRAFX_1.10.19") })
         assertFalse("Legacy root dist/ directory must not exist", File(root, "dist").exists())
 
         // 3. Layout, auto-discovery (13 NEC platforms), companion dedup, SGW replacement & library UI

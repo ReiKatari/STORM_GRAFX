@@ -400,7 +400,7 @@ internal class EmulatorSurfaceRenderer(
                             runCatching { NativeCore.nativeVkSetCacheDir(cachePath) }
                             NativeCore.nativeVkInit(
                                 surface,
-                                resumeCfg.customVulkanDriverPath.takeIf { it.isNotBlank() },
+                                resumeCfg.customVulkanDriverPath,
                                 activity.applicationInfo.nativeLibraryDir,
                                 cachePath.ifBlank { activity.cacheDir.absolutePath },
                             )

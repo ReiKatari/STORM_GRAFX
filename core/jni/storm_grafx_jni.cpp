@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+namespace storm { std::string vk_last_driver_info(); }
+
 namespace storm {
 bool android_audio_start(StormGrafxContext* ctx);
 bool android_audio_start_config(StormGrafxContext* ctx, int sample_rate, int latency_ms);
@@ -765,9 +767,9 @@ JNIEXPORT jstring JNICALL
 Java_ru_stormgames_grafx_NativeCore_nativeGetVulkanInfo(JNIEnv* env, jclass) {
     std::string dev, dev_ver, inst_ver;
     if (!storm::vk_probe_info(dev, dev_ver, inst_ver)) {
-        return safe_new_string_utf(env, "||");
+        return safe_new_string_utf(env, "|||");
     }
-    std::string out = dev + "|" + dev_ver + "|" + inst_ver;
+    std::string out = dev + "|" + dev_ver + "|" + inst_ver + "|" + storm::vk_last_driver_info();
     return safe_new_string_utf(env, out.c_str());
 }
 
@@ -781,9 +783,9 @@ Java_ru_stormgames_grafx_NativeCore_nativeGetVulkanInfoWithDriver(
             jstr_to_utf8(env, customDriverPath),
             jstr_to_utf8(env, nativeLibDir),
             jstr_to_utf8(env, tmpDir))) {
-        return safe_new_string_utf(env, "||");
+        return safe_new_string_utf(env, "|||");
     }
-    std::string out = dev + "|" + dev_ver + "|" + inst_ver;
+    std::string out = dev + "|" + dev_ver + "|" + inst_ver + "|" + storm::vk_last_driver_info();
     return safe_new_string_utf(env, out.c_str());
 }
 

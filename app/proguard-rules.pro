@@ -37,3 +37,4 @@
 -keep class coil.** { *; }
 -keep class * implements coil.fetch.Fetcher { *; }
 -keep class * implements coil.fetch.Fetcher$Factory { *; }
+-keep class com.stormgrafx.emulator.vulkandriver.** { *; }

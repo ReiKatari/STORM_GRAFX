@@ -2,14 +2,14 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM GRAFX",
   "platform": "android",
-  "version": "1.10.18",
-  "artifact_path": "F:\\STORM GRAFX\\Files\\STORM_GRAFX_1.10.18.apk",
-  "artifact_sha256": "a6edc6d1950b8db0a6ab0ea5f676701b77665dee04074dba502f59e32d600b73",
+  "version": "1.10.19",
+  "artifact_path": "Files/STORM_GRAFX_1.10.19.apk",
+  "artifact_sha256": "e407498b6b55f7890da132cdad27bfc0e8b3a6fe3fef115dfab9f22cbc508812",
   "windows_setup_path": "releases/STORM_GRAFX_1.10.2_Setup.exe",
   "windows_setup_sha256": "daed29c772d5eb31771a98e3bb8695c9d2155047aba20fdfe8e6a352fccc4209",
   "windows_zip_path": "releases/STORM_GRAFX_1.10.2_Windows.zip",
   "windows_zip_sha256": "0234ddbcebc3e9ebc9e4201aeaebe9c5fcf43df17b64ae42c1bcdbe2e7249c70",
-  "rules_version_audited": 332,
+  "rules_version_audited": 333,
   "audited_at": "2026-12-16T10:12:00+03:00",
   "device_verified": "SM_S938B (R5CY52F0SKW)",
   "screen_categories_verified": [
@@ -125,26 +125,27 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
+  "notes": "EQ8 Ultra 333-rule release 1.10.19 (STORM GRAFX): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
   "package": "com.stormgrafx.emulator",
-  "version_code": 11018,
+  "version_code": 11019,
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_GRAFX_1.10.18.apk",
-      "sha256": "a6edc6d1950b8db0a6ab0ea5f676701b77665dee04074dba502f59e32d600b73",
-      "size_bytes": 58720323
+      "path": "Files/STORM_GRAFX_1.10.19.apk",
+      "sha256": "e407498b6b55f7890da132cdad27bfc0e8b3a6fe3fef115dfab9f22cbc508812",
+      "size_bytes": 58765061
     },
     "windows_setup": {
-      "path": "Files/STORM_GRAFX_1.10.18_Setup.exe",
-      "sha256": "51c081f79947602d0d2d7d85467e8d50828ed6d091bc68a30a83464b5a30ca0d",
-      "size_bytes": 75083760
+      "path": "Files/STORM_GRAFX_1.10.19_Setup.exe",
+      "sha256": "723b97968e355e90c6fc8cf59a92c20f77f7a83969891e19ff9caa0ede333d1c",
+      "size_bytes": 141825640
     },
     "windows_zip": {
-      "path": "Files/STORM_GRAFX_1.10.18_Portable.zip",
-      "sha256": "ac8a0e8d1d458ccb0a2cef74a8aa53ac099a221b24e07aeb39cf5507c78b7341",
-      "size_bytes": 21706265
+      "path": "Files/STORM_GRAFX_1.10.19_Portable.zip",
+      "sha256": "ff65166be8e03503cf7f1749c63883a63c9217f53d2909ebdbe73ab6b3083386",
+      "size_bytes": 22877630
     }
   },
-  "verified_at_utc": "2026-12-25T09:33:37Z",
-  "previous_version": "1.10.17"
+  "verified_at_utc": "2026-12-26T01:32:49Z",
+  "previous_version": "1.10.18",
+  "status": "release"
 }

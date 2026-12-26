@@ -33,6 +33,7 @@ object VulkanDriverRepository : VulkanDriverRepositoryBase() {
         val gpuName = parts.getOrNull(0)?.trim().orEmpty()
         val devApi = parts.getOrNull(1)?.trim().orEmpty()
         val instApi = parts.getOrNull(2)?.trim().orEmpty()
+        val driverInfo = parts.getOrNull(3)?.trim().orEmpty()
         val vkSupported = gpuName.isNotBlank() || devApi.isNotBlank()
 
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
@@ -52,6 +53,7 @@ object VulkanDriverRepository : VulkanDriverRepositoryBase() {
             vulkanDeviceApi = devApi,
             vulkanInstanceApi = instApi,
             glesVersion = glesVer,
+            driverInfo = driverInfo,
         )
     }
 
@@ -73,7 +75,7 @@ object VulkanDriverRepository : VulkanDriverRepositoryBase() {
         }
 
         val maliArch = if (vendorFamily == GpuVendorFamily.ARM_MALI) {
-            val classified = classifyMaliArchFamily("${telemetry.gpuName} $sysfs")
+            val classified = classifyMaliArchFamily("${telemetry.gpuName} $sysfs $soc $hardware")
             if (classified != MaliArchFamily.NON_MALI) classified else MaliArchFamily.UNKNOWN_MALI
         } else {
             MaliArchFamily.NON_MALI
@@ -110,6 +112,10 @@ object VulkanDriverRepository : VulkanDriverRepositoryBase() {
             if (telemetry.vulkanInstanceApi.isNotBlank()) {
                 if (isNotEmpty()) append(" | ")
                 append(StormGrafxApplication.appString(R.string.vk_instance_api_fmt, telemetry.vulkanInstanceApi))
+            }
+            if (telemetry.driverInfo.isNotBlank()) {
+                if (isNotEmpty()) append(" | ")
+                append(telemetry.driverInfo)
             }
         }
 
