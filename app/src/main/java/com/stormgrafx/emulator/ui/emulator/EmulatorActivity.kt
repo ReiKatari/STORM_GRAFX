@@ -332,6 +332,35 @@ class EmulatorActivity : AppCompatActivity() {
                         )
                     }
 
+
+                    // Wave 2: Floating In-Game SGW Walkthrough Overlay (never pauses gameplay)
+                    StormWalkthroughHudHost(
+                        gameTitle = romEntry?.displayTitle.orEmpty(),
+                        platformName = "PC Engine",
+                        sgwPlatformId = 170,
+                        isRaHardcore = raCtrl.raHardcoreActiveState.value,
+                        onApplyCheat = { chTitle, chCode ->
+                            if (raCtrl.raHardcoreActive.get()) false
+                            else {
+                                val curR = romEntry
+                                if (curR == null) false
+                                else {
+                                    val rKey = com.stormgrafx.emulator.data.RomRepository.getRomStorageKey(curR)
+                                    val list = com.stormgrafx.emulator.data.GrafxPrefs.getCheatsForRom(rKey).toMutableList()
+                                    val existingIdx = list.indexOfFirst { it.code.trim().equals(chCode.trim(), ignoreCase = true) }
+                                    if (existingIdx >= 0) {
+                                        list[existingIdx] = list[existingIdx].copy(enabled = true)
+                                    } else {
+                                        list.add(com.stormgrafx.emulator.model.CheatItem(id = "wt_${System.currentTimeMillis()}", name = chTitle, code = chCode.trim(), enabled = true))
+                                    }
+                                    com.stormgrafx.emulator.data.GrafxPrefs.saveCheatsForRom(rKey, list)
+                                    applyCheats(list)
+                                    true
+                                }
+                            }
+                        },
+                    )
+
                     AnimatedVisibility(
                         visible = touchVisible,
                         enter = fadeIn(tween(200)), exit = fadeOut(tween(200)),
