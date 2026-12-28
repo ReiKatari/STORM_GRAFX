@@ -347,7 +347,7 @@ internal fun CatalogDriversTabContent(
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = { onSearchQueryChange("") }) {
-                        Icon(Icons.Filled.Clear, contentDescription = null, tint = colors.text2)
+                        Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.clear), tint = colors.text2)
                     }
                 }
             },

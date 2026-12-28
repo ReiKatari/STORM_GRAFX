@@ -35,6 +35,6 @@
     <string name="pg_cheats_open_hint">打开金手指选项卡以添加、编辑或切换代码。</string>
     <string name="pg_reset_hint">清除此游戏的所有覆盖项并恢复全局默认设置。</string>
     <string name="pg_shader_override_title">着色器覆盖</string>
-    <string name="pg_shader_override_hint">为此游戏选择 RetroArch 着色器预设、强制关闭或跟随全局设置。</string>
+    <string name="pg_shader_override_hint">为此游戏选择 Slang 着色器预设、强制关闭或跟随全局设置。</string>
     <string name="pg_shader_off">关闭</string>
 </resources>

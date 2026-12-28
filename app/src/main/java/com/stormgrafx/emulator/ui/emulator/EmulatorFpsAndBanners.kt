@@ -82,16 +82,31 @@ internal fun BoxScope.EmulatorFpsAndBanners(
     raPrimedMap: Map<Int, RaAchievementBadge>,
     raMeasuredPill: String?,
     raActiveLeaderboard: RaActiveLeaderboardData?,
+    fpsCounterPosition: Int = GrafxPrefs.coreConfigState.value.fpsCounterPosition,
 ) {
+    val safeCorner = fpsCounterPosition.coerceIn(0, 3)
     // Optional corner FPS counter isolated in leaf composable (strictly outside DockBar, default OFF)
     if (showFpsCounter && !pauseMenuOpen) {
+        val fpsAlign = when (safeCorner) {
+            0 -> Alignment.TopStart
+            1 -> Alignment.TopEnd
+            2 -> Alignment.BottomStart
+            else -> Alignment.BottomEnd
+        }
+        val isTop = safeCorner <= 1
+        val isStart = safeCorner == 0 || safeCorner == 2
         EmulatorFpsPillLeaf(
             measuredFpsProvider = measuredFpsProvider,
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .stormTopSystemBarPadding()
+                .align(fpsAlign)
+                .then(if (isTop) Modifier.stormTopSystemBarPadding() else Modifier.stormBottomSystemBarPadding())
                 .stormHorizontalSafePadding()
-                .padding(top = 6.dp, end = 8.dp),
+                .padding(
+                    top = if (isTop) 6.dp else 0.dp,
+                    bottom = if (!isTop) 12.dp else 0.dp,
+                    start = if (isStart) 8.dp else 0.dp,
+                    end = if (!isStart) 8.dp else 0.dp,
+                ),
         )
     }
 
@@ -201,7 +216,7 @@ internal fun BoxScope.EmulatorFpsAndBanners(
                 .align(Alignment.TopEnd)
                 .stormTopSystemBarPadding()
                 .stormHorizontalSafePadding()
-                .padding(top = if (showFpsCounter) 34.dp else 12.dp, end = 12.dp),
+                .padding(top = if (showFpsCounter && safeCorner == 1) 34.dp else 12.dp, end = 12.dp),
         )
     }
 
@@ -214,7 +229,7 @@ internal fun BoxScope.EmulatorFpsAndBanners(
                     .align(Alignment.TopStart)
                     .stormTopSystemBarPadding()
                     .stormHorizontalSafePadding()
-                    .padding(top = 12.dp, start = 12.dp),
+                    .padding(top = if (showFpsCounter && safeCorner == 0) 34.dp else 12.dp, start = 12.dp),
             )
         }
     }
@@ -228,7 +243,7 @@ internal fun BoxScope.EmulatorFpsAndBanners(
                     .align(Alignment.BottomEnd)
                     .stormBottomSystemBarPadding()
                     .stormHorizontalSafePadding()
-                    .padding(end = 12.dp, bottom = 14.dp),
+                    .padding(end = 12.dp, bottom = if (showFpsCounter && safeCorner == 3) 40.dp else 14.dp),
             )
         }
     }

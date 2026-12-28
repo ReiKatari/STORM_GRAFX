@@ -340,20 +340,20 @@ class StormDsParityAndUpdaterTest {
 
         // 1. Version 1.10.19 (11019) parity across Gradle, Rust Cargo.toml, Native Header, README, Licenses, Release Notes
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 11020"))
-        assertTrue(gradle.contains("versionName = \"1.10.20\""))
+        assertTrue(gradle.contains("versionCode = 11021"))
+        assertTrue(gradle.contains("versionName = \"1.10.21\""))
         assertTrue(gradle.contains("listOf(\"arm64-v8a\", \"armeabi-v7a\")"))
         assertFalse("x86_64 must be dropped from abiFilters", gradle.contains("\"x86_64\""))
         assertTrue(gradle.contains("DebugProbesKt.bin"))
         assertTrue(gradle.contains("META-INF/*.version"))
 
         val header = File(root, "core/include/storm_grafx_core.h").readText()
-        assertTrue(header.contains("#define STORM_GRAFX_VERSION_STRING \"1.10.20\""))
+        assertTrue(header.contains("#define STORM_GRAFX_VERSION_STRING \"1.10.21\""))
         assertTrue(header.contains("storm_grafx_get_target_fps"))
         assertTrue(header.contains("STORM_COMPILER_AUTO"))
 
         val cargoToml = File(root, "windows/Cargo.toml").readText()
-        assertTrue(cargoToml.contains("version = \"1.10.20\""))
+        assertTrue(cargoToml.contains("version = \"1.10.21\""))
 
         val readme = File(root, "README.md").readText()
         assertFalse(readme.contains("v1.10.19", ignoreCase = true))
@@ -367,7 +367,7 @@ class StormDsParityAndUpdaterTest {
         assertTrue(filesDir.isDirectory)
         val fileNames = filesDir.listFiles()?.map { it.name }.orEmpty()
         assertTrue("Files/ must contain STORM_Certificate.cer", "STORM_Certificate.cer" in fileNames)
-        assertTrue("Files/ must contain only STORM_Certificate.cer or current release artifacts", fileNames.all { it == "STORM_Certificate.cer" || it.startsWith("STORM_GRAFX_1.10.20") })
+        assertTrue("Files/ must contain only STORM_Certificate.cer or current release artifacts", fileNames.all { it == "STORM_Certificate.cer" || it.startsWith("STORM_GRAFX_1.10.21") })
         assertFalse("Legacy root dist/ directory must not exist", File(root, "dist").exists())
 
         // 3. Layout, auto-discovery (13 NEC platforms), companion dedup, SGW replacement & library UI

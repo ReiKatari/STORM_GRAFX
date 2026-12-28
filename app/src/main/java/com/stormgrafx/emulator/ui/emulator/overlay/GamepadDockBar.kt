@@ -1,4 +1,5 @@
 package com.stormgrafx.emulator.ui.emulator.overlay
+import androidx.compose.material.IconButton
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -182,7 +184,7 @@ internal fun GamepadDockBar(
             add(ctrlModeItem)
             add(leftHandedItem)
         }
-        val ordered = if (profile.leftHandedMode) ordered8.reversed() else ordered8
+        val ordered = (if (profile.leftHandedMode) ordered8.reversed() else ordered8).take(8)
         val gapDp = if (ordered.size >= 8) 4.dp else 6.dp
         val maxBtnByW = ((dockWidthDp - 16.dp - gapDp * (ordered.size - 1).coerceAtLeast(1)) / ordered.size.coerceAtLeast(1)).coerceAtLeast(24.dp)
         val btnSizeDp = minOf((34.dp * hotkeyScale).coerceIn(28.dp, 38.dp), maxBtnByW)
@@ -194,7 +196,12 @@ internal fun GamepadDockBar(
                 .height(dockHeightDp)
                 .alpha((alpha + 0.14f).coerceAtMost(1f))
                 .background(STORM_HOTKEY_DOCK_BG, shape = RectangleShape)
-                .border(0.8.dp, STORM_NES_CRIMSON.copy(alpha = 0.28f), shape = RectangleShape),
+                .drawBehind {
+                    val strokePx = 0.8.dp.toPx()
+                    val hairline = STORM_NES_CRIMSON.copy(alpha = 0.28f)
+                    drawLine(hairline, Offset(0f, strokePx * 0.5f), Offset(size.width, strokePx * 0.5f), strokePx)
+                    drawLine(hairline, Offset(0f, size.height - strokePx * 0.5f), Offset(size.width, size.height - strokePx * 0.5f), strokePx)
+                },
             contentAlignment = Alignment.Center,
         ) {
             Row(

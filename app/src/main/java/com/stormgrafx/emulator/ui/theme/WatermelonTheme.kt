@@ -39,6 +39,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.preference.PreferenceManager
+import com.stormgrafx.emulator.data.StormEcosystemProfileSync
 import com.stormgrafx.emulator.ui.common.isSoftwareKeyboardVisible
 
 tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
@@ -62,6 +63,7 @@ object AppThemeManager {
         accentColorState.value = prefs.getString("theme_accent_color", DEFAULT_ACCENT_KEY) ?: DEFAULT_ACCENT_KEY
         cardStyleState.value = prefs.getString("rom_card_style", "glassmorphism") ?: "glassmorphism"
         applyNightMode(themeState.value)
+        StormEcosystemProfileSync.syncFromDiskAsync(context)
 
         if (listener == null) {
             val l = SharedPreferences.OnSharedPreferenceChangeListener { sp, key ->
@@ -108,6 +110,7 @@ object AppThemeManager {
             .putString("theme", theme.preferenceValue)
             .putString("theme_accent_color", DEFAULT_ACCENT_KEY)
             .apply()
+        StormEcosystemProfileSync.exportToDiskAsync(context)
     }
 
     fun updateAccent(context: Context, accentKey: String) {
@@ -116,6 +119,7 @@ object AppThemeManager {
             .edit()
             .putString("theme_accent_color", accentKey)
             .apply()
+        StormEcosystemProfileSync.exportToDiskAsync(context)
     }
 
     fun updateCardStyle(context: Context, style: String) {

@@ -35,6 +35,6 @@
     <string name="pg_cheats_open_hint">Ouvrez l\'onglet Triche pour ajouter, modifier ou activer des codes.</string>
     <string name="pg_reset_hint">Efface tous les réglages de ce jeu et restaure les défauts globaux.</string>
     <string name="pg_shader_override_title">Surcharge du shader</string>
-    <string name="pg_shader_override_hint">Choisissez un préréglage de shader RetroArch pour ce jeu, désactivez-le ou suivez les réglages globaux.</string>
+    <string name="pg_shader_override_hint">Choisissez un préréglage de shader Slang pour ce jeu, désactivez-le ou suivez les réglages globaux.</string>
     <string name="pg_shader_off">Désactivé</string>
 </resources>

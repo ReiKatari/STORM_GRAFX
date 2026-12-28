@@ -15,7 +15,7 @@ import java.util.concurrent.locks.LockSupport
  * - Supports fractional Fast-Forward accumulators (1.5x, 2x, 3x, 4x, 8x, MAX) and Slow-Motion.
  */
 internal class EmulatorFramePacer {
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
     private val vsyncActive = AtomicBoolean(false)
     private val lastVsyncNs = AtomicLong(0L)
     @Volatile private var waiterThread: Thread? = null
@@ -77,7 +77,14 @@ internal class EmulatorFramePacer {
      * - multiplier 1.5f..8.0f uses fractional accumulator for exact 1.5x / 2x / 3x / 4x / 8x pacing
      */
     fun computeFastForwardSteps(multiplier: Float): Int {
-        if (multiplier <= 0f || multiplier >= 12f) return 4
+        if (multiplier <= 0f || multiplier >= 12f) {
+            ffAccumulator = 0f
+            return 16
+        }
+        if (multiplier < 1.0f) {
+            ffAccumulator = 0f
+            return 1
+        }
         ffAccumulator += multiplier.coerceIn(1.0f, 10.0f)
         val steps = ffAccumulator.toInt().coerceAtLeast(1)
         ffAccumulator -= steps.toFloat()

@@ -333,10 +333,21 @@ internal fun SettingsChoiceModalsPart2(
     }
 
     if (dlg.showFastForwardSpeedChoice) {
-        val speeds = listOf(1, 2, 3, 4, 6, 8)
-        val curSpeed = cfg.fastForwardMultiplier.roundToInt().coerceIn(1, 8)
-        val selIdx = speeds.indexOfFirst { it >= curSpeed }.let { if (it >= 0) it else 1 }
-        val opts = speeds.map { sp -> StormChoiceOption(title = "${sp}x") }
+        val speeds = listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 0.0f)
+        val maxWord = stringResource(R.string.ff_speed_unlimited)
+        val curSpeed = cfg.fastForwardMultiplier
+        val selIdx = speeds.indexOfFirst { spd ->
+            if (spd <= 0f) (curSpeed <= 0f || curSpeed >= 12f)
+            else kotlin.math.abs(curSpeed - spd) < 0.1f
+        }.let { if (it >= 0) it else 2 }
+        val opts = speeds.map { sp ->
+            val label = when {
+                sp <= 0f -> maxWord
+                kotlin.math.abs(sp - 0.5f) < 0.05f -> "0.5x"
+                else -> "${sp.roundToInt()}x"
+            }
+            StormChoiceOption(title = label)
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.gen_fast_forward_speed),
             subtitle = opts[selIdx].title,
@@ -344,7 +355,7 @@ internal fun SettingsChoiceModalsPart2(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                val chosen = speeds.getOrElse(idx) { 2 }.toFloat()
+                val chosen = speeds.getOrElse(idx) { 2.0f }
                 GrafxPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = chosen) }
             },
             onDismiss = { dlg.showFastForwardSpeedChoice = false },

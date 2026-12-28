@@ -251,7 +251,8 @@ internal class EmulatorRaController(
             if (h != 0L) {
                 NativeCore.nativeCheatsClear(h)
                 if (isFastForward()) {
-                    val clamped = GrafxPrefs.coreConfigState.value.fastForwardMultiplier.coerceAtLeast(1.0f)
+                    val raw = GrafxPrefs.coreConfigState.value.fastForwardMultiplier
+                    val clamped = if (raw <= 0f || raw >= 12f) 0.0f else raw.coerceAtLeast(1.0f)
                     NativeCore.nativeSetFastForward(h, clamped)
                 }
                 getRom()?.let { applyCoreConfigLocked(h, it) }

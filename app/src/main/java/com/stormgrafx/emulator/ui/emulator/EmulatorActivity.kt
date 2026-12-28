@@ -3,6 +3,8 @@ package com.stormgrafx.emulator.ui.emulator
 import androidx.compose.runtime.getValue
 
 import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
@@ -75,6 +77,7 @@ import kotlin.math.roundToInt
 class EmulatorActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_ROM_JSON = "extra_rom_json"
+        const val EXTRA_FRESH_START = "extra_fresh_start"
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -212,9 +215,13 @@ class EmulatorActivity : AppCompatActivity() {
         val initCfg = GrafxPrefs.coreConfigState.value
         sr.activeGraphicsBackend = initCfg.graphicsBackend
         sr.activeCustomDriverPath = initCfg.customVulkanDriverPath
-        val wantVulkan = initCfg.graphicsBackend == 1
+        val vkSupported = isVulkanDeviceSupported()
+        val wantVulkan = initCfg.graphicsBackend == 1 && vkSupported
         sr.useVulkanState.value = wantVulkan
         sr.activeBackendLabelState.value = if (wantVulkan) "Vulkan" else "GLES"
+        if (initCfg.graphicsBackend == 1 && !vkSupported) {
+            showToast(getString(R.string.toast_vulkan_fallback))
+        }
         if (wantVulkan && initCfg.customVulkanDriverPath.isNotBlank()) {
             sr.configureMaliVulkanEnvIfNeeded(initCfg.customVulkanDriverPath)
         }
@@ -241,6 +248,15 @@ class EmulatorActivity : AppCompatActivity() {
                 val isVulkanActive = sr.useVulkanState.value
                 val showKeyboard = showNecKeyboardState.value
 
+                LaunchedEffect(coreCfg.screenViewLocked) {
+                    if (coreCfg.screenViewLocked) {
+                        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+                    } else if (AppOrientationManager.isLocked()) {
+                        AppOrientationManager.applyToActivity(this@EmulatorActivity)
+                    } else {
+                        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    }
+                }
                 LaunchedEffect(overlayProfile.retroArchShaderPath) {
                     if (runtime.nativeHandle != 0L) runtime.applyRetroArchShaderWithParams(overlayProfile.retroArchShaderPath.ifBlank { null })
                 }
@@ -428,6 +444,7 @@ class EmulatorActivity : AppCompatActivity() {
                         pauseMenuOpen = showPauseMenuState.value, raStartupBanner = raCtrl.raStartupBannerState.value,
                         raUnlockToast = raCtrl.raUnlockToastState.value, raPrimedMap = raCtrl.raPrimedMapState.value,
                         raMeasuredPill = raCtrl.raMeasuredPillState.value, raActiveLeaderboard = raCtrl.raActiveLeaderboardState.value,
+                        fpsCounterPosition = coreCfg.fpsCounterPosition,
                     )
 
                     EmulatorModalOverlaysHost(
@@ -463,7 +480,18 @@ class EmulatorActivity : AppCompatActivity() {
 
         val initOverlay = runtime.perGameOverrides.applyOverlay(GrafxPrefs.getOverlayProfile(activeSystem))
         if (initOverlay.retroArchShaderPath.isNotBlank()) runtime.applyRetroArchShaderWithParams(initOverlay.retroArchShaderPath)
-        runtime.checkBiosAndBoot(rom)
+        val freshStart = intent.getBooleanExtra(EXTRA_FRESH_START, false)
+        runtime.checkBiosAndBoot(rom, freshStart)
+    }
+
+    private fun isVulkanDeviceSupported(): Boolean {
+        val pm = packageManager
+        return pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION) ||
+            pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL) ||
+            runCatching { NativeCore.nativeIsVulkanSupported() }.getOrDefault(false) ||
+            java.io.File("/system/lib64/libvulkan.so").exists() ||
+            java.io.File("/system/lib/libvulkan.so").exists() ||
+            java.io.File("/vendor/lib64/libvulkan.so").exists()
     }
 
     private fun updateActiveSystem(system: ConsoleSystem) {
@@ -703,6 +731,7 @@ class EmulatorActivity : AppCompatActivity() {
         runtime.surfaceRenderer.stopVulkanRenderLoop()
         NativeCore.nativeAudioPause(true)
         storage.flushSramAndPlaytime()
+        storage.saveAutoStateOnExit(raCtrl.raHardcoreActive.get())
         inputCtrl.sensors.unregisterSensors()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) unregisterThermalListenerApi29()
         if (!runtime.surfaceRenderer.useVulkanState.value) runtime.surfaceRenderer.glView?.onPause()

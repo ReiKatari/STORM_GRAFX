@@ -1,11 +1,17 @@
-Mozilla Public License Version 2.0
-==================================
+Mozilla Public License Version 2.0 (Original Wrapper & Application Code)
+======================================================================
 
 Copyright (c) 2026 STORM TEAM (https://stormgamesworld.ru / https://github.com/ReiKatari/STORM_GRAFX)
 
-This Source Code Form is subject to the terms of the Mozilla Public License, Version 2.0.
-If a copy of the MPL was not distributed with this file, You can obtain one at
-https://mozilla.org/MPL/2.0/.
+Original STORM GRAFX wrapper, Android UI, native C++ bridge, and Windows desktop
+application source code is subject to the terms of the Mozilla Public License,
+v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain
+one at https://mozilla.org/MPL/2.0/.
+
+Multi-License Separation & Combined Distribution Notice:
+Original STORM GRAFX wrapper, Kotlin/Compose UI, C++ runtime bridges, and Rust desktop host source files are licensed under MPL-2.0. Combined binary distributions linking Geargrafx (GPL-3.0) and Beetle PCE/PC-FX (GPL-2.0) honor GPL-3.0 terms as a whole, with complete third-party source included in core/third_party/.
+See LICENSES.md and THIRD_PARTY_LICENSES.md for the complete component matrix
+and full upstream source paths under core/third_party/.
 
 Third-Party Components and Notices:
 - Geargrafx (https://github.com/drhelius/Geargrafx): GNU General Public License Version 3.0 (GPL-3.0)
@@ -17,6 +23,5 @@ Third-Party Components and Notices:
 - rcheevos (https://github.com/RetroAchievements/rcheevos): MIT License
 - librashader (https://github.com/SnowflakePowered/librashader): MPL-2.0 / MIT / GPL-3.0
 - Google Oboe (https://github.com/google/oboe): Apache License 2.0
-- libchdr, zstd, LZMA SDK, miniz, minivorbis, zlib: BSD-3-Clause / GPL-2.0 / Public Domain / Unlicense / zlib License
-- Avalonia UI & SkiaSharp: MIT License
-- STORM Watermelon / AuroraFluid UI, STORM Compiler & STORM GRAFX original code: MPL-2.0
+- Tao, Wry, Axum, Tokio & Rust ecosystem crates: MIT / Apache-2.0
+- STORM Watermelon / AuroraFluid UI, STORM Compiler & STORM GRAFX original wrapper code: MPL-2.0

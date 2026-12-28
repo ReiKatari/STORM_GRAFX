@@ -69,7 +69,7 @@ struct AudioDsp {
     std::vector<float> wsola_ref;
 
     /* Lock-free cross-thread controls */
-    std::atomic<float> buffer_fill_ratio{0.5f};
+    std::atomic<float> buffer_fill_ratio{-1.0f};
     std::atomic<float> ff_mult{1.0f};
     std::atomic<bool> ff_mute{false};
     std::atomic<bool> rewind_active{false};

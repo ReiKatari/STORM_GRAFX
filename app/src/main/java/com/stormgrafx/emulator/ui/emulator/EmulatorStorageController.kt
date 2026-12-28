@@ -347,6 +347,16 @@ internal class EmulatorStorageController(
         }
     }
 
+    fun saveAutoStateOnExit(isHardcore: Boolean) {
+        val rom = getRom() ?: return
+        if (isHardcore || !GrafxPrefs.coreConfigState.value.autoSaveOnExit) return
+        val file = RomRepository.getStateFile(context, rom, 0)
+        coreLock.withLock {
+            val h = getNativeHandle()
+            if (h != 0L) runCatching { NativeCore.nativeSaveStateFile(h, file.absolutePath) }
+        }
+    }
+
     fun flushSramAndPlaytime() {
         val rom = getRom() ?: return
         coreLock.withLock {

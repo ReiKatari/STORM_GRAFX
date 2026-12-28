@@ -207,9 +207,9 @@ class Rules25To27Test {
         }
 
         val cargoToml = File(root, "windows/Cargo.toml").readText()
-        assertTrue(cargoToml.contains("version = \"1.10.20\""))
+        assertTrue(cargoToml.contains("version = \"1.10.21\""))
         val gradle = File(root, "app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionName = \"1.10.20\""))
-        assertTrue(gradle.contains("versionCode = 11020"))
+        assertTrue(gradle.contains("versionName = \"1.10.21\""))
+        assertTrue(gradle.contains("versionCode = 11021"))
     }
 }

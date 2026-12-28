@@ -42,6 +42,7 @@ import com.stormgrafx.emulator.model.OrientationControlsLayout
 import com.stormgrafx.emulator.model.OverlayLayoutPreset
 import com.stormgrafx.emulator.model.RightStickMode
 import com.stormgrafx.emulator.model.SystemOverlayProfile
+import com.stormgrafx.emulator.ui.common.UnifiedBackButton
 import com.stormgrafx.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormgrafx.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgrafx.emulator.ui.common.stormTopSystemBarPadding
@@ -127,7 +128,7 @@ private fun LayoutEditorScreen(
         onDone()
     }
 
-    BackHandler(enabled = true) {
+    fun requestExit() {
         if (showSettingsPanel) {
             showSettingsPanel = false
         } else if (hasUnsavedChanges) {
@@ -135,6 +136,10 @@ private fun LayoutEditorScreen(
         } else {
             onDone()
         }
+    }
+
+    BackHandler(enabled = true) {
+        requestExit()
     }
 
     BoxWithConstraints(
@@ -546,6 +551,7 @@ private fun LayoutEditorScreen(
                 .stormHorizontalSafePadding()
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             LayoutEditorToolbar(
                 activeSystem = activeSystem,
@@ -615,6 +621,23 @@ private fun LayoutEditorScreen(
                     onUpdateProfile = { fn -> updateDraft(pushUndo = true, transform = fn) },
                     onClose = { showSettingsPanel = false },
                 )
+            }
+
+            if (toolbarAtBottom) {
+                UnifiedBackButton(onClick = ::requestExit)
+            }
+        }
+
+        if (!toolbarAtBottom) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .stormBottomSystemBarPadding()
+                    .stormHorizontalSafePadding()
+                    .padding(bottom = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                UnifiedBackButton(onClick = ::requestExit)
             }
         }
 

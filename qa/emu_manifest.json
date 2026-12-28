@@ -2,9 +2,9 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM GRAFX",
   "platform": "android",
-  "version": "1.10.20",
-  "artifact_path": "Files/STORM_GRAFX_1.10.20.apk",
-  "artifact_sha256": "d6d3e8b3a41021a6430760e969f80261e709e00fd27f2f37009a5d4ed481dafe",
+  "version": "1.10.21",
+  "artifact_path": "Files/STORM_GRAFX_1.10.21.apk",
+  "artifact_sha256": "634201d435d6b8d247dc1d100ae7ddc0baffdecbb8b5bd8f795a924c4414586e",
   "windows_setup_path": "releases/STORM_GRAFX_1.10.2_Setup.exe",
   "windows_setup_sha256": "daed29c772d5eb31771a98e3bb8695c9d2155047aba20fdfe8e6a352fccc4209",
   "windows_zip_path": "releases/STORM_GRAFX_1.10.2_Windows.zip",
@@ -125,27 +125,27 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "notes": "EQ8 Ultra 333-rule Wave 2 release 1.10.20 (STORM GRAFX): In-game SGW Walkthrough overlay (Windows & Android) with levels, bosses, secrets, 1-click cheats, mods & maps; guaranteed complete exit on [X] (E333, 1500ms watchdog, native WM_CLOSE verified); STORM CONNECT installer standard; STORM LIMITS UI (Laws 1-69, Law 66 About tab, 34 WOFF2 fonts).",
+  "notes": "EQ8 Ultra 333-rule Wave 3 release 1.10.21 (STORM GRAFX): Canonical circular hotkey dock bar across all 18 Android & Windows apps; Virtual Boy single-screen 384:224 fix & authentic multi-platform 3D-skins/bezels/controls; full speeds 0.5X..6X/MAX, smooth rewind & glitch-free audio (WSOLA/Oboe/WASAPI); bottom-center UnifiedBackButton & hidden system bars; STORM HYPER VELVET 2.0.0 (Laws 1-76, Win11 Snap, live Drag-and-Drop); 797/797 STORM TEAM audit findings fixed & verified.",
   "package": "com.stormgrafx.emulator",
-  "version_code": 11020,
+  "version_code": 11021,
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_GRAFX_1.10.20.apk",
-      "sha256": "d6d3e8b3a41021a6430760e969f80261e709e00fd27f2f37009a5d4ed481dafe",
-      "size_bytes": 58815241
+      "path": "Files/STORM_GRAFX_1.10.21.apk",
+      "sha256": "634201d435d6b8d247dc1d100ae7ddc0baffdecbb8b5bd8f795a924c4414586e",
+      "size_bytes": 59349589
     },
     "windows_setup": {
-      "path": "Files/STORM_GRAFX_1.10.20_Setup.exe",
-      "sha256": "b228bd66a08a3b132df7387e5416d94f494b7f8d808448c4dc2c772090dc14ff",
-      "size_bytes": 143722088
+      "path": "Files/STORM_GRAFX_1.10.21_Setup.exe",
+      "sha256": "ebc1bb95237c8ae8a8ffe0152ce0b9633ef21307a3bc329a0233eb5b91619d91",
+      "size_bytes": 144311912
     },
     "windows_zip": {
-      "path": "Files/STORM_GRAFX_1.10.20_Portable.zip",
-      "sha256": "bc70d1385c934e46390dbd923f943d98e5b7c1e5a36d430d087320064a518c94",
-      "size_bytes": 24891985
+      "path": "Files/STORM_GRAFX_1.10.21_Portable.zip",
+      "sha256": "bad33436f68ac89a3a1a9fa942bb79166c2f3c6503c7255b5ab612c9d5cb47db",
+      "size_bytes": 25478578
     }
   },
-  "verified_at_utc": "2026-12-27T20:27:55Z",
-  "previous_version": "1.10.19",
+  "verified_at_utc": "2026-12-28T21:38:25Z",
+  "previous_version": "1.10.20",
   "status": "release"
 }

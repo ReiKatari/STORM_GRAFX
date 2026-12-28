@@ -210,14 +210,16 @@ fun ShaderChainEditorDialog(
         }
     }
 
-    val subtitleText = remember(activePresetSourcePath, passes.size) {
+    val passesDisabledHint = stringResource(R.string.shader_chain_passes_disabled)
+    val passesTitle = stringResource(R.string.shader_chain_passes_title)
+    val subtitleText = remember(activePresetSourcePath, passes.size, passesDisabledHint, passesTitle) {
         val title = ShaderRepository.friendlyPresetTitle(activePresetSourcePath)
         if (passes.isEmpty()) {
-            ShaderChainStrings.PASSES_DISABLED_HINT
+            passesDisabledHint
         } else if (title.isNotBlank()) {
             "$title (${passes.size})"
         } else {
-            "${ShaderChainStrings.PASSES_TITLE}: ${passes.size}"
+            "$passesTitle: ${passes.size}"
         }
     }
 
@@ -247,7 +249,7 @@ fun ShaderChainEditorDialog(
                     )
                 } ?: if (passes.isEmpty()) null else RetroArchShaderPreset(
                     id = activePresetSourcePath.ifBlank { "custom_chain" },
-                    name = ShaderRepository.friendlyPresetTitle(activePresetSourcePath).ifBlank { ShaderChainStrings.PASSES_TITLE },
+                    name = ShaderRepository.friendlyPresetTitle(activePresetSourcePath).ifBlank { passesTitle },
                     description = "${passes.size}x",
                     path = activePresetSourcePath.ifBlank { passes.first().shaderPath },
                     isBuiltIn = false,
@@ -313,7 +315,7 @@ fun ShaderChainEditorDialog(
                     Icon(Icons.Filled.Check, contentDescription = null, tint = onAccentColor, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = ShaderChainStrings.APPLY_CHANGES,
+                        text = stringResource(R.string.shader_chain_apply),
                         color = onAccentColor,
                         fontFamily = Manrope,
                         fontWeight = FontWeight.Bold,
@@ -345,7 +347,7 @@ fun ShaderChainEditorDialog(
                     Box(modifier = Modifier.weight(1f)) {
                         if (searchQuery.isEmpty()) {
                             Text(
-                                text = ShaderChainStrings.SEARCH_HINT,
+                                text = stringResource(R.string.shader_chain_search_hint),
                                 color = colors.text3,
                                 fontFamily = Manrope,
                                 fontSize = 13.sp,
@@ -421,7 +423,7 @@ fun ShaderChainEditorDialog(
                             Icon(Icons.Filled.FolderOpen, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = ShaderChainStrings.IMPORT_BTN,
+                                text = stringResource(R.string.shader_chain_import),
                                 color = colors.green,
                                 fontFamily = Manrope,
                                 fontSize = 11.5.sp,
@@ -463,7 +465,9 @@ fun ShaderChainEditorDialog(
                             Icon(Icons.Filled.CloudDownload, contentDescription = null, tint = colors.text, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = if (packInstalled) ShaderChainStrings.PACK_INSTALLED_BTN else ShaderChainStrings.DOWNLOAD_PACK_BTN,
+                                text = stringResource(
+                                    if (packInstalled) R.string.shader_chain_update_pack else R.string.shader_chain_download_pack,
+                                ),
                                 color = colors.text,
                                 fontFamily = Manrope,
                                 fontSize = 11.5.sp,
@@ -507,7 +511,7 @@ fun ShaderChainEditorDialog(
 
                 // Catalog Presets List
                 Text(
-                    text = ShaderChainStrings.PRESETS_SECTION,
+                    text = stringResource(R.string.shader_chain_presets),
                     color = colors.text2,
                     fontFamily = Manrope,
                     fontSize = 12.sp,
@@ -516,7 +520,7 @@ fun ShaderChainEditorDialog(
 
                 if (catalogPresets.isEmpty()) {
                     Text(
-                        text = ShaderChainStrings.NO_PRESETS_FOUND,
+                        text = stringResource(R.string.shader_chain_no_presets),
                         color = colors.text3,
                         fontFamily = Manrope,
                         fontSize = 12.sp,
@@ -581,7 +585,7 @@ fun ShaderChainEditorDialog(
                                         )
                                         if (item.featured || isDotFeatured) {
                                             StormColorPill(
-                                                text = ShaderChainStrings.FEATURED_BADGE,
+                                                text = stringResource(R.string.shader_chain_featured),
                                                 bg = pillPalette.amberBg,
                                                 textColor = pillPalette.amberText,
                                             )

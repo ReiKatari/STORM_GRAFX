@@ -17,6 +17,7 @@ bool android_audio_start(StormGrafxContext* ctx);
 bool android_audio_start_config(StormGrafxContext* ctx, int sample_rate, int latency_ms);
 void android_audio_stop();
 void android_audio_pause(bool paused);
+void android_audio_poll_xrun_recovery();
 
 bool gles_init(const std::string& shader_source);
 void gles_resize(int w, int h);
@@ -368,6 +369,7 @@ Java_ru_stormgames_grafx_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle
     int rc = storm_grafx_run_frame(reinterpret_cast<StormGrafxContext*>(handle));
     if (rc == 0) {
         storm::pp_bump_frame_seq();
+        storm::android_audio_poll_xrun_recovery();
     }
     return rc;
 }
@@ -923,9 +925,9 @@ namespace {
 static jobjectArray make_req_pair(JNIEnv* env, int rc, const char* url, const char* post) {
     if (rc != 0) return nullptr;
     jclass strCls = env->FindClass("java/lang/String");
-    if (!strCls) return nullptr;
+    if (!strCls || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     jobjectArray arr = env->NewObjectArray(2, strCls, nullptr);
-    if (!arr) return nullptr;
+    if (!arr || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     jstring jurl = env->NewStringUTF(url ? url : "");
     jstring jpost = env->NewStringUTF(post ? post : "");
     env->SetObjectArrayElement(arr, 0, jurl);
@@ -1279,7 +1281,9 @@ Java_ru_stormgames_grafx_NativeCore_nativeNetplayDiscoverLan(JNIEnv* env, jclass
     StormNetplayLanRoom rooms[16]{};
     int n = storm_grafx_netplay_discover_lan(rooms, 16, static_cast<int>(timeoutMs));
     jclass strCls = env->FindClass("java/lang/String");
+    if (!strCls || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     jobjectArray arr = env->NewObjectArray(n > 0 ? n : 0, strCls, nullptr);
+    if (!arr || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     for (int i = 0; i < n; ++i) {
         char line[512]{};
         std::snprintf(line, sizeof(line), "%s|%u|%s|%s|%s|%d",
@@ -1340,7 +1344,9 @@ Java_ru_stormgames_grafx_NativeCore_nativeNetplayDrainOutbound(JNIEnv* env, jcla
     int n = storm_grafx_netplay_drain_outbound(ctx, frames, channels, slots, flags, masks, 32);
     if (n <= 0) return nullptr;
     jclass strCls = env->FindClass("java/lang/String");
+    if (!strCls || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     jobjectArray arr = env->NewObjectArray(n, strCls, nullptr);
+    if (!arr || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     for (int i = 0; i < n; ++i) {
         char line[96]{};
         std::snprintf(line, sizeof(line), "%u|%u|%u|%u|%u",

@@ -250,7 +250,7 @@ internal fun MissingBiosPreLaunchDialog(
     }
     StormModalDialog(
         onDismissRequest = onExit,
-        showBottomBackButton = false,
+        showBottomBackButton = true,
         maxWidth = 460.dp,
     ) {
         MaterialSurface(

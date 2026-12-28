@@ -222,7 +222,7 @@ internal fun EmulatorModalOverlaysHost(
                 raCtrl.onCoreReset()
                 onSetPaused(false)
             },
-            onExit = { storage.flushSramAndPlaytime(); onExit() },
+            onExit = { storage.flushSramAndPlaytime(); storage.saveAutoStateOnExit(raCtrl.raHardcoreActive.get()); onExit() },
         )
     }
 

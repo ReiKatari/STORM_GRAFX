@@ -1,6 +1,7 @@
 package com.stormgrafx.emulator.ui.emulator
 
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.opengl.GLSurfaceView
 import android.os.Build
 import android.system.Os
@@ -239,6 +240,7 @@ internal class EmulatorSurfaceRenderer(
                     vulkanReady.set(false)
                     useVulkanState.value = false
                     activeBackendLabelState.value = "GLES"
+                    glView?.let { gl -> gl.post { runCatching { gl.onResume() }; runCatching { gl.requestRender() } } }
                     showToast(activity.getString(R.string.toast_vulkan_fallback))
                     refreshTelemetryAsync(false)
                 }
@@ -247,7 +249,7 @@ internal class EmulatorSurfaceRenderer(
             override fun surfaceCreated(holder: SurfaceHolder) {
                 val frame = holder.surfaceFrame
                 if (frame != null && frame.width() > 0 && frame.height() > 0) {
-                    tryInitVulkanSurface(holder, fallbackOnFail = false)
+                    tryInitVulkanSurface(holder, fallbackOnFail = true)
                 }
             }
 
@@ -374,6 +376,16 @@ internal class EmulatorSurfaceRenderer(
         }
     }
 
+    private fun isVulkanDeviceSupported(): Boolean {
+        val pm = activity.packageManager
+        return pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION) ||
+            pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL) ||
+            runCatching { NativeCore.nativeIsVulkanSupported() }.getOrDefault(false) ||
+            File("/system/lib64/libvulkan.so").exists() ||
+            File("/system/lib/libvulkan.so").exists() ||
+            File("/vendor/lib64/libvulkan.so").exists()
+    }
+
     fun syncBackendOnResume() {
         val resumeCfg = GrafxPrefs.coreConfigState.value
         val backendChanged = resumeCfg.graphicsBackend != activeGraphicsBackend
@@ -382,6 +394,16 @@ internal class EmulatorSurfaceRenderer(
             activeGraphicsBackend = resumeCfg.graphicsBackend
             activeCustomDriverPath = resumeCfg.customVulkanDriverPath
             if (resumeCfg.graphicsBackend == 1) {
+                if (!isVulkanDeviceSupported()) {
+                    stopVulkanRenderLoop()
+                    vulkanReady.set(false)
+                    useVulkanState.value = false
+                    activeBackendLabelState.value = "GLES"
+                    glView?.let { gl -> gl.post { runCatching { gl.onResume() }; runCatching { gl.requestRender() } } }
+                    showToast(activity.getString(R.string.toast_vulkan_fallback))
+                    refreshTelemetryAsync(false)
+                    return
+                }
                 if (resumeCfg.customVulkanDriverPath.isNotBlank()) {
                     configureMaliVulkanEnvIfNeeded(resumeCfg.customVulkanDriverPath)
                 }
@@ -419,6 +441,7 @@ internal class EmulatorSurfaceRenderer(
                         } else {
                             useVulkanState.value = false
                             activeBackendLabelState.value = "GLES"
+                            glView?.let { gl -> gl.post { runCatching { gl.onResume() }; runCatching { gl.requestRender() } } }
                             showToast(activity.getString(R.string.toast_vulkan_fallback))
                             refreshTelemetryAsync(false)
                         }
@@ -435,6 +458,12 @@ internal class EmulatorSurfaceRenderer(
         }
         if (useVulkanState.value && vulkanReady.get()) startVulkanRenderLoop()
         if (!useVulkanState.value) glView?.let { gl -> gl.post { runCatching { gl.onResume() } } }
+    }
+
+    fun signalShutdownNonBlocking() {
+        vkLoopRunning.set(false)
+        vkRenderSignal.release()
+        vulkanReady.set(false)
     }
 
     fun destroyRenderersBeforeCore() {

@@ -33,13 +33,13 @@
     <string name="overlay_stick_tactile_concave">Prise concave</string>
     <string name="overlay_swatch_amber">Ambre</string>
     <string name="overlay_swatch_auto">Automatique</string>
-    <string name="overlay_swatch_cobalt">Cobalt</string>
+    <string name="overlay_swatch_cobalt">Bleu cobalt</string>
     <string name="overlay_swatch_crimson">Cramoisi</string>
-    <string name="overlay_swatch_cyan">Cyan</string>
+    <string name="overlay_swatch_cyan">Bleu cyan</string>
     <string name="overlay_swatch_emerald">Emeraude</string>
     <string name="overlay_swatch_gold">Or</string>
     <string name="overlay_swatch_pearl">Perle</string>
     <string name="overlay_swatch_pink">Rose Neon</string>
-    <string name="overlay_swatch_violet">Violet</string>
+    <string name="overlay_swatch_violet">Violet vif</string>
     <string name="input_assigned_controller">Manette attribuée</string>
 </resources>

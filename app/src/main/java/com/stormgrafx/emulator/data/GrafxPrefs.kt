@@ -295,7 +295,11 @@ object GrafxPrefs : GrafxPrefsStorageBase() {
             cpuOverclockPct = cfg.cpuOverclockPct.coerceIn(50, 400),
             masterVolume = cfg.masterVolume.coerceIn(0f, 2.0f),
             drcMaxSkew = cfg.drcMaxSkew.coerceIn(0.001f, 0.05f),
-            fastForwardMultiplier = cfg.fastForwardMultiplier.coerceIn(1.0f, 8.0f),
+            fastForwardMultiplier = when {
+                !cfg.fastForwardMultiplier.isFinite() -> 3.0f
+                cfg.fastForwardMultiplier <= 0f || cfg.fastForwardMultiplier >= 12f -> 0.0f
+                else -> cfg.fastForwardMultiplier.coerceIn(0.5f, 6.0f)
+            },
             audioLatencyMs = cfg.audioLatencyMs.coerceIn(6, 128),
             audioStereoPanorama = cfg.audioStereoPanorama.coerceIn(0, 12),
             tvCalibrationMode = cfg.tvCalibrationMode.ifBlank { "off" },

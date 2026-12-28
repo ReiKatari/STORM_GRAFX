@@ -343,9 +343,15 @@ internal fun SettingsControlsPageContent(
         },
     )
     StormDsPreferenceCategory(stringResource(R.string.gen_cat_speed))
+    val ffSummary = when {
+        cfg.fastForwardMultiplier <= 0f || cfg.fastForwardMultiplier >= 12f -> stringResource(R.string.ff_speed_unlimited)
+        kotlin.math.abs(cfg.fastForwardMultiplier - 0.5f) < 0.08f -> "0.5x"
+        kotlin.math.abs(cfg.fastForwardMultiplier - 1.5f) < 0.08f -> "1.5x"
+        else -> "${cfg.fastForwardMultiplier.roundToInt().coerceIn(1, 8)}x"
+    }
     StormDsPreferenceCard(
         title = stringResource(R.string.gen_fast_forward_speed),
-        summary = "${cfg.fastForwardMultiplier.roundToInt()}x",
+        summary = ffSummary,
         onClick = { dlg.showFastForwardSpeedChoice = true },
     )
     if (cfg.rewindEnabled) {

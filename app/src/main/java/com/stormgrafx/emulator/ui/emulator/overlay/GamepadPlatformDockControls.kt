@@ -1,4 +1,5 @@
 package com.stormgrafx.emulator.ui.emulator.overlay
+import androidx.compose.material.IconButton
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
@@ -88,6 +89,7 @@ internal data class DockHotkeyItem(
     val onTap: () -> Unit,
     val onSetActive: ((Boolean) -> Unit)? = null,
     val onLongPressAnchor: ((Offset) -> Unit)? = null,
+    val contentDescription: String? = null,
 )
 
 internal fun resolveLeftControlModeIcon(mode: Int): ImageVector = when (mode) {
@@ -240,7 +242,7 @@ internal fun StormDrawerIconButton(
     ) {
         Icon(
             imageVector = item.icon,
-            contentDescription = stringResource(item.id.descriptionRes),
+            contentDescription = item.contentDescription ?: stringResource(item.id.descriptionRes),
             tint = iconTint,
             modifier = Modifier.size((sizeDp * 0.53f).coerceIn(13.dp, 26.dp)),
         )

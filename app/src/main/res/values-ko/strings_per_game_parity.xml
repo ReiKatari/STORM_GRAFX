@@ -35,6 +35,6 @@
     <string name="pg_cheats_open_hint">치트 탭을 열어 코드를 추가, 편집 또는 전환합니다.</string>
     <string name="pg_reset_hint">모든 개별 게임 설정을 지우고 전역 기본값으로 복원합니다.</string>
     <string name="pg_shader_override_title">셰이더 재정의</string>
-    <string name="pg_shader_override_hint">이 게임에 사용할 RetroArch 셰이더 프리셋을 선택하거나 끄거나 전역 설정을 따릅니다.</string>
+    <string name="pg_shader_override_hint">이 게임에 사용할 Slang 셰이더 프리셋을 선택하거나 끄거나 전역 설정을 따릅니다.</string>
     <string name="pg_shader_off">끔</string>
 </resources>

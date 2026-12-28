@@ -62,7 +62,7 @@ internal fun RomDeleteConfirmDialog(
         icon = Icons.Filled.Delete,
         maxWidth = 480.dp,
         maxHeightFraction = 0.85f,
-        showBottomBackButton = false,
+        showBottomBackButton = true,
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -145,7 +145,7 @@ internal fun SgwStreamDownloadDialog(
         icon = Icons.Filled.CloudDownload,
         maxWidth = 460.dp,
         maxHeightFraction = 0.85f,
-        showBottomBackButton = false,
+        showBottomBackButton = true,
     ) {
         Column(
             modifier = Modifier.padding(18.dp),

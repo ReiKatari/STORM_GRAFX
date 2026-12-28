@@ -32,11 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.data.BundledShaderPreset
 import com.stormgrafx.emulator.data.ShaderFileEntry
 import com.stormgrafx.emulator.data.ShaderParamDef
@@ -50,38 +52,6 @@ import com.stormgrafx.emulator.ui.theme.WatermelonMono
 import com.stormgrafx.emulator.ui.theme.watermelon
 import java.util.Locale
 import kotlin.math.roundToInt
-
-internal object ShaderChainStrings {
-    const val DIALOG_TITLE = "Редактор шейдеров RetroArch"
-    const val APPLY_CHANGES = "Применить изменения"
-    const val SEARCH_HINT = "Поиск шейдера или пресета..."
-    const val IMPORT_BTN = "Импорт (.glsl/.slangp/.zip)"
-    const val DOWNLOAD_PACK_BTN = "Загрузить пакет RetroArch"
-    const val PACK_INSTALLED_BTN = "Обновить пакет RetroArch"
-    const val FEATURED_BADGE = "Рекомендуемый"
-    const val PRESETS_SECTION = "Каталог пресетов"
-    const val PASSES_TITLE = "Проходы шейдера"
-    const val PASSES_DISABLED_HINT = "0 проходов: шейдер RetroArch отключен"
-    const val PASS_SHADER_FMT = "Шейдер #%d"
-    const val PASS_FILTER_FMT = "Шейдер #%d Фильтр"
-    const val PASS_SCALE_FMT = "Шейдер #%d Масштаб"
-    const val OPTION_DEFAULT = "По умолчанию"
-    const val FILTER_NEAREST = "Ближайший"
-    const val FILTER_LINEAR = "Линейный"
-    const val SCALE_VIEWPORT = "По экрану"
-    const val PARAMS_TITLE = "Параметры шейдера"
-    const val PARAMS_EMPTY = "У выбранных проходов нет настраиваемых параметров"
-    const val PICK_SHADER_TITLE_FMT = "Выбор файла: Шейдер #%d"
-    const val PICK_SHADER_SUBTITLE = "Выберите .glsl или .slang для прохода"
-    const val CAT_ALL = "Все"
-    const val CAT_HANDHELD = "Портативные"
-    const val CAT_CRT = "CRT"
-    const val CAT_PIXEL = "Пиксель"
-    const val CAT_AA_NTSC = "AA / NTSC"
-    const val CAT_CUSTOM = "Мои"
-    const val RESET_PARAM = "Сбросить"
-    const val NO_PRESETS_FOUND = "Пресеты не найдены"
-}
 
 @Composable
 internal fun ShaderPassFileSelectorDialog(
@@ -105,8 +75,8 @@ internal fun ShaderPassFileSelectorDialog(
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
-        title = String.format(Locale.US, ShaderChainStrings.PICK_SHADER_TITLE_FMT, passIndex),
-        subtitle = ShaderChainStrings.PICK_SHADER_SUBTITLE,
+        title = stringResource(R.string.shader_chain_pick_title_fmt, passIndex),
+        subtitle = stringResource(R.string.shader_chain_pick_subtitle),
         icon = Icons.Filled.AutoAwesome,
         iconTint = colors.green,
         maxWidth = 680.dp,
@@ -134,7 +104,7 @@ internal fun ShaderPassFileSelectorDialog(
                 Box(modifier = Modifier.weight(1f)) {
                     if (query.isEmpty()) {
                         Text(
-                            text = ShaderChainStrings.SEARCH_HINT,
+                            text = stringResource(R.string.shader_chain_search_hint),
                             color = colors.text3,
                             fontFamily = Manrope,
                             fontSize = 13.sp,
@@ -191,7 +161,7 @@ internal fun ShaderPassFileSelectorDialog(
                                 )
                                 if (entry.isFeatured) {
                                     StormColorPill(
-                                        text = ShaderChainStrings.FEATURED_BADGE,
+                                        text = stringResource(R.string.shader_chain_featured),
                                         bg = pillPalette.amberBg,
                                         textColor = pillPalette.amberText,
                                     )
@@ -231,13 +201,14 @@ internal data class ShaderInitData(
     val packInstalled: Boolean,
 )
 
+@Composable
 internal fun categoryLabel(category: String): String = when (category) {
-    ShaderRepository.CATEGORY_ALL -> ShaderChainStrings.CAT_ALL
-    ShaderRepository.CATEGORY_HANDHELD -> ShaderChainStrings.CAT_HANDHELD
-    ShaderRepository.CATEGORY_CRT -> ShaderChainStrings.CAT_CRT
-    ShaderRepository.CATEGORY_PIXEL -> ShaderChainStrings.CAT_PIXEL
-    ShaderRepository.CATEGORY_AA_NTSC -> ShaderChainStrings.CAT_AA_NTSC
-    ShaderRepository.CATEGORY_CUSTOM -> ShaderChainStrings.CAT_CUSTOM
+    ShaderRepository.CATEGORY_ALL -> stringResource(R.string.shader_chain_cat_all)
+    ShaderRepository.CATEGORY_HANDHELD -> stringResource(R.string.shader_chain_cat_handheld)
+    ShaderRepository.CATEGORY_CRT -> "CRT"
+    ShaderRepository.CATEGORY_PIXEL -> stringResource(R.string.shader_chain_cat_pixel)
+    ShaderRepository.CATEGORY_AA_NTSC -> "AA / NTSC"
+    ShaderRepository.CATEGORY_CUSTOM -> stringResource(R.string.shader_chain_cat_custom)
     else -> category
 }
 

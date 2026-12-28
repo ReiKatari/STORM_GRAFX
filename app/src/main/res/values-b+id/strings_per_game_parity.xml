@@ -35,6 +35,6 @@
     <string name="pg_cheats_open_hint">Buka tab Cheat untuk menambah atau mengubah kode.</string>
     <string name="pg_reset_hint">Hapus semua setelan game dan pulihkan bawaan global.</string>
     <string name="pg_shader_override_title">Penggantian shader</string>
-    <string name="pg_shader_override_hint">Pilih preset shader RetroArch untuk game ini, matikan, atau ikuti pengaturan global.</string>
+    <string name="pg_shader_override_hint">Pilih preset shader Slang untuk game ini, matikan, atau ikuti pengaturan global.</string>
     <string name="pg_shader_off">Nonaktif</string>
 </resources>

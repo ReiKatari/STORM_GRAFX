@@ -35,6 +35,6 @@
     <string name="pg_cheats_open_hint">Abre la pestaña Trucos para añadir, editar o activar códigos.</string>
     <string name="pg_reset_hint">Elimina todos los ajustes de este juego y restaura los globales.</string>
     <string name="pg_shader_override_title">Shader personalizado</string>
-    <string name="pg_shader_override_hint">Elige un shader RetroArch para este juego, desactívalo o sigue los ajustes globales.</string>
+    <string name="pg_shader_override_hint">Elige un shader Slang para este juego, desactívalo o sigue los ajustes globales.</string>
     <string name="pg_shader_off">Desactivado</string>
 </resources>

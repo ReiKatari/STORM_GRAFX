@@ -35,6 +35,6 @@
     <string name="pg_cheats_open_hint">कोड जोड़ने, बदलने या चालू करने के लिए चीट्स टैब खोलें।</string>
     <string name="pg_reset_hint">सभी गेम ओवरराइड हटाकर ग्लोबल डिफ़ॉल्ट पुनर्स्थापित करें।</string>
     <string name="pg_shader_override_title">शेडर ओवरराइड</string>
-    <string name="pg_shader_override_hint">इस गेम के लिए RetroArch शेडर प्रीसेट चुनें, इसे बंद करें, या वैश्विक सेटिंग का पालन करें।</string>
+    <string name="pg_shader_override_hint">इस गेम के लिए Slang शेडर प्रीसेट चुनें, इसे बंद करें, या वैश्विक सेटिंग का पालन करें।</string>
     <string name="pg_shader_off">बंद</string>
 </resources>

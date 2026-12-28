@@ -183,23 +183,6 @@ fun QuickSlotCarouselOverlay(
                         fontSize = 12.sp,
                     )
                 }
-
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(colors.surface2)
-                        .border(1.dp, colors.line, CircleShape)
-                        .clickable { onDismiss() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.cancel),
-                        tint = colors.text,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))

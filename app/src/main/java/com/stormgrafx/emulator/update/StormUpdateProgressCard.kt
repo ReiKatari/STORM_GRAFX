@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.stormgrafx.emulator.BuildConfig
+import com.stormgrafx.emulator.ui.common.StormDialogImmersiveEffect
 import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.ui.common.UnifiedBackButton
 import com.stormgrafx.emulator.ui.common.stormIsLandscape
@@ -467,10 +468,12 @@ internal fun UpdateDialogCardShell(
         onDismissRequest = onDismissBackdrop,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
             dismissOnBackPress = true,
             dismissOnClickOutside = true,
         ),
     ) {
+        StormDialogImmersiveEffect()
         Box(
             modifier = Modifier
                 .fillMaxSize()

@@ -35,6 +35,6 @@
     <string name="pg_cheats_open_hint">Открыть вкладку чит-кодов для добавления, правки и переключения кодов.</string>
     <string name="pg_reset_hint">Сбросить все индивидуальные настройки игры и вернуть глобальные.</string>
     <string name="pg_shader_override_title">Переопределение шейдера</string>
-    <string name="pg_shader_override_hint">Выберите пресет шейдера RetroArch для этой игры, отключите его или используйте глобальные настройки.</string>
+    <string name="pg_shader_override_hint">Выберите пресет шейдера Slang для этой игры, отключите его или используйте глобальные настройки.</string>
     <string name="pg_shader_off">Выключено</string>
 </resources>

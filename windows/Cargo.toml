@@ -1,6 +1,6 @@
 [package]
 name = "storm_grafx"
-version = "1.10.20"
+version = "1.10.21"
 edition = "2021"
 description = "STORM GRAFX - Unified STORM Desktop Emulator"
 

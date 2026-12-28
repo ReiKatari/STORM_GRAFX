@@ -80,7 +80,13 @@ internal fun optionBadgeFor(
     if (locked) return "HC"
     return when (option) {
         GrafxPauseMenuOption.SAVE_STATE, GrafxPauseMenuOption.LOAD_STATE -> "#$activeQuickSlot"
-        GrafxPauseMenuOption.FAST_FORWARD -> if (fastForwardActive) "${fastForwardMultiplier.toInt()}×" else null
+        GrafxPauseMenuOption.FAST_FORWARD -> if (fastForwardActive) {
+            when {
+                fastForwardMultiplier <= 0f || fastForwardMultiplier >= 12f -> stringResource(R.string.ff_speed_unlimited)
+                kotlin.math.abs(fastForwardMultiplier - 0.5f) < 0.08f -> "0.5×"
+                else -> "${fastForwardMultiplier.toInt().coerceAtLeast(1)}×"
+            }
+        } else null
         GrafxPauseMenuOption.SLOW_MOTION -> if (slowMotionActive) {
             val formatted = String.format(Locale.US, "%.2f", slowMotionSpeed).trimEnd('0').trimEnd('.')
             "${formatted}×"

@@ -7,7 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -262,19 +261,23 @@ fun OverlayPickerDialog(
                                             .background(if (selected) colors.green else colors.surface2)
                                             .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
                                             .clickable {
-                                                GrafxPrefs.updateOverlayProfile(activeTab) { p ->
-                                                    p.copy(
-                                                        portraitScreen = p.portraitScreen.copy(
-                                                            useCustom = false,
-                                                            screenPreset = presetId,
-                                                            aspectMode = if (presetId == 2) 2 else if (presetId == 3) 1 else 0,
-                                                        ),
-                                                        landscapeScreen = p.landscapeScreen.copy(
-                                                            useCustom = false,
-                                                            screenPreset = presetId,
-                                                            aspectMode = if (presetId == 2) 2 else if (presetId == 3) 1 else 0,
-                                                        ),
-                                                    )
+                                                if (GrafxPrefs.coreConfigState.value.screenViewLocked) {
+                                                    Toast.makeText(context, R.string.ctrl_screen_view_lock, Toast.LENGTH_SHORT).show()
+                                                } else {
+                                                    GrafxPrefs.updateOverlayProfile(activeTab) { p ->
+                                                        p.copy(
+                                                            portraitScreen = p.portraitScreen.copy(
+                                                                useCustom = false,
+                                                                screenPreset = presetId,
+                                                                aspectMode = if (presetId == 2) 2 else if (presetId == 3) 1 else 0,
+                                                            ),
+                                                            landscapeScreen = p.landscapeScreen.copy(
+                                                                useCustom = false,
+                                                                screenPreset = presetId,
+                                                                aspectMode = if (presetId == 2) 2 else if (presetId == 3) 1 else 0,
+                                                            ),
+                                                        )
+                                                    }
                                                 }
                                             }
                                             .padding(vertical = 8.dp, horizontal = 6.dp),

@@ -35,6 +35,6 @@
     <string name="pg_cheats_open_hint">Öffne den Cheats-Tab zum Hinzufügen oder Umschalten von Codes.</string>
     <string name="pg_reset_hint">Löscht alle Spiel-Überschreibungen und stellt globale Werte wieder her.</string>
     <string name="pg_shader_override_title">Shader-Überschreibung</string>
-    <string name="pg_shader_override_hint">Wähle ein RetroArch-Shader-Preset für dieses Spiel, schalte es aus oder folge den globalen Einstellungen.</string>
+    <string name="pg_shader_override_hint">Wähle ein Slang-Shader-Preset für dieses Spiel, schalte es aus oder folge den globalen Einstellungen.</string>
     <string name="pg_shader_off">Aus</string>
 </resources>

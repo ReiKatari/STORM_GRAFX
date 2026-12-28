@@ -9,7 +9,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -481,7 +480,7 @@ fun StormShaderGalleryDialog(
                             ) {
                                 Icon(
                                     imageVector = if (isFav) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                    contentDescription = null,
+                                    contentDescription = stringResource(R.string.rom_action_favorite),
                                     tint = if (isFav) Color(0xFFFFD23F) else colors.text3,
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -501,50 +500,33 @@ fun StormShaderGalleryDialog(
                 }
             }
 
-            // 5. Apply / Cancel Bar (Cancel reverts preview without applying)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
+            // 5. Apply + Canonical UnifiedBackButton Bar
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.green)
+                    .clickable {
+                        val chosen = pendingPreset ?: offPreset
+                        onApply(chosen)
+                        onDismiss()
+                    },
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.surface2)
-                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
-                        .clickable { onDismiss() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.cancel),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1.35f)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.green)
-                        .clickable {
-                            val chosen = pendingPreset ?: offPreset
-                            onApply(chosen)
-                            onDismiss()
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.shader_apply),
-                        color = onAccent,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.shader_apply),
+                    color = onAccent,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                UnifiedBackButton(onClick = onDismiss)
             }
         }
     }

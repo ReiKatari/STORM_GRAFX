@@ -60,3 +60,4 @@ windows/src/StormGrafx.Installer/publish/
 # STORM unified ignores
 dist/
 windows/target/
+.agents/

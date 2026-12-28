@@ -35,6 +35,6 @@
     <string name="pg_cheats_open_hint">Open the Cheats tab to add, edit, or toggle individual codes for this game.</string>
     <string name="pg_reset_hint">Clear every per-game override and restore global defaults.</string>
     <string name="pg_shader_override_title">Shader override</string>
-    <string name="pg_shader_override_hint">Choose a RetroArch shader preset for this game, force it off, or follow global settings.</string>
+    <string name="pg_shader_override_hint">Choose a Slang shader preset for this game, force it off, or follow global settings.</string>
     <string name="pg_shader_off">Off</string>
 </resources>

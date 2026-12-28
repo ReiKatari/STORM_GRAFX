@@ -5,7 +5,6 @@ package com.stormgrafx.emulator.ui.emulator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,10 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stormgrafx.emulator.R
 import com.stormgrafx.emulator.data.ShaderFileEntry
 import com.stormgrafx.emulator.data.ShaderParamDef
 import com.stormgrafx.emulator.data.ShaderPassConfig
@@ -85,7 +86,7 @@ internal fun ShaderChainPassesAndParamsSection(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = ShaderChainStrings.PASSES_TITLE,
+                    text = stringResource(R.string.shader_chain_passes_title),
                     color = colors.text,
                     fontFamily = Manrope,
                     fontSize = 14.sp,
@@ -93,7 +94,7 @@ internal fun ShaderChainPassesAndParamsSection(
                 )
                 if (passes.isEmpty()) {
                     Text(
-                        text = ShaderChainStrings.PASSES_DISABLED_HINT,
+                        text = stringResource(R.string.shader_chain_passes_disabled),
                         color = colors.text3,
                         fontFamily = Manrope,
                         fontSize = 11.sp,
@@ -193,14 +194,14 @@ internal fun ShaderChainPassesAndParamsSection(
                     Spacer(Modifier.width(8.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = String.format(Locale.US, ShaderChainStrings.PASS_SHADER_FMT, index),
+                            text = stringResource(R.string.shader_chain_pass_fmt, index),
                             color = colors.text3,
                             fontFamily = Manrope,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = passFile.name.ifBlank { ShaderChainStrings.OPTION_DEFAULT },
+                            text = passFile.name.ifBlank { stringResource(R.string.shader_chain_option_default) },
                             color = colors.text,
                             fontFamily = Manrope,
                             fontSize = 13.sp,
@@ -220,7 +221,7 @@ internal fun ShaderChainPassesAndParamsSection(
                 }
 
                 Text(
-                    text = String.format(Locale.US, ShaderChainStrings.PASS_FILTER_FMT, index),
+                    text = stringResource(R.string.shader_chain_pass_filter_fmt, index),
                     color = colors.text2,
                     fontFamily = Manrope,
                     fontSize = 11.5.sp,
@@ -231,9 +232,9 @@ internal fun ShaderChainPassesAndParamsSection(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     val filterChoices = listOf(
-                        0 to ShaderChainStrings.OPTION_DEFAULT,
-                        1 to ShaderChainStrings.FILTER_NEAREST,
-                        2 to ShaderChainStrings.FILTER_LINEAR,
+                        0 to stringResource(R.string.shader_chain_option_default),
+                        1 to stringResource(R.string.shader_chain_filter_nearest),
+                        2 to stringResource(R.string.shader_chain_filter_linear),
                     )
                     filterChoices.forEach { (mode, label) ->
                         val selected = pass.filterMode == mode
@@ -265,7 +266,7 @@ internal fun ShaderChainPassesAndParamsSection(
                 }
 
                 Text(
-                    text = String.format(Locale.US, ShaderChainStrings.PASS_SCALE_FMT, index),
+                    text = stringResource(R.string.shader_chain_pass_scale_fmt, index),
                     color = colors.text2,
                     fontFamily = Manrope,
                     fontSize = 11.5.sp,
@@ -276,13 +277,13 @@ internal fun ShaderChainPassesAndParamsSection(
                     modifier = Modifier
                         .fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp),) {
                     val scaleChoices = listOf(
-                        0 to ShaderChainStrings.OPTION_DEFAULT,
+                        0 to stringResource(R.string.shader_chain_option_default),
                         1 to "1x",
                         2 to "2x",
                         3 to "3x",
                         4 to "4x",
                         5 to "5x",
-                        6 to ShaderChainStrings.SCALE_VIEWPORT,
+                        6 to stringResource(R.string.shader_chain_scale_viewport),
                     )
                     scaleChoices.forEach { (mode, label) ->
                         val selected = pass.scaleMode == mode
@@ -327,7 +328,7 @@ internal fun ShaderChainPassesAndParamsSection(
             Icon(Icons.Filled.Tune, contentDescription = null, tint = colors.green, modifier = Modifier.size(17.dp))
             Spacer(Modifier.width(7.dp))
             Text(
-                text = ShaderChainStrings.PARAMS_TITLE,
+                text = stringResource(R.string.shader_chain_params_title),
                 color = colors.text,
                 fontFamily = Manrope,
                 fontSize = 14.sp,
@@ -349,7 +350,7 @@ internal fun ShaderChainPassesAndParamsSection(
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        text = ShaderChainStrings.RESET_PARAM,
+                        text = stringResource(R.string.shader_chain_reset_param),
                         color = colors.text2,
                         fontFamily = Manrope,
                         fontSize = 11.sp,
@@ -361,7 +362,7 @@ internal fun ShaderChainPassesAndParamsSection(
 
         if (paramDefs.isEmpty()) {
             Text(
-                text = ShaderChainStrings.PARAMS_EMPTY,
+                text = stringResource(R.string.shader_chain_params_empty),
                 color = colors.text3,
                 fontFamily = Manrope,
                 fontSize = 12.sp,
@@ -401,7 +402,7 @@ internal fun ShaderChainPassesAndParamsSection(
                             Spacer(Modifier.width(8.dp))
                             Icon(
                                 imageVector = Icons.Filled.Refresh,
-                                contentDescription = ShaderChainStrings.RESET_PARAM,
+                                contentDescription = stringResource(R.string.shader_chain_reset_param),
                                 tint = colors.text3,
                                 modifier = Modifier
                                     .size(16.dp)

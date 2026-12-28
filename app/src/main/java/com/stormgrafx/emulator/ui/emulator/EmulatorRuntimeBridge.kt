@@ -189,7 +189,10 @@ internal class EmulatorRuntimeBridge(
         )
     }
 
-    fun checkBiosAndBoot(rom: RomEntry) {
+    @Volatile var freshStartPending: Boolean = false
+
+    fun checkBiosAndBoot(rom: RomEntry, freshStart: Boolean = false) {
+        freshStartPending = freshStart
         scope.launch(Dispatchers.IO) {
             // GRAFX-002: Extract bundled BIOS + built-in shaders strictly on Dispatchers.IO!
             BiosRepository.ensureBundledBiosExtracted(activity)
@@ -263,6 +266,12 @@ internal class EmulatorRuntimeBridge(
                 } else {
                     val sramFile = RomRepository.getSramFile(activity, rom)
                     if (sramFile.exists() && sramFile.length() > 0L) NativeCore.nativeLoadSramFile(h, sramFile.absolutePath)
+                    if (cfg.autoLoadOnStart && !raActiveHardcore && !freshStartPending) {
+                        val autoFile = RomRepository.getStateFile(activity, rom, 0)
+                        if (autoFile.isFile && autoFile.length() > 0L) {
+                            runCatching { NativeCore.nativeLoadStateFile(h, autoFile.absolutePath) }
+                        }
+                    }
                     val wh = IntArray(2)
                     NativeCore.nativeGetVideoInfo(h, wh)
                     if (wh[0] > 0 && wh[1] > 0) {
@@ -374,9 +383,13 @@ internal class EmulatorRuntimeBridge(
         }
         val ffMult = if (fastForward.get()) {
             val raw = cfg.fastForwardMultiplier
-            if (raw <= 0f) 0f else if (hc) raw.coerceAtLeast(1.0f) else raw
-        } else 1.0f
-        NativeCore.nativeSetFastForward(h, if (ffMult <= 0f) 8.0f else ffMult)
+            if (raw <= 0f || raw >= 12f) 0f else if (hc) raw.coerceAtLeast(1.0f) else raw.coerceIn(0.5f, 6.0f)
+        } else if (slowMotionActiveFlag && !hc) {
+            slowMotionSpeedFactor.coerceIn(0.10f, 1.0f)
+        } else {
+            1.0f
+        }
+        NativeCore.nativeSetFastForward(h, ffMult)
         val coreName = parseRomMetadata(NativeCore.nativeGetRomInfo(h)).activeCore.ifBlank { "STORM CORE" }
         activeCoreLabelState.value = coreName
         RetroAchievementsClient.currentCoreName = coreName
@@ -407,7 +420,7 @@ internal class EmulatorRuntimeBridge(
         framePacer.resetFastForwardAccumulator()
         val cfg = GrafxPrefs.coreConfigState.value
         val rawMult = if (enabled) cfg.fastForwardMultiplier else 1.0f
-        val mult = if (enabled && rawMult <= 0f) 8.0f else if (isRaHardcore()) rawMult.coerceAtLeast(1.0f) else rawMult
+        val mult = if (enabled && (rawMult <= 0f || rawMult >= 12f)) 0.0f else if (isRaHardcore()) rawMult.coerceAtLeast(1.0f) else rawMult.coerceIn(0.5f, 6.0f)
         coreLock.withLock {
             if (nativeHandle != 0L) {
                 NativeCore.nativeSetFastForwardMute(nativeHandle, cfg.muteAudioOnFastForward)
@@ -416,21 +429,27 @@ internal class EmulatorRuntimeBridge(
         }
         if (showFeedback) {
             val msg = if (enabled) {
-                if (rawMult <= 0f) activity.getString(R.string.toast_ff_speed_set, activity.getString(R.string.ff_speed_unlimited))
-                else activity.getString(R.string.toast_ff_on_fmt, rawMult.roundToInt().coerceAtLeast(1))
+                when {
+                    rawMult <= 0f || rawMult >= 12f -> activity.getString(R.string.toast_ff_speed_set, activity.getString(R.string.ff_speed_unlimited))
+                    abs(rawMult - 0.5f) < 0.08f -> activity.getString(R.string.toast_ff_speed_set, "0.5x")
+                    abs(rawMult - 1.5f) < 0.08f -> activity.getString(R.string.toast_ff_speed_set, "1.5x")
+                    else -> activity.getString(R.string.toast_ff_on_fmt, rawMult.roundToInt().coerceAtLeast(1))
+                }
             } else activity.getString(R.string.toast_ff_off)
             showToast(msg)
         }
     }
 
     fun selectFastForwardSpeed(multiplier: Float) {
-        val safe = if (multiplier <= 0f) 0f else multiplier.coerceIn(1.5f, 8.0f)
+        val safe = if (multiplier <= 0f || multiplier >= 12f) 0f else multiplier.coerceIn(0.5f, 6.0f)
         GrafxPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = safe) }
         if (fastForward.get()) {
             setFastForwardEnabled(true, showFeedback = false)
         }
         val label = if (safe <= 0f) activity.getString(R.string.ff_speed_unlimited)
-        else if (abs(safe - 1.5f) < 0.05f) "1.5x" else "${safe.roundToInt()}x"
+        else if (abs(safe - 0.5f) < 0.08f) "0.5x"
+        else if (abs(safe - 1.5f) < 0.08f) "1.5x"
+        else "${safe.roundToInt()}x"
         showToast(activity.getString(R.string.toast_ff_speed_set, label))
     }
 
@@ -510,6 +529,9 @@ internal class EmulatorRuntimeBridge(
         slowMotionSpeedState.floatValue = clamped
         slowMotionActiveFlag = true
         slowMotionActiveState.value = true
+        coreLock.withLock {
+            if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, clamped)
+        }
     }
 
     fun disableSlowMotion() {
@@ -517,6 +539,11 @@ internal class EmulatorRuntimeBridge(
         slowMotionActiveState.value = false
         slowMotionSpeedFactor = 0.5f
         slowMotionSpeedState.floatValue = 0.5f
+        if (!fastForward.get()) {
+            coreLock.withLock {
+                if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, 1.0f)
+            }
+        }
     }
 
     private fun startEmulationLoop() {
@@ -643,9 +670,11 @@ internal class EmulatorRuntimeBridge(
                     NativeCore.nativeSetFrameGenAlpha(0.0f)
                     val maxUncapped = cfg.fastForwardMultiplier <= 0f || cfg.fastForwardMultiplier >= 12f
                     if (!maxUncapped) {
-                        nextTickNs += baseFrameNs
+                        val ffRate = if (isRaHardcore()) cfg.fastForwardMultiplier.coerceAtLeast(1.0f) else cfg.fastForwardMultiplier.coerceIn(0.5f, 6.0f)
+                        val ffStepNs = if (ffRate < 0.99f) (baseFrameNs.toDouble() / ffRate.coerceIn(0.25f, 0.99f)).toLong() else baseFrameNs
+                        nextTickNs += ffStepNs
                         val rem = nextTickNs - System.nanoTime()
-                        if (rem < -baseFrameNs * 4) nextTickNs = System.nanoTime()
+                        if (rem < -ffStepNs * 4) nextTickNs = System.nanoTime()
                         else if (rem > 0L) framePacer.parkUntilNs(nextTickNs, thermalThrottle) { isRunning.get() && !isPaused.get() && fastForward.get() }
                     } else {
                         nextTickNs = System.nanoTime()
@@ -667,17 +696,18 @@ internal class EmulatorRuntimeBridge(
         val thread = emuThread
         emuThread = null
         thread?.interrupt()
-        runCatching { thread?.join(2000L) }
-
-        flushSramAndPlaytime()
-        surfaceRenderer.destroyRenderersBeforeCore()
-
-        coreLock.withLock {
-            if (nativeHandle != 0L) {
-                StormGrafxRelaySessionHolder.client.attachedNativeHandle = 0L
-                NativeCore.nativeDestroy(nativeHandle)
-                nativeHandle = 0L
+        surfaceRenderer.signalShutdownNonBlocking()
+        Thread({
+            runCatching { thread?.join(2500L) }
+            flushSramAndPlaytime()
+            surfaceRenderer.destroyRenderersBeforeCore()
+            coreLock.withLock {
+                if (nativeHandle != 0L && (thread == null || !thread.isAlive)) {
+                    StormGrafxRelaySessionHolder.client.attachedNativeHandle = 0L
+                    NativeCore.nativeDestroy(nativeHandle)
+                    nativeHandle = 0L
+                }
             }
-        }
+        }, "StormGrafxTeardown").start()
     }
 }

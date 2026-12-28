@@ -336,37 +336,44 @@ internal fun PauseLandscapeSpeedAndPerfControls(
                     fontWeight = FontWeight.Bold,
                 )
             }
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                STORM_FF_SPEED_OPTIONS.forEach { opt ->
-                    val selected = abs(cfg.fastForwardMultiplier - opt.multiplier) < 0.1f
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(24.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(if (selected) Color(0xFFEF4444).copy(alpha = 0.22f) else colors.surface3)
-                            .border(
-                                1.dp,
-                                if (selected) Color(0xFFEF4444) else colors.line,
-                                RoundedCornerShape(6.dp),
-                            )
-                            .clickable {
-                                GrafxPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = opt.multiplier) }
-                                onConfigApplied()
-                            },
-                        contentAlignment = Alignment.Center,
+                STORM_FF_SPEED_OPTIONS.chunked(4).forEach { rowOpts ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(
-                            text = opt.label ?: stringResource(R.string.ff_speed_unlimited),
-                            color = if (selected) Color(0xFFEF4444) else colors.text2,
-                            fontFamily = WatermelonMono,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
+                        rowOpts.forEach { opt ->
+                            val selected = abs(cfg.fastForwardMultiplier - opt.multiplier) < 0.1f
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(24.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (selected) Color(0xFFEF4444).copy(alpha = 0.22f) else colors.surface3)
+                                    .border(
+                                        1.dp,
+                                        if (selected) Color(0xFFEF4444) else colors.line,
+                                        RoundedCornerShape(6.dp),
+                                    )
+                                    .clickable {
+                                        GrafxPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = opt.multiplier) }
+                                        onConfigApplied()
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = opt.label ?: stringResource(R.string.ff_speed_unlimited),
+                                    color = if (selected) Color(0xFFEF4444) else colors.text2,
+                                    fontFamily = WatermelonMono,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
                     }
                 }
             }

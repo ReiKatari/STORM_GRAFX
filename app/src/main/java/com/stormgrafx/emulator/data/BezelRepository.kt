@@ -12,11 +12,20 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
+import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import kotlin.math.roundToInt
+
+@Serializable
+data class BezelCutoutRect(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+)
 
 @Serializable
 data class ImageBezelDef(
@@ -39,6 +48,15 @@ data class ImageBezelDef(
     val portraitCutBottom: Int = 0,
     val portraitCanvasW: Int = 1080,
     val portraitCanvasH: Int = 2400,
+    val cutoutLeft: Float? = null,
+    val cutoutTop: Float? = null,
+    val cutoutRight: Float? = null,
+    val cutoutBottom: Float? = null,
+    val portraitCutoutLeft: Float? = null,
+    val portraitCutoutTop: Float? = null,
+    val portraitCutoutRight: Float? = null,
+    val portraitCutoutBottom: Float? = null,
+    val cutout: BezelCutoutRect? = null,
     @Transient val isCustom: Boolean = false,
 ) {
     val key: String
@@ -62,6 +80,7 @@ private data class CustomBezelSidecar(
 object BezelRepository {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private const val CATALOG_ASSET_PATH = "bezels/bezels_catalog.json"
+    private const val MANIFEST_ASSET_PATH = "bezels/bezel_manifest.json"
 
     @Volatile
     private var catalogCache: List<ImageBezelDef>? = null
@@ -80,11 +99,49 @@ object BezelRepository {
     fun getCustomBezelsDir(context: Context): File =
         StormUserStorage.resolveSubdir(context, "bezels")
 
+    private fun parseManifestCutouts(context: Context): Map<String, JSONObject> = runCatching {
+        val raw = context.assets.open(MANIFEST_ASSET_PATH).bufferedReader().use { it.readText() }
+        val arr = JSONObject(raw).optJSONArray("bezels") ?: return@runCatching emptyMap()
+        val out = HashMap<String, JSONObject>(arr.length())
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            val id = obj.optString("id").trim()
+            if (id.isNotEmpty()) out[id.lowercase()] = obj
+        }
+        out
+    }.getOrDefault(emptyMap())
+
     fun loadCatalog(context: Context): List<ImageBezelDef> {
         catalogCache?.let { return it }
+        val manifestById = parseManifestCutouts(context)
         val parsed = runCatching {
             context.assets.open(CATALOG_ASSET_PATH).bufferedReader().use { reader ->
                 json.decodeFromString<List<ImageBezelDef>>(reader.readText())
+            }.map { item ->
+                val mObj = manifestById[item.id.lowercase()]
+                val mCutObj = mObj?.optJSONObject("cutout")
+                val cL = item.cutout?.left ?: (mCutObj?.optDouble("left")?.toFloat()) ?: item.cutoutLeft ?: mObj?.optDouble("cutoutLeft")?.toFloat()
+                val cT = item.cutout?.top ?: (mCutObj?.optDouble("top")?.toFloat()) ?: item.cutoutTop ?: mObj?.optDouble("cutoutTop")?.toFloat()
+                val cR = item.cutout?.right ?: (mCutObj?.optDouble("right")?.toFloat()) ?: item.cutoutRight ?: mObj?.optDouble("cutoutRight")?.toFloat()
+                val cB = item.cutout?.bottom ?: (mCutObj?.optDouble("bottom")?.toFloat()) ?: item.cutoutBottom ?: mObj?.optDouble("cutoutBottom")?.toFloat()
+                val pL = item.portraitCutoutLeft ?: mObj?.optDouble("portraitCutoutLeft")?.toFloat()
+                val pT = item.portraitCutoutTop ?: mObj?.optDouble("portraitCutoutTop")?.toFloat()
+                val pR = item.portraitCutoutRight ?: mObj?.optDouble("portraitCutoutRight")?.toFloat()
+                val pB = item.portraitCutoutBottom ?: mObj?.optDouble("portraitCutoutBottom")?.toFloat()
+                val cw = item.canvasW.coerceAtLeast(1)
+                val ch = item.canvasH.coerceAtLeast(1)
+                val pw = item.portraitCanvasW.coerceAtLeast(1)
+                val ph = item.portraitCanvasH.coerceAtLeast(1)
+                item.copy(
+                    cutLeft = if (cL != null && cL.isFinite() && cL in 0.01f..0.48f) (cL * cw).roundToInt() else item.cutLeft,
+                    cutTop = if (cT != null && cT.isFinite() && cT in 0.0f..0.45f) (cT * ch).roundToInt() else item.cutTop,
+                    cutRight = if (cR != null && cR.isFinite() && cR in 0.52f..0.99f) (cR * cw).roundToInt() else item.cutRight,
+                    cutBottom = if (cB != null && cB.isFinite() && cB in 0.55f..1.0f) (cB * ch).roundToInt() else item.cutBottom,
+                    portraitCutLeft = if (item.portraitCutLeft > 0) item.portraitCutLeft else if (pL != null && pL.isFinite()) (pL * pw).roundToInt() else 0,
+                    portraitCutTop = if (item.portraitCutTop > 0) item.portraitCutTop else if (pT != null && pT.isFinite()) (pT * ph).roundToInt() else 0,
+                    portraitCutRight = if (item.portraitCutRight > 0) item.portraitCutRight else if (pR != null && pR.isFinite()) (pR * pw).roundToInt() else 0,
+                    portraitCutBottom = if (item.portraitCutBottom > 0) item.portraitCutBottom else if (pB != null && pB.isFinite()) (pB * ph).roundToInt() else 0,
+                )
             }
         }.getOrDefault(emptyList())
         catalogCache = parsed

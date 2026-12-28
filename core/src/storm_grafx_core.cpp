@@ -1653,6 +1653,9 @@ STORM_GRAFX_API int storm_grafx_run_frame(StormGrafxContext* ctx) {
 
 STORM_GRAFX_API void storm_grafx_set_fast_forward(StormGrafxContext* ctx, float mult) {
     if (!ctx) return;
+    if (!std::isfinite(mult)) mult = 1.0f;
+    if (mult <= 0.0f) mult = 16.0f;
+    if (ctx->hardcore_mode && mult < 1.0f) mult = 1.0f;
     ctx->ff_mult = std::clamp(mult, 0.25f, 16.0f);
     if (ctx->ff_mult <= 1.01f) ctx->ff_step_accum = 0.0f;
     ctx->audio_dsp.set_ff_multiplier(ctx->ff_mult);

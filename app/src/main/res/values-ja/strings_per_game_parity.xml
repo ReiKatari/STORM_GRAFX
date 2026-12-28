@@ -35,6 +35,6 @@
     <string name="pg_cheats_open_hint">チートタブを開いてコードの追加や切替を行います。</string>
     <string name="pg_reset_hint">すべての個別設定を消去しグローバル設定に戻します。</string>
     <string name="pg_shader_override_title">シェーダーの上書き</string>
-    <string name="pg_shader_override_hint">このゲーム用の RetroArch シェーダープリセットを選択するか、オフにするか、グローバル設定に従います。</string>
+    <string name="pg_shader_override_hint">このゲーム用の Slang シェーダープリセットを選択するか、オフにするか、グローバル設定に従います。</string>
     <string name="pg_shader_off">オフ</string>
 </resources>

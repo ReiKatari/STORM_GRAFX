@@ -66,6 +66,20 @@ public:
 
     std::atomic<int32_t> pending_buf_frames_{0};
 
+    void apply_pending_buffer_size_non_rt() {
+        const int32_t req = pending_buf_frames_.exchange(0, std::memory_order_acq_rel);
+        if (req <= 0) return;
+        std::unique_lock<std::mutex> lock(mu_, std::try_to_lock);
+        if (!lock.owns_lock() || !stream_ || !running_.load(std::memory_order_acquire)) {
+            pending_buf_frames_.store(req, std::memory_order_release);
+            return;
+        }
+        auto res = stream_->setBufferSizeInFrames(req);
+        if (res) {
+            current_buf_frames_ = res.value();
+        }
+    }
+
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream* stream, void* audioData, int32_t numFrames) override {
         (void)stream;
         auto* dst = static_cast<int16_t*>(audioData);
@@ -221,6 +235,7 @@ bool android_audio_start_config(StormGrafxContext* ctx, int sample_rate, int lat
 }
 void android_audio_stop() { g_oboe.stop(); }
 void android_audio_pause(bool paused) { g_oboe.set_paused(paused); }
+void android_audio_poll_xrun_recovery() { g_oboe.apply_pending_buffer_size_non_rt(); }
 
 } // namespace storm
 

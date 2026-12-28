@@ -41,17 +41,19 @@ internal data class FastForwardSpeedOption(
 )
 
 internal val STORM_FF_SPEED_OPTIONS = listOf(
-    FastForwardSpeedOption(1.5f, "1.5x"),
+    FastForwardSpeedOption(0.5f, "0.5x"),
+    FastForwardSpeedOption(1.0f, "1x"),
     FastForwardSpeedOption(2.0f, "2x"),
     FastForwardSpeedOption(3.0f, "3x"),
     FastForwardSpeedOption(4.0f, "4x"),
-    FastForwardSpeedOption(8.0f, "8x"),
+    FastForwardSpeedOption(5.0f, "5x"),
+    FastForwardSpeedOption(6.0f, "6x"),
     FastForwardSpeedOption(0.0f, null), // MAX / Unlimited
 )
 
 /**
  * Long-press circular radial Fast-Forward speed wheel (STORM Gold Standard):
- * - 6 speeds: 1.5x, 2x, 3x, 4x, 8x, MAX
+ * - 8 speeds: 0.5x, 1x, 2x, 3x, 4x, 5x, 6x, MAX
  * - Full localized title ("СКОРОСТЬ" / "SPEED"), zero abbreviations
  * - Auto-clamped cleanly inside viewport bounds
  */

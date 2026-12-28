@@ -1,4 +1,5 @@
 package com.stormgrafx.emulator.ui.emulator
+import androidx.compose.material.IconButton
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -23,12 +24,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
 import androidx.compose.material.Switch
 import androidx.compose.material.SwitchDefaults
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.RestartAlt
@@ -222,18 +221,6 @@ fun PauseCustomizerDialog(
                             fontWeight = FontWeight.Medium,
                         )
                     }
-                }
-
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.cancel),
-                        tint = colors.text2,
-                        modifier = Modifier.size(20.dp),
-                    )
                 }
             }
 

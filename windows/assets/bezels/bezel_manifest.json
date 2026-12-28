@@ -50,7 +50,8 @@
       "portraitFile": "hardware_art_portrait.webp",
       "sizeBytes": 20232,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "classic_cartridge",
@@ -100,7 +101,8 @@
       "portraitFile": "classic_cartridge_portrait.webp",
       "sizeBytes": 15264,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "super_border",
@@ -150,7 +152,8 @@
       "portraitFile": "super_border_portrait.webp",
       "sizeBytes": 15082,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "cyber_arcade",
@@ -200,7 +203,8 @@
       "portraitFile": "cyber_arcade_portrait.webp",
       "sizeBytes": 18488,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "museum_dark",
@@ -250,7 +254,8 @@
       "portraitFile": "museum_dark_portrait.webp",
       "sizeBytes": 11688,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "retro_magazine",
@@ -300,7 +305,8 @@
       "portraitFile": "retro_magazine_portrait.webp",
       "sizeBytes": 22790,
       "portraitWidth": 720,
-      "portraitHeight": 1600
+      "portraitHeight": 1600,
+      "platform": "all"
     },
     {
       "id": "tg16__hardware_art",
@@ -3448,7 +3454,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc_engine"
     },
     {
       "id": "bp_pce_cd",
@@ -3476,7 +3483,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc_engine_cd"
     },
     {
       "id": "bp_pcfx",
@@ -3504,7 +3512,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pcfx"
     },
     {
       "id": "bp_sgfx",
@@ -3532,7 +3541,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "supergrafx"
     },
     {
       "id": "bp_tg16",
@@ -3560,7 +3570,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "tg16"
     },
     {
       "id": "bp_tgcd",
@@ -3588,7 +3599,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "tgcd"
     },
     {
       "id": "duimon_pc8801",
@@ -3616,7 +3628,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc8801"
     },
     {
       "id": "duimon_pc9801",
@@ -3644,7 +3657,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc9801"
     },
     {
       "id": "duimon_pce",
@@ -3672,7 +3686,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc_engine"
     },
     {
       "id": "duimon_pce_cd",
@@ -3700,7 +3715,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc_engine_cd"
     },
     {
       "id": "duimon_pcfx",
@@ -3728,7 +3744,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pcfx"
     },
     {
       "id": "duimon_sgfx",
@@ -3756,7 +3773,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "supergrafx"
     },
     {
       "id": "duimon_sgfx_alt",
@@ -3784,7 +3802,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "supergrafx"
     },
     {
       "id": "duimon_tg16",
@@ -3812,7 +3831,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "tg16"
     },
     {
       "id": "duimon_tgcd",
@@ -3840,7 +3860,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "tgcd"
     },
     {
       "id": "duimon_tgcd_alt",
@@ -3868,7 +3889,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "tgcd"
     },
     {
       "id": "side_pc6001",
@@ -3896,7 +3918,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc6001"
     },
     {
       "id": "side_pc6001_crt",
@@ -3924,7 +3947,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc6001"
     },
     {
       "id": "side_pc8001",
@@ -3952,7 +3976,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc8001"
     },
     {
       "id": "side_pc8001_crt",
@@ -3980,7 +4005,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc8001"
     },
     {
       "id": "side_pc8801",
@@ -4008,7 +4034,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc8801"
     },
     {
       "id": "side_pc9801",
@@ -4036,7 +4063,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc9801"
     },
     {
       "id": "side_pc9821",
@@ -4064,7 +4092,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc9821"
     },
     {
       "id": "side_pc9821_pro",
@@ -4092,7 +4121,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "pc9821"
     },
     {
       "id": "univ_arcade_neon",
@@ -4120,7 +4150,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "all"
     },
     {
       "id": "univ_storm_aurora",
@@ -4148,7 +4179,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "all"
     },
     {
       "id": "univ_trinitron",
@@ -4176,7 +4208,8 @@
       "portraitCutoutLeft": 0.0597,
       "portraitCutoutTop": 0.2,
       "portraitCutoutRight": 0.9403,
-      "portraitCutoutBottom": 0.4963
+      "portraitCutoutBottom": 0.4963,
+      "platform": "all"
     }
   ]
 }

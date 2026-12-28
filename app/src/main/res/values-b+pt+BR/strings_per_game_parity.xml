@@ -35,6 +35,6 @@
     <string name="pg_cheats_open_hint">Abre a aba Trapaças para adicionar, editar ou alternar códigos.</string>
     <string name="pg_reset_hint">Limpa todos os ajustes deste jogo e restaura os padrões globais.</string>
     <string name="pg_shader_override_title">Substituição de shader</string>
-    <string name="pg_shader_override_hint">Escolha um preset de shader RetroArch para este jogo, desative-o ou siga as configurações globais.</string>
+    <string name="pg_shader_override_hint">Escolha um preset de shader Slang para este jogo, desative-o ou siga as configurações globais.</string>
     <string name="pg_shader_off">Desativado</string>
 </resources>
