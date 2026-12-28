@@ -61,3 +61,5 @@ windows/src/StormGrafx.Installer/publish/
 dist/
 windows/target/
 .agents/
+qa/captures/
+qa/screenshots/
